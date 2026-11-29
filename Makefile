@@ -5,6 +5,10 @@ TAG_DIRS = services/backend services/chatbot
 
 .PHONY: tags
 
+# Docker Compose configuration for isolated local development.
+# The existing development and production commands remain unchanged.
+COMPOSE_LOCAL = docker compose -f compose.yaml -f compose.local.yaml
+
 help:
 	@echo "Development steps:"
 	@echo ""
@@ -12,6 +16,10 @@ help:
 	@echo "make tags                  -- generate ctags index for Rust symbols"
 	@echo "make start                 -- run the development version"
 	@echo "make sql                   -- run sqlite3 in backend container"
+	@echo "make start-local           -- start isolated local development"
+	@echo "make stop-local            -- stop local development"
+	@echo "make logs-local            -- show local container logs"
+	@echo "make sql-local             -- open the local SQLite database"
 
 build:
 	docker compose build
@@ -71,3 +79,20 @@ rebuild-backend:
 
 sql:
 	docker compose run --rm backend sqlite3 /app/var/database.sqlite
+
+.PHONY: local-init start-local stop-local logs-local sql-local
+
+local-init:
+	sh tools/init-local.sh
+
+start-local: local-init
+	$(COMPOSE_LOCAL) up --build
+
+stop-local:
+	$(COMPOSE_LOCAL) down
+
+logs-local:
+	$(COMPOSE_LOCAL) logs -f
+
+sql-local:
+	$(COMPOSE_LOCAL) exec backend sqlite3 /app/var/database.sqlite
