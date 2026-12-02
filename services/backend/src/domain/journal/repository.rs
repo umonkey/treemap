@@ -1,5 +1,5 @@
-use super::models::{EntityKind, JournalChange, JournalEntry};
-use crate::infra::database::{Attributes, Database, InsertQuery, Value};
+use super::models::{Change, EntityKind, JournalChange, JournalEntry};
+use crate::infra::database::{Database, InsertQuery, Value};
 use crate::services::{Context, Injectable};
 use crate::types::*;
 use crate::utils::{get_timestamp, get_unique_id};
@@ -55,30 +55,42 @@ impl JournalRepository {
         limit: Option<u64>,
         offset: Option<u64>,
     ) -> Result<Vec<JournalChange>> {
-        let mut sql = "SELECT entry_id, occurred_at, actor_id, action, change_index, field, old_value, new_value FROM journal_changes WHERE entity_kind = ? AND entity_id = ? ORDER BY occurred_at DESC, entry_id DESC, change_index ASC".to_string();
+        let sql = "SELECT id, occurred_at, actor_id, action, changes FROM journal_entries WHERE entity_kind = ? AND entity_id = ? ORDER BY occurred_at DESC, id DESC";
 
-        let mut params = vec![
+        let params = [
             Value::from(kind.as_str()),
             Value::from(entity_id.to_string()),
         ];
 
-        if let Some(value) = limit {
-            sql.push_str(" LIMIT ?");
-            params.push(Value::from(i64::try_from(value).unwrap_or(i64::MAX)));
-        }
+        let rows = self.db.fetch_sql(sql, &params).await?;
+        let mut changes = Vec::new();
 
-        if let Some(value) = offset {
-            if limit.is_none() {
-                sql.push_str(" LIMIT -1");
+        for row in rows.iter() {
+            let entry_id = row.require_u64("id")?;
+            let occurred_at = row.require_u64("occurred_at")?;
+            let actor_id = row.require_u64("actor_id")?;
+            let action = row.require_string("action")?;
+            let encoded = row.require_string("changes")?;
+            let entry_changes: Vec<Change> = serde_json::from_str(&encoded)?;
+
+            for (index, change) in entry_changes.iter().enumerate() {
+                changes.push(JournalChange {
+                    entry_id,
+                    occurred_at,
+                    actor_id,
+                    action: action.clone(),
+                    change_index: i64::try_from(index).unwrap_or(i64::MAX),
+                    field: change.field.clone(),
+                    old_value: render_value(change.old.as_ref()),
+                    new_value: render_value(change.new.as_ref()),
+                });
             }
-
-            sql.push_str(" OFFSET ?");
-            params.push(Value::from(i64::try_from(value).unwrap_or(i64::MAX)));
         }
 
-        let rows = self.db.fetch_sql(&sql, &params).await?;
+        let start = usize::try_from(offset.unwrap_or(0)).unwrap_or(usize::MAX);
+        let take = usize::try_from(limit.unwrap_or(u64::MAX)).unwrap_or(usize::MAX);
 
-        rows.iter().map(Self::change_from_attributes).collect()
+        Ok(changes.into_iter().skip(start).take(take).collect())
     }
 
     pub async fn existing_correlation_ids(&self, ids: &[String]) -> Result<HashSet<String>> {
@@ -109,18 +121,16 @@ impl JournalRepository {
 
         Ok(ids)
     }
+}
 
-    fn change_from_attributes(row: &Attributes) -> Result<JournalChange> {
-        Ok(JournalChange {
-            entry_id: row.require_u64("entry_id")?,
-            occurred_at: row.require_u64("occurred_at")?,
-            actor_id: row.require_u64("actor_id")?,
-            action: row.require_string("action")?,
-            change_index: row.require_i64("change_index")?,
-            field: row.require_string("field")?,
-            old_value: row.get_string("old_value")?,
-            new_value: row.get_string("new_value")?,
-        })
+/// Renders a stored value the way the history endpoint returns it: as text,
+/// with null rendered as absent and booleans as 1 or 0.
+fn render_value(value: Option<&serde_json::Value>) -> Option<String> {
+    match value? {
+        serde_json::Value::Null => None,
+        serde_json::Value::String(text) => Some(text.clone()),
+        serde_json::Value::Bool(flag) => Some(if *flag { "1" } else { "0" }.to_string()),
+        other => Some(other.to_string()),
     }
 }
 

@@ -43,7 +43,7 @@ A registry in code defines the tracked entities and their allowed fields. The le
 
 Merges do not rewrite history. The secondary entity keeps its own events, and the merge is recorded as an event on each affected entity, sharing a correlation id. Nothing is moved between streams.
 
-History reads are flattened. A view expands an event into one line per field change, and the history endpoint filters and pages by change, so a page always has the requested number of lines instead of loading the whole history.
+History reads are flattened in the reader. It expands an event into one line per field change, so a page always has the requested number of lines, and it pages over those lines in memory. Paging in the database is a follow-up.
 
 A drift verifier is planned but not implemented yet. It will fold events from the latest baseline and compare the tracked fields with the current row for each entity, reporting drift, which means a write bypassed the journal or a change was recorded incorrectly. Implementing the verifier, running it against the seed database in CI, and running it periodically in production are follow-ups.
 
@@ -67,7 +67,7 @@ Alerts, comments, and observations are out of scope for this phase. Alerts are w
 
 ## Migration and reversibility
 
-The schema change is additive: it creates the journal, its indexes, and the flattened view. No existing table is rewritten.
+The schema change is additive: it creates the journal and its indexes. No existing table is rewritten.
 
 The first baseline for trees is the creation event of every tree created after the cutover, together with the imported legacy rows. Folding starts from the registry defaults, so an explicit baseline event per existing tree is not required to reconstruct current state, and no baseline command ships in this change. Existing tree property rows become imported events, one per row, that preserve the original actor and recorded time and mark the importing CLI as the source; they carry no previous value and are for display only.
 
@@ -107,7 +107,7 @@ The legacy tree property table becomes read-only and is dropped once no reader r
 
 - Implement the drift verifier and run it in CI and periodically in production. Not yet implemented.
 - Add the baseline command that writes an explicit snapshot baseline per existing tracked entity. Not yet implemented.
-- Decide the history endpoint's response compatibility before it changes: either keep the current shape backed by the flattened view or accept a breaking change with the client updated in the same release.
+- Decide the history endpoint's response compatibility before it changes: either keep the current shape backed by the reader's flattening or accept a breaking change with the client updated in the same release.
 - Decide whether to add a revision guard. Without one, a concurrent edit is lost and the journal records only the survivor.
 - Decide when the legacy tree property table is dropped: after one read-only release, or earlier once the verifier is clean.
 - Decide the history and retention rules for alerts, comments, and observations.
@@ -124,6 +124,6 @@ Revisit and either accept or supersede this record when any of the following hap
 - replaying the journal as the source of truth becomes a product requirement.
 - a second application writes to the journal.
 - tenants share one database.
-- edit volume or the journal size makes the flattened view or the verifier too slow.
+- edit volume or the journal size makes history reads or the verifier too slow.
 
 Until then, `trees_props` is read-only and receives no new writes.

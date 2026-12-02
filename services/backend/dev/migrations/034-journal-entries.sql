@@ -37,21 +37,4 @@ BEGIN
     SELECT RAISE(ABORT, 'journal_entries is append-only');
 END;
 
--- One row per field change, with `new` rendered as text because the history
--- API returns strings. Typed reads stay in the Rust model.
-CREATE VIEW IF NOT EXISTS `journal_changes` AS
-SELECT e.`id` AS `entry_id`,
-       e.`entity_kind` AS `entity_kind`,
-       e.`entity_id` AS `entity_id`,
-       e.`action` AS `action`,
-       e.`occurred_at` AS `occurred_at`,
-       e.`actor_id` AS `actor_id`,
-       e.`source` AS `source`,
-       e.`correlation_id` AS `correlation_id`,
-       CAST(c.`key` AS INTEGER) AS `change_index`,
-       json_extract(c.`value`, '$.field') AS `field`,
-       CAST(json_extract(c.`value`, '$.old') AS TEXT) AS `old_value`,
-       CAST(json_extract(c.`value`, '$.new') AS TEXT) AS `new_value`
-FROM `journal_entries` e, json_each(e.`changes`) c;
-
 COMMIT;

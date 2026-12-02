@@ -1039,6 +1039,61 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_journal_pages_flattened_changes() {
+        let repo = setup().await;
+        let journal = JournalRepository::new(repo.db.clone());
+
+        let entries = [
+            JournalEntry {
+                id: 200,
+                entity_kind: EntityKind::Tree,
+                entity_id: 42,
+                action: Action::Updated,
+                occurred_at: 2000,
+                actor_id: 1,
+                source: Source::Web,
+                correlation_id: None,
+                changes: vec![
+                    Change::text("notes", None, "first"),
+                    Change::text("species", None, "second"),
+                ],
+            },
+            JournalEntry {
+                id: 100,
+                entity_kind: EntityKind::Tree,
+                entity_id: 42,
+                action: Action::Updated,
+                occurred_at: 1000,
+                actor_id: 1,
+                source: Source::Web,
+                correlation_id: None,
+                changes: vec![
+                    Change::text("height", None, "1"),
+                    Change::text("circumference", None, "2"),
+                    Change::text("state", None, "3"),
+                ],
+            },
+        ];
+
+        for entry in &entries {
+            journal.append(entry).await.expect("Error appending entry.");
+        }
+
+        let page = journal
+            .find_changes(EntityKind::Tree, 42, Some(3), Some(1))
+            .await
+            .expect("Error reading journal.");
+
+        let fields: Vec<&str> = page.iter().map(|change| change.field.as_str()).collect();
+        let indexes: Vec<i64> = page.iter().map(|change| change.change_index).collect();
+
+        assert_eq!(fields, vec!["species", "height", "circumference"]);
+        assert_eq!(indexes, vec![1, 0, 1]);
+        assert_eq!(page[0].entry_id, 200);
+        assert_eq!(page[2].entry_id, 100);
+    }
+
+    #[tokio::test]
     async fn test_journal_triggers_abort_update_and_delete() {
         let repo = setup().await;
 
