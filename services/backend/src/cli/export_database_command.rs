@@ -1,5 +1,6 @@
 use crate::domain::file::FileRepository;
 use crate::domain::observation::ObservationRepository;
+use crate::domain::tag::TagRepository;
 use crate::domain::tree::TreeRepository;
 use crate::domain::tree_file::TreeFileRepository;
 use crate::domain::water::WaterRepository;
@@ -7,12 +8,15 @@ use crate::infra::export::ExportClient;
 use crate::services::*;
 use crate::types::Result;
 use chrono::Local;
+use std::collections::HashMap;
 use std::io::Read;
 
 pub async fn export_database_command() -> Result<()> {
     let state = AppState::new().await?.session().await?;
 
     let trees = state.build::<TreeRepository>()?;
+
+    let tags = state.build::<TagRepository>()?;
 
     let tree_files = state.build::<TreeFileRepository>()?;
 
@@ -24,11 +28,25 @@ pub async fn export_database_command() -> Result<()> {
 
     let client = ExportClient::new().await?;
 
+    let osm_ids: HashMap<u64, u64> = tags
+        .find_by_key("osm:id")
+        .await?
+        .iter()
+        .filter_map(|tag| {
+            tag.value
+                .parse::<u64>()
+                .ok()
+                .map(|osm_id| (tag.tree_id, osm_id))
+        })
+        .collect();
+
     let trees = trees.all().await?;
     println!("Exported {} trees.", trees.len());
 
     for tree in &trees {
-        client.add_tree(tree).await?;
+        client
+            .add_tree(tree, osm_ids.get(&tree.id).copied())
+            .await?;
     }
 
     let links = tree_files.all().await?;

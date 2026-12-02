@@ -61,10 +61,6 @@ static TREE_FIELDS: LazyLock<Vec<Field>> = LazyLock::new(|| {
             default: Value::Null,
         },
         Field {
-            name: "osm_id",
-            default: Value::Null,
-        },
-        Field {
             name: "thumbnail_file_id",
             default: Value::Null,
         },

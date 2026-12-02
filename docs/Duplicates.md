@@ -52,7 +52,7 @@ Secondary trees are not deleted from the database. Instead:
 
 - State: set to "replaced".
 - `replaced_by`: updated to point to the main tree ID.
-- `osm_id`: the original OSM ID is preserved on the replaced record. This allows the OSM sync handler to identify which nodes need to be removed from OpenStreetMap.
+- `osm:id` tag: the original OSM ID is preserved on the replaced record. This allows the OSM sync handler to identify which nodes need to be removed from OpenStreetMap.
 
 ## OSM Node Synchronization
 
@@ -61,7 +61,7 @@ Local merging uses an "alive tree first" heuristic, which may not always match d
 To resolve this, the system provides a remapping mechanism:
 
 - Identification: the system finds active local trees whose linked OSM nodes have been deleted (marked as `visible = 0` in the cache).
-- Remapping: for each mismatched tree, it checks its "replaced" duplicates. If a duplicate is linked to an OSM node that is still alive, the system swaps the `osm_id` values between the main tree and the duplicate.
+- Remapping: for each mismatched tree, it checks its "replaced" duplicates. If a duplicate is linked to an OSM node that is still alive, the system swaps the `osm:id` tag values between the main tree and the duplicate.
 - Outcome: the active local tree is re-linked to the surviving OSM node, ensuring continuity while preserving the link to the deleted node in the audit record.
 
 ## CLI Usage

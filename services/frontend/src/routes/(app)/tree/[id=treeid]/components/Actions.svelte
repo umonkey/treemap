@@ -10,18 +10,22 @@
 	import { like, preloadMeLikes, unlike } from '$lib/likes';
 	import { routes } from '$lib/routes';
 	import { isLiked } from '$lib/stores/likeStore';
-	import type { ITree } from '$lib/types';
+	import type { ISingleTree } from '$lib/types';
 	import { onMount } from 'svelte';
 	import { ActionsState } from './Actions.svelte.ts';
 	import ShareButton from './ShareButton.svelte';
 
 	const actionsState = new ActionsState();
 
-	const { tree } = $props<{
-		tree: ITree;
-	}>();
+	const { tree }: { tree: ISingleTree } = $props();
 
 	const isTreeLiked = $derived($isLiked(tree.id));
+
+	const osmId = $derived.by(() => {
+		const value = tree.tags?.find((tag) => tag.key === 'osm:id')?.value;
+		const id = Number(value);
+		return Number.isSafeInteger(id) && id > 0 ? id : null;
+	});
 
 	onMount(() => {
 		preloadMeLikes();
@@ -58,9 +62,9 @@
 		</div>
 	{/if}
 
-	{#if tree.osm_id}
+	{#if osmId}
 		<div class="icon">
-			<a href={`https://www.openstreetmap.org/node/${tree.osm_id}`} target="_blank">
+			<a href={`https://www.openstreetmap.org/node/${osmId}`} target="_blank">
 				<OpenStreetMapIcon />
 			</a>
 		</div>

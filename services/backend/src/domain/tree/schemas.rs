@@ -382,7 +382,6 @@ mod tests {
     fn default_tree() -> Tree {
         Tree {
             id: 0,
-            osm_id: None,
             lat: 0.0,
             lon: 0.0,
             species: "Thuja plicata".to_string(),

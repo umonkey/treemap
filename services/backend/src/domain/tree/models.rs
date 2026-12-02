@@ -111,7 +111,6 @@ pub struct TreeLocation {
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Tree {
     pub id: u64,
-    pub osm_id: Option<u64>,
     pub lat: f64,
     pub lon: f64,
     pub species: String,
@@ -151,7 +150,6 @@ impl Tree {
     pub fn from_attributes(attributes: &Attributes) -> Result<Self> {
         Ok(Self {
             id: attributes.require_u64("id")?,
-            osm_id: attributes.get_u64("osm_id")?,
             lat: attributes.require_f64("lat")?,
             lon: attributes.require_f64("lon")?,
             species: attributes.require_string("species")?,
@@ -186,13 +184,6 @@ impl Tree {
     pub fn to_attributes(&self) -> Attributes {
         Attributes::from(&[
             ("id".to_string(), Value::from(self.id as i64)),
-            (
-                "osm_id".to_string(),
-                match self.osm_id {
-                    Some(value) => Value::from(value as i64),
-                    None => Value::Null,
-                },
-            ),
             ("lat".to_string(), Value::from(self.lat)),
             ("lon".to_string(), Value::from(self.lon)),
             ("species".to_string(), Value::from(self.species.clone())),
@@ -348,7 +339,6 @@ impl Tree {
             "address" => Some(optional_text(&self.address)),
             "replaces" => Some(optional_u64(self.replaces)),
             "replaced_by" => Some(optional_u64(self.replaced_by)),
-            "osm_id" => Some(optional_u64(self.osm_id)),
             "thumbnail_file_id" => Some(optional_u64(self.thumbnail_file_id)),
             _ => None,
         }

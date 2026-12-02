@@ -317,17 +317,15 @@ impl TreeMergerService {
         let mut remapped = Vec::new();
 
         for main_tree in mismatched {
-            let main_osm_id = match main_tree.osm_id {
-                Some(id) => id,
-                None => continue,
+            let Some(main_osm_id) = self.trees.get_osm_id(main_tree.id).await? else {
+                continue;
             };
 
             let duplicates = self.trees.get_by_replaced_by(main_tree.id).await?;
 
             for dup_tree in duplicates {
-                let dup_osm_id = match dup_tree.osm_id {
-                    Some(id) => id,
-                    None => continue,
+                let Some(dup_osm_id) = self.trees.get_osm_id(dup_tree.id).await? else {
+                    continue;
                 };
 
                 // Check if the duplicate's OSM node is visible
@@ -338,21 +336,13 @@ impl TreeMergerService {
                             main_tree.id, main_osm_id, dup_tree.id, dup_osm_id
                         );
 
-                        // Swap OSM IDs avoiding unique constraint violation
-                        let mut updated_main = main_tree.clone();
-                        let mut updated_dup = dup_tree.clone();
+                        self.trees
+                            .set_osm_id(main_tree.id, dup_osm_id, self.bot_user_id)
+                            .await?;
 
-                        // 1. Clear duplicate's OSM ID
-                        updated_dup.osm_id = None;
-                        self.trees.update(&updated_dup, self.bot_user_id).await?;
-
-                        // 2. Set main's OSM ID to the new one
-                        updated_main.osm_id = Some(dup_osm_id);
-                        self.trees.update(&updated_main, self.bot_user_id).await?;
-
-                        // 3. Set duplicate's OSM ID to the old main one
-                        updated_dup.osm_id = Some(main_osm_id);
-                        self.trees.update(&updated_dup, self.bot_user_id).await?;
+                        self.trees
+                            .set_osm_id(dup_tree.id, main_osm_id, self.bot_user_id)
+                            .await?;
 
                         remapped.push((main_tree.id, dup_tree.id));
                         break; // Only one swap per main tree
@@ -867,6 +857,7 @@ mod tests {
 
         // Clear database
         db.execute_sql("DELETE FROM trees", &[]).await.unwrap();
+        db.execute_sql("DELETE FROM tree_tags", &[]).await.unwrap();
         db.execute_sql("DELETE FROM osm_trees", &[]).await.unwrap();
 
         // Create two local trees that were merged
@@ -875,7 +866,6 @@ mod tests {
             id: 1,
             lat: 40.0,
             lon: 44.0,
-            osm_id: Some(101), // points to deleted OSM node
             state: TreeState::Alive,
             ..Default::default()
         };
@@ -884,7 +874,6 @@ mod tests {
             id: 2,
             lat: 40.0,
             lon: 44.0,
-            osm_id: Some(102), // points to visible OSM node
             state: TreeState::Replaced,
             replaced_by: Some(1),
             ..Default::default()
@@ -892,6 +881,14 @@ mod tests {
 
         service.trees.add(&tree1).await.unwrap();
         service.trees.add(&tree2).await.unwrap();
+
+        db.execute_sql(
+            "INSERT INTO tree_tags (tree_id, key, value, added_at, added_by) \
+             VALUES (1, 'osm:id', '101', 0, 1), (2, 'osm:id', '102', 0, 1)",
+            &[],
+        )
+        .await
+        .unwrap();
 
         // Setup OSM nodes in cache
         let osm101 = crate::domain::osm::OsmTreeRecord {
@@ -915,10 +912,10 @@ mod tests {
         assert_eq!(remapped[0], (1, 2));
 
         // Verify OSM IDs swapped
-        let t1 = service.trees.get(1).await.unwrap().unwrap();
-        let t2 = service.trees.get(2).await.unwrap().unwrap();
+        let main_osm_id = service.trees.get_osm_id(1).await.unwrap();
+        let dup_osm_id = service.trees.get_osm_id(2).await.unwrap();
 
-        assert_eq!(t1.osm_id, Some(102));
-        assert_eq!(t2.osm_id, Some(101));
+        assert_eq!(main_osm_id, Some(102));
+        assert_eq!(dup_osm_id, Some(101));
     }
 }

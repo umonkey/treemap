@@ -5,7 +5,6 @@ export const Tree: ITree = {
 	lat: 40.18151662367526,
 	lon: 44.51097650919111,
 	address: 'Manukyan str',
-	osm_id: null,
 	species: 'Fraxinus',
 	notes: '',
 	height: 0.0,

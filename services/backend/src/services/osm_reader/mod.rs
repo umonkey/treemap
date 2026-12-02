@@ -96,14 +96,13 @@ impl OsmReaderService {
     // Pull changes to an existing tree.
     async fn update_tree(&self, tree: Tree, node: OsmTreeRecord, user_id: u64) -> Result<()> {
         if !node.visible {
-            return self.delete_tree(tree, user_id).await;
+            return self.delete_tree(tree, node.id, user_id).await;
         }
 
         // If OSM node is newer than local sync, update local tree.
         if node.version > tree.osm_version.unwrap_or(0) {
             let now = get_timestamp();
             let mut updated = tree.clone();
-            updated.osm_id = Some(node.id);
             updated.osm_version = Some(node.version);
             updated.last_sync_at = Some(now);
 
@@ -148,7 +147,6 @@ impl OsmReaderService {
 
         let tree = Tree {
             id: get_unique_id()?,
-            osm_id: Some(node.id),
             lat: node.lat,
             lon: node.lon,
             species: node.get_species(),
@@ -167,19 +165,21 @@ impl OsmReaderService {
 
         self.trees.add(&tree).await?;
 
+        self.trees.set_osm_id(tree.id, node.id, user_id).await?;
+
         info!("Tree {} added from OSM node {}.", tree.id, node.id);
 
         Ok(())
     }
 
     // Delete a tree that was removed from OSM.
-    async fn delete_tree(&self, tree: Tree, user_id: u64) -> Result<()> {
+    async fn delete_tree(&self, tree: Tree, osm_id: u64, user_id: u64) -> Result<()> {
         if tree.state != TreeState::Gone && tree.state != TreeState::Replaced {
             self.trees.mark_gone(tree.id, user_id).await?;
 
             info!(
-                "Tree {} marked as gone because OSM node {:?} was deleted.",
-                tree.id, tree.osm_id
+                "Tree {} marked as gone because OSM node {} was deleted.",
+                tree.id, osm_id
             );
         }
 

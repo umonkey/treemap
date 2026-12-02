@@ -99,10 +99,10 @@ impl ExportClient {
         Ok(Self { file, tx })
     }
 
-    pub async fn add_tree(&self, tree: &Tree) -> Result<()> {
+    pub async fn add_tree(&self, tree: &Tree, osm_id: Option<u64>) -> Result<()> {
         let query = InsertQuery::new("trees")
             .with_value("id", Value::from(tree.id as i64))
-            .with_value("osm_id", Value::from(tree.osm_id))
+            .with_value("osm_id", Value::from(osm_id))
             .with_value("added_at", Value::from(tree.added_at as i64))
             .with_value("updated_at", Value::from(tree.updated_at as i64))
             .with_value("lat", Value::from(tree.lat))
@@ -226,13 +226,16 @@ mod tests {
         let client = ExportClient::new().await?;
 
         client
-            .add_tree(&Tree {
-                id: 1,
-                lat: 40.0,
-                lon: 44.0,
-                species: "Platanus".to_string(),
-                ..Default::default()
-            })
+            .add_tree(
+                &Tree {
+                    id: 1,
+                    lat: 40.0,
+                    lon: 44.0,
+                    species: "Platanus".to_string(),
+                    ..Default::default()
+                },
+                None,
+            )
             .await?;
 
         let zipped = client.finalize().await?;

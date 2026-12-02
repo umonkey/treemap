@@ -30,6 +30,11 @@ export interface ITreeFile {
 	height?: number | null;
 }
 
+export interface ITreeTag {
+	key: string;
+	value: string;
+}
+
 export interface IUser {
 	id: string;
 	name: string;
@@ -75,7 +80,6 @@ export interface ITree {
 	lat: number;
 	lon: number;
 	address: string | null;
-	osm_id: number | null;
 	species: string;
 	notes: string | null;
 	height: number | null;
@@ -95,6 +99,7 @@ export interface ITree {
 export interface ISingleTree extends ITree {
 	users: IUser[];
 	comment_count?: number;
+	tags?: ITreeTag[];
 }
 
 export interface IMarkers {

@@ -160,10 +160,10 @@ impl OsmTreeRecord {
     }
 }
 
-impl From<&Tree> for OsmTreeRecord {
-    fn from(tree: &Tree) -> Self {
+impl OsmTreeRecord {
+    pub fn from_tree(tree: &Tree, osm_id: u64) -> Self {
         Self {
-            id: tree.osm_id.unwrap_or(0),
+            id: osm_id,
             lat: osm_round_coord(tree.lat),
             lon: osm_round_coord(tree.lon),
             genus: get_osm_genus(&tree.species),

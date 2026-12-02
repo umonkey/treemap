@@ -15,7 +15,6 @@ export const DEFAULT_TREE = {
 	lat: 40.181389,
 	lon: 44.514444,
 	address: 'Yerevan, Armenia',
-	osm_id: null,
 	species: 'Populus nigra',
 	notes: null,
 	height: null,

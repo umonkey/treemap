@@ -95,8 +95,10 @@ impl OsmTreeRepository {
     pub async fn get_nodes_to_delete(&self, limit: u64) -> Result<Vec<OsmTreeRecord>> {
         let sql = format!(
             "SELECT ot.* FROM `{TABLE}` ot \
-             JOIN trees t ON ot.id = t.osm_id \
-             WHERE (t.state = 'gone' OR t.state = 'replaced') \
+             JOIN tree_tags tt ON tt.key = 'osm:id' \
+             JOIN trees t ON tt.tree_id = t.id \
+             WHERE CAST(ot.id AS TEXT) = tt.value \
+             AND (t.state = 'gone' OR t.state = 'replaced') \
              AND ot.visible = 1 \
              ORDER BY ot.id ASC \
              LIMIT ?"

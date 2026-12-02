@@ -26,6 +26,15 @@ impl TagRepository {
         records.iter().map(TreeTag::from_attributes).collect()
     }
 
+    /// List all tags with a given key, across every tree.
+    pub async fn find_by_key(&self, key: &str) -> Result<Vec<TreeTag>> {
+        let query = SelectQuery::new(TABLE).with_condition("key", Value::from(key));
+
+        let records = self.db.get_records(query).await?;
+
+        records.iter().map(TreeTag::from_attributes).collect()
+    }
+
     pub async fn count(&self, tree_id: u64) -> Result<u64> {
         let query = CountQuery::new(TABLE).with_condition("tree_id", Value::from(tree_id));
 

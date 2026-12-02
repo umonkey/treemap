@@ -42,9 +42,16 @@ impl OsmWriterService {
         for tree in trees {
             let osm_id = self.osm.create_tree(changeset, &tree).await?;
 
-            self.trees
-                .update_osm_id(tree.id, osm_id, self.user_id)
-                .await?;
+            if self.trees.get_by_osm_id(osm_id).await?.is_some() {
+                warn!(
+                    "OSM node {} returned for tree {} is already claimed by another tree, not linking.",
+                    osm_id, tree.id
+                );
+            } else {
+                self.trees
+                    .update_osm_id(tree.id, osm_id, self.user_id)
+                    .await?;
+            }
 
             self.osm_trees
                 .add(&OsmTreeRecord {
@@ -126,8 +133,8 @@ impl OsmWriterService {
         let mut res = Vec::new();
         let max_ts = get_timestamp() - MIN_AGE;
 
-        for tree in self.trees.all().await? {
-            if tree.osm_id.is_some() || !tree.is_existing() {
+        for tree in self.trees.get_without_osm_id().await? {
+            if !tree.is_existing() {
                 continue;
             }
 
@@ -198,13 +205,11 @@ impl OsmWriterService {
     async fn get_changed_trees(&self) -> Result<Vec<OsmTreeRecord>> {
         let mut res = Vec::new();
 
-        for tree in self.trees.all().await? {
-            if tree.osm_id.is_some() {
-                let tree_record: OsmTreeRecord = (&tree).into();
+        for (tree, osm_id) in self.trees.get_with_osm_id().await? {
+            let tree_record = OsmTreeRecord::from_tree(&tree, osm_id);
 
-                if self.has_changes(&tree_record).await? {
-                    res.push(tree_record);
-                }
+            if self.has_changes(&tree_record).await? {
+                res.push(tree_record);
             }
         }
 

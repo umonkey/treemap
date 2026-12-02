@@ -37,7 +37,7 @@ See `pull/README.md` for the detailed algorithm, cache behaviour, and failure ha
 
 ## Pushing data to OSM
 
-New trees are pushed to OSM using the `treemap osm-push` command. We look in the `trees` table to find trees that don't have an `osm_id`, create a new changeset and send 100 of those trees to OSM using the API. We then set the new received `osm_id` in the `trees` table. This is how we push new trees to OSM. This process normally runs every hour.
+New trees are pushed to OSM using the `treemap osm-push` command. We look in the `trees` table to find trees that don't have an `osm:id` tag, create a new changeset and send 100 of those trees to OSM using the API. We then write the new received node id as the tree's `osm:id` tag. This is how we push new trees to OSM. This process normally runs every hour.
 
 The command exits early when no enabled instance has `enable_osm_push` set. Because `trees` is not scoped to an instance, the flag currently acts as a deployment-wide switch: if any enabled instance enables push, the command pushes all eligible new trees.
 

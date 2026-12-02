@@ -6,7 +6,6 @@ BEGIN;
 
 CREATE TABLE IF NOT EXISTS trees (
     `id` INT NOT NULL,
-    `osm_id` INT NULL,
     `lat` REAL NOT NULL,
     `lon` REAL NOT NULL,
     `species` TEXT NOT NULL, -- latin name
@@ -38,7 +37,6 @@ CREATE TABLE IF NOT EXISTS trees (
 
 CREATE INDEX IF NOT EXISTS trees_lat ON trees (lat);
 CREATE INDEX IF NOT EXISTS trees_lon ON trees (lon);
-CREATE UNIQUE INDEX IF NOT EXISTS trees_osm_id ON trees (osm_id);
 CREATE INDEX IF NOT EXISTS trees_state ON trees (state);
 CREATE INDEX IF NOT EXISTS trees_height_updated_at ON trees (height_updated_at);
 CREATE INDEX IF NOT EXISTS trees_diameter_updated_at ON trees (diameter_updated_at);

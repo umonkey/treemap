@@ -425,7 +425,6 @@ impl TreeService {
 
         let new = Tree {
             id: req.id,
-            osm_id: old.osm_id,
             species: req.species.unwrap_or(old.species),
             lat: req.lat.unwrap_or(old.lat),
             lon: req.lon.unwrap_or(old.lon),

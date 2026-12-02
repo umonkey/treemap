@@ -25,7 +25,7 @@ The `out meta;` part is required because the merge logic needs the node version,
 
 Remote changes are applied using the following algorithm:
 
-1. We use the local tree's `osm_id` field to find corresponding trees.
+1. We use the local tree's `osm:id` tag to find corresponding trees.
 2. If there is no local tree with that OSM id, we create a new one.
 3. If there is a local tree, but the node was deleted on the OSM side, we mark the tree as gone on our side.
 4. If the tree exists on both sides, and the remote version is newer, we update our local copy. We use the OSM node version number to track updates.

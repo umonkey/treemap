@@ -22,7 +22,6 @@ Table trees {
   comment_count int [not null, default: 0]
   replaces int
   replaced_by int
-  osm_id int [unique, note: 'OpenStreetMap ID']
   osm_version int
   last_sync_at int
 }
