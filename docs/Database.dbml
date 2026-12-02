@@ -27,6 +27,7 @@ Table trees {
   last_sync_at int
 }
 
+// Legacy tree property history. Read-only during the transition, then dropped in favour of the change journal.
 Table trees_props {
   id int [pk]
   tree_id int [not null]
@@ -34,6 +35,28 @@ Table trees_props {
   added_by int [not null]
   name text [not null]
   value text [not null]
+}
+
+// Planned append-only change journal (ADR 0032). Not yet in schema-sqlite.sql.
+// One row per logical action; the entity tables remain authoritative for current state.
+// No foreign keys: entity_kind and entity_id are polymorphic by design.
+Table journal_entries {
+  id int [pk, note: 'Monotonic id; defines entry order']
+  entity_kind text [not null, note: 'tree | water_source | panorama | user']
+  entity_id text [not null]
+  action text [not null, note: 'created | updated | confirmed | merged | replaced | removed | imported']
+  occurred_at int [not null, note: 'Server time when the change was recorded']
+  actor_id int [not null, note: 'User or service account id']
+  source text [not null, note: 'Application that submitted the write: web | cli | system']
+  correlation_id text [note: 'Groups events emitted by one request or job']
+  changes text [not null, note: 'JSON array of {field, old, new}']
+
+  Indexes {
+    (entity_kind, entity_id, id)
+    (occurred_at, id)
+    (actor_id, occurred_at)
+    correlation_id
+  }
 }
 
 Table water_source {
