@@ -39,7 +39,7 @@ The journal is append-only at the storage level: updates and deletes are rejecte
 
 All mutations of a tracked entity go through one write operation that persists the entity row and appends the event in the same transaction. Write transactions begin immediate, as ADR 0034 requires. The journal has no public write, update, or delete endpoint; only the internal recorder appends to it.
 
-A registry in code defines the tracked entities, their allowed fields, and their types. Writes reject unknown fields and wrong types. The legacy import is the single exception to unknown-field rejection: it records field names the registry does not know as display-only text, so old history stays visible. The registry is what keeps a generic table from becoming an untyped dumping ground, which is the main failure of the table it replaces. Field names and value encodings are a permanent contract: a tracked field is never renamed, never reused for another meaning, and never changes its encoding.
+A registry in code defines the tracked entities and their allowed fields. The legacy import records field names the registry does not know as display-only text, so old history stays visible. The registry is what keeps a generic table from becoming an untyped dumping ground, which is the main failure of the table it replaces. Field names and value encodings are a permanent contract: a tracked field is never renamed, never reused for another meaning, and never changes its encoding.
 
 Merges do not rewrite history. The secondary entity keeps its own events, and the merge is recorded as an event on each affected entity, sharing a correlation id. Nothing is moved between streams.
 
@@ -94,7 +94,7 @@ The legacy tree property table becomes read-only and is dropped once no reader r
 - Drift detection: once implemented, the verifier will catch any code path that writes a tracked entity outside the journal.
 - Write cost: each edit adds one transaction and one JSON encode. The database is shared with the chatbot, so transactions must stay short and the existing WAL and busy-timeout settings preserved.
 - Registry maintenance: every new tracked field must be added to the registry in the same change. This is deliberate, but it is ongoing work.
-- Generic envelope: the database no longer enforces per-entity foreign keys or column types. Type safety moves to the application registry, and the verifier will check for drift once implemented.
+- Generic envelope: the database no longer enforces per-entity foreign keys or column types. Field names are defined in the application registry, and the verifier will check for drift once implemented.
 - No tamper evidence: the journal is append-only by convention and trigger, not cryptographically provable. Product language must not claim otherwise.
 - No replay guarantee: the journal is history, not a rebuildable source of truth.
 - Retention: old notes and address values live indefinitely, so account deletion and redaction need an explicit policy. Personal data is kept out of change payloads, actor names are resolved at read time, and actors are referenced by id.
