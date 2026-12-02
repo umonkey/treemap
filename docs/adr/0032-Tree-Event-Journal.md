@@ -2,157 +2,102 @@
 
 - Date: 2026-11-08
 - Status: proposed
-
-This is the first ADR in this repository with a `proposed` status. It records a direction that is not implemented, so it should be accepted or superseded before the work starts.
+- Decision maker: project maintainers
+- Related: ADR 0006 (Tree Observations and Revisioning), ADR 0010 (Metric Update Tracking), ADR 0020 (Chatbot Outbox Pattern), ADR 0034 (Immediate write transactions)
+- Supersedes: none
+- Superseded by: none
 
 ## Context
 
-Tree attribute history lives in `trees_props`. Every row is a `(tree_id, name, value, added_at, added_by)` tuple, and readers aggregate the latest row per name. The tree history endpoint, the edit heatmap, and the statistics queries in `docs/Statistics.md` all read it, and the per-metric timestamp columns from ADR 0010 were backfilled from it.
+The goal is a complete and trustworthy change history for trees, a one-line-per-property history view, and a foundation that makes reverts possible later without implementing them now. The tree read model must stay a single indexed row per tree because spatial queries and filters target about one million trees.
 
-The table works as a display log but not as a reliable record of change. It is written beside the `trees` row rather than derived from it, and the two writes are independent.
+Tree attribute history currently lives in the `trees_props` table. Every row is a single property write: which tree, which property, the new value as text, when, and by whom. Readers reconstruct a property's current value from the most recent row for that tree and property. The tree history view, the edit heatmap, and the per-user statistics all read it, and the per-metric update timestamps were backfilled from it.
 
-- atomicity: `TreeRepository` updates `trees` and then inserts zero or more `trees_props` rows as separate statements. A failure between them leaves state and history inconsistent. Tree creation logs a partial baseline because it diffs against `Tree::default`, which omits fields whose default already matches, including `state`.
-- typing: `value` is `TEXT NOT NULL`. Numbers are stored as text, a cleared field becomes an empty string, and there is no `old` value. Readers must re-parse values per field name.
-- identity: `name` is free text. `location` packs two coordinates into one string and `merged_from` is a local convention, so the set of fields is implicit and typo-prone.
-- immutability: history is rewritten. The tree merger changes the `tree_id` of existing rows, and migration `008-tree-state-alive.sql` overwrote historical `sick`, `deformed`, and `healthy` values in place.
-- ordering: `added_at` has second precision, `find_by_tree` orders by it alone, and the row id is a snowflake, so two edits in one second have no defined order.
-- concurrency: updates are read-modify-write with no revision guard, so a concurrent edit can be lost while the log records only the survivor.
-- reads: `GET /v1/trees/{id}/history` returns the entire history for a tree and the frontend filters by field client-side. There is no index on `added_at`, although the heatmap and statistics scan by it.
+The table records display history, not a trustworthy record of change. It is written beside the tree row rather than derived from the same action, and the two writes are independent.
 
-The goal is a complete and trustworthy change history, a one-line-per-property history view, and a foundation that makes reverts possible later without implementing them now. The tree read model must stay a single indexed row per tree because spatial queries and filters target about one million trees (ADR 0010).
+- Atomicity: a tree update and its history entries are separate statements. A failure between them leaves the current state and the history inconsistent, and tree creation logs only a partial baseline because the diff omits fields whose default already matches the stored value.
+- Typing: values are untyped text. Numbers are stored as text, a cleared field becomes an empty string, and there is no previous value. Readers must re-parse values per property name.
+- Identity: property names are free text, and compound values are packed into a single string. The set of properties is implicit and typo-prone.
+- Immutability: history is rewritten. Merging trees moves existing rows to another tree, and an earlier migration overwrote historical state values in place.
+- Ordering: timestamps have second precision and history is ordered by timestamp alone, so two edits in the same second have no defined order.
+- Concurrency: updates are read-modify-write with no version guard, so a concurrent edit can be lost while the log records only the survivor.
+- Reads: the history endpoint returns the entire history for a tree and the client filters by property, although the heatmap and statistics scan the table by time.
 
 ## Decision
 
-Adopt an append-only event journal as the authoritative record of tree mutations, and keep the `trees` row as a materialized projection that is written in the same transaction as the event that justifies it.
+Adopt an append-only event journal as the authoritative record of tree mutations, and keep the tree row as a materialized projection written in the same transaction as the event that justifies it. The projection remains the only operational read model.
 
-### Event envelope
+The journal records one event per logical action, not per database transaction and not per field. A request that changes height, species, and state produces one event with three field changes. Each change carries the previous and the new value and preserves the value type, so null, zero, and text remain distinguishable. A confirmation of an unchanged value is recorded as its own event, which keeps the confirmation workflow's history line. Actions spanning several trees, such as a merge, produce one event per tree linked by a shared correlation identifier.
 
-Use one generic table, `events`, keyed by a stream rather than a table per entity:
+Every event records the actor and the origin of the action, so people, bots, OSM synchronization, imports, merges, and command-line jobs are distinguishable instead of all appearing as ordinary user edits.
 
-- `id`: snowflake, a global order.
-- `stream_kind`: `tree`, and later other entity kinds.
-- `stream_id`: the entity id as text.
-- `stream_version`: a per-stream sequence used for optimistic concurrency. It is null for imported legacy history, which cannot participate in concurrency.
-- `occurred_at`, `actor_id`, `actor_kind` (`user`, `bot`, `system`, `osm`), `kind` (`baseline`, `created`, `updated`, `confirmed`, `merged`, `replaced`, `removed`, `imported`), and `source` (`web`, `osm_pull`, `osm_push`, `import`, `merge`, `cli`, `backfill`).
-- `correlation_id`: groups events emitted by one request or job across streams.
-- `changes`: a JSON array of `{ field, old, new }` objects.
-- `schema_version`, and an optional `external_ref` used to deduplicate retried writes.
+Each tree carries a revision, and every write presents the revision it read. A stale write fails as a conflict instead of silently overwriting another user's edit. All mutations go through one write operation that reads the current row, computes the change set, persists the projection, and appends the event atomically. The change set is exhaustive by construction, so a new tree field cannot be persisted without being journaled.
 
-One event represents one logical action, not one database transaction and not one field. A request that changes height, species, and state produces one `updated` event with three change objects. A confirmation of an unchanged value produces a `confirmed` event whose change object has `old` equal to `new`, so the existing confirmation workflow keeps its history line. Multi-stream actions, such as a merge, write one event per stream sharing a `correlation_id`.
+The journal is append-only at the storage level: updates and deletes are rejected rather than discouraged by convention.
 
-JSON is used for `changes` because it keeps the event atomic, preserves value types (null versus zero versus text), and avoids a second table on the write path. A view expands it for the one-line-per-property history view:
+History reads are flattened. A view expands an event into one line per field change, and the history endpoint filters and pages by change, so a page always has the requested number of lines instead of loading the whole tree history.
 
-```sql
-CREATE VIEW tree_event_changes AS
-SELECT e.id AS event_id,
-       e.stream_id AS tree_id,
-       e.occurred_at,
-       e.actor_id,
-       e.actor_kind,
-       e.kind,
-       e.source,
-       json_extract(j.value, '$.field') AS field,
-       json_extract(j.value, '$.old') AS old_value,
-       json_extract(j.value, '$.new') AS new_value,
-       j.key AS change_index
-FROM events e, json_each(e.changes) j
-WHERE e.stream_kind = 'tree';
-```
+Write transactions begin immediate, as ADR 0034 requires, because the journal insert joins the projection write in the same transaction.
 
-The history endpoint filters and paginates by change, using `(occurred_at, event_id, change_index)` as the cursor, so a page always has the requested number of lines. It no longer loads the whole tree history.
+### Out of scope
 
-### Projection and concurrency
+- Revert and time travel, and their conflict experience. Storing previous values and a baseline is the only preparation required. A revert later appends a compensating event guarded by the revision.
+- Event-sourcing any entity other than trees. Alerts, water sources, users, files, comments, and observations keep their current models. Observations keep their snapshot revisioning.
+- Replaying the journal as the source of truth at startup. The projection is persistent and the journal is verified, not rebuilt on every boot.
+- An admin-only rebuild command. The verifier is enough for the first release.
 
-Add `trees.revision INT NOT NULL DEFAULT 1`. Every write goes through one repository method that, in one transaction, reads the old row, computes the change set, updates `trees` with `WHERE id = ? AND revision = ?`, inserts the event with the new revision, and commits. A zero-row update returns a conflict instead of silently losing an edit.
+## Migration and reversibility
 
-The change set is produced by one `diff` function that destructures every writable field without a `..` rest pattern, so adding a field to `Tree` fails to compile until the diff covers it. All writers pass an explicit actor kind and source. OSM sync, the merger, and address backfills stop appearing as ordinary user edits. The per-metric timestamp columns from ADR 0010 are filled from the same field-to-column mapping instead of scattered call sites.
+The schema change is additive: it creates the journal, adds the revision, and creates the indexes and the flattened view. No existing table is rewritten.
 
-Append-only is enforced in the database with `BEFORE UPDATE` and `BEFORE DELETE` triggers that abort on `events`. The `trees` projection remains the only operational read model.
+An idempotent command inserts one baseline event per existing tree with its current snapshot, so replay has a starting point. Existing property history becomes imported events marked as legacy, for display only, without previous values or a stream version.
 
-### Cutover
+The property history table becomes read-only and is dropped once no reader references it and the verifier has reported no drift in production for one release. The drop is irreversible; until it happens, the change can be abandoned by ignoring the journal.
 
-The schema migration is additive: it creates `events`, adds `trees.revision`, and creates the indexes and view. An idempotent CLI backfill then inserts one `baseline` event per existing tree with the current row snapshot, so replay has a starting point. It converts existing `trees_props` rows into `imported` events with `source = 'legacy'`, no `old` value, and no stream version, for display only. `trees_props` stays read-only for one release and is then dropped.
-
-A `verify-tree-events` CLI folds events from the latest baseline and compares each field with `trees`, reporting drift per tree. It runs against the seed database in CI and periodically in production. A `rebuild-tree` command is optional and admin-only.
-
-### Deferred
-
-- Revert and time-travel endpoints and their conflict UX. Storing `old` in every change is the only preparation required. A revert later writes a new compensating event guarded by the revision.
-- Event-sourcing any entity other than trees. Alerts, water sources, users, files, comments, and observations keep their current models. Observations keep the snapshot revisioning from ADR 0006.
-- Replay as the source of truth at startup. The projection is persistent and the journal is verified, not rebuilt on every boot.
+A verification command folds events from the latest baseline and compares each field with the tree row, reporting drift per tree. It runs against the seed database in CI and periodically in production.
 
 ## Rejected alternatives
 
-- Harden `trees_props`: add `old_value`, a type tag, a field enum, a foreign key, an index, and transactions. This fixes typing and atomicity but keeps one row per field with no action grouping, no baseline, no rebuild proof, and no place for actor source.
+- Harden the property history table: add previous values, type tags, a fixed field set, a foreign key, an index, and transactions. This fixes typing and atomicity but keeps one row per field, with no action grouping, no baseline, no rebuild proof, and nowhere to record actor origin.
 - Full event sourcing: rebuild every aggregate from events and treat the log as the only truth for all entities. The projection is still required for spatial and filtered tree queries, so the extra ceremony and migration risk buy nothing at this scale.
-- One event table per entity: typed columns and foreign keys per entity, at the cost of duplicated write and read code, a `UNION` for a global activity feed, cross-table ordering, and duplicated retention policy. The generic stream table supports a new entity with an enum variant and no migration.
-- Full-row snapshot per revision, as observations do: simple time travel and revert, but it duplicates long `notes`, grows faster, and loses field-level attribution unless changes are diffed anyway.
+- One event table per entity: typed columns and foreign keys per entity, at the cost of duplicated write and read code, a union for a global activity feed, cross-table ordering, and duplicated retention policy. A generic stream table supports a new entity without a migration.
+- Full-row snapshot per revision, as observations do: simple time travel and revert, but it duplicates long text fields, grows faster, and loses field-level attribution unless changes are diffed anyway.
 - A normalized child table of changes from day one: indexable per field, but it doubles the write path and the consistency surface. It can be added later without changing the event envelope if field-level analytics become hot.
 
 ## Consequences
 
 - Completeness: a tree change and its history are committed together or not at all, and the creation baseline includes every field.
 - Concurrency: a stale write fails with a conflict instead of overwriting another user's edit.
-- Trust: heatmap, per-user statistics, and the ADR 0010 timestamp columns can be derived from one action record instead of three independent conventions.
-- Preparedness: storing `old` values and a baseline means a revert endpoint can be added later without a migration.
-- Drift detection: the verifier catches any code path that writes `trees` outside the event path.
-- Write cost: each edit adds one transaction and one JSON encode. SQLite is shared with the chatbot, so transactions must stay short and the existing WAL and busy timeout settings must be preserved. A deferred `libsql` transaction that reads then writes can return `SQLITE_BUSY_SNAPSHOT`, so the write path needs an immediate transaction or a bounded retry.
-- Generic envelope: the database no longer enforces per-entity foreign keys or column types. Type safety moves to the Rust event payload enum, and the verifier checks for orphaned streams.
-- Retention: old `notes` and `address` values live indefinitely, so account deletion and redaction need an explicit policy.
-- History before the cutover stays lossy. Migration 008 already destroyed some values, and legacy rows have no `old` value, so no replay can recover them.
-- Scope: likes, view counters, files, and observations are not event-sourced. The events table must not become a log for high-volume telemetry or binary data.
-- No revert UI, no time travel, and no cross-entity activity feed are delivered by this decision.
+- Trust: heatmap, per-user statistics, and the per-metric update timestamps derive from one action record instead of three independent conventions.
+- Preparedness: previous values and a baseline mean a revert capability can be added later without a migration.
+- Drift detection: the verifier catches any code path that writes trees outside the event path.
+- Write cost: each edit adds one transaction and one JSON encode. The database is shared with the chatbot, so transactions must stay short and the existing WAL and busy-timeout settings preserved.
+- Generic envelope: the database no longer enforces per-entity foreign keys or column types. Type safety moves to the application's event payload model, and the verifier checks for orphaned streams.
+- Retention: old notes and address values live indefinitely, so account deletion and redaction need an explicit policy.
+- History before the migration stays lossy. An earlier migration already destroyed some state values, and legacy rows have no previous value, so no replay can recover them.
+- Scope: likes, view counters, files, and observations are not event-sourced. The journal must not become a log for high-volume telemetry or binary data.
+- No revert interface, no time travel, and no cross-entity activity feed are delivered by this decision.
+- New tree fields must extend the change model in the same change, which makes an unjournaled field a build failure rather than a silent gap.
+- Every new writer, including sync jobs, imports, bots, and admin commands, must declare an actor kind and origin and use the single write operation. A direct write to the tree row is a defect, and the verifier is expected to catch it.
+- New readers that need per-field attribution read the flattened history rather than infer change from the projection timestamps.
+- A second entity that needs change history reuses the generic stream envelope. That is the point to confirm or revise it.
+- The property history table is removed in a hard cutover. No new reader may be added to it during the transition.
 
-## Revisit trigger
+## Follow-ups
 
-This ADR records a direction, not scheduled work. Revisit and either accept or supersede it when any of the following happens:
+- Decide the history endpoint's response compatibility before it changes: either keep the current shape backed by the flattened view or accept a breaking change with the client updated in the same release.
+- Decide the conflict response and the client recovery path before the revision guard ships.
+- Decide a deduplication key for retried sync and queue writes before OSM synchronization writes through the journal.
+- Decide the retention and redaction policy for free-text values before account deletion or redaction is offered.
+
+## Revisit criteria
+
+Revisit and either accept or supersede this record when any of the following happens:
 
 - revert or time travel becomes a product requirement.
 - a second entity needs a change history, which is the point to confirm or revise the generic stream envelope.
 - `trees_props` causes a concrete data-loss or inconsistency incident.
-- edit volume or the `events` table size makes the view or the verifier too slow.
-- the deployment becomes multi-instance, which decides whether `instance_id` belongs in the envelope before the table is large.
+- edit volume or the journal size makes the flattened view or the verifier too slow.
+- the deployment becomes multi-instance, which decides whether an instance identifier belongs in the envelope before the journal is large.
 
 Until then, `trees_props` receives only correctness fixes and no expansion.
-
-## Appendix: schema sketch
-
-```sql
-CREATE TABLE events (
-  id             INTEGER PRIMARY KEY,
-  stream_kind    TEXT NOT NULL,
-  stream_id      TEXT NOT NULL,
-  stream_version INTEGER NULL,
-  occurred_at    INTEGER NOT NULL,
-  actor_id       INTEGER NOT NULL,
-  actor_kind     TEXT NOT NULL,
-  kind           TEXT NOT NULL,
-  source         TEXT NOT NULL,
-  correlation_id TEXT NULL,
-  changes        TEXT NOT NULL,
-  schema_version INTEGER NOT NULL DEFAULT 1,
-  external_ref   TEXT NULL
-);
-
-CREATE UNIQUE INDEX events_stream_version
-  ON events (stream_kind, stream_id, stream_version)
-  WHERE stream_version IS NOT NULL;
-
-CREATE UNIQUE INDEX events_external_ref
-  ON events (external_ref)
-  WHERE external_ref IS NOT NULL;
-
-CREATE INDEX events_stream ON events (stream_kind, stream_id, id);
-CREATE INDEX events_feed ON events (occurred_at, id);
-CREATE INDEX events_actor ON events (actor_id, occurred_at);
-
-CREATE TRIGGER events_no_update BEFORE UPDATE ON events
-BEGIN
-  SELECT RAISE(ABORT, 'events is append-only');
-END;
-
-CREATE TRIGGER events_no_delete BEFORE DELETE ON events
-BEGIN
-  SELECT RAISE(ABORT, 'events is append-only');
-END;
-```
