@@ -145,9 +145,6 @@ pub struct JournalChange {
     pub entry_id: u64,
     pub occurred_at: u64,
     pub actor_id: u64,
-    pub action: String,
-    pub change_index: i64,
     pub field: String,
-    pub old_value: Option<String>,
     pub new_value: Option<String>,
 }

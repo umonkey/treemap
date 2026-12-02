@@ -2,7 +2,7 @@
 
 This document describes how to get statistics from the SQLite database.
 
-All activity queries read the site history journal (`journal_entries`) and count distinct `actor_id` values for `entity_kind = 'tree'`. Activity from before the journal cutover appears only after `migrate-tree-props` imports the legacy tree property rows.
+All activity queries read the site history journal (`journal_entries`) and count distinct `actor_id` values for `entity_kind = 'tree'`. Activity from before the journal cutover exists only in deployments where the retired `migrate-tree-props` import ran; pre-cutover history is incomplete by design (ADR 0032).
 
 ## Monthly active users
 

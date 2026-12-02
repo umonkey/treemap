@@ -80,7 +80,6 @@ The binary also supports several CLI commands (run via `cargo run -- <command>`)
 - `osm-push-changes`: send tree updates to OSM.
 - `dispatch-queue`: run the queue consumer daemon.
 - `scan-panoramas`: scan and calculate file sizes for panoramas.
-- `migrate-tree-props`: import legacy tree property rows into the change journal.
 - `serve`: run the web server.
 - `storage-sync`: snapshot object storage inventory.
 - `update-tree-address N`: update street address for a single tree.

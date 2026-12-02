@@ -73,7 +73,7 @@ The first baseline for trees is the creation event of every tree created after t
 
 History for entities other than trees begins at the cutover. The platform must say so rather than imply that earlier changes are recoverable.
 
-The legacy tree property table becomes read-only and is dropped once no reader references it and, once the verifier exists, it has reported no drift in production for one release. The drop is irreversible; until it happens, the change can be abandoned by ignoring the journal.
+Migration 036 drops the legacy tree property table after the import ran in production. The drop is irreversible; once applied, the legacy rows exist only as imported journal events and the change can no longer be abandoned by ignoring the journal.
 
 ## Rejected alternatives
 
@@ -109,7 +109,6 @@ The legacy tree property table becomes read-only and is dropped once no reader r
 - Add the baseline command that writes an explicit snapshot baseline per existing tracked entity. Not yet implemented.
 - Decide the history endpoint's response compatibility before it changes: either keep the current shape backed by the reader's flattening or accept a breaking change with the client updated in the same release.
 - Decide whether to add a revision guard. Without one, a concurrent edit is lost and the journal records only the survivor.
-- Decide when the legacy tree property table is dropped: after one read-only release, or earlier once the verifier is clean.
 - Decide the history and retention rules for alerts, comments, and observations.
 - Decide the redaction policy for account deletion.
 - Decide the display label for events whose actor account has been deleted.
@@ -125,5 +124,3 @@ Revisit and either accept or supersede this record when any of the following hap
 - a second application writes to the journal.
 - tenants share one database.
 - edit volume or the journal size makes history reads or the verifier too slow.
-
-Until then, `trees_props` is read-only and receives no new writes.

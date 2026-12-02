@@ -613,7 +613,9 @@ impl Injectable for TreeRepository {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::journal::{JournalChange, JournalEntry, JournalRepository, Source};
+    use crate::domain::journal::models::JournalEntry;
+    use crate::domain::journal::repository::JournalRepository;
+    use crate::domain::journal::{JournalChange, Source};
     use crate::domain::tree::TreeState;
     use crate::services::AppState;
     use crate::services::ContextExt;
@@ -794,9 +796,10 @@ mod tests {
 
         let changes = changes_for(&repo, 10).await;
         let fields: Vec<&str> = changes.iter().map(|change| change.field.as_str()).collect();
+        let entries = entries_for(&repo, 10).await;
 
         assert_eq!(changes.len(), 3);
-        assert!(changes.iter().all(|change| change.action == "created"));
+        assert_eq!(entries, vec![("created".to_string(), None)]);
         assert_eq!(fields, vec!["species", "lat", "lon"]);
         assert!(!fields.contains(&"state"));
         assert!(!fields.contains(&"notes"));
@@ -822,9 +825,14 @@ mod tests {
         repo.update(&tree, 1).await.expect("Error updating tree.");
 
         let changes = changes_for(&repo, 11).await;
+        let newest = changes
+            .iter()
+            .map(|change| change.entry_id)
+            .max()
+            .expect("Missing journal changes.");
         let updated: Vec<&JournalChange> = changes
             .iter()
-            .filter(|change| change.action == "updated")
+            .filter(|change| change.entry_id == newest)
             .collect();
 
         assert_eq!(updated.len(), 2);
@@ -850,9 +858,9 @@ mod tests {
         let tree = repo.get(12).await.unwrap().unwrap();
         repo.update(&tree, 1).await.expect("Error updating tree.");
 
-        let changes = changes_for(&repo, 12).await;
+        let entries = entries_for(&repo, 12).await;
 
-        assert!(changes.iter().all(|change| change.action != "updated"));
+        assert_eq!(entries, vec![("created".to_string(), None)]);
     }
 
     #[tokio::test]
@@ -874,9 +882,14 @@ mod tests {
             .expect("Error moving tree.");
 
         let changes = changes_for(&repo, 13).await;
+        let newest = changes
+            .iter()
+            .map(|change| change.entry_id)
+            .max()
+            .expect("Missing journal changes.");
         let fields: Vec<&str> = changes
             .iter()
-            .filter(|change| change.action == "updated")
+            .filter(|change| change.entry_id == newest)
             .map(|change| change.field.as_str())
             .collect();
 
@@ -989,14 +1002,13 @@ mod tests {
             .find(|change| change.field == "merged_from")
             .expect("Missing merged_from change on target.");
 
-        assert_eq!(merged_from.action, "merged");
         assert_eq!(merged_from.new_value.as_deref(), Some("31"));
     }
 
     #[test]
     fn test_journal_registry_rejects_unknown_field() {
-        assert!(crate::domain::journal::validate(EntityKind::Tree, "bogus").is_err());
-        assert!(crate::domain::journal::validate(EntityKind::Tree, "species").is_ok());
+        assert!(crate::domain::journal::registry::validate(EntityKind::Tree, "bogus").is_err());
+        assert!(crate::domain::journal::registry::validate(EntityKind::Tree, "species").is_ok());
     }
 
     #[tokio::test]
@@ -1085,10 +1097,8 @@ mod tests {
             .expect("Error reading journal.");
 
         let fields: Vec<&str> = page.iter().map(|change| change.field.as_str()).collect();
-        let indexes: Vec<i64> = page.iter().map(|change| change.change_index).collect();
 
         assert_eq!(fields, vec!["species", "height", "circumference"]);
-        assert_eq!(indexes, vec![1, 0, 1]);
         assert_eq!(page[0].entry_id, 200);
         assert_eq!(page[2].entry_id, 100);
     }

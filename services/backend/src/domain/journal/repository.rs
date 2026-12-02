@@ -3,7 +3,6 @@ use crate::infra::database::{Database, InsertQuery, Value};
 use crate::services::{Context, Injectable};
 use crate::types::*;
 use crate::utils::{get_timestamp, get_unique_id};
-use std::collections::HashSet;
 use std::sync::Arc;
 
 const TABLE: &str = "journal_entries";
@@ -55,7 +54,7 @@ impl JournalRepository {
         limit: Option<u64>,
         offset: Option<u64>,
     ) -> Result<Vec<JournalChange>> {
-        let sql = "SELECT id, occurred_at, actor_id, action, changes FROM journal_entries WHERE entity_kind = ? AND entity_id = ? ORDER BY occurred_at DESC, id DESC";
+        let sql = "SELECT id, occurred_at, actor_id, changes FROM journal_entries WHERE entity_kind = ? AND entity_id = ? ORDER BY occurred_at DESC, id DESC";
 
         let params = [
             Value::from(kind.as_str()),
@@ -69,19 +68,15 @@ impl JournalRepository {
             let entry_id = row.require_u64("id")?;
             let occurred_at = row.require_u64("occurred_at")?;
             let actor_id = row.require_u64("actor_id")?;
-            let action = row.require_string("action")?;
             let encoded = row.require_string("changes")?;
             let entry_changes: Vec<Change> = serde_json::from_str(&encoded)?;
 
-            for (index, change) in entry_changes.iter().enumerate() {
+            for change in entry_changes.iter() {
                 changes.push(JournalChange {
                     entry_id,
                     occurred_at,
                     actor_id,
-                    action: action.clone(),
-                    change_index: i64::try_from(index).unwrap_or(i64::MAX),
                     field: change.field.clone(),
-                    old_value: render_value(change.old.as_ref()),
                     new_value: render_value(change.new.as_ref()),
                 });
             }
@@ -91,35 +86,6 @@ impl JournalRepository {
         let take = usize::try_from(limit.unwrap_or(u64::MAX)).unwrap_or(usize::MAX);
 
         Ok(changes.into_iter().skip(start).take(take).collect())
-    }
-
-    pub async fn existing_correlation_ids(&self, ids: &[String]) -> Result<HashSet<String>> {
-        if ids.is_empty() {
-            return Ok(HashSet::new());
-        }
-
-        let placeholders = vec!["?"; ids.len()].join(", ");
-
-        let sql = format!(
-            "SELECT correlation_id FROM journal_entries WHERE correlation_id IN ({placeholders})"
-        );
-
-        let params = ids
-            .iter()
-            .map(|id| Value::from(id.as_str()))
-            .collect::<Vec<_>>();
-
-        let rows = self.db.fetch_sql(&sql, &params).await?;
-
-        let mut ids = HashSet::new();
-
-        for row in rows {
-            if let Some(id) = row.get_string("correlation_id")? {
-                ids.insert(id);
-            }
-        }
-
-        Ok(ids)
     }
 }
 

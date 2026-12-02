@@ -1,5 +1,0 @@
-DELETE FROM trees_props;
-
-INSERT INTO trees_props (id, tree_id, added_at, name, value, added_by) VALUES (1, 1, 1754298465, 'state', 'alive', 1);
-INSERT INTO trees_props (id, tree_id, added_at, name, value, added_by) VALUES (2, 2, 1754382865, 'state', 'alive', 2);
-INSERT INTO trees_props (id, tree_id, added_at, name, value, added_by) VALUES (3, 3, 1754384865, 'state', 'alive', 1);

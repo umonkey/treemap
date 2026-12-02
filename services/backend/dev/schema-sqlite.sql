@@ -47,30 +47,9 @@ CREATE INDEX IF NOT EXISTS trees_images_updated_at ON trees (images_updated_at);
 CREATE INDEX IF NOT EXISTS trees_observations_updated_at ON trees (observations_updated_at);
 
 
--- Tree attributes.
--- This contains random properties, like year of planting, height, etc.
---
--- We keep all records ever added, we then aggregate them to use the latest
--- added value for each attribute to show on the tree page.
---
--- The code that reads or updates this table needs to be aware of the data
--- type, since the values are stored as strings.
-CREATE TABLE IF NOT EXISTS trees_props (
-    `id` INT NOT NULL,
-    `tree_id` INT NOT NULL,
-    `added_at` INT NOT NULL,
-    `added_by` INT NOT NULL,
-    `name` TEXT NOT NULL,
-    `value` TEXT NOT NULL,
-    PRIMARY KEY(`id`)
-);
-
-CREATE INDEX IF NOT EXISTS trees_props_tree_id ON trees_props (tree_id);
-
-
 -- Append-only history of changes to tree entities. New tree property changes
--- are written here instead of `trees_props`, which stays readable for legacy
--- data. Triggers reject every update and delete, so the table is append-only.
+-- are written here; it is the only record of tree attribute history. Triggers
+-- reject every update and delete, so the table is append-only.
 CREATE TABLE IF NOT EXISTS `journal_entries` (
     `id` INT NOT NULL,
     `entity_kind` TEXT NOT NULL,

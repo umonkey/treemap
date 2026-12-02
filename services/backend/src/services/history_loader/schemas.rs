@@ -52,10 +52,7 @@ mod tests {
             entry_id: 1,
             occurred_at: 2,
             actor_id: 3,
-            action: "updated".to_string(),
-            change_index: 0,
             field: "notes".to_string(),
-            old_value: None,
             new_value: None,
         }
     }

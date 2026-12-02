@@ -18,25 +18,7 @@ pub async fn migrate_timestamps_command() -> Result<()> {
     for tree in trees {
         let mut updates: Vec<(&str, u64)> = Vec::new();
 
-        // 1. Metrics from trees_props
-        for prop in &["height", "diameter", "circumference"] {
-            let sql = "SELECT MAX(added_at) as last_update FROM trees_props WHERE tree_id = ? AND name = ?";
-            let params = &[Value::from(tree.id as i64), Value::from(prop.to_string())];
-            let rows = db.fetch_sql(sql, params).await?;
-            if let Some(row) = rows.first() {
-                if let Ok(Some(ts)) = row.get_u64("last_update") {
-                    let field_name = match *prop {
-                        "height" => "height_updated_at",
-                        "diameter" => "diameter_updated_at",
-                        "circumference" => "circumference_updated_at",
-                        _ => unreachable!(),
-                    };
-                    updates.push((field_name, ts));
-                }
-            }
-        }
-
-        // 2. Images from trees_files
+        // 1. Images from trees_files
         let sql = "SELECT MAX(added_at) as last_update FROM trees_files WHERE tree_id = ?";
         let params = &[Value::from(tree.id as i64)];
         let rows = db.fetch_sql(sql, params).await?;
@@ -46,7 +28,7 @@ pub async fn migrate_timestamps_command() -> Result<()> {
             }
         }
 
-        // 3. Observations from observations
+        // 2. Observations from observations
         let sql = "SELECT MAX(created_at) as last_update FROM observations WHERE tree_id = ?";
         let params = &[Value::from(tree.id as i64)];
         let rows = db.fetch_sql(sql, params).await?;
