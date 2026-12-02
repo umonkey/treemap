@@ -1,7 +1,7 @@
 # ADR 0032: Append-only Site History Journal
 
 - Date: 2026-11-08
-- Status: proposed
+- Status: accepted (2026-12-02)
 - Decision maker: project maintainers
 - Related: ADR 0006 (Tree Observations and Revisioning), ADR 0010 (Metric Update Tracking), ADR 0015 (Multi-tenancy), ADR 0034 (Immediate write transactions)
 - Supersedes: none
@@ -31,7 +31,9 @@ Adopt one generic append-only journal as the authoritative record of changes to 
 
 The journal records one event per logical action, not per database transaction and not per field. A request that changes height, species, and state produces one event with three field changes. Each change carries the previous and the new value and preserves the value type, so null, zero, and text remain distinguishable. A confirmation of an unchanged value is recorded as its own event, which keeps the confirmation workflow's history line. Actions spanning several entities, such as a merge, produce one event per entity linked by a shared correlation identifier.
 
-Each event records the entity kind and id, the action, when it was recorded, the actor account id, the application that submitted the write, an optional correlation id, and the JSON change set. The actor is always a real user or service account; there is no separate actor kind, and human versus service is a property of the account. The source identifies the submitting application, currently `web`, `cli`, or `system`; it is a forensic label, not a security control. There is no origin channel, no schema version, no tenant identifier, and no cryptographic hash.
+Each event records the entity kind and id, the action, when it was recorded, the actor account id, the application that submitted the write, an optional correlation id, and the JSON change set. Each event also carries its own identifier from the same snowflake generator the entity tables already use, so it is unique across the backend, the CLI, and the daemons under exactly the assumption every other table makes. The actor is always a real user or service account; there is no separate actor kind, and human versus service is a property of the account. The source identifies the submitting application, currently `web`, `cli`, or `system`; it is a forensic label, not a security control. There is no origin channel, no schema version, no tenant identifier, and no cryptographic hash.
+
+Events are ordered by recorded time, with the event identifier breaking ties. The identifier is deliberately not the ordering key: imported history is written long after it happened and therefore receives later identifiers, so ordering by identifier alone would place old changes after new ones. Time first keeps the sequence truthful, and the identifier makes it deterministic within a second, where the table being replaced had no tie-breaker at all.
 
 The journal is append-only at the storage level: updates and deletes are rejected rather than discouraged by convention. This protects against accidental rewrites by migrations, cleanup scripts, or new code. It does not protect against anyone with direct database access, which is outside the threat model.
 
@@ -67,7 +69,7 @@ Alerts, comments, and observations are out of scope for this phase. Alerts are w
 
 The schema change is additive: it creates the journal, its indexes, and the flattened view. No existing table is rewritten.
 
-An idempotent command inserts one baseline event per existing tracked entity with its current snapshot, so folding has a starting point. Existing tree property rows become imported events marked as legacy, for display only, with no previous values and a reserved service account as the actor.
+An idempotent command inserts one baseline event per existing tracked entity with its current snapshot, so folding has a starting point. Existing tree property rows become imported events, one per row, that preserve the original actor and recorded time and mark the importing CLI as the source; they carry no previous value and are for display only.
 
 History for entities other than trees begins at the cutover. The platform must say so rather than imply that earlier changes are recoverable.
 
@@ -84,10 +86,11 @@ The legacy tree property table becomes read-only and is dropped once no reader r
 
 ## Consequences
 
-- Completeness: an entity change and its history are committed together or not at all, and the creation baseline includes every tracked field.
+- Completeness: an entity change and its history are committed together or not at all; the creation event records the fields that differ from their defaults, and folding starts from the registry defaults.
 - Attribution: every event records the actor account and the submitting application, so people, internal jobs, and future applications are distinguishable.
 - Trust: heatmap, per-user statistics, and the per-metric update timestamps can derive from one action record instead of separate conventions.
 - Merge safety: merging no longer rewrites the losing entity's history.
+- Ordering: the identifier increases with time within one process and is unique but not strictly increasing between processes, so same-second events are deterministic without being a total order over real time. Chronology always comes from the recorded time.
 - Drift detection: the verifier catches any code path that writes a tracked entity outside the journal.
 - Write cost: each edit adds one transaction and one JSON encode. The database is shared with the chatbot, so transactions must stay short and the existing WAL and busy-timeout settings preserved.
 - Registry maintenance: every new tracked field must be added to the registry in the same change. This is deliberate, but it is ongoing work.
@@ -121,4 +124,4 @@ Revisit and either accept or supersede this record when any of the following hap
 - tenants share one database.
 - edit volume or the journal size makes the flattened view or the verifier too slow.
 
-Until then, `trees_props` receives only correctness fixes and no expansion.
+Until then, `trees_props` is read-only and receives no new writes.

@@ -1,9 +1,14 @@
+use crate::domain::journal::Source;
 use crate::services::tree_merger::TreeMergerService;
 use crate::services::*;
 use crate::types::Result;
 
 pub async fn osm_remap_duplicates_command() -> Result<()> {
-    let state = AppState::new().await?.session().await?;
+    let state = AppState::new()
+        .await?
+        .with_source(Source::Cli)
+        .session()
+        .await?;
 
     let merger = state.build::<TreeMergerService>()?;
 

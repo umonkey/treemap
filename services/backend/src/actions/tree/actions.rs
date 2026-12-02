@@ -3,10 +3,10 @@ use super::schemas::*;
 use crate::actions::tree::schemas::ObservationRead;
 use crate::actions::user::UserList;
 use crate::domain::file::parse_file_ids;
+use crate::domain::journal::JournalService;
 use crate::domain::like::LikeService;
 use crate::domain::observation::ObservationService;
 use crate::domain::panorama::PanoramaService;
-use crate::domain::prop::PropService;
 use crate::domain::tree::NewTreeDefaultsResponse;
 use crate::domain::tree::ReplaceTreeRequest;
 use crate::domain::tree::{
@@ -17,7 +17,7 @@ use crate::domain::user::UserService;
 use crate::services::app::{
     OptionalUserId, PhotoCreate, PhotoManage, RequirePermission, TreeCreate, UserId,
 };
-use crate::services::prop_loader::{PropList, PropLoader};
+use crate::services::history_loader::{HistoryList, HistoryLoader};
 use crate::services::tree_loader::SingleTreeResponse;
 use crate::services::tree_loader::{TreeList, TreeLoader};
 use crate::services::Injected;
@@ -30,6 +30,12 @@ use serde::Deserialize;
 #[derive(Debug, Deserialize)]
 pub struct PathInfo {
     pub id: u64,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct HistoryRequest {
+    pub limit: Option<u64>,
+    pub offset: Option<u64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -134,11 +140,14 @@ pub async fn get_tree_defaults_action(
 #[get("/{id:\\d+}/history")]
 pub async fn get_tree_history_action(
     path: Path<PathInfo>,
-    service: Injected<PropService>,
-    loader: Injected<PropLoader>,
-) -> Result<Json<PropList>> {
-    let props = service.get_history(path.id).await?;
-    let res = loader.load_list(&props).await?;
+    query: Query<HistoryRequest>,
+    service: Injected<JournalService>,
+    loader: Injected<HistoryLoader>,
+) -> Result<Json<HistoryList>> {
+    let changes = service
+        .tree_history(path.id, query.limit, query.offset)
+        .await?;
+    let res = loader.load_list(&changes).await?;
     Ok(Json(res))
 }
 

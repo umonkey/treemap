@@ -141,8 +141,11 @@ impl UserRepository {
     }
 
     pub async fn get_tree_actors(&self, tree_id: u64) -> Result<Vec<User>> {
-        let query = "SELECT DISTINCT * FROM users WHERE id IN (SELECT added_by FROM trees_files WHERE tree_id = ? AND deleted_at IS NULL UNION SELECT added_by FROM trees_props WHERE tree_id = ?) ORDER BY id";
-        let params = &[Value::from(tree_id as i64), Value::from(tree_id as i64)];
+        let query = "SELECT DISTINCT * FROM users WHERE id IN (SELECT added_by FROM trees_files WHERE tree_id = ? AND deleted_at IS NULL UNION SELECT actor_id FROM journal_entries WHERE entity_kind = 'tree' AND entity_id = ?) ORDER BY id";
+        let params = &[
+            Value::from(tree_id as i64),
+            Value::from(tree_id.to_string()),
+        ];
 
         self.query_multiple_sql(query, params).await
     }
@@ -186,7 +189,6 @@ impl Injectable for UserRepository {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::prop::PropRecord;
     use crate::domain::tree_file::TreeFile;
     use crate::services::AppState;
     use crate::services::ContextExt;
@@ -250,18 +252,19 @@ mod tests {
         .await
         .expect("Failed to add tree file link");
 
-        // Add a tree prop by user 2
-        let prop = PropRecord {
-            id: 1,
-            tree_id: 100,
-            added_by: 2,
-            name: "test".to_string(),
-            value: "value".to_string(),
-            ..Default::default()
-        };
-        db.add_record(InsertQuery::new("trees_props").with_values(prop.to_attributes()))
-            .await
-            .expect("Failed to add prop");
+        // Add a journal entry by user 2
+        db.execute_sql(
+            "INSERT INTO `journal_entries` (`id`, `entity_kind`, `entity_id`, `action`, `occurred_at`, `actor_id`, `source`, `correlation_id`, `changes`) VALUES (?, 'tree', ?, 'updated', ?, ?, 'web', NULL, ?)",
+            &[
+                Value::from(1_i64),
+                Value::from("100"),
+                Value::from(200_i64),
+                Value::from(2_i64),
+                Value::from(r#"[{"field":"state","old":null,"new":"alive"}]"#),
+            ],
+        )
+        .await
+        .expect("Failed to add journal entry");
 
         let actors = repo
             .get_tree_actors(100)

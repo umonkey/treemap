@@ -1,3 +1,4 @@
+use crate::domain::journal::Source;
 use crate::domain::tree::TreeService;
 use crate::services::*;
 use crate::types::{Error, Result};
@@ -23,7 +24,7 @@ pub async fn update_tree_address_command() -> Result<()> {
         }
     };
 
-    let state = AppState::new().await?;
+    let state = AppState::new().await?.with_source(Source::Cli);
 
     let trees = state.build::<TreeService>()?;
 

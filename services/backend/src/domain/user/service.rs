@@ -36,14 +36,14 @@ impl UserService {
 
     pub async fn get_top_users(&self) -> Result<Vec<UserActivity>> {
         let after = get_timestamp() - 86400 * 30;
-        let query: &str = "SELECT `added_by`, COUNT(1) AS `cnt` FROM `trees_props` WHERE `added_at` >= ? GROUP BY `added_by` ORDER BY `cnt` DESC LIMIT 5";
+        let query: &str = "SELECT `actor_id`, COUNT(1) AS `cnt` FROM `journal_entries` WHERE `entity_kind` = 'tree' AND `occurred_at` >= ? GROUP BY `actor_id` ORDER BY `cnt` DESC LIMIT 5";
         let params = vec![Value::from(after as i64)];
 
         let rows = self.db.fetch_sql(query, &params).await?;
 
         let mut pairs: Vec<(u64, u64)> = Vec::new();
         for row in rows {
-            pairs.push((row.require_u64("added_by")?, row.require_u64("cnt")?));
+            pairs.push((row.require_u64("actor_id")?, row.require_u64("cnt")?));
         }
 
         let ids: Vec<u64> = pairs.iter().map(|(id, _)| *id).collect();

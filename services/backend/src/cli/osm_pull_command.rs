@@ -1,4 +1,5 @@
 use crate::domain::instance::{Instance, InstanceService};
+use crate::domain::journal::Source;
 use crate::services::*;
 use crate::types::Result;
 use crate::utils::{build_overpass_query, get_timestamp};
@@ -11,7 +12,7 @@ use log::{error, info, warn};
 // tagged with the instance, so one bad instance does not stop the others or
 // abort the cron job.
 pub async fn osm_pull_command() -> Result<()> {
-    let state = AppState::new().await?;
+    let state = AppState::new().await?.with_source(Source::Cli);
 
     let instances = state
         .build::<InstanceService>()?

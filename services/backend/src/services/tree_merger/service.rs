@@ -1,18 +1,17 @@
 use super::clustering::{clusterize, filter_by_states, find_candidates};
 use crate::domain::comment::CommentRepository;
+use crate::domain::journal::Action;
 use crate::domain::like::LikeRepository;
 use crate::domain::observation::ObservationRepository;
 use crate::domain::osm::OsmTreeRepository;
-use crate::domain::prop::{PropRecord, PropRepository};
 use crate::domain::tree::{TreeLocation, TreeRepository, TreeState};
 use crate::domain::tree_file::TreeFileRepository;
 use crate::services::{Context, Injectable};
 use crate::types::*;
+use crate::utils::get_unique_id;
 use log::{debug, info};
 use std::collections::HashSet;
 use std::sync::Arc;
-
-const EXCLUDED_MERGE_PROPS: &[&str] = &["replaced_by", "replaces"];
 
 pub struct TreeMergerService {
     trees: Arc<TreeRepository>,
@@ -20,7 +19,6 @@ pub struct TreeMergerService {
     comments: Arc<CommentRepository>,
     likes: Arc<LikeRepository>,
     observations: Arc<ObservationRepository>,
-    props: Arc<PropRepository>,
     osm_trees: Arc<OsmTreeRepository>,
     bot_user_id: u64,
 }
@@ -123,7 +121,7 @@ impl TreeMergerService {
         }
 
         self.trees
-            .mark_as_merged(from_id, to_id, self.bot_user_id)
+            .mark_as_merged(from_id, to_id, self.bot_user_id, None)
             .await?;
 
         info!("Tree {} marked as replaced by {}.", from_id, to_id);
@@ -245,7 +243,17 @@ impl TreeMergerService {
         }
 
         // Update main tree with merged values
-        self.trees.update(&merged_tree, self.bot_user_id).await?;
+        let correlation = get_unique_id()?.to_string();
+
+        self.trees
+            .update_recorded(
+                &merged_tree,
+                self.bot_user_id,
+                Action::Merged,
+                Some(&correlation),
+                Vec::new(),
+            )
+            .await?;
 
         // (5) Should move all photos into the main tree
         self.files.reassign_all(from.id, to.id).await?;
@@ -259,41 +267,9 @@ impl TreeMergerService {
         // Move observations
         self.observations.reassign_all(from.id, to.id).await?;
 
-        // Move props history
-        let secondary_props = self.props.find_by_tree(from.id).await?;
-
-        let prop_ids_to_move: Vec<u64> = secondary_props
-            .into_iter()
-            .filter(|p| {
-                if EXCLUDED_MERGE_PROPS.contains(&p.name.as_str()) {
-                    return false;
-                }
-
-                if p.name == "state" && p.value == TreeState::Replaced.as_str() {
-                    return false;
-                }
-
-                true
-            })
-            .map(|p| p.id)
-            .collect();
-
-        self.props.update_tree_id(prop_ids_to_move, to.id).await?;
-
-        // Add audit trail entry
-        self.props
-            .add(&PropRecord {
-                tree_id: to.id,
-                name: "merged_from".to_string(),
-                value: from.id.to_string(),
-                added_by: self.bot_user_id,
-                ..Default::default()
-            })
-            .await?;
-
         // (6) Should mark merged trees as replaced, with replaced_by pointing to the new tree.
         self.trees
-            .mark_as_merged(from.id, to.id, self.bot_user_id)
+            .mark_as_merged(from.id, to.id, self.bot_user_id, Some(&correlation))
             .await?;
 
         info!("Tree {} merged into {}.", from.id, to.id);
@@ -365,7 +341,6 @@ impl Injectable for TreeMergerService {
             comments: Arc::new(ctx.build::<CommentRepository>()?),
             likes: Arc::new(ctx.build::<LikeRepository>()?),
             observations: Arc::new(ctx.build::<ObservationRepository>()?),
-            props: Arc::new(ctx.build::<PropRepository>()?),
             osm_trees: Arc::new(ctx.build::<OsmTreeRepository>()?),
             bot_user_id: ctx.config().bot_user_id,
         })

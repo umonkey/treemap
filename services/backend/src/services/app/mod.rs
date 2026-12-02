@@ -1,4 +1,5 @@
 use crate::domain::email::{EmailRepository, EmailService};
+use crate::domain::journal::Source;
 use crate::infra::batch::BatchClient;
 use crate::infra::config::Config;
 use crate::infra::database::Database;
@@ -14,6 +15,7 @@ use std::sync::Arc;
 
 pub trait Context {
     fn database(&self) -> Arc<Database>;
+    fn source(&self) -> Source;
     fn config(&self) -> Arc<Config>;
     fn queue(&self) -> Arc<Queue>;
     fn secrets(&self) -> Arc<Secrets>;
@@ -71,6 +73,7 @@ pub use require_permission::*;
 #[derive(Clone)]
 pub struct AppState {
     pub database: Arc<Database>,
+    pub source: Source,
     pub config: Arc<Config>,
     pub queue: Arc<Queue>,
     pub secrets: Arc<Secrets>,
@@ -109,6 +112,7 @@ impl AppState {
 
         Ok(Self {
             database,
+            source: Source::Web,
             config,
             queue,
             secrets,
@@ -120,6 +124,11 @@ impl AppState {
             batch,
             email,
         })
+    }
+
+    pub fn with_source(mut self, source: Source) -> Self {
+        self.source = source;
+        self
     }
 
     pub async fn session(&self) -> Result<Self> {
@@ -143,6 +152,7 @@ impl AppState {
     fn with_database(&self, database: Arc<Database>) -> Self {
         Self {
             database,
+            source: self.source,
             config: self.config.clone(),
             queue: self.queue.clone(),
             secrets: self.secrets.clone(),
@@ -191,6 +201,10 @@ impl AppState {
 impl Context for AppState {
     fn database(&self) -> Arc<Database> {
         self.database.clone()
+    }
+
+    fn source(&self) -> Source {
+        self.source
     }
 
     fn config(&self) -> Arc<Config> {

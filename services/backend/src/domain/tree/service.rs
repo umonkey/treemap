@@ -1,6 +1,6 @@
 use super::schemas::*;
 use crate::domain::comment::{CommentEntity, CommentService};
-use crate::domain::prop::{PropRecord, PropRepository};
+use crate::domain::journal::{Action, Change, EntityKind, JournalService};
 use crate::domain::tree::{Tree, TreeRepository, TreeState};
 use crate::domain::user::UserRepository;
 use crate::infra::database::{Database, Value};
@@ -21,7 +21,7 @@ pub struct TreeService {
     trees: Arc<TreeRepository>,
     users: Arc<UserRepository>,
     queue: Arc<Queue>,
-    props: Arc<PropRepository>,
+    journal: Arc<JournalService>,
     nominatim: Arc<NominatimClient>,
     bot_user_id: u64,
 }
@@ -150,8 +150,12 @@ impl TreeService {
             ..Default::default()
         };
 
-        self.trees.add(&new).await?;
-        self.trees.replace(old.id, new.id, req.user_id).await?;
+        let correlation = get_unique_id()?.to_string();
+
+        self.trees.add_linked(&new, Some(&correlation)).await?;
+        self.trees
+            .replace(old.id, new.id, req.user_id, Some(&correlation))
+            .await?;
         self.schedule_files(new.id, req.files.clone()).await?;
         self.users.increment_tree_count(req.user_id).await?;
 
@@ -196,24 +200,26 @@ impl TreeService {
         // Validate that tree exists.
         let tree = self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
 
-        if tree.diameter == Some(value) {
-            // If the diameter is the same, we still need to store the property update.
-            self.props
-                .add(&PropRecord {
-                    tree_id,
-                    name: "diameter".to_string(),
-                    value: value.to_string(),
-                    added_by: user_id,
-                    ..Default::default()
-                })
-                .await?;
-        }
+        let is_confirmation = tree.diameter == Some(value);
 
         let mut new_tree = tree.clone();
         new_tree.diameter = Some(value);
         new_tree.diameter_updated_at = get_timestamp();
 
         let updated = self.trees.update(&new_tree, user_id).await?;
+
+        if is_confirmation {
+            self.journal
+                .record(
+                    EntityKind::Tree,
+                    tree_id,
+                    Action::Confirmed,
+                    user_id,
+                    None,
+                    vec![Change::number("diameter", Some(value), value)],
+                )
+                .await?;
+        }
 
         self.users.increment_update_count(user_id).await?;
 
@@ -226,24 +232,26 @@ impl TreeService {
         // Make sure the tree exists.
         let tree = self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
 
-        if tree.height == Some(value) {
-            // If the height is the same, we still need to store the property update.
-            self.props
-                .add(&PropRecord {
-                    tree_id,
-                    name: "height".to_string(),
-                    value: value.to_string(),
-                    added_by: user_id,
-                    ..Default::default()
-                })
-                .await?;
-        }
+        let is_confirmation = tree.height == Some(value);
 
         let mut new_tree = tree.clone();
         new_tree.height = Some(value);
         new_tree.height_updated_at = get_timestamp();
 
         let updated = self.trees.update(&new_tree, user_id).await?;
+
+        if is_confirmation {
+            self.journal
+                .record(
+                    EntityKind::Tree,
+                    tree_id,
+                    Action::Confirmed,
+                    user_id,
+                    None,
+                    vec![Change::number("height", Some(value), value)],
+                )
+                .await?;
+        }
 
         self.users.increment_update_count(user_id).await?;
 
@@ -261,29 +269,31 @@ impl TreeService {
         // Make sure the tree exists.
         let tree = self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
 
-        if tree.species == species {
-            // If the species is the same, we still need to store the property update.
-            self.props
-                .add(&PropRecord {
-                    tree_id,
-                    name: "species".to_string(),
-                    value: species.clone(),
-                    added_by: user_id,
-                    ..Default::default()
-                })
-                .await?;
-        }
+        let is_confirmation = tree.species == species;
 
         let updated = self
             .trees
             .update(
                 &Tree {
-                    species,
+                    species: species.clone(),
                     ..tree.clone()
                 },
                 user_id,
             )
             .await?;
+
+        if is_confirmation {
+            self.journal
+                .record(
+                    EntityKind::Tree,
+                    tree_id,
+                    Action::Confirmed,
+                    user_id,
+                    None,
+                    vec![Change::text("species", Some(&species), &species)],
+                )
+                .await?;
+        }
 
         self.users.increment_update_count(user_id).await?;
 
@@ -302,18 +312,7 @@ impl TreeService {
         // Make sure the tree exists.
         let tree = self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
 
-        if tree.lat == lat && tree.lon == lon {
-            // If the height is the same, we still need to store the property update.
-            self.props
-                .add(&PropRecord {
-                    tree_id,
-                    name: "location".to_string(),
-                    value: format!("{lat},{lon}").to_string(),
-                    added_by: user_id,
-                    ..Default::default()
-                })
-                .await?;
-        }
+        let is_confirmation = tree.lat == lat && tree.lon == lon;
 
         let updated = self
             .trees
@@ -326,6 +325,22 @@ impl TreeService {
                 user_id,
             )
             .await?;
+
+        if is_confirmation {
+            self.journal
+                .record(
+                    EntityKind::Tree,
+                    tree_id,
+                    Action::Confirmed,
+                    user_id,
+                    None,
+                    vec![
+                        Change::number("lat", Some(lat), lat),
+                        Change::number("lon", Some(lon), lon),
+                    ],
+                )
+                .await?;
+        }
 
         self.users.increment_update_count(user_id).await?;
 
@@ -346,17 +361,7 @@ impl TreeService {
 
         // The update method only logs changes, but for this explicit handler
         // we need to save all data, even if no changes were made (confirm the value).
-        if tree.state == value {
-            self.props
-                .add(&PropRecord {
-                    tree_id,
-                    name: "state".to_string(),
-                    value: value.as_str().to_string(),
-                    added_by: user_id,
-                    ..Default::default()
-                })
-                .await?;
-        }
+        let is_confirmation = tree.state == value;
 
         let updated = self
             .trees
@@ -368,6 +373,19 @@ impl TreeService {
                 user_id,
             )
             .await?;
+
+        if is_confirmation {
+            self.journal
+                .record(
+                    EntityKind::Tree,
+                    tree_id,
+                    Action::Confirmed,
+                    user_id,
+                    None,
+                    vec![Change::text("state", Some(value.as_str()), value.as_str())],
+                )
+                .await?;
+        }
 
         self.users.increment_update_count(user_id).await?;
 
@@ -700,7 +718,7 @@ impl Injectable for TreeService {
             trees: Arc::new(ctx.build::<TreeRepository>()?),
             users: Arc::new(ctx.build::<UserRepository>()?),
             queue: ctx.queue(),
-            props: Arc::new(ctx.build::<PropRepository>()?),
+            journal: Arc::new(ctx.build::<JournalService>()?),
             nominatim: Arc::new(ctx.build::<NominatimClient>()?),
             bot_user_id: ctx.config().bot_user_id,
         })

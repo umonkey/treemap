@@ -1,8 +1,10 @@
 //! This is how a single tree is stored in the database.
 
+use crate::domain::journal::{fields, Change, EntityKind};
 use crate::infra::database::{Attributes, Value};
 use crate::types::Result;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde_json::Value as JsonValue;
 use std::fmt;
 use std::str::FromStr;
 
@@ -292,11 +294,99 @@ impl Tree {
         Some(self.species.clone())
     }
 
+    /// The tracked fields that differ between this tree and `old`, in registry
+    /// order. Counters, derived timestamps and sync bookkeeping are not tracked.
+    pub fn tracked_changes(&self, old: &Tree) -> Vec<Change> {
+        let mut changes = Vec::new();
+
+        for field in fields(EntityKind::Tree) {
+            let Some(new_value) = self.journal_value(field.name) else {
+                continue;
+            };
+
+            let Some(old_value) = old.journal_value(field.name) else {
+                continue;
+            };
+
+            if new_value != old_value {
+                changes.push(Change::new(field.name, Some(old_value), Some(new_value)));
+            }
+        }
+
+        changes
+    }
+
+    /// The tracked fields that differ from their registry defaults, for a
+    /// `created` entry. Folding a tree starts from those defaults.
+    pub fn creation_changes(&self) -> Vec<Change> {
+        let mut changes = Vec::new();
+
+        for field in fields(EntityKind::Tree) {
+            let Some(value) = self.journal_value(field.name) else {
+                continue;
+            };
+
+            if value != field.default {
+                changes.push(Change::new(field.name, None, Some(value)));
+            }
+        }
+
+        changes
+    }
+
+    fn journal_value(&self, name: &str) -> Option<JsonValue> {
+        match name {
+            "species" => Some(JsonValue::String(self.species.clone())),
+            "notes" => Some(optional_text(&self.notes)),
+            "height" => Some(optional_number(self.height)),
+            "circumference" => Some(optional_number(self.circumference)),
+            "diameter" => Some(optional_number(self.diameter)),
+            "state" => Some(JsonValue::String(self.state.as_str().to_string())),
+            "lat" => Some(JsonValue::from(self.lat)),
+            "lon" => Some(JsonValue::from(self.lon)),
+            "year" => Some(optional_i64(self.year)),
+            "address" => Some(optional_text(&self.address)),
+            "replaces" => Some(optional_u64(self.replaces)),
+            "replaced_by" => Some(optional_u64(self.replaced_by)),
+            "osm_id" => Some(optional_u64(self.osm_id)),
+            "thumbnail_file_id" => Some(optional_u64(self.thumbnail_file_id)),
+            _ => None,
+        }
+    }
+
     fn oi64(value: &Option<u64>) -> Value {
         match value {
             Some(value) => Value::from(*value as i64),
             _ => Value::Null,
         }
+    }
+}
+
+fn optional_text(value: &Option<String>) -> JsonValue {
+    match value {
+        Some(value) => JsonValue::String(value.clone()),
+        None => JsonValue::Null,
+    }
+}
+
+fn optional_number(value: Option<f64>) -> JsonValue {
+    match value {
+        Some(value) => JsonValue::from(value),
+        None => JsonValue::Null,
+    }
+}
+
+fn optional_i64(value: Option<i64>) -> JsonValue {
+    match value {
+        Some(value) => JsonValue::from(value),
+        None => JsonValue::Null,
+    }
+}
+
+fn optional_u64(value: Option<u64>) -> JsonValue {
+    match value {
+        Some(value) => JsonValue::from(value),
+        None => JsonValue::Null,
     }
 }
 
@@ -339,5 +429,59 @@ mod tests {
     #[test]
     fn get_genus_returns_none_for_a_species_containing_unknown() {
         assert_eq!(tree("unknown tree").get_genus(), None);
+    }
+
+    #[test]
+    fn creation_changes_records_only_non_default_fields() {
+        let tree = Tree {
+            lat: 40.0,
+            lon: 44.0,
+            species: "Tilia cordata".to_string(),
+            ..Default::default()
+        };
+
+        let changes = tree.creation_changes();
+        let fields: Vec<&str> = changes.iter().map(|change| change.field.as_str()).collect();
+
+        assert_eq!(fields, vec!["species", "lat", "lon"]);
+    }
+
+    #[test]
+    fn tracked_changes_records_lat_and_lon_separately() {
+        let old = Tree {
+            lat: 40.0,
+            lon: 44.0,
+            ..Default::default()
+        };
+
+        let new = Tree {
+            lat: 40.1,
+            lon: 44.2,
+            ..old.clone()
+        };
+
+        let changes = new.tracked_changes(&old);
+        let fields: Vec<&str> = changes.iter().map(|change| change.field.as_str()).collect();
+
+        assert_eq!(fields, vec!["lat", "lon"]);
+    }
+
+    #[test]
+    fn tracked_changes_skips_untracked_fields() {
+        let old = Tree {
+            lat: 40.0,
+            lon: 44.0,
+            ..Default::default()
+        };
+
+        let new = Tree {
+            like_count: 10,
+            comment_count: 5,
+            updated_at: 123,
+            updated_by: 9,
+            ..old.clone()
+        };
+
+        assert!(new.tracked_changes(&old).is_empty());
     }
 }

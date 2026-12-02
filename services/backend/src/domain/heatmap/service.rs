@@ -20,7 +20,7 @@ impl HeatmapService {
         let rows = self
             .db
             .fetch_sql(
-                "SELECT DATE(added_at, 'unixepoch') AS date, COUNT(distinct tree_id) AS count FROM trees_props WHERE added_at >= ?1 AND added_at < ?2 GROUP BY date ORDER BY date",
+                "SELECT DATE(occurred_at, 'unixepoch') AS date, COUNT(DISTINCT entity_id) AS count FROM journal_entries WHERE entity_kind = 'tree' AND occurred_at >= ?1 AND occurred_at < ?2 GROUP BY date ORDER BY date",
                 &[Value::from(after), Value::from(before)],
             )
             .await?;
@@ -42,7 +42,7 @@ impl HeatmapService {
         let rows = self
             .db
             .fetch_sql(
-                "SELECT DATE(added_at, 'unixepoch') AS date, COUNT(distinct tree_id) AS count FROM trees_props WHERE added_at >= ?1 AND added_at < ?2 AND added_by = ?3 GROUP BY date ORDER BY date",
+                "SELECT DATE(occurred_at, 'unixepoch') AS date, COUNT(DISTINCT entity_id) AS count FROM journal_entries WHERE entity_kind = 'tree' AND occurred_at >= ?1 AND occurred_at < ?2 AND actor_id = ?3 GROUP BY date ORDER BY date",
                 &[
                     Value::from(after),
                     Value::from(before),
@@ -153,6 +153,21 @@ mod tests {
             .expect("Error creating HeatmapService")
     }
 
+    async fn insert_entry(db: &Database, id: u64, entity_id: u64, occurred_at: u64, actor_id: u64) {
+        db.execute_sql(
+            "INSERT INTO journal_entries (id, entity_kind, entity_id, action, occurred_at, actor_id, source, correlation_id, changes) VALUES (?1, 'tree', ?2, 'updated', ?3, ?4, 'web', NULL, ?5)",
+            &[
+                Value::from(id as i64),
+                Value::from(entity_id.to_string()),
+                Value::from(occurred_at as i64),
+                Value::from(actor_id as i64),
+                Value::from(r#"[{"field":"state","old":null,"new":"alive"}]"#),
+            ],
+        )
+        .await
+        .expect("Error adding heatmap input.");
+    }
+
     #[tokio::test]
     async fn test_get_total() {
         let service = setup().await;
@@ -160,38 +175,9 @@ mod tests {
         let today_ts = HeatmapService::get_today();
         let yesterday_ts = today_ts - 86400;
 
-        service
-            .db
-            .execute_sql("DELETE FROM trees_props", &[])
-            .await
-            .expect("Error clearing trees_props.");
-
-        service
-            .db
-            .execute_sql(
-                "INSERT INTO trees_props (id, tree_id, added_at, name, value, added_by) VALUES (1, 1, ?1, 'state', 'alive', 1)",
-                &[Value::from(yesterday_ts + 3600)],
-            )
-            .await
-            .expect("Error adding heatmap input.");
-
-        service
-            .db
-            .execute_sql(
-                "INSERT INTO trees_props (id, tree_id, added_at, name, value, added_by) VALUES (2, 2, ?1, 'state', 'alive', 2)",
-                &[Value::from(today_ts + 3600)],
-            )
-            .await
-            .expect("Error adding heatmap input.");
-
-        service
-            .db
-            .execute_sql(
-                "INSERT INTO trees_props (id, tree_id, added_at, name, value, added_by) VALUES (3, 3, ?1, 'state', 'alive', 1)",
-                &[Value::from(today_ts + 7200)],
-            )
-            .await
-            .expect("Error adding heatmap input.");
+        insert_entry(&service.db, 1, 1, yesterday_ts + 3600, 1).await;
+        insert_entry(&service.db, 2, 2, today_ts + 3600, 2).await;
+        insert_entry(&service.db, 3, 3, today_ts + 7200, 1).await;
 
         let res = service.get_total().await.expect("Error getting heatmap.");
 
@@ -218,38 +204,9 @@ mod tests {
         let today_ts = HeatmapService::get_today();
         let yesterday_ts = today_ts - 86400;
 
-        service
-            .db
-            .execute_sql("DELETE FROM trees_props", &[])
-            .await
-            .expect("Error clearing trees_props.");
-
-        service
-            .db
-            .execute_sql(
-                "INSERT INTO trees_props (id, tree_id, added_at, name, value, added_by) VALUES (1, 1, ?1, 'state', 'alive', 1)",
-                &[Value::from(yesterday_ts + 3600)],
-            )
-            .await
-            .expect("Error adding heatmap input.");
-
-        service
-            .db
-            .execute_sql(
-                "INSERT INTO trees_props (id, tree_id, added_at, name, value, added_by) VALUES (2, 2, ?1, 'state', 'alive', 2)",
-                &[Value::from(today_ts + 3600)],
-            )
-            .await
-            .expect("Error adding heatmap input.");
-
-        service
-            .db
-            .execute_sql(
-                "INSERT INTO trees_props (id, tree_id, added_at, name, value, added_by) VALUES (3, 3, ?1, 'state', 'alive', 1)",
-                &[Value::from(today_ts + 7200)],
-            )
-            .await
-            .expect("Error adding heatmap input.");
+        insert_entry(&service.db, 1, 1, yesterday_ts + 3600, 1).await;
+        insert_entry(&service.db, 2, 2, today_ts + 3600, 2).await;
+        insert_entry(&service.db, 3, 3, today_ts + 7200, 1).await;
 
         let res = service.get_user(1).await.expect("Error getting heatmap.");
 
