@@ -12,7 +12,7 @@ The current configuration can be reviewed in the [Cloudflare console](https://da
 
 The learn app is the standalone species quiz, deployed as `learn.treemaps.app`. It is a static SvelteKit build with no backend, login, or environment variables: progress is kept in the visitor's browser.
 
-Its Pages project, `trees-of-yerevan-learn`, and the custom domain are managed in Terraform (`infra/pages.tf`), along with the proxied `learn` CNAME in `infra/dns.tf` that points it at `trees-of-yerevan-learn.pages.dev`. Publishing is a manual step: run `make -C services/learn deploy`, which builds the app and uploads it with `wrangler pages deploy`. `wrangler` needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, as for the frontend.
+Its Pages project, `trees-of-yerevan-learn`, and the custom domain are managed in Terraform (`infra/pages.tf`), along with the proxied `learn` CNAME in `infra/dns.tf` that points it at `trees-of-yerevan-learn.pages.dev`. Pushes to `master` that touch `services/learn/**` build and publish automatically through `.github/workflows/deploy-learn.yml`, which authenticates with the `CLOUDFLARE_PAGES_TOKEN` secret (Cloudflare Pages: Edit) and the account ID baked into the workflow. To publish a build by hand, run `make -C services/learn deploy`, which builds the app and uploads it with `wrangler pages deploy`; `wrangler` then needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment, or an interactive `wrangler login`.
 
 Old `/tools/learn` links redirect to the new site via the `_redirects` file on Cloudflare Pages; deployments served by Caddy from `compose.prod.yaml` do not apply that rule.
 

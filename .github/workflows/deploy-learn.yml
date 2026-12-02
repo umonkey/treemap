@@ -1,0 +1,55 @@
+# Builds and deploys the standalone species quiz to Cloudflare Pages.
+# The project is a direct-upload Pages project (see infra/pages.tf), so this
+# workflow builds the static site and uploads it with wrangler.
+#
+# The account ID is an identifier, not a secret (it already appears in the
+# dashboard URL in docs/Deployment.md). The API token is CLOUDFLARE_PAGES_TOKEN,
+# which needs the "Cloudflare Pages: Edit" permission.
+
+name: Deploy Learn
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'services/learn/**'
+      - '.github/workflows/deploy-learn.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/learn
+    env:
+      CLOUDFLARE_ACCOUNT_ID: d98a16a0928f8e884bf6bd54edc13181
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: services/learn/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Deploy to Cloudflare Pages
+        run: npx --yes wrangler@4 pages deploy ./build --project-name=trees-of-yerevan-learn --branch=master
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_TOKEN }}

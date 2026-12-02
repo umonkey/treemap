@@ -39,8 +39,9 @@ feature-extraction workloads; the region defaults to `eu-central-1` via `TF_VAR_
   record, so the CNAME in `dns.tf` points at `trees-of-yerevan-learn.pages.dev`.
 
 Terraform manages the project and the domain only. Publishing the site is not a Terraform
-step: build and upload it with `make -C services/learn deploy`, which runs
-`wrangler pages deploy`.
+step: pushes to `master` under `services/learn/**` deploy automatically through
+`.github/workflows/deploy-learn.yml`, or build and upload it manually with
+`make -C services/learn deploy`, which runs `wrangler pages deploy`.
 
 ## Usage
 

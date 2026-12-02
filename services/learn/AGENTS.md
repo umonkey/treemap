@@ -19,7 +19,7 @@ and no environment variables. Progress is stored in the browser's `localStorage`
 - `npm run format-check`: verify Prettier formatting.
 - `npm run test:unit`: run unit tests with Vitest.
 - `make format check lint test`: canonical gate.
-- `make deploy`: build and publish to the `trees-of-yerevan-learn` Cloudflare Pages project.
+- `make deploy`: build and publish to the `trees-of-yerevan-learn` Cloudflare Pages project manually. Pushes to `master` under `services/learn/**` deploy the same way through `.github/workflows/deploy-learn.yml`.
 
 ## Rules
 
