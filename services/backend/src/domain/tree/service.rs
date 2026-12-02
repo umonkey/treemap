@@ -546,15 +546,24 @@ impl TreeService {
         Ok(records)
     }
 
-    // Update the street address of a tree based on its coordinates.
+    // Resolve the street address of a tree from its coordinates.
     //
-    // This is triggered whenever we change a tree coordinates using the UI.
-    pub async fn update_tree_address(&self, tree_id: u64) -> Result<()> {
-        if let Ok(Some(tree)) = self.trees.get(tree_id).await {
-            self.update_single_tree_address(&tree).await?;
-        }
+    // Returns `None` when the tree is missing or the lookup is empty.
+    // The caller writes the address separately so the Nominatim call stays
+    // outside any database transaction.
+    pub async fn resolve_tree_address(&self, tree_id: u64) -> Result<Option<String>> {
+        let Some(tree) = self.trees.get(tree_id).await? else {
+            return Ok(None);
+        };
 
-        Ok(())
+        self.nominatim.get_address(tree.lat, tree.lon).await
+    }
+
+    // Write a resolved street address and record the change.
+    pub async fn apply_tree_address(&self, tree_id: u64, address: &str) -> Result<()> {
+        self.trees
+            .update_address(tree_id, address, self.bot_user_id)
+            .await
     }
 
     // Update addresses of all known trees.
@@ -581,22 +590,14 @@ impl TreeService {
     }
 
     async fn update_single_tree_address(&self, tree: &Tree) -> Result<()> {
-        let address = match self.nominatim.get_address(tree.lat, tree.lon).await? {
-            Some(value) => value,
-
-            None => {
-                warn!("No address for tree {}.", tree.id);
-                return Ok(());
-            }
+        let Some(address) = self.resolve_tree_address(tree.id).await? else {
+            warn!("No address for tree {}.", tree.id);
+            return Ok(());
         };
 
         info!("Updating tree {} address to: {}", tree.id, address);
 
-        self.trees
-            .update_address(tree.id, &address, self.bot_user_id)
-            .await?;
-
-        Ok(())
+        self.apply_tree_address(tree.id, &address).await
     }
 
     // Send files for attaching to the new tree.

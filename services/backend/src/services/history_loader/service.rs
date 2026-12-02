@@ -3,7 +3,6 @@ use crate::domain::journal::JournalChange;
 use crate::domain::user::UserRepository;
 use crate::services::{Context, Injectable};
 use crate::types::Result;
-use std::collections::HashSet;
 use std::sync::Arc;
 
 pub struct HistoryLoader {
@@ -12,12 +11,7 @@ pub struct HistoryLoader {
 
 impl HistoryLoader {
     pub async fn load_list(&self, changes: &[JournalChange]) -> Result<HistoryList> {
-        let mut seen = HashSet::new();
-        let user_ids: Vec<u64> = changes
-            .iter()
-            .map(|change| change.actor_id)
-            .filter(|id| seen.insert(*id))
-            .collect();
+        let user_ids: Vec<u64> = changes.iter().map(|change| change.actor_id).collect();
 
         let users = self.users.get_multiple(&user_ids).await?;
 

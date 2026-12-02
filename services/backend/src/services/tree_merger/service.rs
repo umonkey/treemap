@@ -1,6 +1,6 @@
 use super::clustering::{clusterize, filter_by_states, find_candidates};
 use crate::domain::comment::CommentRepository;
-use crate::domain::journal::Action;
+use crate::domain::journal::{Action, Change};
 use crate::domain::like::LikeRepository;
 use crate::domain::observation::ObservationRepository;
 use crate::domain::osm::OsmTreeRepository;
@@ -251,7 +251,7 @@ impl TreeMergerService {
                 self.bot_user_id,
                 Action::Merged,
                 Some(&correlation),
-                Vec::new(),
+                vec![Change::id("merged_from", None, from.id)],
             )
             .await?;
 

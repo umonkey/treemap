@@ -520,17 +520,6 @@ impl TreeRepository {
                     Change::id("replaced_by", old.replaced_by, replaced_by),
                 ],
             )
-            .await?;
-
-        self.journal
-            .record(
-                EntityKind::Tree,
-                replaced_by,
-                Action::Merged,
-                user_id,
-                correlation,
-                vec![Change::id("merged_from", None, id)],
-            )
             .await
     }
 
@@ -965,9 +954,15 @@ mod tests {
         let correlation = "merge-correlation";
         let target = repo.get(30).await.unwrap().unwrap();
 
-        repo.update_recorded(&target, 1, Action::Merged, Some(correlation), Vec::new())
-            .await
-            .expect("Error updating target tree.");
+        repo.update_recorded(
+            &target,
+            1,
+            Action::Merged,
+            Some(correlation),
+            vec![Change::id("merged_from", None, 31)],
+        )
+        .await
+        .expect("Error updating target tree.");
         repo.mark_as_merged(31, 30, 1, Some(correlation))
             .await
             .expect("Error marking tree as merged.");
@@ -984,11 +979,18 @@ mod tests {
             .find(|(action, _)| action == "merged")
             .expect("Missing source merge entry.");
 
-        assert!(!target_merged.is_empty());
-        assert!(target_merged
-            .iter()
-            .all(|(_, correlation_id)| correlation_id.as_deref() == Some(correlation)));
+        assert_eq!(target_merged.len(), 1);
+        assert_eq!(target_merged[0].1.as_deref(), Some(correlation));
         assert_eq!(source_merged.1.as_deref(), Some(correlation));
+
+        let target_changes = changes_for(&repo, 30).await;
+        let merged_from = target_changes
+            .iter()
+            .find(|change| change.field == "merged_from")
+            .expect("Missing merged_from change on target.");
+
+        assert_eq!(merged_from.action, "merged");
+        assert_eq!(merged_from.new_value.as_deref(), Some("31"));
     }
 
     #[test]

@@ -1,6 +1,4 @@
-use crate::types::{Error, Result};
 use serde::{Deserialize, Serialize};
-use std::str::FromStr;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum EntityKind {
@@ -19,11 +17,18 @@ impl EntityKind {
     ];
 
     pub fn as_str(&self) -> &'static str {
-        Self::ALL
-            .iter()
-            .find(|(kind, _)| kind == self)
-            .map(|(_, name)| *name)
-            .unwrap_or("")
+        let name = match self {
+            Self::Tree => "tree",
+            Self::WaterSource => "water_source",
+            Self::Panorama => "panorama",
+            Self::User => "user",
+        };
+
+        // The exhaustive match forces a new variant to be named here; the
+        // table above is the list callers iterate, so keep the two in step.
+        debug_assert!(Self::ALL.contains(&(*self, name)));
+
+        name
     }
 }
 
@@ -50,11 +55,21 @@ impl Action {
     ];
 
     pub fn as_str(&self) -> &'static str {
-        Self::ALL
-            .iter()
-            .find(|(action, _)| action == self)
-            .map(|(_, name)| *name)
-            .unwrap_or("")
+        let name = match self {
+            Self::Created => "created",
+            Self::Updated => "updated",
+            Self::Confirmed => "confirmed",
+            Self::Merged => "merged",
+            Self::Replaced => "replaced",
+            Self::Removed => "removed",
+            Self::Imported => "imported",
+        };
+
+        // The exhaustive match forces a new variant to be named here; the
+        // table above is the list callers iterate, so keep the two in step.
+        debug_assert!(Self::ALL.contains(&(*self, name)));
+
+        name
     }
 }
 
@@ -71,19 +86,6 @@ impl Source {
             Self::Web => "web",
             Self::Cli => "cli",
             Self::System => "system",
-        }
-    }
-}
-
-impl FromStr for Source {
-    type Err = Error;
-
-    fn from_str(value: &str) -> Result<Self> {
-        match value {
-            "web" => Ok(Self::Web),
-            "cli" => Ok(Self::Cli),
-            "system" => Ok(Self::System),
-            other => Err(Error::DatabaseStructure(format!("Unknown source: {other}"))),
         }
     }
 }

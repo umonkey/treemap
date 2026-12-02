@@ -39,17 +39,17 @@ The journal is append-only at the storage level: updates and deletes are rejecte
 
 All mutations of a tracked entity go through one write operation that persists the entity row and appends the event in the same transaction. Write transactions begin immediate, as ADR 0034 requires. The journal has no public write, update, or delete endpoint; only the internal recorder appends to it.
 
-A registry in code defines the tracked entities, their allowed fields, and their types. Writes reject unknown fields and wrong types. The registry is what keeps a generic table from becoming an untyped dumping ground, which is the main failure of the table it replaces. Field names and value encodings are a permanent contract: a tracked field is never renamed, never reused for another meaning, and never changes its encoding.
+A registry in code defines the tracked entities, their allowed fields, and their types. Writes reject unknown fields and wrong types. The legacy import is the single exception to unknown-field rejection: it records field names the registry does not know as display-only text, so old history stays visible. The registry is what keeps a generic table from becoming an untyped dumping ground, which is the main failure of the table it replaces. Field names and value encodings are a permanent contract: a tracked field is never renamed, never reused for another meaning, and never changes its encoding.
 
 Merges do not rewrite history. The secondary entity keeps its own events, and the merge is recorded as an event on each affected entity, sharing a correlation id. Nothing is moved between streams.
 
 History reads are flattened. A view expands an event into one line per field change, and the history endpoint filters and pages by change, so a page always has the requested number of lines instead of loading the whole history.
 
-A verifier folds events from the latest baseline and compares the tracked fields with the current row for each entity, reporting drift. Drift means a write bypassed the journal or a change was recorded incorrectly. The verifier runs against the seed database in CI and periodically in production.
+A drift verifier is planned but not implemented yet. It will fold events from the latest baseline and compare the tracked fields with the current row for each entity, reporting drift, which means a write bypassed the journal or a change was recorded incorrectly. Implementing the verifier, running it against the seed database in CI, and running it periodically in production are follow-ups.
 
 ### Tracked entities
 
-- Trees: species, state, dimensions, location, notes, address, year, replacement links, and thumbnail. Not counters, derived timestamps, or sync bookkeeping.
+- Trees: the tree registry defines the tracked fields. Counters, derived timestamps, and sync bookkeeping are excluded.
 - Water sources: status, location, notes, and lifecycle.
 - Panoramas: lifecycle and association, not processing internals.
 - Users and roles: account lifecycle, role grants and revocations, and permission changes. Not email, name, or picture.
@@ -59,8 +59,8 @@ Alerts, comments, and observations are out of scope for this phase. Alerts are w
 
 ### Out of scope
 
-- Replaying the journal as the source of truth at startup. The tables are authoritative and the journal is verified, not rebuilt on every boot.
-- An admin-only rebuild command. The verifier is enough for the first release.
+- Replaying the journal as the source of truth at startup. The tables are authoritative, and a verifier will check the journal against them instead of rebuilding on every boot.
+- An admin-only rebuild command. A verifier will be enough for the first release.
 - Revert and time travel. Storing previous values and a baseline is the preparation; a revert later appends a compensating event.
 - Cryptographic tamper evidence. The threat model is application users, not database operators.
 - The external sync application and OSM integration. All tracked writes in this phase originate from the web application and internal jobs.
@@ -69,11 +69,11 @@ Alerts, comments, and observations are out of scope for this phase. Alerts are w
 
 The schema change is additive: it creates the journal, its indexes, and the flattened view. No existing table is rewritten.
 
-An idempotent command inserts one baseline event per existing tracked entity with its current snapshot, so folding has a starting point. Existing tree property rows become imported events, one per row, that preserve the original actor and recorded time and mark the importing CLI as the source; they carry no previous value and are for display only.
+The first baseline for trees is the creation event of every tree created after the cutover, together with the imported legacy rows. Folding starts from the registry defaults, so an explicit baseline event per existing tree is not required to reconstruct current state, and no baseline command ships in this change. Existing tree property rows become imported events, one per row, that preserve the original actor and recorded time and mark the importing CLI as the source; they carry no previous value and are for display only.
 
 History for entities other than trees begins at the cutover. The platform must say so rather than imply that earlier changes are recoverable.
 
-The legacy tree property table becomes read-only and is dropped once no reader references it and the verifier has reported no drift in production for one release. The drop is irreversible; until it happens, the change can be abandoned by ignoring the journal.
+The legacy tree property table becomes read-only and is dropped once no reader references it and, once the verifier exists, it has reported no drift in production for one release. The drop is irreversible; until it happens, the change can be abandoned by ignoring the journal.
 
 ## Rejected alternatives
 
@@ -91,10 +91,10 @@ The legacy tree property table becomes read-only and is dropped once no reader r
 - Trust: heatmap, per-user statistics, and the per-metric update timestamps can derive from one action record instead of separate conventions.
 - Merge safety: merging no longer rewrites the losing entity's history.
 - Ordering: the identifier increases with time within one process and is unique but not strictly increasing between processes, so same-second events are deterministic without being a total order over real time. Chronology always comes from the recorded time.
-- Drift detection: the verifier catches any code path that writes a tracked entity outside the journal.
+- Drift detection: once implemented, the verifier will catch any code path that writes a tracked entity outside the journal.
 - Write cost: each edit adds one transaction and one JSON encode. The database is shared with the chatbot, so transactions must stay short and the existing WAL and busy-timeout settings preserved.
 - Registry maintenance: every new tracked field must be added to the registry in the same change. This is deliberate, but it is ongoing work.
-- Generic envelope: the database no longer enforces per-entity foreign keys or column types. Type safety moves to the application registry, and the verifier checks for drift.
+- Generic envelope: the database no longer enforces per-entity foreign keys or column types. Type safety moves to the application registry, and the verifier will check for drift once implemented.
 - No tamper evidence: the journal is append-only by convention and trigger, not cryptographically provable. Product language must not claim otherwise.
 - No replay guarantee: the journal is history, not a rebuildable source of truth.
 - Retention: old notes and address values live indefinitely, so account deletion and redaction need an explicit policy. Personal data is kept out of change payloads, actor names are resolved at read time, and actors are referenced by id.
@@ -105,6 +105,8 @@ The legacy tree property table becomes read-only and is dropped once no reader r
 
 ## Follow-ups
 
+- Implement the drift verifier and run it in CI and periodically in production. Not yet implemented.
+- Add the baseline command that writes an explicit snapshot baseline per existing tracked entity. Not yet implemented.
 - Decide the history endpoint's response compatibility before it changes: either keep the current shape backed by the flattened view or accept a breaking change with the client updated in the same release.
 - Decide whether to add a revision guard. Without one, a concurrent edit is lost and the journal records only the survivor.
 - Decide when the legacy tree property table is dropped: after one read-only release, or earlier once the verifier is clean.

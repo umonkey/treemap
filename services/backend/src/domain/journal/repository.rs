@@ -57,32 +57,47 @@ impl JournalRepository {
     ) -> Result<Vec<JournalChange>> {
         let mut sql = "SELECT entry_id, occurred_at, actor_id, action, change_index, field, old_value, new_value FROM journal_changes WHERE entity_kind = ? AND entity_id = ? ORDER BY occurred_at DESC, entry_id DESC, change_index ASC".to_string();
 
-        if let Some(limit) = limit {
-            sql.push_str(&format!(" LIMIT {limit}"));
-        }
-
-        if let Some(offset) = offset {
-            if limit.is_none() {
-                sql.push_str(" LIMIT -1");
-            }
-
-            sql.push_str(&format!(" OFFSET {offset}"));
-        }
-
-        let params = &[
+        let mut params = vec![
             Value::from(kind.as_str()),
             Value::from(entity_id.to_string()),
         ];
 
-        let rows = self.db.fetch_sql(&sql, params).await?;
+        if let Some(value) = limit {
+            sql.push_str(" LIMIT ?");
+            params.push(Value::from(i64::try_from(value).unwrap_or(i64::MAX)));
+        }
+
+        if let Some(value) = offset {
+            if limit.is_none() {
+                sql.push_str(" LIMIT -1");
+            }
+
+            sql.push_str(" OFFSET ?");
+            params.push(Value::from(i64::try_from(value).unwrap_or(i64::MAX)));
+        }
+
+        let rows = self.db.fetch_sql(&sql, &params).await?;
 
         rows.iter().map(Self::change_from_attributes).collect()
     }
 
-    pub async fn existing_correlation_ids(&self, prefix: &str) -> Result<HashSet<String>> {
-        let sql = "SELECT correlation_id FROM journal_entries WHERE correlation_id LIKE ?";
+    pub async fn existing_correlation_ids(&self, ids: &[String]) -> Result<HashSet<String>> {
+        if ids.is_empty() {
+            return Ok(HashSet::new());
+        }
 
-        let rows = self.db.fetch_sql(sql, &[Value::from(prefix)]).await?;
+        let placeholders = vec!["?"; ids.len()].join(", ");
+
+        let sql = format!(
+            "SELECT correlation_id FROM journal_entries WHERE correlation_id IN ({placeholders})"
+        );
+
+        let params = ids
+            .iter()
+            .map(|id| Value::from(id.as_str()))
+            .collect::<Vec<_>>();
+
+        let rows = self.db.fetch_sql(&sql, &params).await?;
 
         let mut ids = HashSet::new();
 

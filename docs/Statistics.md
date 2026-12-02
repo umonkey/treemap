@@ -2,18 +2,20 @@
 
 This document describes how to get statistics from the SQLite database.
 
+All activity queries read the site history journal (`journal_entries`) and count distinct `actor_id` values for `entity_kind = 'tree'`. Activity from before the journal cutover appears only after `migrate-tree-props` imports the legacy tree property rows.
+
 ## Monthly active users
 
 Historic data, e.g. number per month:
 
 ```sql
-SELECT strftime('%Y-%m-01', added_at, 'unixepoch') AS date, COUNT(DISTINCT added_by) AS mau FROM trees_props GROUP BY date ORDER BY date DESC LIMIT 12;
+SELECT strftime('%Y-%m-01', occurred_at, 'unixepoch') AS date, COUNT(DISTINCT actor_id) AS mau FROM journal_entries WHERE entity_kind = 'tree' GROUP BY date ORDER BY date DESC LIMIT 12;
 ```
 
 Current month:
 
 ```sql
-SELECT COUNT(DISTINCT added_by) AS mau FROM trees_props WHERE added_at >= strftime('%s', 'now') - 86400 * 30;
+SELECT COUNT(DISTINCT actor_id) AS mau FROM journal_entries WHERE entity_kind = 'tree' AND occurred_at >= strftime('%s', 'now') - 86400 * 30;
 ```
 
 ## Daily active users
@@ -21,13 +23,13 @@ SELECT COUNT(DISTINCT added_by) AS mau FROM trees_props WHERE added_at >= strfti
 Historic data, e.g. number per day:
 
 ```sql
-SELECT strftime('%Y-%m-%d', added_at, 'unixepoch') AS date, COUNT(DISTINCT added_by) AS dau FROM trees_props GROUP BY date ORDER BY date DESC LIMIT 30;
+SELECT strftime('%Y-%m-%d', occurred_at, 'unixepoch') AS date, COUNT(DISTINCT actor_id) AS dau FROM journal_entries WHERE entity_kind = 'tree' GROUP BY date ORDER BY date DESC LIMIT 30;
 ```
 
 ## Last week active users
 
 ```sql
-SELECT COUNT(DISTINCT added_by) AS wau FROM trees_props WHERE added_at >= strftime('%s', 'now') - 86400 * 7;
+SELECT COUNT(DISTINCT actor_id) AS wau FROM journal_entries WHERE entity_kind = 'tree' AND occurred_at >= strftime('%s', 'now') - 86400 * 7;
 ```
 
 ## Trees added last week
@@ -45,7 +47,7 @@ SELECT COUNT(1) FROM trees WHERE updated_at >= strftime('%s', 'now') - 86400 * 7
 ## Most active users last week
 
 ```sql
-SELECT t2.id, t2.name, COUNT(1) AS c FROM trees_props t1 INNER JOIN users t2 ON t2.id = t1.added_by WHERE added_at >= strftime('%s', 'now') - 86400 * 7 GROUP BY t1.added_by ORDER BY c DESC;
+SELECT t2.id, t2.name, COUNT(1) AS c FROM journal_entries t1 INNER JOIN users t2 ON t2.id = t1.actor_id WHERE t1.entity_kind = 'tree' AND t1.occurred_at >= strftime('%s', 'now') - 86400 * 7 GROUP BY t1.actor_id ORDER BY c DESC;
 ```
 
 ## Most active users last 30 days
@@ -53,5 +55,5 @@ SELECT t2.id, t2.name, COUNT(1) AS c FROM trees_props t1 INNER JOIN users t2 ON 
 This is the query used by `GET /v1/stats/top-users` to build the top contributors leaderboard.
 
 ```sql
-SELECT t2.id, t2.name, COUNT(1) AS c FROM trees_props t1 INNER JOIN users t2 ON t2.id = t1.added_by WHERE added_at >= strftime('%s', 'now') - 86400 * 30 GROUP BY t1.added_by ORDER BY c DESC LIMIT 5;
+SELECT t2.id, t2.name, COUNT(1) AS c FROM journal_entries t1 INNER JOIN users t2 ON t2.id = t1.actor_id WHERE t1.entity_kind = 'tree' AND t1.occurred_at >= strftime('%s', 'now') - 86400 * 30 GROUP BY t1.actor_id ORDER BY c DESC LIMIT 5;
 ```

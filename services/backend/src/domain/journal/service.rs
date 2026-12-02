@@ -11,10 +11,6 @@ pub struct JournalService {
 }
 
 impl JournalService {
-    pub fn new(entries: Arc<JournalRepository>, source: Source) -> Self {
-        Self { entries, source }
-    }
-
     pub async fn record(
         &self,
         kind: EntityKind,
