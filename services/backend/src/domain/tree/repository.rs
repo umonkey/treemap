@@ -86,7 +86,7 @@ impl TreeRepository {
     pub async fn get_by_osm_id(&self, id: u64) -> Result<Option<Tree>> {
         let sql = format!(
             "SELECT t.* FROM `{TABLE}` t \
-             JOIN `tree_tags` tt ON tt.tree_id = t.id \
+             JOIN `trees_tags` tt ON tt.tree_id = t.id \
              WHERE tt.key = 'osm:id' AND tt.value = ? \
              ORDER BY t.id LIMIT 1"
         );
@@ -103,7 +103,7 @@ impl TreeRepository {
     }
 
     pub async fn get_osm_id(&self, tree_id: u64) -> Result<Option<u64>> {
-        let query = SelectQuery::new("tree_tags")
+        let query = SelectQuery::new("trees_tags")
             .with_condition("tree_id", Value::from(tree_id))
             .with_condition("key", Value::from("osm:id"));
 
@@ -604,7 +604,7 @@ impl TreeRepository {
     pub async fn get_mismatched_osm_trees(&self) -> Result<Vec<Tree>> {
         let sql = format!(
             "SELECT t.* FROM `{TABLE}` t \
-             JOIN `tree_tags` tt ON tt.tree_id = t.id AND tt.key = 'osm:id' \
+             JOIN `trees_tags` tt ON tt.tree_id = t.id AND tt.key = 'osm:id' \
              JOIN osm_trees ot ON CAST(ot.id AS TEXT) = tt.value \
              WHERE ot.visible = 0 AND t.state NOT IN ('gone', 'replaced') \
              ORDER BY t.id"
@@ -618,7 +618,7 @@ impl TreeRepository {
         let sql = format!(
             "SELECT t.* FROM `{TABLE}` t \
              WHERE NOT EXISTS \
-             (SELECT 1 FROM `tree_tags` tt WHERE tt.tree_id = t.id AND tt.key = 'osm:id') \
+             (SELECT 1 FROM `trees_tags` tt WHERE tt.tree_id = t.id AND tt.key = 'osm:id') \
              ORDER BY t.id"
         );
 
@@ -629,7 +629,7 @@ impl TreeRepository {
     pub async fn get_with_osm_id(&self) -> Result<Vec<(Tree, u64)>> {
         let sql = format!(
             "SELECT t.*, tt.value AS osm_id_value FROM `{TABLE}` t \
-             JOIN `tree_tags` tt ON tt.tree_id = t.id \
+             JOIN `trees_tags` tt ON tt.tree_id = t.id \
              WHERE tt.key = 'osm:id' \
              ORDER BY t.id"
         );

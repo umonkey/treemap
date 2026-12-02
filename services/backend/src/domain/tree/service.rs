@@ -865,7 +865,7 @@ mod tests {
 
         service
             .db
-            .execute_sql("DELETE FROM tree_tags", &[])
+            .execute_sql("DELETE FROM trees_tags", &[])
             .await
             .expect("Error clearing tags.");
 
@@ -877,7 +877,7 @@ mod tests {
 
         service
             .db
-            .execute_sql("INSERT INTO tree_tags (tree_id, key, value, added_at, added_by) VALUES (4711, 'osm:id', '777', 1, 1)", &[])
+            .execute_sql("INSERT INTO trees_tags (tree_id, key, value, added_at, added_by) VALUES (4711, 'osm:id', '777', 1, 1)", &[])
             .await
             .expect("Error adding tag.");
 

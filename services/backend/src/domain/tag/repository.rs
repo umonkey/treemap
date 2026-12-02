@@ -1,4 +1,4 @@
-//! Access to the `tree_tags` table.
+//! Access to the `trees_tags` table.
 
 use super::models::TreeTag;
 use super::MAX_TAGS_PER_TREE;
@@ -8,7 +8,7 @@ use crate::types::*;
 use std::collections::HashSet;
 use std::sync::Arc;
 
-const TABLE: &str = "tree_tags";
+const TABLE: &str = "trees_tags";
 
 pub struct TagRepository {
     db: Arc<Database>,
@@ -44,7 +44,7 @@ impl TagRepository {
     /// Insert a tag, or replace the value of an existing key. The original
     /// `added_at` and `added_by` are preserved on conflict.
     pub async fn upsert(&self, tag: &TreeTag) -> Result<()> {
-        let sql = "INSERT INTO `tree_tags` (`tree_id`, `key`, `value`, `added_at`, `added_by`) \
+        let sql = "INSERT INTO `trees_tags` (`tree_id`, `key`, `value`, `added_at`, `added_by`) \
                    VALUES (?, ?, ?, ?, ?) \
                    ON CONFLICT(`tree_id`, `key`) DO UPDATE SET `value` = excluded.`value`";
 
@@ -101,7 +101,7 @@ impl TagRepository {
 
         self.db
             .execute_sql(
-                "DELETE FROM `tree_tags` WHERE `tree_id` = ?",
+                "DELETE FROM `trees_tags` WHERE `tree_id` = ?",
                 &[Value::from(from_id)],
             )
             .await?;

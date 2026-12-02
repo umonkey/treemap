@@ -27,7 +27,7 @@ Table trees {
 }
 
 // Free-form key/value tags per tree: one value per key, keyed by tree.
-Table tree_tags {
+Table trees_tags {
   tree_id int [not null]
   key text [not null, note: 'Namespaced tag key, e.g. osm:id']
   value text [not null]

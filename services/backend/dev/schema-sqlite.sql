@@ -47,7 +47,7 @@ CREATE INDEX IF NOT EXISTS trees_observations_updated_at ON trees (observations_
 
 -- Free-form tags keyed by tree: one value per key. The `(key, value)` index
 -- supports reverse lookups.
-CREATE TABLE IF NOT EXISTS `tree_tags` (
+CREATE TABLE IF NOT EXISTS `trees_tags` (
     `tree_id` INT NOT NULL,
     `key` TEXT NOT NULL,
     `value` TEXT NOT NULL,
@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS `tree_tags` (
     PRIMARY KEY(`tree_id`, `key`)
 );
 
-CREATE INDEX IF NOT EXISTS `tree_tags_lookup` ON `tree_tags` (`key`, `value`);
+CREATE INDEX IF NOT EXISTS `trees_tags_lookup` ON `trees_tags` (`key`, `value`);
 
 
 -- Append-only history of changes to tree entities. New tree property changes

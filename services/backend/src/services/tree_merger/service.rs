@@ -604,7 +604,7 @@ mod tests {
         let (service, db) = setup().await;
 
         db.execute_sql("DELETE FROM trees", &[]).await.unwrap();
-        db.execute_sql("DELETE FROM tree_tags", &[]).await.unwrap();
+        db.execute_sql("DELETE FROM trees_tags", &[]).await.unwrap();
 
         let target = Tree {
             id: 5,
@@ -626,7 +626,7 @@ mod tests {
         service.trees.add(&source).await.unwrap();
 
         db.execute_sql(
-            "INSERT INTO tree_tags (tree_id, key, value, added_at, added_by) VALUES \
+            "INSERT INTO trees_tags (tree_id, key, value, added_at, added_by) VALUES \
              (10, 'osm:id', 'source', 1, 1), \
              (10, 'erp:asset_id', 'A-1', 1, 1), \
              (5, 'osm:id', 'target', 1, 1)",
@@ -857,7 +857,7 @@ mod tests {
 
         // Clear database
         db.execute_sql("DELETE FROM trees", &[]).await.unwrap();
-        db.execute_sql("DELETE FROM tree_tags", &[]).await.unwrap();
+        db.execute_sql("DELETE FROM trees_tags", &[]).await.unwrap();
         db.execute_sql("DELETE FROM osm_trees", &[]).await.unwrap();
 
         // Create two local trees that were merged
@@ -883,7 +883,7 @@ mod tests {
         service.trees.add(&tree2).await.unwrap();
 
         db.execute_sql(
-            "INSERT INTO tree_tags (tree_id, key, value, added_at, added_by) \
+            "INSERT INTO trees_tags (tree_id, key, value, added_at, added_by) \
              VALUES (1, 'osm:id', '101', 0, 1), (2, 'osm:id', '102', 0, 1)",
             &[],
         )
