@@ -1,4 +1,4 @@
-//! Return the heatmap data for the updates.
+//! Return the heatmap data for the journal events.
 
 use super::schemas::*;
 use crate::infra::database::{Database, Value};
@@ -14,13 +14,14 @@ pub struct HeatmapService {
 }
 
 impl HeatmapService {
+    /// Counts one journal entry per event, across every entity kind and action.
     pub async fn get_total(&self) -> Result<Vec<HeatmapItem>> {
         let (after, before) = Self::get_dates();
 
         let rows = self
             .db
             .fetch_sql(
-                "SELECT DATE(occurred_at, 'unixepoch') AS date, COUNT(DISTINCT entity_id) AS count FROM journal_entries WHERE entity_kind = 'tree' AND occurred_at >= ?1 AND occurred_at < ?2 GROUP BY date ORDER BY date",
+                "SELECT DATE(occurred_at, 'unixepoch') AS date, COUNT(1) AS count FROM journal_entries WHERE occurred_at >= ?1 AND occurred_at < ?2 GROUP BY date ORDER BY date",
                 &[Value::from(after), Value::from(before)],
             )
             .await?;
@@ -36,13 +37,14 @@ impl HeatmapService {
         Ok(Self::format_data(after, before, data))
     }
 
+    /// Counts one journal entry per event by the given actor.
     pub async fn get_user(&self, user_id: u64) -> Result<Vec<HeatmapItem>> {
         let (after, before) = Self::get_dates();
 
         let rows = self
             .db
             .fetch_sql(
-                "SELECT DATE(occurred_at, 'unixepoch') AS date, COUNT(DISTINCT entity_id) AS count FROM journal_entries WHERE entity_kind = 'tree' AND occurred_at >= ?1 AND occurred_at < ?2 AND actor_id = ?3 GROUP BY date ORDER BY date",
+                "SELECT DATE(occurred_at, 'unixepoch') AS date, COUNT(1) AS count FROM journal_entries WHERE occurred_at >= ?1 AND occurred_at < ?2 AND actor_id = ?3 GROUP BY date ORDER BY date",
                 &[
                     Value::from(after),
                     Value::from(before),
@@ -153,11 +155,19 @@ mod tests {
             .expect("Error creating HeatmapService")
     }
 
-    async fn insert_entry(db: &Database, id: u64, entity_id: u64, occurred_at: u64, actor_id: u64) {
+    async fn insert_entry(
+        db: &Database,
+        id: u64,
+        entity_kind: &str,
+        entity_id: u64,
+        occurred_at: u64,
+        actor_id: u64,
+    ) {
         db.execute_sql(
-            "INSERT INTO journal_entries (id, entity_kind, entity_id, action, occurred_at, actor_id, source, correlation_id, changes) VALUES (?1, 'tree', ?2, 'updated', ?3, ?4, 'web', NULL, ?5)",
+            "INSERT INTO journal_entries (id, entity_kind, entity_id, action, occurred_at, actor_id, source, correlation_id, changes) VALUES (?1, ?2, ?3, 'updated', ?4, ?5, 'web', NULL, ?6)",
             &[
                 Value::from(id as i64),
+                Value::from(entity_kind),
                 Value::from(entity_id.to_string()),
                 Value::from(occurred_at as i64),
                 Value::from(actor_id as i64),
@@ -175,9 +185,10 @@ mod tests {
         let today_ts = HeatmapService::get_today();
         let yesterday_ts = today_ts - 86400;
 
-        insert_entry(&service.db, 1, 1, yesterday_ts + 3600, 1).await;
-        insert_entry(&service.db, 2, 2, today_ts + 3600, 2).await;
-        insert_entry(&service.db, 3, 3, today_ts + 7200, 1).await;
+        insert_entry(&service.db, 1, "tree", 1, yesterday_ts + 3600, 1).await;
+        insert_entry(&service.db, 2, "tree", 2, today_ts + 3600, 2).await;
+        insert_entry(&service.db, 3, "tree", 2, today_ts + 7200, 1).await;
+        insert_entry(&service.db, 4, "water_source", 2, today_ts + 7200, 1).await;
 
         let res = service.get_total().await.expect("Error getting heatmap.");
 
@@ -194,7 +205,7 @@ mod tests {
         assert_eq!(day1.value, 1);
 
         let day2 = res.iter().find(|i| i.date == today_str).unwrap();
-        assert_eq!(day2.value, 2);
+        assert_eq!(day2.value, 3);
     }
 
     #[tokio::test]
@@ -204,9 +215,10 @@ mod tests {
         let today_ts = HeatmapService::get_today();
         let yesterday_ts = today_ts - 86400;
 
-        insert_entry(&service.db, 1, 1, yesterday_ts + 3600, 1).await;
-        insert_entry(&service.db, 2, 2, today_ts + 3600, 2).await;
-        insert_entry(&service.db, 3, 3, today_ts + 7200, 1).await;
+        insert_entry(&service.db, 1, "tree", 1, yesterday_ts + 3600, 1).await;
+        insert_entry(&service.db, 2, "tree", 2, today_ts + 3600, 2).await;
+        insert_entry(&service.db, 3, "tree", 2, today_ts + 7200, 1).await;
+        insert_entry(&service.db, 4, "water_source", 2, today_ts + 7200, 1).await;
 
         let res = service.get_user(1).await.expect("Error getting heatmap.");
 
@@ -223,6 +235,6 @@ mod tests {
         assert_eq!(day1.value, 1);
 
         let day2 = res.iter().find(|i| i.date == today_str).unwrap();
-        assert_eq!(day2.value, 1);
+        assert_eq!(day2.value, 2);
     }
 }
