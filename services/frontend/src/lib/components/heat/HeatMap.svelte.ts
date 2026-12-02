@@ -1,4 +1,4 @@
-// Code that generates a heat map based on daily update counts.
+// Code that generates a heat map based on daily event counts.
 // Uses log() to scale the values for better visualization.
 
 import { type IHeatMap } from '$lib/types';
@@ -53,7 +53,7 @@ export class HeatMap {
 					date: d,
 					value: value.value.toString(),
 					grade: this.getGrade(value.value, maxScale),
-					title: `${value.value} trees updated on ${d}`
+					title: `${value.value} events on ${d}`
 				};
 			}
 		}
@@ -62,7 +62,7 @@ export class HeatMap {
 			date: d,
 			value: '-',
 			grade: 0,
-			title: `No updates for ${d}`
+			title: `No events for ${d}`
 		};
 	};
 

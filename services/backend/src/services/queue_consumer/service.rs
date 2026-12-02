@@ -5,7 +5,7 @@ use crate::domain::photo::PhotoService;
 use crate::domain::tree::TreeService;
 use crate::domain::user::*;
 use crate::infra::queue::{Queue, QueueMessage};
-use crate::services::{Context, Injectable};
+use crate::services::{AppState, ContextExt};
 use crate::types::*;
 use crate::utils::get_timestamp;
 use crate::utils::metrics::{record_queue_message, record_queue_retry};
@@ -17,9 +17,8 @@ use std::time::{Duration, Instant};
 const DELAY: u64 = 1;
 
 pub struct QueueConsumer {
+    state: AppState,
     queue: Arc<Queue>,
-    trees: Arc<TreeService>,
-    photos: Arc<PhotoService>,
     users: Arc<UserService>,
     panoramas: Arc<PanoramaService>,
     panorama_logs: Arc<PanoramaLogs>,
@@ -27,6 +26,17 @@ pub struct QueueConsumer {
 }
 
 impl QueueConsumer {
+    pub fn new(state: AppState) -> Result<Self> {
+        Ok(Self {
+            queue: state.queue.clone(),
+            users: Arc::new(state.build::<UserService>()?),
+            panoramas: Arc::new(state.build::<PanoramaService>()?),
+            panorama_logs: Arc::new(state.build::<PanoramaLogs>()?),
+            files: Arc::new(state.build::<FileService>()?),
+            state,
+        })
+    }
+
     pub async fn run(&self) {
         info!("Running queue consumer.");
 
@@ -106,13 +116,33 @@ impl QueueConsumer {
             }
 
             QueueCommand::UpdateTreeAddress(message) => {
-                self.trees.update_tree_address(message.id).await?;
+                // Resolve outside the transaction so the Nominatim call does
+                // not hold the write lock.
+                let trees = self.state.build::<TreeService>()?;
+
+                let Some(address) = trees.resolve_tree_address(message.id).await? else {
+                    return Ok(());
+                };
+
+                let session = self.state.session_immediate().await?;
+
+                let trees = session.build::<TreeService>()?;
+
+                trees.apply_tree_address(message.id, &address).await?;
+
+                session.database.commit().await?;
             }
 
             QueueCommand::AddPhoto(message) => {
-                self.photos
+                let session = self.state.session_immediate().await?;
+
+                let photos = session.build::<PhotoService>()?;
+
+                photos
                     .add_tree_photo(message.tree_id, message.file_id)
                     .await?;
+
+                session.database.commit().await?;
             }
 
             QueueCommand::UpdateUserpic(message) => {
@@ -152,19 +182,5 @@ fn error_kind(error: &Error) -> &'static str {
         "database"
     } else {
         "other"
-    }
-}
-
-impl Injectable for QueueConsumer {
-    fn inject(ctx: &dyn Context) -> Result<Self> {
-        Ok(Self {
-            queue: ctx.queue(),
-            trees: Arc::new(ctx.build::<TreeService>()?),
-            photos: Arc::new(ctx.build::<PhotoService>()?),
-            users: Arc::new(ctx.build::<UserService>()?),
-            panoramas: Arc::new(ctx.build::<PanoramaService>()?),
-            panorama_logs: Arc::new(ctx.build::<PanoramaLogs>()?),
-            files: Arc::new(ctx.build::<FileService>()?),
-        })
     }
 }

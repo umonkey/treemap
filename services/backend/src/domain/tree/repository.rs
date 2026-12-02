@@ -1,7 +1,7 @@
 use super::models::{Tree, TreeLocation};
 use super::schemas::*;
 use crate::domain::comment::CommentEntity;
-use crate::domain::prop::{PropRecord, PropRepository};
+use crate::domain::journal::{Action, Change, EntityKind, JournalService};
 use crate::infra::database::{CountQuery, IncrementQuery, InsertQuery, SelectQuery, UpdateQuery};
 use crate::infra::database::{Database, Value};
 use crate::services::{Context, Injectable};
@@ -14,7 +14,7 @@ const TABLE: &str = "trees";
 
 pub struct TreeRepository {
     db: Arc<Database>,
-    props: Arc<PropRepository>,
+    journal: Arc<JournalService>,
 }
 
 impl TreeRepository {
@@ -186,6 +186,11 @@ impl TreeRepository {
     ///
     /// Makes sure that there's no existing tree with the same coordinates.
     pub async fn add(&self, tree: &Tree) -> Result<()> {
+        self.add_linked(tree, None).await
+    }
+
+    /// Add a new tree, linking its `created` entry to a correlation id.
+    pub async fn add_linked(&self, tree: &Tree, correlation: Option<&str>) -> Result<()> {
         let mut values = tree.to_attributes();
         let now = get_timestamp();
 
@@ -205,11 +210,32 @@ impl TreeRepository {
 
         self.db.add_record(query).await?;
 
-        self.log_changes(&Tree::default(), tree, tree.added_by)
+        self.journal
+            .record(
+                EntityKind::Tree,
+                tree.id,
+                Action::Created,
+                tree.added_by,
+                correlation,
+                tree.creation_changes(),
+            )
             .await
     }
 
     pub async fn update(&self, tree: &Tree, user_id: u64) -> Result<Tree> {
+        self.update_recorded(tree, user_id, Action::Updated, None, Vec::new())
+            .await
+    }
+
+    /// Update a tree and append its journal entry with an explicit action.
+    pub async fn update_recorded(
+        &self,
+        tree: &Tree,
+        user_id: u64,
+        action: Action,
+        correlation: Option<&str>,
+        extra: Vec<Change>,
+    ) -> Result<Tree> {
         let old = self.get(tree.id).await?.ok_or_else(|| {
             debug!("Could not update tree {} as it doesn't exist.", tree.id);
             Error::TreeNotFound
@@ -240,7 +266,19 @@ impl TreeRepository {
 
         self.db.update(query).await?;
 
-        self.log_changes(&old, tree, user_id).await?;
+        let mut changes = tree.tracked_changes(&old);
+        changes.extend(extra);
+
+        self.journal
+            .record(
+                EntityKind::Tree,
+                tree.id,
+                action,
+                user_id,
+                correlation,
+                changes,
+            )
+            .await?;
 
         Ok(tree.clone())
     }
@@ -268,7 +306,15 @@ impl TreeRepository {
         Ok(())
     }
 
-    pub async fn replace(&self, old_id: u64, new_id: u64, user_id: u64) -> Result<()> {
+    pub async fn replace(
+        &self,
+        old_id: u64,
+        new_id: u64,
+        user_id: u64,
+        correlation: Option<&str>,
+    ) -> Result<()> {
+        let old = self.get(old_id).await?.ok_or(Error::TreeNotFound)?;
+
         let query = UpdateQuery::new(TABLE)
             .with_condition("id", Value::from(old_id as i64))
             .with_value("state", Value::from("gone".to_string()))
@@ -278,11 +324,19 @@ impl TreeRepository {
 
         self.db.update(query).await?;
 
-        self.add_tree_prop(old_id, "state", "gone", user_id).await?;
-        self.add_tree_prop(old_id, "replaced_by", &new_id.to_string(), user_id)
-            .await?;
-
-        Ok(())
+        self.journal
+            .record(
+                EntityKind::Tree,
+                old_id,
+                Action::Replaced,
+                user_id,
+                correlation,
+                vec![
+                    Change::text("state", Some(old.state.as_str()), "gone"),
+                    Change::id("replaced_by", old.replaced_by, new_id),
+                ],
+            )
+            .await
     }
 
     pub async fn r#move(&self, tree: &Tree, lat: f64, lon: f64, user_id: u64) -> Result<()> {
@@ -303,10 +357,21 @@ impl TreeRepository {
             ..tree.clone()
         };
 
-        self.log_changes(&old, &new, user_id).await
+        self.journal
+            .record(
+                EntityKind::Tree,
+                tree.id,
+                Action::Updated,
+                user_id,
+                None,
+                new.tracked_changes(&old),
+            )
+            .await
     }
 
     pub async fn update_address(&self, tree_id: u64, address: &str, user_id: u64) -> Result<()> {
+        let old = self.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
+
         let query = UpdateQuery::new(TABLE)
             .with_condition("id", Value::from(tree_id as i64))
             .with_value("address", Value::from(address.to_string()))
@@ -315,13 +380,21 @@ impl TreeRepository {
 
         self.db.update(query).await?;
 
-        self.add_tree_prop(tree_id, "address", address, user_id)
-            .await?;
-
-        Ok(())
+        self.journal
+            .record(
+                EntityKind::Tree,
+                tree_id,
+                Action::Updated,
+                user_id,
+                None,
+                vec![Change::text("address", old.address.as_deref(), address)],
+            )
+            .await
     }
 
     pub async fn mark_gone(&self, tree_id: u64, user_id: u64) -> Result<()> {
+        let old = self.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
+
         let query = UpdateQuery::new(TABLE)
             .with_condition("id", Value::from(tree_id as i64))
             .with_value("state", Value::from("gone".to_string()))
@@ -329,12 +402,22 @@ impl TreeRepository {
             .with_value("updated_by", Value::from(user_id as i64));
 
         self.db.update(query).await?;
-        self.add_tree_prop(tree_id, "state", "gone", user_id)
-            .await?;
-        Ok(())
+
+        self.journal
+            .record(
+                EntityKind::Tree,
+                tree_id,
+                Action::Removed,
+                user_id,
+                None,
+                vec![Change::text("state", Some(old.state.as_str()), "gone")],
+            )
+            .await
     }
 
     pub async fn update_osm_id(&self, tree_id: u64, osm_id: u64, user_id: u64) -> Result<()> {
+        let old = self.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
+
         let query = UpdateQuery::new(TABLE)
             .with_condition("id", Value::from(tree_id as i64))
             .with_value("osm_id", Value::from(osm_id as i64))
@@ -344,7 +427,15 @@ impl TreeRepository {
 
         self.db.update(query).await?;
 
-        self.add_tree_prop(tree_id, "osm_id", &osm_id.to_string(), user_id)
+        self.journal
+            .record(
+                EntityKind::Tree,
+                tree_id,
+                Action::Updated,
+                user_id,
+                None,
+                vec![Change::id("osm_id", old.osm_id, osm_id)],
+            )
             .await?;
 
         info!(
@@ -353,6 +444,34 @@ impl TreeRepository {
         );
 
         Ok(())
+    }
+
+    /// Set the tree thumbnail and record it in the journal.
+    pub async fn set_thumbnail(&self, tree_id: u64, file_id: u64, user_id: u64) -> Result<()> {
+        let old = self.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
+
+        let query = UpdateQuery::new(TABLE)
+            .with_condition("id", Value::from(tree_id as i64))
+            .with_value("thumbnail_file_id", Value::from(file_id as i64))
+            .with_value("updated_at", Value::from(get_timestamp() as i64))
+            .with_value("updated_by", Value::from(user_id as i64));
+
+        self.db.update(query).await?;
+
+        self.journal
+            .record(
+                EntityKind::Tree,
+                tree_id,
+                Action::Updated,
+                user_id,
+                None,
+                vec![Change::id(
+                    "thumbnail_file_id",
+                    old.thumbnail_file_id,
+                    file_id,
+                )],
+            )
+            .await
     }
 
     pub async fn increment_likes(&self, tree_id: u64, value: i64) -> Result<()> {
@@ -371,7 +490,14 @@ impl TreeRepository {
         Ok(())
     }
 
-    pub async fn mark_as_merged(&self, id: u64, replaced_by: u64, user_id: u64) -> Result<()> {
+    pub async fn mark_as_merged(
+        &self,
+        id: u64,
+        replaced_by: u64,
+        user_id: u64,
+        correlation: Option<&str>,
+    ) -> Result<()> {
+        let old = self.get(id).await?.ok_or(Error::TreeNotFound)?;
         let now = get_timestamp();
         let query = UpdateQuery::new(TABLE)
             .with_condition("id", Value::from(id as i64))
@@ -382,11 +508,19 @@ impl TreeRepository {
 
         self.db.update(query).await?;
 
-        self.add_tree_prop(id, "state", "replaced", user_id).await?;
-        self.add_tree_prop(id, "replaced_by", &replaced_by.to_string(), user_id)
-            .await?;
-
-        Ok(())
+        self.journal
+            .record(
+                EntityKind::Tree,
+                id,
+                Action::Merged,
+                user_id,
+                correlation,
+                vec![
+                    Change::text("state", Some(old.state.as_str()), "replaced"),
+                    Change::id("replaced_by", old.replaced_by, replaced_by),
+                ],
+            )
+            .await
     }
 
     pub async fn recalculate_stats(&self, tree_id: u64) -> Result<()> {
@@ -460,117 +594,6 @@ impl TreeRepository {
         records.iter().map(Tree::from_attributes).collect()
     }
 
-    async fn log_changes(&self, old: &Tree, new: &Tree, user_id: u64) -> Result<()> {
-        if old.species != new.species {
-            self.add_tree_prop(new.id, "species", &new.species, user_id)
-                .await?;
-        }
-
-        if old.osm_id != new.osm_id {
-            let value = match new.osm_id {
-                Some(value) => value.to_string(),
-                None => "".to_string(),
-            };
-
-            self.add_tree_prop(new.id, "osm_id", &value, user_id)
-                .await?;
-        }
-
-        if old.lat != new.lat || old.lon != new.lon {
-            self.add_tree_prop(
-                new.id,
-                "location",
-                format!("{},{}", new.lat, new.lon).as_str(),
-                user_id,
-            )
-            .await?;
-        }
-
-        if old.notes != new.notes {
-            let value = match &new.notes {
-                Some(value) => value.to_string(),
-                None => "".to_string(),
-            };
-
-            self.add_tree_prop(new.id, "notes", &value, user_id).await?;
-        }
-
-        if old.height != new.height {
-            let value = match new.height {
-                Some(value) => value.to_string(),
-                None => "".to_string(),
-            };
-
-            self.add_tree_prop(new.id, "height", &value, user_id)
-                .await?;
-        }
-
-        if old.circumference != new.circumference {
-            let value = match new.circumference {
-                Some(value) => value.to_string(),
-                None => "".to_string(),
-            };
-
-            self.add_tree_prop(new.id, "circumference", &value, user_id)
-                .await?;
-        }
-
-        if old.diameter != new.diameter {
-            let value = match new.diameter {
-                Some(value) => value.to_string(),
-                None => "".to_string(),
-            };
-
-            self.add_tree_prop(new.id, "diameter", &value, user_id)
-                .await?;
-        }
-
-        if old.state != new.state {
-            self.add_tree_prop(new.id, "state", new.state.as_str(), user_id)
-                .await?;
-        }
-
-        if old.address != new.address {
-            let value = match &new.address {
-                Some(value) => value.to_string(),
-                None => "".to_string(),
-            };
-
-            self.add_tree_prop(new.id, "address", &value, user_id)
-                .await?;
-        }
-
-        if old.replaces != new.replaces {
-            let value = match new.replaces {
-                Some(value) => value.to_string(),
-                None => "".to_string(),
-            };
-
-            self.add_tree_prop(new.id, "replaces", &value, user_id)
-                .await?;
-        }
-
-        Ok(())
-    }
-
-    async fn add_tree_prop(
-        &self,
-        tree_id: u64,
-        name: &str,
-        value: &str,
-        user_id: u64,
-    ) -> Result<()> {
-        self.props
-            .add(&PropRecord {
-                tree_id,
-                name: name.to_string(),
-                value: value.to_string(),
-                added_by: user_id,
-                ..Default::default()
-            })
-            .await
-    }
-
     async fn fetch(&self, sql: &str, params: &[Value]) -> Result<Vec<Tree>> {
         let rows = self.db.fetch_sql(sql, params).await?;
 
@@ -582,7 +605,7 @@ impl Injectable for TreeRepository {
     fn inject(ctx: &dyn Context) -> Result<Self> {
         Ok(Self {
             db: ctx.database(),
-            props: Arc::new(ctx.build::<PropRepository>()?),
+            journal: Arc::new(ctx.build::<JournalService>()?),
         })
     }
 }
@@ -590,6 +613,7 @@ impl Injectable for TreeRepository {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::journal::{JournalChange, JournalEntry, JournalRepository, Source};
     use crate::domain::tree::TreeState;
     use crate::services::AppState;
     use crate::services::ContextExt;
@@ -724,5 +748,418 @@ mod tests {
 
         let count = repo.count().await.unwrap();
         assert_eq!(count, 2);
+    }
+
+    async fn changes_for(repo: &TreeRepository, tree_id: u64) -> Vec<JournalChange> {
+        JournalRepository::new(repo.db.clone())
+            .find_changes(EntityKind::Tree, tree_id, None, None)
+            .await
+            .expect("Error reading journal.")
+    }
+
+    async fn entries_for(repo: &TreeRepository, tree_id: u64) -> Vec<(String, Option<String>)> {
+        let rows = repo
+            .db
+            .fetch_sql(
+                "SELECT action, correlation_id FROM journal_entries WHERE entity_kind = 'tree' AND entity_id = ? ORDER BY id",
+                &[Value::from(tree_id.to_string())],
+            )
+            .await
+            .expect("Error reading journal entries.");
+
+        rows.iter()
+            .map(|row| {
+                (
+                    row.require_string("action").expect("Missing action."),
+                    row.get_string("correlation_id")
+                        .expect("Missing correlation id."),
+                )
+            })
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn test_add_records_created_entry_without_default_fields() {
+        let repo = setup().await;
+
+        repo.add(&Tree {
+            id: 10,
+            lat: 40.0,
+            lon: 44.0,
+            species: "Tilia".to_string(),
+            ..Default::default()
+        })
+        .await
+        .expect("Error adding tree.");
+
+        let changes = changes_for(&repo, 10).await;
+        let fields: Vec<&str> = changes.iter().map(|change| change.field.as_str()).collect();
+
+        assert_eq!(changes.len(), 3);
+        assert!(changes.iter().all(|change| change.action == "created"));
+        assert_eq!(fields, vec!["species", "lat", "lon"]);
+        assert!(!fields.contains(&"state"));
+        assert!(!fields.contains(&"notes"));
+    }
+
+    #[tokio::test]
+    async fn test_update_records_one_entry_for_multiple_fields() {
+        let repo = setup().await;
+
+        repo.add(&Tree {
+            id: 11,
+            lat: 40.0,
+            lon: 44.0,
+            ..Default::default()
+        })
+        .await
+        .expect("Error adding tree.");
+
+        let mut tree = repo.get(11).await.unwrap().unwrap();
+        tree.height = Some(10.0);
+        tree.species = "Quercus".to_string();
+
+        repo.update(&tree, 1).await.expect("Error updating tree.");
+
+        let changes = changes_for(&repo, 11).await;
+        let updated: Vec<&JournalChange> = changes
+            .iter()
+            .filter(|change| change.action == "updated")
+            .collect();
+
+        assert_eq!(updated.len(), 2);
+        assert_eq!(updated[0].entry_id, updated[1].entry_id);
+
+        let fields: Vec<&str> = updated.iter().map(|change| change.field.as_str()).collect();
+        assert_eq!(fields, vec!["species", "height"]);
+    }
+
+    #[tokio::test]
+    async fn test_unchanged_update_records_nothing() {
+        let repo = setup().await;
+
+        repo.add(&Tree {
+            id: 12,
+            lat: 40.0,
+            lon: 44.0,
+            ..Default::default()
+        })
+        .await
+        .expect("Error adding tree.");
+
+        let tree = repo.get(12).await.unwrap().unwrap();
+        repo.update(&tree, 1).await.expect("Error updating tree.");
+
+        let changes = changes_for(&repo, 12).await;
+
+        assert!(changes.iter().all(|change| change.action != "updated"));
+    }
+
+    #[tokio::test]
+    async fn test_move_records_lat_and_lon() {
+        let repo = setup().await;
+
+        repo.add(&Tree {
+            id: 13,
+            lat: 40.0,
+            lon: 44.0,
+            ..Default::default()
+        })
+        .await
+        .expect("Error adding tree.");
+
+        let tree = repo.get(13).await.unwrap().unwrap();
+        repo.r#move(&tree, 40.5, 44.5, 1)
+            .await
+            .expect("Error moving tree.");
+
+        let changes = changes_for(&repo, 13).await;
+        let fields: Vec<&str> = changes
+            .iter()
+            .filter(|change| change.action == "updated")
+            .map(|change| change.field.as_str())
+            .collect();
+
+        assert_eq!(fields, vec!["lat", "lon"]);
+    }
+
+    #[tokio::test]
+    async fn test_replace_records_two_entries_with_one_correlation() {
+        let repo = setup().await;
+
+        repo.add(&Tree {
+            id: 20,
+            lat: 40.0,
+            lon: 44.0,
+            ..Default::default()
+        })
+        .await
+        .expect("Error adding tree.");
+
+        let correlation = "replace-correlation";
+        let new = Tree {
+            id: 21,
+            lat: 40.0,
+            lon: 44.0,
+            species: "Tilia".to_string(),
+            replaces: Some(20),
+            ..Default::default()
+        };
+
+        repo.add_linked(&new, Some(correlation))
+            .await
+            .expect("Error adding replacement.");
+        repo.replace(20, 21, 1, Some(correlation))
+            .await
+            .expect("Error replacing tree.");
+
+        let old_entries = entries_for(&repo, 20).await;
+        let new_entries = entries_for(&repo, 21).await;
+
+        let old_replaced = old_entries
+            .iter()
+            .find(|(action, _)| action == "replaced")
+            .expect("Missing replaced entry.");
+        let new_created = new_entries
+            .iter()
+            .find(|(action, _)| action == "created")
+            .expect("Missing created entry.");
+
+        assert_eq!(old_replaced.1.as_deref(), Some(correlation));
+        assert_eq!(new_created.1.as_deref(), Some(correlation));
+    }
+
+    #[tokio::test]
+    async fn test_merge_records_source_and_target_with_one_correlation() {
+        let repo = setup().await;
+
+        repo.add(&Tree {
+            id: 30,
+            lat: 40.0,
+            lon: 44.0,
+            ..Default::default()
+        })
+        .await
+        .expect("Error adding target tree.");
+        repo.add(&Tree {
+            id: 31,
+            lat: 40.0,
+            lon: 44.0,
+            state: TreeState::Gone,
+            ..Default::default()
+        })
+        .await
+        .expect("Error adding source tree.");
+
+        let correlation = "merge-correlation";
+        let target = repo.get(30).await.unwrap().unwrap();
+
+        repo.update_recorded(
+            &target,
+            1,
+            Action::Merged,
+            Some(correlation),
+            vec![Change::id("merged_from", None, 31)],
+        )
+        .await
+        .expect("Error updating target tree.");
+        repo.mark_as_merged(31, 30, 1, Some(correlation))
+            .await
+            .expect("Error marking tree as merged.");
+
+        let target_entries = entries_for(&repo, 30).await;
+        let source_entries = entries_for(&repo, 31).await;
+
+        let target_merged: Vec<&(String, Option<String>)> = target_entries
+            .iter()
+            .filter(|(action, _)| action == "merged")
+            .collect();
+        let source_merged = source_entries
+            .iter()
+            .find(|(action, _)| action == "merged")
+            .expect("Missing source merge entry.");
+
+        assert_eq!(target_merged.len(), 1);
+        assert_eq!(target_merged[0].1.as_deref(), Some(correlation));
+        assert_eq!(source_merged.1.as_deref(), Some(correlation));
+
+        let target_changes = changes_for(&repo, 30).await;
+        let merged_from = target_changes
+            .iter()
+            .find(|change| change.field == "merged_from")
+            .expect("Missing merged_from change on target.");
+
+        assert_eq!(merged_from.action, "merged");
+        assert_eq!(merged_from.new_value.as_deref(), Some("31"));
+    }
+
+    #[test]
+    fn test_journal_registry_rejects_unknown_field() {
+        assert!(crate::domain::journal::validate(EntityKind::Tree, "bogus").is_err());
+        assert!(crate::domain::journal::validate(EntityKind::Tree, "species").is_ok());
+    }
+
+    #[tokio::test]
+    async fn test_journal_changes_round_trip_null_zero_and_empty() {
+        let repo = setup().await;
+
+        repo.journal
+            .record(
+                EntityKind::Tree,
+                40,
+                Action::Updated,
+                1,
+                None,
+                vec![
+                    Change::new("notes", None, Some(serde_json::Value::Null)),
+                    Change::new("height", None, Some(serde_json::Value::from(0i64))),
+                    Change::text("species", None, ""),
+                ],
+            )
+            .await
+            .expect("Error recording entry.");
+
+        let changes = changes_for(&repo, 40).await;
+        let notes = changes
+            .iter()
+            .find(|change| change.field == "notes")
+            .expect("Missing notes change.");
+        let height = changes
+            .iter()
+            .find(|change| change.field == "height")
+            .expect("Missing height change.");
+        let species = changes
+            .iter()
+            .find(|change| change.field == "species")
+            .expect("Missing species change.");
+
+        assert_eq!(notes.new_value, None);
+        assert_eq!(height.new_value.as_deref(), Some("0"));
+        assert_eq!(species.new_value.as_deref(), Some(""));
+    }
+
+    #[tokio::test]
+    async fn test_journal_pages_flattened_changes() {
+        let repo = setup().await;
+        let journal = JournalRepository::new(repo.db.clone());
+
+        let entries = [
+            JournalEntry {
+                id: 200,
+                entity_kind: EntityKind::Tree,
+                entity_id: 42,
+                action: Action::Updated,
+                occurred_at: 2000,
+                actor_id: 1,
+                source: Source::Web,
+                correlation_id: None,
+                changes: vec![
+                    Change::text("notes", None, "first"),
+                    Change::text("species", None, "second"),
+                ],
+            },
+            JournalEntry {
+                id: 100,
+                entity_kind: EntityKind::Tree,
+                entity_id: 42,
+                action: Action::Updated,
+                occurred_at: 1000,
+                actor_id: 1,
+                source: Source::Web,
+                correlation_id: None,
+                changes: vec![
+                    Change::text("height", None, "1"),
+                    Change::text("circumference", None, "2"),
+                    Change::text("state", None, "3"),
+                ],
+            },
+        ];
+
+        for entry in &entries {
+            journal.append(entry).await.expect("Error appending entry.");
+        }
+
+        let page = journal
+            .find_changes(EntityKind::Tree, 42, Some(3), Some(1))
+            .await
+            .expect("Error reading journal.");
+
+        let fields: Vec<&str> = page.iter().map(|change| change.field.as_str()).collect();
+        let indexes: Vec<i64> = page.iter().map(|change| change.change_index).collect();
+
+        assert_eq!(fields, vec!["species", "height", "circumference"]);
+        assert_eq!(indexes, vec![1, 0, 1]);
+        assert_eq!(page[0].entry_id, 200);
+        assert_eq!(page[2].entry_id, 100);
+    }
+
+    #[tokio::test]
+    async fn test_journal_triggers_abort_update_and_delete() {
+        let repo = setup().await;
+
+        repo.journal
+            .record(
+                EntityKind::Tree,
+                41,
+                Action::Updated,
+                1,
+                None,
+                vec![Change::number("height", None, 5.0)],
+            )
+            .await
+            .expect("Error recording entry.");
+
+        let update = repo
+            .db
+            .execute_sql("UPDATE journal_entries SET actor_id = 2", &[])
+            .await;
+        let delete = repo
+            .db
+            .execute_sql("DELETE FROM journal_entries", &[])
+            .await;
+
+        assert!(update.is_err());
+        assert!(delete.is_err());
+    }
+
+    #[tokio::test]
+    async fn test_journal_history_orders_by_recorded_time_not_id() {
+        let repo = setup().await;
+        let journal = JournalRepository::new(repo.db.clone());
+
+        journal
+            .append(&JournalEntry {
+                id: 9000,
+                entity_kind: EntityKind::Tree,
+                entity_id: 42,
+                action: Action::Imported,
+                occurred_at: 2024,
+                actor_id: 1,
+                source: Source::Cli,
+                correlation_id: None,
+                changes: vec![Change::number("height", None, 5.0)],
+            })
+            .await
+            .expect("Error appending old entry.");
+
+        journal
+            .append(&JournalEntry {
+                id: 1,
+                entity_kind: EntityKind::Tree,
+                entity_id: 42,
+                action: Action::Updated,
+                occurred_at: 2026,
+                actor_id: 1,
+                source: Source::Web,
+                correlation_id: None,
+                changes: vec![Change::number("height", Some(5.0), 6.0)],
+            })
+            .await
+            .expect("Error appending new entry.");
+
+        let changes = changes_for(&repo, 42).await;
+
+        assert_eq!(changes[0].occurred_at, 2026);
+        assert_eq!(changes[1].occurred_at, 2024);
     }
 }

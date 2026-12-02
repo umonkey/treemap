@@ -13,6 +13,7 @@ pub mod health;
 pub mod heatmap;
 pub mod iam;
 pub mod instance;
+pub mod journal;
 pub mod like;
 pub mod login;
 pub mod observation;

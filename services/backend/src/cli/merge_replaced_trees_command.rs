@@ -1,3 +1,4 @@
+use crate::domain::journal::Source;
 use crate::services::tree_merger::{TreeMergerService, DEFAULT_PROXIMITY_METERS};
 use crate::services::*;
 use crate::types::Result;
@@ -16,7 +17,11 @@ pub async fn merge_replaced_trees_command() -> Result<()> {
         println!("Use --confirm to actually merge trees, otherwise just listing them.");
     }
 
-    let state = AppState::new().await?.session().await?;
+    let state = AppState::new()
+        .await?
+        .with_source(Source::Cli)
+        .session()
+        .await?;
 
     let merger = state.build::<TreeMergerService>()?;
 

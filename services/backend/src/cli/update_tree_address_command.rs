@@ -1,3 +1,4 @@
+use crate::domain::journal::Source;
 use crate::domain::tree::TreeService;
 use crate::services::*;
 use crate::types::{Error, Result};
@@ -23,11 +24,23 @@ pub async fn update_tree_address_command() -> Result<()> {
         }
     };
 
-    let state = AppState::new().await?;
+    let state = AppState::new().await?.with_source(Source::Cli);
+
+    // Resolve outside the transaction: the Nominatim lookup must not hold the
+    // write lock, and a deferred snapshot would be stale by the time we write.
+    let trees = state.build::<TreeService>()?;
+
+    let Some(address) = trees.resolve_tree_address(tree_id).await? else {
+        return Ok(());
+    };
+
+    let state = state.session_immediate().await?;
 
     let trees = state.build::<TreeService>()?;
 
-    trees.update_tree_address(tree_id).await?;
+    trees.apply_tree_address(tree_id, &address).await?;
+
+    state.database.commit().await?;
 
     Ok(())
 }

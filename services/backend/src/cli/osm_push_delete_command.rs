@@ -1,3 +1,4 @@
+use crate::domain::journal::Source;
 use crate::services::OsmWriterService;
 use crate::services::*;
 use crate::types::Result;
@@ -5,7 +6,7 @@ use crate::types::Result;
 pub async fn osm_push_delete_command() -> Result<()> {
     let dry_run = std::env::var("DRY").unwrap_or_default() == "yes";
 
-    let state = AppState::new().await?;
+    let state = AppState::new().await?.with_source(Source::Cli);
 
     let limit: u64 = std::env::args()
         .nth(2)

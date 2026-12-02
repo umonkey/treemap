@@ -1,11 +1,12 @@
+use crate::domain::journal::Source;
 use crate::services::queue_consumer::QueueConsumer;
-use crate::services::{AppState, ContextExt};
+use crate::services::AppState;
 use crate::types::Result;
 
 pub async fn dispatch_queue_command() -> Result<()> {
-    let state = AppState::new().await?;
+    let state = AppState::new().await?.with_source(Source::System);
 
-    let consumer = state.build::<QueueConsumer>()?;
+    let consumer = QueueConsumer::new(state)?;
 
     consumer.run().await;
 

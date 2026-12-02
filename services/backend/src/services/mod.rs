@@ -1,12 +1,12 @@
 pub mod alert_loader;
 pub mod app;
 pub mod comment_loader;
+pub mod history_loader;
 pub mod like_loader;
 pub mod mcp;
 pub mod meta;
 mod osm_reader;
 mod osm_writer;
-pub mod prop_loader;
 pub mod queue_consumer;
 mod queue_encoder;
 mod thumbnailer;

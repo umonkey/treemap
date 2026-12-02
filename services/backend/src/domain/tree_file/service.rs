@@ -5,7 +5,6 @@ use super::repository::TreeFileRepository;
 use crate::domain::file::FileRepository;
 use crate::domain::tree::TreeRepository;
 use crate::domain::user::UserRepository;
-use crate::infra::database::{Database, Value};
 use crate::services::{Context, Injectable};
 use crate::types::{Error, Result};
 use crate::utils::{get_timestamp, get_unique_id};
@@ -13,7 +12,6 @@ use log::info;
 use std::sync::Arc;
 
 pub struct TreeFileService {
-    db: Arc<Database>,
     files: Arc<FileRepository>,
     tree_files: Arc<TreeFileRepository>,
     trees: Arc<TreeRepository>,
@@ -63,7 +61,8 @@ impl TreeFileService {
         self.trees.update_images_timestamp(tree_id).await?;
 
         if let Some(file_id) = first_file_id {
-            self.set_thumbnail_if_empty(tree_id, file_id).await?;
+            self.set_thumbnail_if_empty(tree_id, file_id, user_id)
+                .await?;
         }
 
         info!(
@@ -88,19 +87,7 @@ impl TreeFileService {
             return Err(Error::AccessDenied);
         }
 
-        let sql = "UPDATE `trees` SET `thumbnail_file_id` = ?, `updated_at` = ?, `updated_by` = ? WHERE `id` = ?";
-
-        self.db
-            .execute_sql(
-                sql,
-                &[
-                    Value::from(file_id as i64),
-                    Value::from(get_timestamp() as i64),
-                    Value::from(user_id as i64),
-                    Value::from(tree_id as i64),
-                ],
-            )
-            .await?;
+        self.trees.set_thumbnail(tree_id, file_id, user_id).await?;
 
         self.users.increment_update_count(user_id).await?;
 
@@ -109,24 +96,20 @@ impl TreeFileService {
         Ok(())
     }
 
-    async fn set_thumbnail_if_empty(&self, tree_id: u64, file_id: u64) -> Result<()> {
-        let sql = "UPDATE `trees` SET `thumbnail_file_id` = ? WHERE `id` = ? AND `thumbnail_file_id` IS NULL";
+    async fn set_thumbnail_if_empty(&self, tree_id: u64, file_id: u64, user_id: u64) -> Result<()> {
+        let tree = self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
 
-        self.db
-            .execute_sql(
-                sql,
-                &[Value::from(file_id as i64), Value::from(tree_id as i64)],
-            )
-            .await?;
+        if tree.thumbnail_file_id.is_some() {
+            return Ok(());
+        }
 
-        Ok(())
+        self.trees.set_thumbnail(tree_id, file_id, user_id).await
     }
 }
 
 impl Injectable for TreeFileService {
     fn inject(ctx: &dyn Context) -> Result<Self> {
         Ok(Self {
-            db: ctx.database(),
             files: Arc::new(ctx.build::<FileRepository>()?),
             tree_files: Arc::new(ctx.build::<TreeFileRepository>()?),
             trees: Arc::new(ctx.build::<TreeRepository>()?),
