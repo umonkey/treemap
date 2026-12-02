@@ -20,7 +20,6 @@ fn usage() {
     println!("  dispatch-queue          -- run the queue consumer daemon");
     println!("  export-database         -- create an anonymized data export");
     println!("  merge-replaced-trees [N] -- link duplicate trees as replaced");
-    println!("  migrate-timestamps      -- backfill update timestamps");
     println!("  osm-pull                -- get new trees from OpenStreetMap");
     println!("  osm-push                -- send new trees to OSM");
     println!("  osm-push-changes        -- send tree updates to OSM");
@@ -77,7 +76,6 @@ async fn run(command: &str) -> crate::types::Result<()> {
         "scan-panoramas" => scan_panoramas_command().await,
         "refresh-panorama-stats" => refresh_panorama_stats_command().await,
         "merge-replaced-trees" => merge_replaced_trees_command().await,
-        "migrate-timestamps" => migrate_timestamps_command().await,
 
         "osm-pull" => osm_pull_command().await,
         "osm-push" => osm_push_command().await,
