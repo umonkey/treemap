@@ -22,7 +22,6 @@ use crate::actions::settings::{app_settings_router, settings_router};
 use crate::actions::species::species_router;
 use crate::actions::stats::stats_router;
 use crate::actions::street::street_router;
-use crate::actions::training::training_router;
 use crate::actions::tree::tree_router;
 use crate::actions::upload::upload_router;
 use crate::actions::user::user_router;
@@ -156,7 +155,6 @@ pub async fn serve_command() -> Result<()> {
                     .service(web::scope("/species").configure(species_router))
                     .service(web::scope("/stats").configure(stats_router))
                     .service(web::scope("/streets").configure(street_router))
-                    .service(web::scope("/training").configure(training_router))
                     .service(web::scope("/trees").configure(tree_router))
                     .service(web::scope("/water").configure(water_router))
                     .service(web::scope("/users").configure(user_router)),

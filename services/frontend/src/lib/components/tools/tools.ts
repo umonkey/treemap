@@ -2,7 +2,6 @@ import type { Component } from 'svelte';
 import ChartIcon from '$lib/icons/ChartIcon.svelte';
 import DatabaseIcon from '$lib/icons/DatabaseIcon.svelte';
 import GearIcon from '$lib/icons/GearIcon.svelte';
-import LearnIcon from '$lib/icons/LearnIcon.svelte';
 import McpIcon from '$lib/icons/McpIcon.svelte';
 import MegaphoneIcon from '$lib/icons/MegaphoneIcon.svelte';
 import MergeIcon from '$lib/icons/MergeIcon.svelte';
@@ -29,12 +28,6 @@ export const tools: Tool[] = [
 		href: '/tools/alerts',
 		icon: MegaphoneIcon,
 		permission: 'alert:manage'
-	},
-	{
-		name: locale.learn(),
-		description: locale.learnDescription(),
-		href: '/tools/learn',
-		icon: LearnIcon
 	},
 	{
 		name: locale.trilaterate(),

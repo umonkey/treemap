@@ -1,6 +1,9 @@
 # Infrastructure Setup
 
-This folder contains Terraform files to set up the required AWS environment.  This includes resources needed to run AWS Batch tasks.
+This folder contains Terraform files for the infrastructure behind the tree mapping
+platform: DigitalOcean Spaces and CDN, AWS SES and Batch, and Cloudflare DNS and Pages.
+Credentials are passed as `TF_VAR_*` environment variables (the untracked `.envrc`
+holds them locally).
 
 ## Configuration
 
@@ -9,4 +12,37 @@ This folder contains Terraform files to set up the required AWS environment.  Th
 1. Go to <https://cloud.digitalocean.com/account/api/tokens> and get an API access token.
 2. Put it in `TF_VAR_do_token`
 3. Go to <https://cloud.digitalocean.com/spaces/access_keys> and get a Spaces API key/secret.
-4. Put them in `TF_VAR_do_spaces_access_key` and `TF_VAR_do_spaces_secret_key`.
+4. Put them in `TF_VAR_do_spaces_access_id` and `TF_VAR_do_spaces_secret_key`.
+
+The Spaces buckets, CDN endpoints, and the uploader credentials live in `s3.tf`,
+`digitalocean.tf`, and `iam.tf`.
+
+### AWS
+
+AWS credentials come from the standard SDK chain (environment, profile, or instance
+role). The resources in `ses.tf` (SES domain identity, DKIM, and the SMTP IAM user) and
+`batch.tf` (compute environment, job queue, and job definitions) cover the mail and
+feature-extraction workloads; the region defaults to `eu-central-1` via `TF_VAR_region`.
+
+### Cloudflare
+
+1. Go to <https://dash.cloudflare.com/profile/api-tokens> and get an API token with
+   DNS and Pages permissions.
+2. Put it in `TF_VAR_cloudflare_api_token`.
+3. The account is set by `TF_VAR_cloudflare_account_id`; it defaults to the account that
+   owns `treemaps.app`, so it normally needs no override.
+
+- `dns.tf` holds the `treemaps.app` zone data source and its records (SES verification,
+  DKIM, SPF, DMARC, and the proxied `learn` CNAME to the Pages project).
+- `pages.tf` holds the `trees-of-yerevan-learn` Pages project and its
+  `learn.${var.domain}` custom domain. The Pages domain does not create its own DNS
+  record, so the CNAME in `dns.tf` points at `trees-of-yerevan-learn.pages.dev`.
+
+Terraform manages the project and the domain only. Publishing the site is not a Terraform
+step: build and upload it with `make -C services/learn deploy`, which runs
+`wrangler pages deploy`.
+
+## Usage
+
+Run `make -C infra format` after editing any file, then `make -C infra check`, and apply
+with `make -C infra apply` once `make -C infra plan` shows the expected changes.

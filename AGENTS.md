@@ -8,6 +8,7 @@ API-first tree mapping platform: static SvelteKit frontend, Actix-Web Rust backe
 - `services/backend/`: Rust Actix-Web API (`services/backend/AGENTS.md`).
 - `services/chatbot/`: Rust Teloxide bot & alert daemons (`services/chatbot/AGENTS.md`).
 - `services/frontend/`: TypeScript & SvelteKit 5 static client (`services/frontend/AGENTS.md`).
+- `services/learn/`: TypeScript & SvelteKit 5 standalone anonymous training quiz (`services/learn/AGENTS.md`).
 - `services/extractor/`: Python SfM & 360 panorama processing (`services/extractor/AGENTS.md`).
 - `services/caddy/`: Caddy reverse proxy.
 - `tools/`: Standalone administrative CLI utilities.
@@ -43,6 +44,7 @@ Run the canonical gate for each changed service from the repository root:
 - Backend: `make -C services/backend check`.
 - Chatbot: `make -C services/chatbot check`.
 - Frontend: `make -C services/frontend format check lint test`.
+- Learn: `make -C services/learn format check lint test`.
 - Docs: `make format-docs`.
 
 Both backend and frontend test targets accept `FILTER=<pattern>` for a focused run.

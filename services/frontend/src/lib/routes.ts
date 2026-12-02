@@ -27,7 +27,6 @@ export const routes = {
 	treeSaved: () => '/saved',
 	comments: () => '/updates/comments',
 	home: () => '/',
-	learn: () => '/tools/learn',
 	map: () => '/',
 	alertPreview: (id: string) => `/alert/${id}/preview`,
 	alertEdit: (id: string) => `/alert/${id}/edit`,

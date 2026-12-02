@@ -1,0 +1,61 @@
+name: "Learn tests"
+
+on:
+  pull_request:
+    paths: 'services/learn/**'
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: "Linter"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/learn
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: 'npm'
+        cache-dependency-path: services/learn/package-lock.json
+
+    - name: Enable Corepack
+      run: corepack enable
+
+    - name: Install new dependencies
+      run: npm ci
+
+    - name: Run linter
+      run: make lint
+
+  unit:
+    name: "Unit tests"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/learn
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: 'npm'
+        cache-dependency-path: services/learn/package-lock.json
+
+    - name: Enable Corepack
+      run: corepack enable
+
+    - name: Install new dependencies
+      run: npm ci
+
+    - name: Run unit tests
+      run: make test

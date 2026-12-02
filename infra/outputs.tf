@@ -23,6 +23,11 @@ output "ses_dkim_tokens" {
   description = "The DKIM tokens"
 }
 
+output "learn_url" {
+  value       = "https://learn.${var.domain}"
+  description = "The URL of the learn quiz application"
+}
+
 output "smtp_username" {
   value       = aws_iam_access_key.ses_smtp_user.id
   description = "The IAM access key ID"

@@ -1,8 +1,12 @@
 <script lang="ts">
-	import { soundBus } from '$lib/buses/soundBus';
+	import { soundBus } from '$lib/soundBus';
 	import { locale } from '$lib/locale';
 
-	const { question, onCorrect, onWrong } = $props<{
+	const {
+		question,
+		onCorrect,
+		onWrong
+	}: {
 		question: {
 			question: string;
 			image: string;
@@ -11,7 +15,7 @@
 		};
 		onCorrect: () => void;
 		onWrong: () => void;
-	}>();
+	} = $props();
 
 	// Which answer is selected (not yet submitted).
 	let selected = $state('');

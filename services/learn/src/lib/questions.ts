@@ -1,4 +1,4 @@
-import { shuffle } from '$lib/utils/arrays';
+import { shuffle } from './arrays';
 
 export interface IQuestion {
 	question: string;

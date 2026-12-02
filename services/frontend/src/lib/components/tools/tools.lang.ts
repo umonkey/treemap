@@ -1,8 +1,6 @@
 import { localize } from '$lib/locale';
 
 interface StringList {
-	learn: () => string;
-	learnDescription: () => string;
 	trilaterate: () => string;
 	trilaterateDescription: () => string;
 	duplicates: () => string;
@@ -30,8 +28,6 @@ interface StringList {
 }
 
 class English implements StringList {
-	learn = () => 'Learn';
-	learnDescription = () => 'Test your species knowledge with a random quiz and instant feedback.';
 	trilaterate = () => 'Trilaterate';
 	trilaterateDescription = () =>
 		'Enter ground control points and distance measurements to locate a tree by trilateration.';
@@ -67,8 +63,6 @@ class English implements StringList {
 }
 
 class Russian extends English {
-	learn = () => 'Тренировка';
-	learnDescription = () => 'Проверка знаний видов растений и их особенностей с помощью тренажёра.';
 	trilaterate = () => 'Трилатерация';
 	trilaterateDescription = () => 'Добавление дереьвев с помощью опорных точек и геометрии.';
 	duplicates = () => 'Дубликаты';
@@ -101,9 +95,6 @@ class Russian extends English {
 }
 
 class Armenian extends English {
-	learn = () => 'Ուսուցում';
-	learnDescription = () =>
-		'Ստուգեք տեսակների իմացությունը պատահական թեստով և անմիջական արձագանքով։';
 	trilaterate = () => 'Տրիլատերացիա';
 	trilaterateDescription = () =>
 		'Նշեք հենակետերը և հեռավորությունները՝ տրիլատերացիայով ծառի դիրքը որոշելու համար։';

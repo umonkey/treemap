@@ -29,7 +29,7 @@ The API follows the Action-Domain-Responder model.
 
 ## Routing
 
-Public API resources live under `/v1` (trees, alerts, files, upload, species, water, users, me, stats, streets, heatmap, comments, settings, duplicates, training). `/api` is reserved for operator and admin surfaces (panoramas, export, app settings, instance). Do not add a public resource under `/api`; join the existing `/v1` scope and its router.
+Public API resources live under `/v1` (trees, alerts, files, upload, species, water, users, me, stats, streets, heatmap, comments, settings, duplicates). `/api` is reserved for operator and admin surfaces (panoramas, export, app settings, instance). Do not add a public resource under `/api`; join the existing `/v1` scope and its router.
 
 ## Permissions
 

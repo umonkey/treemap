@@ -4,9 +4,17 @@
 
 The frontend is built into static files and deployed to Cloudflare Pages (a hosting solution for static websites). The environment is read from `.env.production` while building, but can be overridden using real environment variables.
 
-The build and deployment process is fully orchestrated by the `.github/workflows/deploy-frontend.yml` workflow file. It needs a Cloudflare API token, issued [here](https://dash.cloudflare.com/profile/api-tokens) and stored in the repo secrets [here](https://github.com/umonkey/treemap/settings/secrets/actions).
+Publishing is a manual step: run `make -C services/frontend deploy`, which builds the app and uploads it with `wrangler pages deploy`. `wrangler` needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment, or an interactive `wrangler login`; there is no deployment workflow. The build and upload also depend on the `.env.production` values, so run it from a checkout that has them.
 
 The current configuration can be reviewed in the [Cloudflare console](https://dash.cloudflare.com/d98a16a0928f8e884bf6bd54edc13181/pages/view/trees-of-yerevan), the last deployed version can be accessed via [trees-of-yerevan.pages.dev](https://trees-of-yerevan.pages.dev/).
+
+## Learn
+
+The learn app is the standalone species quiz, deployed as `learn.treemaps.app`. It is a static SvelteKit build with no backend, login, or environment variables: progress is kept in the visitor's browser.
+
+Its Pages project, `trees-of-yerevan-learn`, and the custom domain are managed in Terraform (`infra/pages.tf`), along with the proxied `learn` CNAME in `infra/dns.tf` that points it at `trees-of-yerevan-learn.pages.dev`. Publishing is a manual step: run `make -C services/learn deploy`, which builds the app and uploads it with `wrangler pages deploy`. `wrangler` needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, as for the frontend.
+
+Old `/tools/learn` links redirect to the new site via the `_redirects` file on Cloudflare Pages; deployments served by Caddy from `compose.prod.yaml` do not apply that rule.
 
 ## Server Setup
 

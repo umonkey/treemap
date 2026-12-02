@@ -1,12 +1,11 @@
 <script lang="ts">
-	import PageHeader from '$lib/ui/header/PageHeader.svelte';
 	import ProgressBar from './ProgressBar.svelte';
 	import Question from './Question.svelte';
 	import Results from './Results.svelte';
 	import SoundPlayer from './SoundPlayer.svelte';
 
-	import { getRandomQuestions } from '$lib/learn/questions';
 	import { locale } from '$lib/locale';
+	import { getRandomQuestions } from '$lib/questions';
 
 	let questions = $state(getRandomQuestions());
 	let idx = $state(0);
@@ -28,8 +27,13 @@
 	};
 </script>
 
+<svelte:head>
+	<title>{locale.learnTitle()}</title>
+	<meta name="robots" content="noindex" />
+</svelte:head>
+
 <article>
-	<PageHeader text={locale.learnTitle()} />
+	<h1>{locale.learnTitle()}</h1>
 	<ProgressBar total={questions.length} complete={idx} />
 
 	{#if idx === questions.length}

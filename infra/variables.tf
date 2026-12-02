@@ -47,3 +47,9 @@ variable "cloudflare_api_token" {
   description = "Cloudflare API token"
   sensitive   = true
 }
+
+variable "cloudflare_account_id" {
+  type        = string
+  description = "Cloudflare account ID"
+  default     = "d98a16a0928f8e884bf6bd54edc13181"
+}

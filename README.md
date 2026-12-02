@@ -26,6 +26,10 @@ The frontend is written in TypeScript, using the [Svelte](https://svelte.dev/) f
 The map is provided by [MapLibre GL](https://maplibre.org/maplibre-gl-js/docs/).
 The frontend is a [Progressive Web App](https://web.dev/progressive-web-apps/), which means it will be installable on a mobile device and used offline one day.
 
+The tree identification quiz is a separate, anonymous static app in `services/learn`, deployed to [learn.treemaps.app](https://learn.treemaps.app/).
+It has no backend dependency and keeps the player's progress in the browser.
+It is not part of the Compose stack; run it locally with `make -C services/learn dev` and open the URL Vite prints (5173, or the next free port when the main frontend is already running).
+
 The app works with any S3 compatible storage.
 For computational heavy tasks, such as processing [360 street panoramas](docs/Panoramas.md), we use [AWS Batch](https://aws.amazon.com/batch/).
 

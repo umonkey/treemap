@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { soundBus } from '$lib/buses/soundBus';
+	import { soundBus } from '$lib/soundBus';
 	import { onMount } from 'svelte';
 
 	let soundCorrect = $state<HTMLAudioElement | null>(null);

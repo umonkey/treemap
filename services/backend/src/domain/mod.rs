@@ -26,7 +26,6 @@ pub mod species;
 pub mod stats;
 pub mod storage;
 pub mod street;
-pub mod training;
 #[allow(dead_code)]
 pub mod tree;
 pub mod tree_file;

@@ -1,14 +1,20 @@
 <script lang="ts">
-	import { addTraining } from '$lib/api/training';
-	import { soundBus } from '$lib/buses/soundBus';
 	import { locale } from '$lib/locale';
+	import { recordRound, type Progress } from '$lib/progress';
+	import { soundBus } from '$lib/soundBus';
 	import { onMount } from 'svelte';
 
-	const { correct, total, onRetry } = $props<{
+	const {
+		correct,
+		total,
+		onRetry
+	}: {
 		correct: number;
 		total: number;
 		onRetry: () => void;
-	}>();
+	} = $props();
+
+	let progress = $state<Progress | null>(null);
 
 	const title = (): string => {
 		const rate = correct / total;
@@ -30,15 +36,15 @@
 
 	onMount(() => {
 		soundBus.emit('finished');
-
-		const rate = correct / total;
-
-		addTraining(rate);
+		progress = recordRound(correct / total);
 	});
 </script>
 
 <h1>{title()}</h1>
 <p>{locale.learnScore(correct, total)}</p>
+{#if progress && progress.rounds > 1}
+	<p>{locale.learnBest(Math.round(progress.bestRate * total), total)}</p>
+{/if}
 <button type="button" class="button" onclick={onRetry}>{locale.learnRetry()}</button>
 
 <style>

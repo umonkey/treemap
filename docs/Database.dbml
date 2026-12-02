@@ -220,13 +220,6 @@ Table likes {
   }
 }
 
-Table training {
-  id int [pk]
-  user_id int [not null]
-  added_at int [not null]
-  result real [not null]
-}
-
 Table observations {
   id int [pk]
   tree_id int [not null]
@@ -321,7 +314,6 @@ Ref: trees.updated_by > users.id
 Ref: trees_props.added_by > users.id
 Ref: comments.added_by > users.id
 Ref: likes.user_id > users.id
-Ref: training.user_id > users.id
 Ref: observations.created_by > users.id
 Ref: panoramas.created_by > users.id
 
