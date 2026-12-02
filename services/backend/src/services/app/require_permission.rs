@@ -116,3 +116,8 @@ pub struct TreeDelete;
 impl Permission for TreeDelete {
     const NAME: &'static str = "tree:delete";
 }
+
+pub struct TreeTag;
+impl Permission for TreeTag {
+    const NAME: &'static str = "tree:tag";
+}

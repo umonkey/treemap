@@ -34,6 +34,7 @@ INSERT OR IGNORE INTO permissions (id) VALUES ('alert:manage');
 INSERT OR IGNORE INTO permissions (id) VALUES ('photo:read');
 INSERT OR IGNORE INTO permissions (id) VALUES ('photo:create');
 INSERT OR IGNORE INTO permissions (id) VALUES ('photo:manage');
+INSERT OR IGNORE INTO permissions (id) VALUES ('tree:tag');
 
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id) SELECT 'admin', id FROM permissions;
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES ('editor', 'tree:create');
@@ -44,6 +45,7 @@ INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES ('editor'
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES ('editor', 'water:manage');
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES ('editor', 'species:manage');
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES ('editor', 'alert:create');
+INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES ('editor', 'tree:tag');
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES ('user', 'tree:create');
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES ('user', 'comment:create');
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES ('user', 'comment:read');

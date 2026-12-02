@@ -4,12 +4,13 @@ use crate::domain::journal::{Action, Change};
 use crate::domain::like::LikeRepository;
 use crate::domain::observation::ObservationRepository;
 use crate::domain::osm::OsmTreeRepository;
+use crate::domain::tag::{TagRepository, TreeTag};
 use crate::domain::tree::{TreeLocation, TreeRepository, TreeState};
 use crate::domain::tree_file::TreeFileRepository;
 use crate::services::{Context, Injectable};
 use crate::types::*;
 use crate::utils::get_unique_id;
-use log::{debug, info};
+use log::{debug, info, warn};
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -20,6 +21,7 @@ pub struct TreeMergerService {
     likes: Arc<LikeRepository>,
     observations: Arc<ObservationRepository>,
     osm_trees: Arc<OsmTreeRepository>,
+    tags: Arc<TagRepository>,
     bot_user_id: u64,
 }
 
@@ -267,6 +269,11 @@ impl TreeMergerService {
         // Move observations
         self.observations.reassign_all(from.id, to.id).await?;
 
+        // Move tags; the target keeps its value on a key collision.
+        let dropped = self.tags.move_all(from.id, to.id).await?;
+
+        self.log_dropped_tags(&dropped, to.id).await?;
+
         // (6) Should mark merged trees as replaced, with replaced_by pointing to the new tree.
         self.trees
             .mark_as_merged(from.id, to.id, self.bot_user_id, Some(&correlation))
@@ -278,6 +285,31 @@ impl TreeMergerService {
         self.trees.recalculate_stats(to.id).await?;
 
         Ok(vec![(from.id, to.id)])
+    }
+
+    /// Log the tags that could not follow the merge into the target tree.
+    async fn log_dropped_tags(&self, dropped: &[TreeTag], target_id: u64) -> Result<()> {
+        if dropped.is_empty() {
+            return Ok(());
+        }
+
+        let kept = self.tags.find_by_tree(target_id).await?;
+        let keys: HashSet<&str> = kept.iter().map(|tag| tag.key.as_str()).collect();
+
+        for tag in dropped {
+            let reason = if keys.contains(tag.key.as_str()) {
+                "the key is already present"
+            } else {
+                "the tag limit is reached"
+            };
+
+            warn!(
+                "Dropped tag '{}' = '{}' from tree {} while merging into tree {}: {}.",
+                tag.key, tag.value, tag.tree_id, target_id, reason
+            );
+        }
+
+        Ok(())
     }
 
     pub async fn remap_osm_duplicates(&self) -> Result<Vec<(u64, u64)>> {
@@ -342,6 +374,7 @@ impl Injectable for TreeMergerService {
             likes: Arc::new(ctx.build::<LikeRepository>()?),
             observations: Arc::new(ctx.build::<ObservationRepository>()?),
             osm_trees: Arc::new(ctx.build::<OsmTreeRepository>()?),
+            tags: Arc::new(ctx.build::<TagRepository>()?),
             bot_user_id: ctx.config().bot_user_id,
         })
     }
@@ -574,6 +607,65 @@ mod tests {
         let secondary = service.trees.get(10).await.unwrap().unwrap();
         assert_eq!(secondary.state, TreeState::Replaced);
         assert_eq!(secondary.replaced_by, Some(5));
+    }
+
+    #[tokio::test]
+    async fn test_merge_pair_moves_tags() {
+        let (service, db) = setup().await;
+
+        db.execute_sql("DELETE FROM trees", &[]).await.unwrap();
+        db.execute_sql("DELETE FROM tree_tags", &[]).await.unwrap();
+
+        let target = Tree {
+            id: 5,
+            lat: 40.0,
+            lon: 44.0,
+            state: TreeState::Alive,
+            ..Default::default()
+        };
+
+        let source = Tree {
+            id: 10,
+            lat: 40.0,
+            lon: 44.0,
+            state: TreeState::Alive,
+            ..Default::default()
+        };
+
+        service.trees.add(&target).await.unwrap();
+        service.trees.add(&source).await.unwrap();
+
+        db.execute_sql(
+            "INSERT INTO tree_tags (tree_id, key, value, added_at, added_by) VALUES \
+             (10, 'osm:id', 'source', 1, 1), \
+             (10, 'erp:asset_id', 'A-1', 1, 1), \
+             (5, 'osm:id', 'target', 1, 1)",
+            &[],
+        )
+        .await
+        .unwrap();
+
+        service.merge_pair(10, 5).await.unwrap();
+
+        // The source lost every tag row.
+        assert!(service.tags.find_by_tree(10).await.unwrap().is_empty());
+
+        // The target kept its own value and gained the non-conflicting tag.
+        let tags = service.tags.find_by_tree(5).await.unwrap();
+        assert_eq!(tags.len(), 2);
+
+        let osm = tags
+            .iter()
+            .find(|tag| tag.key == "osm:id")
+            .expect("Missing osm:id tag.");
+
+        let asset = tags
+            .iter()
+            .find(|tag| tag.key == "erp:asset_id")
+            .expect("Missing erp:asset_id tag.");
+
+        assert_eq!(osm.value, "target");
+        assert_eq!(asset.value, "A-1");
     }
 
     #[tokio::test]

@@ -1,6 +1,7 @@
 use super::schemas::*;
 use crate::actions::file::FileRead;
 use crate::domain::file::{file_url, FileRepository};
+use crate::domain::tag::TagRepository;
 use crate::domain::tree::Tree;
 use crate::domain::tree_file::TreeFileRepository;
 use crate::domain::user::{User, UserRepository};
@@ -16,6 +17,7 @@ pub struct TreeLoader {
     users: Arc<UserRepository>,
     files: Arc<FileRepository>,
     tree_files: Arc<TreeFileRepository>,
+    tags: Arc<TagRepository>,
     config: Arc<Config>,
 }
 
@@ -56,8 +58,9 @@ impl TreeLoader {
 
         let user_ids = self.collect_user_ids(tree, &files).await?;
         let users = self.users.get_multiple(&user_ids).await?;
+        let tags = self.tags.find_by_tree(tree.id).await?;
 
-        let mut response = SingleTreeResponse::from_tree(tree, &files, &users);
+        let mut response = SingleTreeResponse::from_tree(tree, &files, &users, &tags);
         response.thumbnail_url = thumbnail_url(&self.base_url(), tree.thumbnail_file_id);
 
         Ok(response)
@@ -118,6 +121,7 @@ impl Injectable for TreeLoader {
             users: Arc::new(ctx.build::<UserRepository>()?),
             files: Arc::new(ctx.build::<FileRepository>()?),
             tree_files: Arc::new(ctx.build::<TreeFileRepository>()?),
+            tags: Arc::new(ctx.build::<TagRepository>()?),
             config: ctx.config(),
         })
     }

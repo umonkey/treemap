@@ -1,6 +1,7 @@
 use super::schemas::*;
 use crate::domain::comment::{CommentEntity, CommentService};
 use crate::domain::journal::{Action, Change, EntityKind, JournalService};
+use crate::domain::tag::{TagRepository, TreeTag};
 use crate::domain::tree::{Tree, TreeRepository, TreeState};
 use crate::domain::user::UserRepository;
 use crate::infra::database::{Database, Value};
@@ -11,6 +12,7 @@ use crate::services::{Context, Injectable};
 use crate::types::*;
 use crate::utils::{fix_circumference, get_timestamp, get_unique_id};
 use log::{debug, error, info, warn};
+use std::collections::HashSet;
 use std::sync::Arc;
 
 const DISTANCE: f64 = 0.1; // 10 cm
@@ -19,6 +21,7 @@ pub struct TreeService {
     db: Arc<Database>,
     comments: Arc<CommentService>,
     trees: Arc<TreeRepository>,
+    tags: Arc<TagRepository>,
     users: Arc<UserRepository>,
     queue: Arc<Queue>,
     journal: Arc<JournalService>,
@@ -156,6 +159,12 @@ impl TreeService {
         self.trees
             .replace(old.id, new.id, req.user_id, Some(&correlation))
             .await?;
+
+        // Move tags; the target keeps its value on a key collision.
+        let dropped = self.tags.move_all(old.id, new.id).await?;
+
+        self.log_dropped_tags(&dropped, new.id).await?;
+
         self.schedule_files(new.id, req.files.clone()).await?;
         self.users.increment_tree_count(req.user_id).await?;
 
@@ -600,6 +609,31 @@ impl TreeService {
         self.apply_tree_address(tree.id, &address).await
     }
 
+    // Log the tags that could not follow the tree replacement.
+    async fn log_dropped_tags(&self, dropped: &[TreeTag], target_id: u64) -> Result<()> {
+        if dropped.is_empty() {
+            return Ok(());
+        }
+
+        let kept = self.tags.find_by_tree(target_id).await?;
+        let keys: HashSet<&str> = kept.iter().map(|tag| tag.key.as_str()).collect();
+
+        for tag in dropped {
+            let reason = if keys.contains(tag.key.as_str()) {
+                "the key is already present"
+            } else {
+                "the tag limit is reached"
+            };
+
+            warn!(
+                "Dropped tag '{}' = '{}' from tree {} while replacing with tree {}: {}.",
+                tag.key, tag.value, tag.tree_id, target_id, reason
+            );
+        }
+
+        Ok(())
+    }
+
     // Send files for attaching to the new tree.
     async fn schedule_files(&self, tree_id: u64, files: Vec<String>) -> Result<()> {
         for file in files {
@@ -717,6 +751,7 @@ impl Injectable for TreeService {
             db: ctx.database(),
             comments: Arc::new(ctx.build::<CommentService>()?),
             trees: Arc::new(ctx.build::<TreeRepository>()?),
+            tags: Arc::new(ctx.build::<TagRepository>()?),
             users: Arc::new(ctx.build::<UserRepository>()?),
             queue: ctx.queue(),
             journal: Arc::new(ctx.build::<JournalService>()?),
@@ -817,6 +852,72 @@ mod tests {
             .expect("Error updating species.");
 
         assert_eq!(tree.species, "New Species");
+    }
+
+    #[tokio::test]
+    async fn test_replace_tree_moves_tags() {
+        let service = setup().await;
+
+        service
+            .db
+            .execute_sql("DELETE FROM trees", &[])
+            .await
+            .expect("Error clearing trees.");
+
+        service
+            .db
+            .execute_sql("DELETE FROM tree_tags", &[])
+            .await
+            .expect("Error clearing tags.");
+
+        service
+            .db
+            .execute_sql("INSERT INTO trees (id, lat, lon, species, state, added_at, updated_at, updated_by, added_by) VALUES (4711, 40.1, 44.1, 'Old Species', 'alive', 0, 0, 1, 1)", &[])
+            .await
+            .expect("Error adding tree.");
+
+        service
+            .db
+            .execute_sql("INSERT INTO tree_tags (tree_id, key, value, added_at, added_by) VALUES (4711, 'osm:id', '777', 1, 1)", &[])
+            .await
+            .expect("Error adding tag.");
+
+        let trees = service
+            .replace_tree(ReplaceTreeRequest {
+                id: 4711,
+                user_id: 1,
+                circumference: None,
+                diameter: None,
+                height: None,
+                notes: None,
+                species: "New Species".to_string(),
+                state: TreeState::Alive,
+                year: None,
+                files: Vec::new(),
+            })
+            .await
+            .expect("Error replacing tree.");
+
+        assert_eq!(trees.len(), 2);
+
+        let new_id = trees[1].id;
+
+        assert!(service
+            .tags
+            .find_by_tree(4711)
+            .await
+            .expect("Error finding tags.")
+            .is_empty());
+
+        let tags = service
+            .tags
+            .find_by_tree(new_id)
+            .await
+            .expect("Error finding tags.");
+
+        assert_eq!(tags.len(), 1);
+        assert_eq!(tags[0].key, "osm:id");
+        assert_eq!(tags[0].value, "777");
     }
 
     #[test]

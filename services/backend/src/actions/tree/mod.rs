@@ -1,14 +1,17 @@
 mod actions;
 mod schemas;
+mod tag_actions;
 
 pub use actions::*;
-pub use schemas::FileUploadResponse;
+pub use schemas::{FileUploadResponse, TreeTagRead};
+pub use tag_actions::*;
 
 use actix_web::web::ServiceConfig;
 
 pub fn tree_router(cfg: &mut ServiceConfig) {
     cfg.service(add_photos_action)
         .service(add_trees_action)
+        .service(delete_tree_tag_action)
         .service(get_liked_trees_action)
         .service(get_new_trees_action)
         .service(get_tree_action)
@@ -18,6 +21,7 @@ pub fn tree_router(cfg: &mut ServiceConfig) {
         .service(get_tree_observations_action)
         .service(add_tree_observation_action)
         .service(get_tree_stats_action)
+        .service(get_tree_tags_action)
         .service(get_trees_action)
         .service(get_trees_json_action)
         .service(search_trees_csv_action)
@@ -26,6 +30,7 @@ pub fn tree_router(cfg: &mut ServiceConfig) {
         .service(like_tree_action)
         .service(move_tree_action)
         .service(replace_tree_action)
+        .service(set_tree_tag_action)
         .service(unlike_tree_action)
         .service(update_tree_action)
         .service(update_tree_circumference_action)

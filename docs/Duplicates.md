@@ -43,6 +43,7 @@ All data linked to secondary trees is reassigned to the main tree:
 - Comments: all tree comments are moved, and the main tree's `comment_count` is updated.
 - Likes: all likes are moved. The system handles potential conflicts where multiple users liked different duplicates of the same tree.
 - Observations: all historical observations are migrated.
+- Tags: `tree_tags` rows move to the main tree; when both trees carry the same key, the main tree's value wins, the dropped value is logged, and the 32-tag limit is enforced during the move.
 - Property history: merges no longer move history. Each tree keeps its own journal events, and the merge is recorded on both trees with a shared correlation id.
 
 ## Audit Trail

@@ -1,0 +1,257 @@
+//! Access to the `tree_tags` table.
+
+use super::models::TreeTag;
+use super::MAX_TAGS_PER_TREE;
+use crate::infra::database::{CountQuery, Database, DeleteQuery, SelectQuery, Value};
+use crate::services::{Context, Injectable};
+use crate::types::*;
+use std::collections::HashSet;
+use std::sync::Arc;
+
+const TABLE: &str = "tree_tags";
+
+pub struct TagRepository {
+    db: Arc<Database>,
+}
+
+impl TagRepository {
+    /// List the tags of a tree, ordered by key.
+    pub async fn find_by_tree(&self, tree_id: u64) -> Result<Vec<TreeTag>> {
+        let query = SelectQuery::new(TABLE)
+            .with_condition("tree_id", Value::from(tree_id))
+            .with_order("key");
+
+        let records = self.db.get_records(query).await?;
+
+        records.iter().map(TreeTag::from_attributes).collect()
+    }
+
+    pub async fn count(&self, tree_id: u64) -> Result<u64> {
+        let query = CountQuery::new(TABLE).with_condition("tree_id", Value::from(tree_id));
+
+        self.db.count(query).await
+    }
+
+    /// Insert a tag, or replace the value of an existing key. The original
+    /// `added_at` and `added_by` are preserved on conflict.
+    pub async fn upsert(&self, tag: &TreeTag) -> Result<()> {
+        let sql = "INSERT INTO `tree_tags` (`tree_id`, `key`, `value`, `added_at`, `added_by`) \
+                   VALUES (?, ?, ?, ?, ?) \
+                   ON CONFLICT(`tree_id`, `key`) DO UPDATE SET `value` = excluded.`value`";
+
+        self.db
+            .execute_sql(
+                sql,
+                &[
+                    Value::from(tag.tree_id),
+                    Value::from(tag.key.as_str()),
+                    Value::from(tag.value.as_str()),
+                    Value::from(tag.added_at),
+                    Value::from(tag.added_by),
+                ],
+            )
+            .await?;
+
+        Ok(())
+    }
+
+    /// Delete a tag and return the number of affected rows.
+    pub async fn delete(&self, tree_id: u64, key: &str) -> Result<u64> {
+        let query = DeleteQuery::new(TABLE)
+            .with_condition("tree_id", Value::from(tree_id))
+            .with_condition("key", Value::from(key));
+
+        self.db.delete(query).await
+    }
+
+    /// Move every tag of `from_id` to `to_id` and return the source tags that
+    /// were dropped.
+    ///
+    /// A source tag is dropped when the target already has its key or the
+    /// target has reached [`MAX_TAGS_PER_TREE`]. On a key collision the
+    /// target's value is kept. The source rows are deleted at the end.
+    pub async fn move_all(&self, from_id: u64, to_id: u64) -> Result<Vec<TreeTag>> {
+        let source = self.find_by_tree(from_id).await?;
+        let target = self.find_by_tree(to_id).await?;
+
+        let mut keys: HashSet<String> = target.iter().map(|tag| tag.key.clone()).collect();
+        let mut capacity = MAX_TAGS_PER_TREE.saturating_sub(target.len());
+        let mut dropped = Vec::new();
+
+        for mut tag in source {
+            if keys.contains(&tag.key) || capacity == 0 {
+                dropped.push(tag);
+                continue;
+            }
+
+            tag.tree_id = to_id;
+            self.upsert(&tag).await?;
+            keys.insert(tag.key.clone());
+            capacity -= 1;
+        }
+
+        self.db
+            .execute_sql(
+                "DELETE FROM `tree_tags` WHERE `tree_id` = ?",
+                &[Value::from(from_id)],
+            )
+            .await?;
+
+        Ok(dropped)
+    }
+}
+
+impl Injectable for TagRepository {
+    fn inject(ctx: &dyn Context) -> Result<Self> {
+        Ok(Self { db: ctx.database() })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::services::{AppState, ContextExt};
+
+    async fn setup() -> Arc<TagRepository> {
+        let state = AppState::new()
+            .await
+            .expect("Error creating app state.")
+            .session()
+            .await
+            .expect("Error creating session state.");
+
+        Arc::new(
+            state
+                .build::<TagRepository>()
+                .expect("Error creating tag repository."),
+        )
+    }
+
+    fn make_tag(tree_id: u64, key: &str, value: &str, added_at: u64, added_by: u64) -> TreeTag {
+        TreeTag {
+            tree_id,
+            key: key.to_string(),
+            value: value.to_string(),
+            added_at,
+            added_by,
+        }
+    }
+
+    #[tokio::test]
+    async fn test_upsert_preserves_provenance() {
+        let repo = setup().await;
+
+        repo.upsert(&make_tag(1, "osm:id", "100", 100, 7))
+            .await
+            .expect("Error inserting tag.");
+
+        repo.upsert(&make_tag(1, "osm:id", "200", 200, 9))
+            .await
+            .expect("Error updating tag.");
+
+        let tags = repo.find_by_tree(1).await.expect("Error finding tags.");
+
+        assert_eq!(tags.len(), 1);
+        assert_eq!(tags[0].value, "200");
+        assert_eq!(tags[0].added_at, 100);
+        assert_eq!(tags[0].added_by, 7);
+    }
+
+    #[tokio::test]
+    async fn test_find_by_tree_is_sorted() {
+        let repo = setup().await;
+
+        repo.upsert(&make_tag(1, "osm:z", "1", 1, 1))
+            .await
+            .expect("Error inserting tag.");
+
+        repo.upsert(&make_tag(1, "osm:a", "2", 1, 1))
+            .await
+            .expect("Error inserting tag.");
+
+        let tags = repo.find_by_tree(1).await.expect("Error finding tags.");
+        let keys: Vec<&str> = tags.iter().map(|tag| tag.key.as_str()).collect();
+
+        assert_eq!(keys, vec!["osm:a", "osm:z"]);
+    }
+
+    #[tokio::test]
+    async fn test_delete_is_idempotent() {
+        let repo = setup().await;
+
+        repo.upsert(&make_tag(1, "osm:id", "100", 1, 1))
+            .await
+            .expect("Error inserting tag.");
+
+        assert_eq!(
+            repo.delete(1, "osm:id").await.expect("Error deleting tag."),
+            1
+        );
+        assert_eq!(
+            repo.delete(1, "osm:id").await.expect("Error deleting tag."),
+            0
+        );
+    }
+
+    #[tokio::test]
+    async fn test_move_all_keeps_target_value_on_collision() {
+        let repo = setup().await;
+
+        repo.upsert(&make_tag(10, "osm:id", "100", 1, 1))
+            .await
+            .expect("Error inserting tag.");
+
+        repo.upsert(&make_tag(10, "osm:other", "1", 1, 1))
+            .await
+            .expect("Error inserting tag.");
+
+        repo.upsert(&make_tag(11, "osm:id", "200", 1, 1))
+            .await
+            .expect("Error inserting tag.");
+
+        let dropped = repo.move_all(10, 11).await.expect("Error moving tags.");
+
+        assert_eq!(dropped.len(), 1);
+        assert_eq!(dropped[0].key, "osm:id");
+        assert_eq!(dropped[0].value, "100");
+        assert!(repo
+            .find_by_tree(10)
+            .await
+            .expect("Error finding tags.")
+            .is_empty());
+
+        let target = repo.find_by_tree(11).await.expect("Error finding tags.");
+        assert_eq!(target.len(), 2);
+
+        let id = target
+            .iter()
+            .find(|tag| tag.key == "osm:id")
+            .expect("Missing osm:id tag.");
+
+        assert_eq!(id.value, "200");
+    }
+
+    #[tokio::test]
+    async fn test_move_all_respects_limit() {
+        let repo = setup().await;
+
+        for index in 0..MAX_TAGS_PER_TREE {
+            repo.upsert(&make_tag(20, &format!("osm:{index}"), "1", 1, 1))
+                .await
+                .expect("Error inserting tag.");
+        }
+
+        repo.upsert(&make_tag(21, "osm:extra", "1", 1, 1))
+            .await
+            .expect("Error inserting tag.");
+
+        let dropped = repo.move_all(21, 20).await.expect("Error moving tags.");
+
+        assert_eq!(dropped.len(), 1);
+        assert_eq!(dropped[0].key, "osm:extra");
+        assert_eq!(
+            repo.count(20).await.expect("Error counting tags."),
+            MAX_TAGS_PER_TREE as u64
+        );
+    }
+}

@@ -1,7 +1,9 @@
 use serde::Serialize;
 
 use crate::actions::file::FileRead;
+use crate::actions::tree::TreeTagRead;
 use crate::actions::user::UserRead;
+use crate::domain::tag::TreeTag;
 use crate::domain::tree::Tree;
 use crate::domain::user::User;
 
@@ -55,6 +57,7 @@ pub struct SingleTreeResponse {
     pub comment_count: u64,
     pub files: Vec<FileRead>,
     pub users: Vec<UserRead>,
+    pub tags: Vec<TreeTagRead>,
     pub replaces: Option<String>,
     pub replaced_by: Option<String>,
 }
@@ -105,8 +108,14 @@ impl TreeRead {
 }
 
 impl SingleTreeResponse {
-    pub fn from_tree(tree: &Tree, files: &[FileRead], users: &[User]) -> SingleTreeResponse {
+    pub fn from_tree(
+        tree: &Tree,
+        files: &[FileRead],
+        users: &[User],
+        tags: &[TreeTag],
+    ) -> SingleTreeResponse {
         let users = users.iter().map(UserRead::from).collect();
+        let tags = tags.iter().map(TreeTagRead::from).collect();
 
         SingleTreeResponse {
             id: tree.id.to_string(),
@@ -131,6 +140,7 @@ impl SingleTreeResponse {
             replaced_by: Self::itos(tree.replaced_by),
             files: files.to_vec(),
             users,
+            tags,
         }
     }
 

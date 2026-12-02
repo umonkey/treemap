@@ -1,3 +1,4 @@
+use crate::domain::tag::TreeTag;
 use crate::domain::tree::{LatLon, TreeState};
 use serde::{Deserialize, Serialize};
 use std::cmp::min;
@@ -98,6 +99,39 @@ pub struct UpdateStatePayload {
 #[derive(Debug, Deserialize)]
 pub struct ThumbnailPayload {
     pub file: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SetTagPayload {
+    pub value: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct TreeTagRead {
+    pub key: String,
+    pub value: String,
+}
+
+impl From<&TreeTag> for TreeTagRead {
+    fn from(tag: &TreeTag) -> Self {
+        Self {
+            key: tag.key.clone(),
+            value: tag.value.clone(),
+        }
+    }
+}
+
+#[derive(Debug, Serialize)]
+pub struct TreeTagList {
+    pub tags: Vec<TreeTagRead>,
+}
+
+impl TreeTagList {
+    pub fn from_tags(tags: &[TreeTag]) -> Self {
+        Self {
+            tags: tags.iter().map(TreeTagRead::from).collect(),
+        }
+    }
 }
 
 #[derive(Debug, Serialize)]
