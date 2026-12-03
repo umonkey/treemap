@@ -141,17 +141,16 @@ impl MappingRepository {
 
     /// Moves the source tree's node to the merge target.
     ///
-    /// When the target already has its own node, the app dropped the source's
-    /// `osm:id` tag on merge, so the source mapping is removed and the node is
-    /// left alone in OSM.
+    /// When the target already has its own node, the source mapping is left in
+    /// place and `false` is returned. The caller decides between swapping the
+    /// two nodes or keeping both; deleting the source row would lose the live
+    /// node.
     pub async fn repoint(&self, source_tree_id: u64, target_tree_id: u64) -> anyhow::Result<bool> {
         let Some(source) = self.get_by_tree(source_tree_id).await? else {
             return Ok(false);
         };
 
         if self.get_by_tree(target_tree_id).await?.is_some() {
-            self.remove_by_osm(source.osm_id).await?;
-
             return Ok(false);
         }
 
@@ -162,6 +161,27 @@ impl MappingRepository {
         .await?;
 
         Ok(true)
+    }
+
+    /// Exchanges the two trees' nodes.
+    ///
+    /// The primary key is `osm_id`, so upserting each node under the other tree
+    /// swaps the rows in place. The mapping versions and sync times travel with
+    /// their nodes.
+    pub async fn swap(&self, source: &TreeMap, target: &TreeMap) -> anyhow::Result<()> {
+        self.upsert(&TreeMap {
+            tree_id: target.tree_id,
+            ..source.clone()
+        })
+        .await?;
+
+        self.upsert(&TreeMap {
+            tree_id: source.tree_id,
+            ..target.clone()
+        })
+        .await?;
+
+        Ok(())
     }
 }
 
@@ -273,7 +293,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn repoint_drops_the_source_when_the_target_already_has_a_node() {
+    async fn repoint_keeps_the_source_when_the_target_already_has_a_node() {
         let mapping_repo = setup("collision").await;
 
         mapping_repo
@@ -287,15 +307,69 @@ mod tests {
 
         assert!(!mapping_repo.repoint(1, 2).await.expect("Repoint failed."));
 
-        assert!(mapping_repo
+        assert_eq!(
+            mapping_repo
+                .get_by_osm(10)
+                .await
+                .expect("Read failed.")
+                .expect("Missing source mapping.")
+                .tree_id,
+            1
+        );
+        assert_eq!(
+            mapping_repo
+                .get_by_osm(20)
+                .await
+                .expect("Read failed.")
+                .expect("Missing target mapping.")
+                .tree_id,
+            2
+        );
+    }
+
+    #[tokio::test]
+    async fn swap_exchanges_the_two_nodes() {
+        let mapping_repo = setup("swap").await;
+
+        mapping_repo
+            .upsert(&mapping(10, 1, 3))
+            .await
+            .expect("Upsert failed.");
+        mapping_repo
+            .upsert(&mapping(20, 2, 7))
+            .await
+            .expect("Upsert failed.");
+
+        let source = mapping_repo
+            .get_by_tree(1)
+            .await
+            .expect("Read failed.")
+            .expect("Missing source mapping.");
+        let target = mapping_repo
+            .get_by_tree(2)
+            .await
+            .expect("Read failed.")
+            .expect("Missing target mapping.");
+
+        mapping_repo
+            .swap(&source, &target)
+            .await
+            .expect("Swap failed.");
+
+        let source_after = mapping_repo
             .get_by_osm(10)
             .await
             .expect("Read failed.")
-            .is_none());
-        assert!(mapping_repo
+            .expect("Missing source node.");
+        let target_after = mapping_repo
             .get_by_osm(20)
             .await
             .expect("Read failed.")
-            .is_some());
+            .expect("Missing target node.");
+
+        assert_eq!(source_after.tree_id, 2);
+        assert_eq!(source_after.version, 3);
+        assert_eq!(target_after.tree_id, 1);
+        assert_eq!(target_after.version, 7);
     }
 }

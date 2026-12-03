@@ -45,7 +45,6 @@ pub enum Error {
     Io(String),
 
     MissingAuthorizationHeader,
-    OsmExchange(String),
     PanoramaFailure(String),
     PanoramaNotFound,
     Queue,
@@ -136,9 +135,6 @@ impl Error {
 
             Error::MissingAuthorizationHeader => {
                 r#"{"error":{"code":"MissingAuthorizationHeader","description":"Authentication required for this call."}}"#.to_string()
-            }
-            Error::OsmExchange(_) => {
-                r#"{"error":{"code":"OsmExchange","description":"OSM exchange failed."}}"#.to_string()
             }
             Error::PanoramaFailure(s) => {
                 format!(r#"{{"error":{{"code":"PanoramaFailure","description":"{s}"}}}}"#)
@@ -321,7 +317,6 @@ impl fmt::Display for Error {
             Error::Io(s) => write!(f, "IO error: {s}"),
 
             Error::MissingAuthorizationHeader => write!(f, "MissingAuthorizationHeader"),
-            Error::OsmExchange(s) => write!(f, "OsmExchange: {s}"),
             Error::PanoramaFailure(s) => write!(f, "PanoramaFailure: {s}"),
             Error::PanoramaNotFound => write!(f, "PanoramaNotFound"),
             Error::Queue => write!(f, "Queue"),

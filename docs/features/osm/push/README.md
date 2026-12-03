@@ -9,7 +9,7 @@ One cycle handles at most the configured number of OpenStreetMap writes, so a la
 - A new tree becomes a node in an open changeset. The changeset is closed when the cycle ends. Trees younger than the configured minimum age are held back, so a tree can still be corrected in the platform before it is published.
 - An edit to a tree that exists upstream updates the matching node. The sync compares the platform tree with its last known upstream copy and only writes fields that actually changed. Tags that other mappers added are preserved.
 - A deletion or a replacement in the platform deletes the matching node. The node is not deleted when two platform trees are merged; the surviving tree takes over the mapping and the removed duplicate keeps its identifier history.
-- A merge repairs the mapping from the merge record, so the surviving tree continues to receive upstream edits.
+- A merge repairs the mapping from either merge record shape: `merged_from` on the surviving tree or `replaced_by` on the replaced tree. The survivor takes over the mapping when it has none, and swaps to the live node when its own node was deleted upstream while the replaced tree's node is still visible. The survivor keeps receiving upstream edits either way.
 
 Every successful change advances the feed position. The position is written after the change, never before, so a crash repeats a change rather than skipping it.
 

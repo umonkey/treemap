@@ -46,7 +46,7 @@ When running the app in Fly.io, secrets must be set using the `fly secrets set K
 
 ## OpenStreetMap sync
 
-The OpenStreetMap sync is a separate service with its own configuration file, `osm-bot.yaml`. The service reads the path in `OSM_BOT_CONFIG`, defaulting to `osm-bot.yaml` next to its working directory (`/app/osm-bot.yaml` in the image). A missing or unreadable file is a fatal startup error; there are no silent defaults for the whole file. Copy `services/osm-bot/osm-bot.yaml.dist` and adjust the area and contact for the deployment.
+The OpenStreetMap sync is a separate service with its own configuration file, `osm-bot.yaml`. The backend no longer reads OSM or Overpass settings, and it no longer reads OSM secrets; they belong to the sync service. The service reads the path in `OSM_BOT_CONFIG`, defaulting to `osm-bot.yaml` next to its working directory (`/app/osm-bot.yaml` in the image). A missing or unreadable file is a fatal startup error; there are no silent defaults for the whole file. Copy `services/osm-bot/osm-bot.yaml.dist` and adjust the area and contact for the deployment.
 
 The supported keys are:
 

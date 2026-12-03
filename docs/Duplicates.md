@@ -54,15 +54,17 @@ Secondary trees are not deleted from the database. Instead:
 - `replaced_by`: updated to point to the main tree ID.
 - `osm:id` tag: the original OSM ID is preserved on the replaced record. This allows the OSM sync handler to identify which nodes need to be removed from OpenStreetMap.
 
-## OSM Node Synchronization
+## OSM node synchronization
 
 Local merging uses an "alive tree first" heuristic, which may not always match decisions made by humans directly on OpenStreetMap. For example, a user might delete node A (our main tree) as a duplicate of node B (one of our secondary trees).
 
-To resolve this, the system provides a remapping mechanism:
+The sync service repairs the mapping automatically from the merge journal. It handles both record shapes: `merged_from` on the surviving tree and `replaced_by` on the replaced tree.
 
-- Identification: the system finds active local trees whose linked OSM nodes have been deleted (marked as `visible = 0` in the cache).
-- Remapping: for each mismatched tree, it checks its "replaced" duplicates. If a duplicate is linked to an OSM node that is still alive, the system swaps the `osm:id` tag values between the main tree and the duplicate.
-- Outcome: the active local tree is re-linked to the surviving OSM node, ensuring continuity while preserving the link to the deleted node in the audit record.
+- When the surviving tree has no mapped node, the service moves the replaced tree's mapping and `osm:id` tag to it.
+- When the surviving tree's node was deleted upstream and the replaced tree's node is still visible, the service swaps the two mappings and their `osm:id` tags, so the active local tree is re-linked to the live node.
+- When the surviving tree's node is still visible, both mappings and tags stay.
+
+The service honours its `--dry-run` flag, which logs the intended repair without writing. After a swap, the replaced tree keeps the deleted node in its audit record.
 
 ## CLI Usage
 
@@ -82,13 +84,7 @@ treemap merge-replaced-trees --confirm [limit]
 
 If a tree has already been replaced, the command fails.
 
-To fix OSM link mismatches after an OSM sync:
-
-```bash
-treemap osm-remap-duplicates
-```
-
 ## Roadmap
 
-- Remove leftover duplicates on OSM side: execute deletion requests via `osm-push-delete` to clean up the OpenStreetMap database.
-- Automated resolution: integrate remapping and merging into the regular background maintenance tasks.
+- Automated resolution: integrate merging into the regular background maintenance tasks.
+- OpenStreetMap clean-up: deletions are recorded in the merge journal and applied by the sync service.

@@ -75,9 +75,8 @@ SQLite cannot change a column's nullability in place; rebuild the table in the `
 
 The binary also supports several CLI commands (run via `cargo run -- <command>`):
 
-- `osm-pull`: get new trees from OpenStreetMap.
-- `osm-push`: send new trees to OSM.
-- `osm-push-changes`: send tree updates to OSM.
+OpenStreetMap exchange lives in `services/osm-bot`; the backend keeps only the `osm:id` tag.
+
 - `dispatch-queue`: run the queue consumer daemon.
 - `scan-panoramas`: scan and calculate file sizes for panoramas.
 - `serve`: run the web server.

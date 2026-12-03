@@ -16,10 +16,6 @@ pub struct Secrets {
     pub files_key: Option<String>,
     pub files_secret: Option<String>,
 
-    // OSM API Access.
-    pub osm_client_secret: Option<String>,
-    pub osm_token: Option<String>,
-
     // Cloud SQLite.
     pub turso_token: Option<String>,
 
@@ -52,8 +48,6 @@ impl Secrets {
         Ok(Self {
             files_key: Self::get(path, "FILES_KEY"),
             files_secret: Self::get(path, "FILES_SECRET"),
-            osm_client_secret: Self::get(path, "OSM_CLIENT_SECRET"),
-            osm_token: Self::get(path, "OSM_TOKEN"),
             turso_token: Self::get(path, "TURSO_TOKEN"),
             jwt_secret: Self::get(path, "JWT_SECRET"),
             sqs_key: Self::get(path, "SQS_KEY"),

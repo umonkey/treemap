@@ -2,13 +2,12 @@ use super::models::{Tree, TreeLocation};
 use super::schemas::*;
 use crate::domain::comment::CommentEntity;
 use crate::domain::journal::{Action, Change, EntityKind, JournalService};
-use crate::domain::tag::{TagRepository, TreeTag};
 use crate::infra::database::{CountQuery, IncrementQuery, InsertQuery, SelectQuery, UpdateQuery};
 use crate::infra::database::{Database, Value};
 use crate::services::{Context, Injectable};
 use crate::types::*;
 use crate::utils::{get_timestamp, unique_ids};
-use log::{debug, info, warn};
+use log::debug;
 use std::sync::Arc;
 
 const TABLE: &str = "trees";
@@ -16,7 +15,6 @@ const TABLE: &str = "trees";
 pub struct TreeRepository {
     db: Arc<Database>,
     journal: Arc<JournalService>,
-    tags: Arc<TagRepository>,
 }
 
 impl TreeRepository {
@@ -81,92 +79,6 @@ impl TreeRepository {
             .with_limit(1);
 
         self.query_single(query).await
-    }
-
-    pub async fn get_by_osm_id(&self, id: u64) -> Result<Option<Tree>> {
-        let sql = format!(
-            "SELECT t.* FROM `{TABLE}` t \
-             JOIN `trees_tags` tt ON tt.tree_id = t.id \
-             WHERE tt.key = 'osm:id' AND tt.value = ? \
-             ORDER BY t.id LIMIT 1"
-        );
-
-        let rows = self
-            .db
-            .fetch_sql(&sql, &[Value::from(id.to_string())])
-            .await?;
-
-        match rows.first() {
-            Some(row) => Ok(Some(Tree::from_attributes(row)?)),
-            None => Ok(None),
-        }
-    }
-
-    pub async fn get_osm_id(&self, tree_id: u64) -> Result<Option<u64>> {
-        let query = SelectQuery::new("trees_tags")
-            .with_condition("tree_id", Value::from(tree_id))
-            .with_condition("key", Value::from("osm:id"));
-
-        let Some(attributes) = self.db.get_record(query).await? else {
-            return Ok(None);
-        };
-
-        let value = attributes.require_string("value")?;
-
-        match value.parse::<u64>() {
-            Ok(osm_id) => Ok(Some(osm_id)),
-            Err(_) => {
-                warn!("Tree {tree_id} has a non-numeric osm:id tag: {value:?}.");
-                Ok(None)
-            }
-        }
-    }
-
-    /// Link a tree to an OSM node without recording a journal entry.
-    ///
-    /// The link is sync bookkeeping like `last_sync_at`, not a user-visible
-    /// attribute, so it does not appear in the tree history.
-    pub async fn set_osm_id(&self, tree_id: u64, osm_id: u64, user_id: u64) -> Result<()> {
-        self.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
-
-        let now = get_timestamp();
-
-        self.tags
-            .upsert(&TreeTag {
-                tree_id,
-                key: "osm:id".to_string(),
-                value: osm_id.to_string(),
-                added_at: now,
-                added_by: user_id,
-            })
-            .await?;
-
-        let query = UpdateQuery::new(TABLE)
-            .with_condition("id", Value::from(tree_id as i64))
-            .with_value("updated_at", Value::from(now as i64))
-            .with_value("updated_by", Value::from(user_id as i64));
-
-        self.db.update(query).await?;
-
-        info!(
-            "Tree {} linked to OSM node {} by user {}.",
-            tree_id, osm_id, user_id
-        );
-
-        Ok(())
-    }
-
-    /// Link a tree to an OSM node and mark it as synced.
-    pub async fn update_osm_id(&self, tree_id: u64, osm_id: u64, user_id: u64) -> Result<()> {
-        self.set_osm_id(tree_id, osm_id, user_id).await?;
-
-        let query = UpdateQuery::new(TABLE)
-            .with_condition("id", Value::from(tree_id as i64))
-            .with_value("last_sync_at", Value::from(get_timestamp() as i64));
-
-        self.db.update(query).await?;
-
-        Ok(())
     }
 
     pub async fn get_by_bounds(&self, bounds: Bounds) -> Result<Vec<Tree>> {
@@ -601,57 +513,6 @@ impl TreeRepository {
         Ok(())
     }
 
-    pub async fn get_mismatched_osm_trees(&self) -> Result<Vec<Tree>> {
-        let sql = format!(
-            "SELECT t.* FROM `{TABLE}` t \
-             JOIN `trees_tags` tt ON tt.tree_id = t.id AND tt.key = 'osm:id' \
-             JOIN osm_trees ot ON CAST(ot.id AS TEXT) = tt.value \
-             WHERE ot.visible = 0 AND t.state NOT IN ('gone', 'replaced') \
-             ORDER BY t.id"
-        );
-
-        self.fetch(&sql, &[]).await
-    }
-
-    /// List trees that have no `osm:id` tag, whether the node id is valid or not.
-    pub async fn get_without_osm_id(&self) -> Result<Vec<Tree>> {
-        let sql = format!(
-            "SELECT t.* FROM `{TABLE}` t \
-             WHERE NOT EXISTS \
-             (SELECT 1 FROM `trees_tags` tt WHERE tt.tree_id = t.id AND tt.key = 'osm:id') \
-             ORDER BY t.id"
-        );
-
-        self.fetch(&sql, &[]).await
-    }
-
-    /// List trees that claim an `osm:id` tag, skipping non-numeric values.
-    pub async fn get_with_osm_id(&self) -> Result<Vec<(Tree, u64)>> {
-        let sql = format!(
-            "SELECT t.*, tt.value AS osm_id_value FROM `{TABLE}` t \
-             JOIN `trees_tags` tt ON tt.tree_id = t.id \
-             WHERE tt.key = 'osm:id' \
-             ORDER BY t.id"
-        );
-
-        let rows = self.db.fetch_sql(&sql, &[]).await?;
-        let mut res = Vec::with_capacity(rows.len());
-
-        for row in &rows {
-            let value = row.require_string("osm_id_value")?;
-
-            match value.parse::<u64>() {
-                Ok(osm_id) => res.push((Tree::from_attributes(row)?, osm_id)),
-                Err(_) => warn!(
-                    "Skipping tree {} with a non-numeric osm:id tag: {value:?}.",
-                    row.require_u64("id")?
-                ),
-            }
-        }
-
-        Ok(res)
-    }
-
     pub async fn get_by_replaced_by(&self, id: u64) -> Result<Vec<Tree>> {
         let query = SelectQuery::new(TABLE)
             .with_condition("replaced_by", Value::from(id as i64))
@@ -697,7 +558,6 @@ impl Injectable for TreeRepository {
         Ok(Self {
             db: ctx.database(),
             journal: Arc::new(ctx.build::<JournalService>()?),
-            tags: Arc::new(ctx.build::<TagRepository>()?),
         })
     }
 }
@@ -842,145 +702,6 @@ mod tests {
 
         let count = repo.count().await.unwrap();
         assert_eq!(count, 2);
-    }
-
-    #[tokio::test]
-    async fn test_get_by_osm_id_uses_tag() {
-        let repo = setup().await;
-
-        repo.add(&Tree {
-            id: 50,
-            lat: 40.0,
-            lon: 44.0,
-            ..Default::default()
-        })
-        .await
-        .expect("Error adding tree.");
-
-        repo.set_osm_id(50, 555, 1)
-            .await
-            .expect("Error linking tree.");
-
-        let found = repo
-            .get_by_osm_id(555)
-            .await
-            .expect("Error getting tree.")
-            .expect("Missing linked tree.");
-
-        assert_eq!(found.id, 50);
-        assert!(repo
-            .get_by_osm_id(999)
-            .await
-            .expect("Error getting tree.")
-            .is_none());
-    }
-
-    #[tokio::test]
-    async fn test_get_without_osm_id_uses_tag_presence() {
-        let repo = setup().await;
-
-        for id in [51, 52, 53] {
-            repo.add(&Tree {
-                id,
-                lat: 40.0,
-                lon: 44.0,
-                ..Default::default()
-            })
-            .await
-            .expect("Error adding tree.");
-        }
-
-        repo.set_osm_id(51, 555, 1)
-            .await
-            .expect("Error linking tree.");
-
-        // A garbage claim still counts as claimed, so the tree is not pushed.
-        repo.tags
-            .upsert(&TreeTag {
-                tree_id: 52,
-                key: "osm:id".to_string(),
-                value: "abc".to_string(),
-                added_at: 0,
-                added_by: 1,
-            })
-            .await
-            .expect("Error writing tag.");
-
-        let without = repo
-            .get_without_osm_id()
-            .await
-            .expect("Error getting trees.");
-        let ids: Vec<u64> = without.iter().map(|tree| tree.id).collect();
-
-        assert_eq!(ids, vec![53]);
-    }
-
-    #[tokio::test]
-    async fn test_get_with_osm_id_skips_non_numeric_value() {
-        let repo = setup().await;
-
-        repo.add(&Tree {
-            id: 54,
-            lat: 40.0,
-            lon: 44.0,
-            ..Default::default()
-        })
-        .await
-        .expect("Error adding tree.");
-
-        repo.tags
-            .upsert(&TreeTag {
-                tree_id: 54,
-                key: "osm:id".to_string(),
-                value: "abc".to_string(),
-                added_at: 0,
-                added_by: 1,
-            })
-            .await
-            .expect("Error writing tag.");
-
-        assert_eq!(
-            repo.get_osm_id(54).await.expect("Error getting osm id."),
-            None
-        );
-        assert!(repo
-            .get_with_osm_id()
-            .await
-            .expect("Error getting trees.")
-            .is_empty());
-    }
-
-    #[tokio::test]
-    async fn test_update_osm_id_sets_last_sync_but_set_does_not() {
-        let repo = setup().await;
-
-        repo.add(&Tree {
-            id: 55,
-            lat: 40.0,
-            lon: 44.0,
-            ..Default::default()
-        })
-        .await
-        .expect("Error adding tree.");
-
-        repo.set_osm_id(55, 600, 1)
-            .await
-            .expect("Error linking tree.");
-
-        let tree = repo.get(55).await.expect("Error getting tree.").unwrap();
-
-        assert_eq!(tree.last_sync_at, None);
-
-        repo.update_osm_id(55, 601, 1)
-            .await
-            .expect("Error updating tree.");
-        let tree = repo.get(55).await.expect("Error getting tree.").unwrap();
-
-        assert!(tree.last_sync_at.is_some());
-        assert_eq!(
-            repo.get_osm_id(55).await.expect("Error getting osm id."),
-            Some(601)
-        );
     }
 
     async fn changes_for(repo: &TreeRepository, tree_id: u64) -> Vec<JournalChange> {

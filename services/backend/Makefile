@@ -44,9 +44,6 @@ build-docker:
 serve-docker:
 	docker run --rm -w /app -v ./var:/app/var -t treemap-backend:latest ./bin/treemap serve
 
-pull-docker:
-	docker run --rm -w /app -v ./var:/app/var -t treemap-backend:latest ./bin/treemap osm-pull
-
 test:
 ifneq (,$(FILTER))
 	RUST_LOG="debug" JWT_SECRET="dummy-secret-for-tests" AWS_KEY="secret" AWS_SECRET="secret" AWS_REGION="eu-central-1" SMTP_HOST="localhost" cargo test -- $(FILTER) --nocapture --test-threads=1 --color=always

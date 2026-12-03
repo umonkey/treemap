@@ -22,8 +22,6 @@ Table trees {
   comment_count int [not null, default: 0]
   replaces int
   replaced_by int
-  osm_version int
-  last_sync_at int
 }
 
 // Free-form key/value tags per tree: one value per key, keyed by tree.
@@ -184,32 +182,6 @@ Table species {
   local text [not null]
   keywords text [not null]
   wikidata_id text [not null]
-}
-
-Table osm_trees {
-  id int [pk]
-  lat real [not null]
-  lon real [not null]
-  genus text
-  species text
-  species_wikidata text
-  height real
-  circumference real
-  diameter_crown real
-  image text
-  version int [not null]
-  timestamp text [not null]
-  user_id int [not null]
-  user_name text [not null]
-  visible int [not null, default: 1]
-  last_seen_at int
-
-  Indexes {
-    lat
-    lon
-    visible
-    last_seen_at
-  }
 }
 
 Table likes {

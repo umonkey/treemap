@@ -3,7 +3,6 @@ use crate::domain::comment::CommentRepository;
 use crate::domain::journal::{Action, Change};
 use crate::domain::like::LikeRepository;
 use crate::domain::observation::ObservationRepository;
-use crate::domain::osm::OsmTreeRepository;
 use crate::domain::tag::{TagRepository, TreeTag};
 use crate::domain::tree::{TreeLocation, TreeRepository, TreeState};
 use crate::domain::tree_file::TreeFileRepository;
@@ -20,7 +19,6 @@ pub struct TreeMergerService {
     comments: Arc<CommentRepository>,
     likes: Arc<LikeRepository>,
     observations: Arc<ObservationRepository>,
-    osm_trees: Arc<OsmTreeRepository>,
     tags: Arc<TagRepository>,
     bot_user_id: u64,
 }
@@ -311,48 +309,6 @@ impl TreeMergerService {
 
         Ok(())
     }
-
-    pub async fn remap_osm_duplicates(&self) -> Result<Vec<(u64, u64)>> {
-        let mismatched = self.trees.get_mismatched_osm_trees().await?;
-        let mut remapped = Vec::new();
-
-        for main_tree in mismatched {
-            let Some(main_osm_id) = self.trees.get_osm_id(main_tree.id).await? else {
-                continue;
-            };
-
-            let duplicates = self.trees.get_by_replaced_by(main_tree.id).await?;
-
-            for dup_tree in duplicates {
-                let Some(dup_osm_id) = self.trees.get_osm_id(dup_tree.id).await? else {
-                    continue;
-                };
-
-                // Check if the duplicate's OSM node is visible
-                if let Ok(Some(osm_node)) = self.osm_trees.get(dup_osm_id).await {
-                    if osm_node.visible {
-                        info!(
-                            "Swapping OSM IDs: main tree {} (OSM {}) <-> duplicate tree {} (OSM {})",
-                            main_tree.id, main_osm_id, dup_tree.id, dup_osm_id
-                        );
-
-                        self.trees
-                            .set_osm_id(main_tree.id, dup_osm_id, self.bot_user_id)
-                            .await?;
-
-                        self.trees
-                            .set_osm_id(dup_tree.id, main_osm_id, self.bot_user_id)
-                            .await?;
-
-                        remapped.push((main_tree.id, dup_tree.id));
-                        break; // Only one swap per main tree
-                    }
-                }
-            }
-        }
-
-        Ok(remapped)
-    }
 }
 
 impl Injectable for TreeMergerService {
@@ -363,7 +319,6 @@ impl Injectable for TreeMergerService {
             comments: Arc::new(ctx.build::<CommentRepository>()?),
             likes: Arc::new(ctx.build::<LikeRepository>()?),
             observations: Arc::new(ctx.build::<ObservationRepository>()?),
-            osm_trees: Arc::new(ctx.build::<OsmTreeRepository>()?),
             tags: Arc::new(ctx.build::<TagRepository>()?),
             bot_user_id: ctx.config().bot_user_id,
         })
@@ -378,7 +333,7 @@ mod tests {
     use crate::services::tree_merger::DEFAULT_PROXIMITY_METERS;
     use crate::services::AppState;
     use crate::services::ContextExt;
-    use crate::utils::{get_timestamp, osm_round_coord};
+    use crate::utils::get_timestamp;
 
     async fn setup() -> (Arc<TreeMergerService>, Arc<Database>) {
         if env_logger::try_init().is_err() {
@@ -414,15 +369,6 @@ mod tests {
         }
 
         merged
-    }
-
-    #[test]
-    fn test_coordinate_rounding() {
-        // Test the coordinate rounding function (OSM standard 7 decimal places)
-        assert_eq!(osm_round_coord(40.1813891), 40.1813891);
-        assert_eq!(osm_round_coord(40.18138999), 40.1813900);
-        assert_eq!(osm_round_coord(-123.4194001), -123.4194001);
-        assert_eq!(osm_round_coord(-123.41940009), -123.4194001);
     }
 
     #[tokio::test]
@@ -849,73 +795,5 @@ mod tests {
             assert!(!excluded.contains(&from.state));
             assert!(!excluded.contains(&to.state));
         }
-    }
-
-    #[tokio::test]
-    async fn test_remap_osm_duplicates() {
-        let (service, db) = setup().await;
-
-        // Clear database
-        db.execute_sql("DELETE FROM trees", &[]).await.unwrap();
-        db.execute_sql("DELETE FROM trees_tags", &[]).await.unwrap();
-        db.execute_sql("DELETE FROM osm_trees", &[]).await.unwrap();
-
-        // Create two local trees that were merged
-        // Tree 1 is main, Tree 2 was merged into it
-        let tree1 = Tree {
-            id: 1,
-            lat: 40.0,
-            lon: 44.0,
-            state: TreeState::Alive,
-            ..Default::default()
-        };
-
-        let tree2 = Tree {
-            id: 2,
-            lat: 40.0,
-            lon: 44.0,
-            state: TreeState::Replaced,
-            replaced_by: Some(1),
-            ..Default::default()
-        };
-
-        service.trees.add(&tree1).await.unwrap();
-        service.trees.add(&tree2).await.unwrap();
-
-        db.execute_sql(
-            "INSERT INTO trees_tags (tree_id, key, value, added_at, added_by) \
-             VALUES (1, 'osm:id', '101', 0, 1), (2, 'osm:id', '102', 0, 1)",
-            &[],
-        )
-        .await
-        .unwrap();
-
-        // Setup OSM nodes in cache
-        let osm101 = crate::domain::osm::OsmTreeRecord {
-            id: 101,
-            visible: false, // Deleted on OSM
-            ..Default::default()
-        };
-
-        let osm102 = crate::domain::osm::OsmTreeRecord {
-            id: 102,
-            visible: true, // Remains on OSM
-            ..Default::default()
-        };
-
-        service.osm_trees.add(&osm101).await.unwrap();
-        service.osm_trees.add(&osm102).await.unwrap();
-
-        // Perform remapping
-        let remapped = service.remap_osm_duplicates().await.unwrap();
-        assert_eq!(remapped.len(), 1);
-        assert_eq!(remapped[0], (1, 2));
-
-        // Verify OSM IDs swapped
-        let main_osm_id = service.trees.get_osm_id(1).await.unwrap();
-        let dup_osm_id = service.trees.get_osm_id(2).await.unwrap();
-
-        assert_eq!(main_osm_id, Some(102));
-        assert_eq!(dup_osm_id, Some(101));
     }
 }

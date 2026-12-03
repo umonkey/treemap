@@ -28,6 +28,8 @@ The application runs under Docker Compose, using two containers: (1) the applica
 
 ## OpenStreetMap sync
 
+Upgrade note: current backend images no longer schedule OpenStreetMap work or read `osm_token`. Before deploying one over an installation that relied on the backend cron, enable the `osm` profile so the sync service takes over; otherwise synchronisation stops. The `osm_token` secret is now used only by the sync service.
+
 The sync service is optional and runs behind the `osm` profile in both compose files. A profiled service is not started by a plain `docker compose up -d`, and `update-deployment.sh` pulls the new image without starting it. The deploy host must opt in explicitly:
 
 ```sh

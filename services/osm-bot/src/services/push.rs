@@ -67,6 +67,46 @@ impl PushAction {
     }
 }
 
+/// What a merge entry needs the bot to do with the two trees' OSM nodes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum MergeAction {
+    /// The target has no node; move the source mapping and tag to it.
+    Move,
+    /// Both trees have nodes but only the source is still on OSM; exchange them.
+    Swap,
+    /// Nothing to repair.
+    Keep,
+}
+
+impl MergeAction {
+    /// Decides from the two mappings and the two mirror visibilities. A missing
+    /// mirror row reads as unknown and keeps both mappings.
+    fn decide(
+        source: Option<&TreeMap>,
+        target: Option<&TreeMap>,
+        source_visible: Option<bool>,
+        target_visible: Option<bool>,
+    ) -> Self {
+        if target.is_none() {
+            return if source.is_some() && source_visible == Some(true) {
+                Self::Move
+            } else {
+                Self::Keep
+            };
+        }
+
+        if target_visible != Some(false) {
+            return Self::Keep;
+        }
+
+        if source.is_some() && source_visible == Some(true) {
+            Self::Swap
+        } else {
+            Self::Keep
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct PushConfig {
     pub changeset_size: usize,
@@ -613,19 +653,111 @@ impl PushService {
         tree_id: u64,
         report: &mut PushReport,
     ) -> anyhow::Result<()> {
-        match entry.change("merged_from").and_then(Change::new_u64) {
-            Some(source_tree_id) => {
-                if self.mapping.repoint(source_tree_id, tree_id).await? {
-                    report.merged += 1;
-                    info!("Moved the OSM mapping from tree {source_tree_id} to tree {tree_id}.");
+        let Some((source_tree_id, target_tree_id)) = resolve_merge(entry, tree_id) else {
+            warn!(
+                "Merge entry for tree {tree_id} has neither merged_from nor replaced_by; leaving the mapping untouched."
+            );
+
+            return Ok(());
+        };
+
+        self.repair_merge(source_tree_id, target_tree_id, report)
+            .await
+    }
+
+    /// Repairs the mapping and the `osm:id` tags of a merged pair.
+    ///
+    /// `merge_pair` journals `merged_from` on the survivor; `link_replaced_tree`
+    /// journals `replaced_by` on the replaced tree. Either way the source is the
+    /// displaced tree and the target is the survivor.
+    async fn repair_merge(
+        &self,
+        source_tree_id: u64,
+        target_tree_id: u64,
+        report: &mut PushReport,
+    ) -> anyhow::Result<()> {
+        let source = self.mapping.get_by_tree(source_tree_id).await?;
+        let target = self.mapping.get_by_tree(target_tree_id).await?;
+        let source_visible = self.mirror_visible(source.as_ref()).await?;
+        let target_visible = self.mirror_visible(target.as_ref()).await?;
+        let action = MergeAction::decide(
+            source.as_ref(),
+            target.as_ref(),
+            source_visible,
+            target_visible,
+        );
+
+        if self.config.dry_run {
+            if action != MergeAction::Keep {
+                info!(
+                    "[dry-run] would repair the merge of trees {source_tree_id} and {target_tree_id}."
+                );
+            }
+
+            return Ok(());
+        }
+
+        match action {
+            MergeAction::Move => {
+                let Some(source) = source else {
+                    return Ok(());
+                };
+
+                self.api
+                    .set_tag(target_tree_id, TAG_KEY, &source.osm_id.to_string())
+                    .await?;
+                self.api.delete_tag(source_tree_id, TAG_KEY).await?;
+
+                if !self.mapping.repoint(source_tree_id, target_tree_id).await? {
+                    return Ok(());
                 }
+
+                report.merged += 1;
+                info!(
+                    "Moved OSM node {} from tree {source_tree_id} to tree {target_tree_id}.",
+                    source.osm_id
+                );
             }
-            None => {
-                self.mapping.remove_by_tree(tree_id).await?;
+            MergeAction::Swap => {
+                let (Some(source), Some(target)) = (source, target) else {
+                    return Ok(());
+                };
+
+                self.api
+                    .set_tag(target_tree_id, TAG_KEY, &source.osm_id.to_string())
+                    .await?;
+                self.api
+                    .set_tag(source_tree_id, TAG_KEY, &target.osm_id.to_string())
+                    .await?;
+
+                self.mapping.swap(&source, &target).await?;
+
+                report.merged += 1;
+                info!("Swapped the OSM nodes of trees {source_tree_id} and {target_tree_id}.");
             }
+            MergeAction::Keep => {}
         }
 
         Ok(())
+    }
+
+    /// Reads a mapping's mirror visibility, logging a missing row so the merge
+    /// stays untouched until the next pull fills it.
+    async fn mirror_visible(&self, mapping: Option<&TreeMap>) -> anyhow::Result<Option<bool>> {
+        let Some(mapping) = mapping else {
+            return Ok(None);
+        };
+
+        let row = self.mirror.get(mapping.osm_id).await?;
+
+        if row.is_none() {
+            debug!(
+                "No mirror row for OSM node {}; keeping the merge mapping.",
+                mapping.osm_id
+            );
+        }
+
+        Ok(row.map(|row| row.visible))
     }
 
     async fn on_node_gone(&self, mapping: &TreeMap) -> anyhow::Result<()> {
@@ -704,6 +836,21 @@ fn is_existing_state(state: &str) -> bool {
     !matches!(state, "gone" | "stump" | "replaced")
 }
 
+/// Resolves the displaced and surviving tree ids from either merge record shape.
+///
+/// `merge_pair` journals `merged_from` on the survivor; `link_replaced_tree`
+/// journals `replaced_by` on the replaced tree.
+fn resolve_merge(entry: &JournalEntry, tree_id: u64) -> Option<(u64, u64)> {
+    if let Some(source) = entry.change("merged_from").and_then(Change::new_u64) {
+        return Some((source, tree_id));
+    }
+
+    entry
+        .change("replaced_by")
+        .and_then(Change::new_u64)
+        .map(|target| (tree_id, target))
+}
+
 fn is_too_young(tree: &TreeRecord, min_age: u64) -> bool {
     tree.added_at > now_timestamp().saturating_sub(min_age)
 }
@@ -769,6 +916,24 @@ mod tests {
             action: action.to_string(),
             actor_id: "9".to_string(),
             changes,
+        }
+    }
+
+    fn change(field: &str, value: u64) -> Change {
+        Change {
+            field: field.to_string(),
+            old: None,
+            new: Some(serde_json::json!(value)),
+        }
+    }
+
+    fn tree_map(osm_id: u64, tree_id: u64) -> TreeMap {
+        TreeMap {
+            osm_id,
+            tree_id,
+            version: 1,
+            last_sync_at: 0,
+            visible: true,
         }
     }
 
@@ -850,19 +1015,97 @@ mod tests {
     }
 
     #[test]
-    fn parses_the_merge_source_from_the_changes() {
-        let entry = entry(
-            "merged",
-            vec![Change {
-                field: "merged_from".to_string(),
-                old: None,
-                new: Some(serde_json::json!(31)),
-            }],
-        );
+    fn resolves_source_and_target_from_merged_from() {
+        let entry = entry("merged", vec![change("merged_from", 31)]);
+
+        assert_eq!(resolve_merge(&entry, 30), Some((31, 30)));
+    }
+
+    #[test]
+    fn resolves_source_and_target_from_replaced_by() {
+        let entry = entry("merged", vec![change("replaced_by", 31)]);
+
+        assert_eq!(resolve_merge(&entry, 30), Some((30, 31)));
+    }
+
+    #[test]
+    fn unresolved_merge_shape_returns_nothing() {
+        let entry = entry("merged", vec![]);
+
+        assert_eq!(resolve_merge(&entry, 30), None);
+    }
+
+    #[test]
+    fn moves_when_the_target_has_no_mapping() {
+        let source = tree_map(10, 1);
 
         assert_eq!(
-            entry.change("merged_from").and_then(Change::new_u64),
-            Some(31)
+            MergeAction::decide(Some(&source), None, Some(true), None),
+            MergeAction::Move
+        );
+    }
+
+    #[test]
+    fn keeps_when_the_target_is_unmapped_but_the_source_node_is_invisible() {
+        let source = tree_map(10, 1);
+
+        assert_eq!(
+            MergeAction::decide(Some(&source), None, Some(false), None),
+            MergeAction::Keep
+        );
+    }
+
+    #[test]
+    fn keeps_when_the_target_is_unmapped_and_the_source_mirror_row_is_missing() {
+        let source = tree_map(10, 1);
+
+        assert_eq!(
+            MergeAction::decide(Some(&source), None, None, None),
+            MergeAction::Keep
+        );
+    }
+
+    #[test]
+    fn keeps_when_the_target_node_is_visible() {
+        let source = tree_map(10, 1);
+        let target = tree_map(20, 2);
+
+        assert_eq!(
+            MergeAction::decide(Some(&source), Some(&target), Some(true), Some(true)),
+            MergeAction::Keep
+        );
+    }
+
+    #[test]
+    fn swaps_when_the_target_node_is_invisible_and_the_source_is_visible() {
+        let source = tree_map(10, 1);
+        let target = tree_map(20, 2);
+
+        assert_eq!(
+            MergeAction::decide(Some(&source), Some(&target), Some(true), Some(false)),
+            MergeAction::Swap
+        );
+    }
+
+    #[test]
+    fn keeps_when_both_nodes_are_invisible() {
+        let source = tree_map(10, 1);
+        let target = tree_map(20, 2);
+
+        assert_eq!(
+            MergeAction::decide(Some(&source), Some(&target), Some(false), Some(false)),
+            MergeAction::Keep
+        );
+    }
+
+    #[test]
+    fn keeps_when_a_mirror_row_is_missing() {
+        let source = tree_map(10, 1);
+        let target = tree_map(20, 2);
+
+        assert_eq!(
+            MergeAction::decide(Some(&source), Some(&target), Some(true), None),
+            MergeAction::Keep
         );
     }
 

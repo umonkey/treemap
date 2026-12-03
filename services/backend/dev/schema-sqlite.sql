@@ -30,8 +30,6 @@ CREATE TABLE IF NOT EXISTS trees (
     `observations_updated_at` INT NOT NULL DEFAULT 0,
     `replaces` INT NULL,
     `replaced_by` INT NULL,
-    `osm_version` INT NULL,
-    `last_sync_at` INT NULL,
     PRIMARY KEY(`id`)
 );
 
@@ -203,32 +201,6 @@ CREATE TABLE IF NOT EXISTS species (
 );
 
 
-CREATE TABLE IF NOT EXISTS osm_trees (
-    `id` INT NOT NULL,
-    `lat` REAL NOT NULL,
-    `lon` REAL NOT NULL,
-    `genus` TEXT NULL,
-    `species` TEXT NULL,
-    `species_wikidata` TEXT NULL,
-    `height` REAL NULL,
-    `circumference` REAL NULL,
-    `diameter_crown` REAL NULL,
-    `image` TEXT NULL,
-    `version` INT NOT NULL,
-    `timestamp` TEXT NOT NULL,
-    `user_id` INT NOT NULL,
-    `user_name` TEXT NOT NULL,
-    `visible` INT NOT NULL DEFAULT '1',
-    `last_seen_at` INT NULL,
-    PRIMARY KEY(`id`)
-);
-
-CREATE INDEX IF NOT EXISTS osm_trees_lat ON osm_trees (lat);
-CREATE INDEX IF NOT EXISTS osm_trees_lon ON osm_trees (lon);
-CREATE INDEX IF NOT EXISTS osm_trees_visible ON osm_trees (visible);
-CREATE INDEX IF NOT EXISTS osm_trees_last_seen_at ON osm_trees (last_seen_at);
-
-
 CREATE TABLE IF NOT EXISTS likes (
     `tree_id` INT NOT NULL,
     `user_id` INT NOT NULL,
@@ -326,10 +298,7 @@ CREATE TABLE IF NOT EXISTS instances (
     bbox_w REAL,
     bbox_s REAL,
     bbox_e REAL,
-    bbox_n REAL,
-    osm_bot_id INTEGER,
-    enable_osm_pull INTEGER NOT NULL DEFAULT 0,
-    enable_osm_push INTEGER NOT NULL DEFAULT 0
+    bbox_n REAL
 );
 
 CREATE TABLE IF NOT EXISTS emails (

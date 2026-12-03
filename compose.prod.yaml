@@ -25,7 +25,6 @@ services:
       - files_secret
       - from_email
       - jwt_secret
-      - osm_token
       - smtp_host
       - smtp_secret
       - smtp_user

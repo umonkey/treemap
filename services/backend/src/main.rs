@@ -21,11 +21,6 @@ fn usage() {
     println!("  dispatch-queue          -- run the queue consumer daemon");
     println!("  export-database         -- create an anonymized data export");
     println!("  merge-replaced-trees [N] -- link duplicate trees as replaced");
-    println!("  osm-pull                -- get new trees from OpenStreetMap");
-    println!("  osm-push                -- send new trees to OSM");
-    println!("  osm-push-changes        -- send tree updates to OSM");
-    println!("  osm-push-delete         -- remove deleted trees from OSM");
-    println!("  osm-remap-duplicates    -- fix OSM IDs for merged trees");
     println!("  refresh-panorama-stats  -- recompute panorama geometry and bounds");
     println!("  revoke-api-token ID     -- revoke an API token");
     println!("  scan-panoramas          -- scan and calculate file sizes for panoramas");
@@ -80,13 +75,6 @@ async fn run(command: &str) -> crate::types::Result<()> {
         "scan-panoramas" => scan_panoramas_command().await,
         "refresh-panorama-stats" => refresh_panorama_stats_command().await,
         "merge-replaced-trees" => merge_replaced_trees_command().await,
-
-        "osm-pull" => osm_pull_command().await,
-        "osm-push" => osm_push_command().await,
-        "osm-push-changes" => osm_push_changes_command().await,
-        "osm-push-delete" => osm_push_delete_command().await,
-        "osm-remap-duplicates" => osm_remap_duplicates_command().await,
-
         "update-tree-address" => update_tree_address_command().await,
         "update-tree-addresses" => update_tree_addresses_command().await,
         "upload-files" => upload_files_command().await,

@@ -31,11 +31,9 @@ secrets_path = "/run/secrets"
 # You'd also need to set secrets SQS_KEY and SQS_SECRET.
 sqs_url = "https://sqs.eu-west-1.amazonaws.com/047041075401/trees_dev"
 
-# Define the bot user id, which will be used to perform automated actions.
+# Define the bot user id, which will be used to perform automated actions,
+# such as address updates and tree merge attribution.
 # Normally you run the app, sign up as a bot, then put the user id here.
-# Then the automated operations, such as OSM pulls, will become available.
-#
-# If this is not set, OSM interaction will not work.
 #bot_user_id = 134022734140280832
 
 # Contact information for the app.
@@ -49,27 +47,6 @@ sqs_url = "https://sqs.eu-west-1.amazonaws.com/047041075401/trees_dev"
 
 # Max request payload size, defaults to 50M.
 #payload_size = 50485760
-
-# Default Overpass API endpoint to use for OSM data queries.
-# This is used when pulling new nodes from the OSM database.
-#overpass_endpoint = "https://overpass-api.de/api/interpreter"
-
-# OSM client id.
-# This is needed for OSM Push.
-# Sign up here: https://www.openstreetmap.org/oauth2/applications
-#osm_client_id = "your_osm_client_id"
-
-# OSM hashtag to add to all uploaded changesets.
-# You are strongly encouraged to use a unique hashtag for your project.
-# Details: https://wiki.openstreetmap.org/wiki/Changeset
-#osm_hashtag = "YerevanTreeMap"
-
-# Link to your OSM Organized Activity here.
-# This is required for batch uploads.
-#osm_activity = "https://wiki.openstreetmap.org/wiki/Organised_Editing/Activities/Yerevan_Tree_Map"
-
-# This is where OSM redirects you after authorizing the app.
-#osm_redirect_uri = "http://127.0.0.1:8000/auth/callback"
 
 # Define buckets for domain specific storage.
 # TODO: shall we move this to secrets?

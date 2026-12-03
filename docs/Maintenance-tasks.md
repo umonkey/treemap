@@ -23,11 +23,7 @@ treemap merge-replaced-trees --confirm [limit]
 
 Without `--confirm` the command only lists the pairs it would merge.
 
-After merging, some local trees might be linked to OpenStreetMap nodes that were deleted on the OSM side. To fix these links, run:
-
-```bash
-treemap osm-remap-duplicates
-```
+After merging, the sync service repairs the OpenStreetMap links automatically from the merge journal, so no manual remapping step is needed.
 
 See [Duplicates.md](./Duplicates.md) for more details.
 

@@ -90,7 +90,6 @@ services:
       - jwt_secret
       - sqs_key
       - sqs_secret
-      - osm_token
       - smtp_user
       - smtp_secret
       - smtp_host

@@ -19,7 +19,6 @@ pub mod journal;
 pub mod like;
 pub mod login;
 pub mod observation;
-pub mod osm;
 pub mod panorama;
 pub mod photo;
 pub mod settings;

@@ -29,17 +29,6 @@ pub struct Config {
 
     pub jwt_secret: Option<String>,
 
-    #[serde(default = "default_osm_changeset_size")]
-    pub osm_changeset_size: u64,
-
-    pub osm_client_id: Option<String>,
-    pub osm_hashtag: Option<String>,
-    pub osm_activity: Option<String>,
-    pub osm_redirect_uri: Option<String>,
-
-    #[serde(default = "default_overpass_endpoint")]
-    pub overpass_endpoint: String,
-
     #[serde(default = "default_payload_size")]
     pub payload_size: usize,
 
@@ -181,14 +170,6 @@ fn default_app_contact() -> String {
 
 fn default_website_url() -> String {
     "http://localhost:5173".to_string()
-}
-
-fn default_osm_changeset_size() -> u64 {
-    1
-}
-
-fn default_overpass_endpoint() -> String {
-    "https://overpass-api.de/api/interpreter".to_string()
 }
 
 fn default_database() -> String {

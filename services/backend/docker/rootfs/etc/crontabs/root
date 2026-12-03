@@ -1,5 +1,2 @@
-# Run OSM updates every hour.
-0 * * * * /app/bin/cron-hourly
-
 # Run daily tasks.
 30 4 * * * /app/bin/cron-daily

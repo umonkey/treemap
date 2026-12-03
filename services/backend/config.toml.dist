@@ -24,11 +24,9 @@ database = "sqlite"
 # Path to where the file based secrets are stored.
 #secrets_path = "/run/secrets"
 
-# Define the bot user id, which will be used to perform automated actions.
+# Define the bot user id, which will be used to perform automated actions,
+# such as address updates and tree merge attribution.
 # Normally you run the app, sign up as a bot, then put the user id here.
-# Then the automated operations, such as OSM pulls, will become available.
-#
-# If this is not set, OSM interaction will not work.
 #bot_user_id = 12345678
 
 # Contact information for the app, used in User-Agent and Referer headers.
@@ -49,27 +47,6 @@ database = "sqlite"
 
 # Max request payload size, defaults to 50M.
 #payload_size = 50485760
-
-# Default Overpass API endpoint to use for OSM data queries.
-# This is used when pulling new nodes from the OSM database.
-#overpass_endpoint = "https://overpass-api.de/api/interpreter"
-
-# OSM client id.
-# This is needed for OSM Push.
-# Sign up here: https://www.openstreetmap.org/oauth2/applications
-#osm_client_id = "your_osm_client_id"
-
-# OSM hashtag to add to all uploaded changesets.
-# You are strongly encouraged to use a unique hashtag for your project.
-# Details: https://wiki.openstreetmap.org/wiki/Changeset
-#osm_hashtag = "YerevanTreeMap"
-
-# Link to your OSM Organized Activity here.
-# This is required for batch uploads.
-#osm_activity = "https://wiki.openstreetmap.org/wiki/Organised_Editing/Activities/Something_Else"
-
-# This is where OSM redirects you after authorizing the app.
-#osm_redirect_uri = "http://127.0.0.1:8000/auth/callback"
 
 backup_bucket = "treemap-backups-uzbmpe2a"
 panoramas_sources_bucket = "treemap-panoramas-tmp-g6dxkoua"

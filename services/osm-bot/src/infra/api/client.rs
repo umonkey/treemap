@@ -131,6 +131,22 @@ impl AppClient {
         Ok(())
     }
 
+    /// Deletes a tag. A `404 Not Found` is treated as success so a retry after a
+    /// partial merge repair is idempotent.
+    pub async fn delete_tag(&self, tree_id: u64, key: &str) -> anyhow::Result<()> {
+        let request = self
+            .client
+            .delete(self.url(&format!("/v1/trees/{tree_id}/tags/{}", encode_segment(key))));
+
+        let (status, body) = self.send(request).await?;
+
+        if !status.is_success() && status != StatusCode::NOT_FOUND {
+            anyhow::bail!("The app API returned status {status}: {body}");
+        }
+
+        Ok(())
+    }
+
     pub async fn set_state(&self, tree_id: u64, state: &str) -> anyhow::Result<TreeRecord> {
         let request = self
             .client
