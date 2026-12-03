@@ -15,7 +15,7 @@ pub struct FileUploadResponse {
     pub url: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct AddTreePayload {
     pub points: Vec<LatLon>,
     pub species: String,
@@ -131,6 +131,69 @@ impl TreeTagList {
         Self {
             tags: tags.iter().map(TreeTagRead::from).collect(),
         }
+    }
+}
+
+// Reverse tag lookups are paged by tree id, not by offset.
+const DEFAULT_TAG_PAGE_SIZE: u64 = 1000;
+const MAX_TAG_PAGE_SIZE: u64 = 5000;
+
+#[derive(Debug, Deserialize)]
+pub struct TagListingQuery {
+    pub after: Option<u64>,
+    pub limit: Option<u64>,
+}
+
+impl TagListingQuery {
+    pub fn get_after(&self) -> u64 {
+        self.after.unwrap_or(0)
+    }
+
+    pub fn get_limit(&self) -> u64 {
+        min(
+            MAX_TAG_PAGE_SIZE,
+            self.limit.unwrap_or(DEFAULT_TAG_PAGE_SIZE),
+        )
+    }
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct TagValueRead {
+    pub tree_id: String,
+    pub value: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct TagValueList {
+    pub items: Vec<TagValueRead>,
+    pub next: Option<u64>,
+}
+
+impl TagValueList {
+    pub fn from_values(values: &[(u64, String)], next: Option<u64>) -> Self {
+        let items = values
+            .iter()
+            .map(|(tree_id, value)| TagValueRead {
+                tree_id: tree_id.to_string(),
+                value: value.clone(),
+            })
+            .collect();
+
+        Self { items, next }
+    }
+}
+
+#[derive(Debug, Serialize)]
+pub struct TreeIdList {
+    pub ids: Vec<String>,
+    pub next: Option<u64>,
+}
+
+impl TreeIdList {
+    pub fn from_ids(ids: &[u64], next: Option<u64>) -> Self {
+        let ids = ids.iter().map(u64::to_string).collect();
+
+        Self { ids, next }
     }
 }
 

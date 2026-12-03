@@ -47,6 +47,31 @@ impl JournalRepository {
         Ok(())
     }
 
+    pub async fn list_since(
+        &self,
+        kind: Option<EntityKind>,
+        occurred_at: u64,
+        id: u64,
+        limit: u64,
+    ) -> Result<Vec<JournalEntry>> {
+        let sql = "SELECT * FROM journal_entries WHERE (occurred_at > ?1 OR (occurred_at = ?1 AND id > ?2)) AND (?3 IS NULL OR entity_kind = ?3) ORDER BY occurred_at, id LIMIT ?4";
+
+        let kind = kind
+            .map(|kind| Value::from(kind.as_str()))
+            .unwrap_or(Value::Null);
+
+        let params = [
+            Value::from(occurred_at),
+            Value::from(id),
+            kind,
+            Value::from(limit),
+        ];
+
+        let rows = self.db.fetch_sql(sql, &params).await?;
+
+        rows.iter().map(JournalEntry::from_attributes).collect()
+    }
+
     pub async fn find_changes(
         &self,
         kind: EntityKind,
@@ -103,5 +128,123 @@ fn render_value(value: Option<&serde_json::Value>) -> Option<String> {
 impl Injectable for JournalRepository {
     fn inject(ctx: &dyn Context) -> Result<Self> {
         Ok(Self::new(ctx.database()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::journal::models::{Action, Source};
+    use crate::services::AppState;
+
+    async fn setup() -> JournalRepository {
+        let state = AppState::new().await.expect("Error creating app state.");
+
+        JournalRepository::new(state.database())
+    }
+
+    fn entry(id: u64, occurred_at: u64, kind: EntityKind, action: Action) -> JournalEntry {
+        JournalEntry {
+            id,
+            entity_kind: kind,
+            entity_id: 42,
+            action,
+            occurred_at,
+            actor_id: 7,
+            source: Source::Web,
+            correlation_id: None,
+            changes: vec![Change::number("height", None, 5.0)],
+        }
+    }
+
+    async fn entry_ids(repo: &JournalRepository, kind: Option<EntityKind>, limit: u64) -> Vec<u64> {
+        repo.list_since(kind, 0, 0, limit)
+            .await
+            .expect("Error reading journal.")
+            .iter()
+            .map(|entry| entry.id)
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn test_list_since_pages_by_occurred_at_and_id() {
+        let repo = setup().await;
+
+        let entries = [
+            entry(10, 1000, EntityKind::Tree, Action::Created),
+            entry(12, 2000, EntityKind::Tree, Action::Confirmed),
+            entry(11, 2000, EntityKind::Tree, Action::Updated),
+            entry(13, 3000, EntityKind::WaterSource, Action::Created),
+        ];
+
+        for entry in &entries {
+            repo.append(entry).await.expect("Error appending entry.");
+        }
+
+        let all = entry_ids(&repo, None, 10).await;
+
+        assert_eq!(all, vec![10, 11, 12, 13]);
+
+        let first = repo
+            .list_since(None, 0, 0, 2)
+            .await
+            .expect("Error reading journal.");
+
+        let last = first.last().expect("Expected a first page.");
+        let second = repo
+            .list_since(None, last.occurred_at, last.id, 2)
+            .await
+            .expect("Error reading journal.");
+        let ids: Vec<u64> = second.iter().map(|entry| entry.id).collect();
+
+        assert_eq!(ids, vec![12, 13]);
+        assert_eq!(
+            entry_ids(&repo, Some(EntityKind::Tree), 10).await,
+            vec![10, 11, 12]
+        );
+    }
+
+    #[tokio::test]
+    async fn test_list_since_parses_merged_row() {
+        let repo = setup().await;
+
+        repo.append(&JournalEntry {
+            id: 50,
+            entity_kind: EntityKind::Tree,
+            entity_id: 10,
+            action: Action::Merged,
+            occurred_at: 4000,
+            actor_id: 3,
+            source: Source::Web,
+            correlation_id: Some("corr-1".to_string()),
+            changes: vec![
+                Change::text("state", Some("alive"), "replaced"),
+                Change::id("merged_from", None, 31),
+            ],
+        })
+        .await
+        .expect("Error appending entry.");
+
+        let entries = repo
+            .list_since(Some(EntityKind::Tree), 0, 0, 10)
+            .await
+            .expect("Error reading journal.");
+        let entry = entries.first().expect("Expected an entry.");
+
+        assert_eq!(entry.id, 50);
+        assert_eq!(entry.entity_kind, EntityKind::Tree);
+        assert_eq!(entry.entity_id, 10);
+        assert_eq!(entry.action, Action::Merged);
+        assert_eq!(entry.source, Source::Web);
+        assert_eq!(entry.correlation_id.as_deref(), Some("corr-1"));
+        assert_eq!(entry.changes.len(), 2);
+
+        let merged_from = entry
+            .changes
+            .iter()
+            .find(|change| change.field == "merged_from")
+            .expect("Missing merged_from change.");
+
+        assert_eq!(merged_from.new, Some(serde_json::json!(31)));
     }
 }

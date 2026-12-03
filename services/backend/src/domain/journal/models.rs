@@ -1,3 +1,5 @@
+use crate::infra::database::Attributes;
+use crate::types::{Error, Result};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -29,6 +31,13 @@ impl EntityKind {
         debug_assert!(Self::ALL.contains(&(*self, name)));
 
         name
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL
+            .iter()
+            .find(|(_, candidate)| *candidate == name)
+            .map(|(kind, _)| *kind)
     }
 }
 
@@ -71,6 +80,13 @@ impl Action {
 
         name
     }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL
+            .iter()
+            .find(|(_, candidate)| *candidate == name)
+            .map(|(action, _)| *action)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -86,6 +102,15 @@ impl Source {
             Self::Web => "web",
             Self::Cli => "cli",
             Self::System => "system",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "web" => Some(Self::Web),
+            "cli" => Some(Self::Cli),
+            "system" => Some(Self::System),
+            _ => None,
         }
     }
 }
@@ -138,6 +163,52 @@ pub struct JournalEntry {
     pub source: Source,
     pub correlation_id: Option<String>,
     pub changes: Vec<Change>,
+}
+
+impl JournalEntry {
+    pub fn from_attributes(attributes: &Attributes) -> Result<Self> {
+        let entity_kind_name = attributes.require_string("entity_kind")?;
+
+        let entity_kind = EntityKind::from_name(&entity_kind_name).ok_or_else(|| {
+            Error::DatabaseStructure(format!("Unknown journal entity kind: {entity_kind_name}"))
+        })?;
+
+        let action_name = attributes.require_string("action")?;
+
+        let action = Action::from_name(&action_name).ok_or_else(|| {
+            Error::DatabaseStructure(format!("Unknown journal action: {action_name}"))
+        })?;
+
+        let source_name = attributes.require_string("source")?;
+
+        let source = Source::from_name(&source_name).ok_or_else(|| {
+            Error::DatabaseStructure(format!("Unknown journal source: {source_name}"))
+        })?;
+
+        let entity_id_text = attributes.require_string("entity_id")?;
+
+        let entity_id = entity_id_text.parse::<u64>().map_err(|_| {
+            Error::DatabaseStructure(format!(
+                "Journal entity_id is not a number: {entity_id_text}"
+            ))
+        })?;
+
+        let changes_text = attributes.require_string("changes")?;
+
+        let changes: Vec<Change> = serde_json::from_str(&changes_text)?;
+
+        Ok(Self {
+            id: attributes.require_u64("id")?,
+            entity_kind,
+            entity_id,
+            action,
+            occurred_at: attributes.require_u64("occurred_at")?,
+            actor_id: attributes.require_u64("actor_id")?,
+            source,
+            correlation_id: attributes.get_string("correlation_id")?,
+            changes,
+        })
+    }
 }
 
 #[derive(Clone, Debug)]

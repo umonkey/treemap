@@ -141,6 +141,33 @@ CREATE TABLE IF NOT EXISTS user_roles (
 );
 
 
+-- Deployment API credentials. Only the SHA-256 hash of the secret is stored.
+CREATE TABLE IF NOT EXISTS `api_tokens` (
+    `id` INT NOT NULL,
+    `user_id` INT NOT NULL,
+    `name` TEXT NOT NULL,
+    `token_hash` TEXT NOT NULL,
+    `created_at` INT NOT NULL,
+    `last_used_at` INT NULL,
+    `revoked_at` INT NULL,
+    PRIMARY KEY(`id`)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS `api_tokens_hash` ON `api_tokens` (`token_hash`);
+
+
+-- Stored responses for retried writes carrying an `Idempotency-Key` header.
+CREATE TABLE IF NOT EXISTS `idempotency_keys` (
+    `user_id` INT NOT NULL,
+    `key` TEXT NOT NULL,
+    `request_hash` TEXT NOT NULL,
+    `response_status` INT NOT NULL,
+    `response_body` TEXT NOT NULL,
+    `created_at` INT NOT NULL,
+    PRIMARY KEY(`user_id`, `key`)
+);
+CREATE INDEX IF NOT EXISTS `idempotency_keys_created_at` ON `idempotency_keys` (`created_at`);
+
+
 CREATE TABLE IF NOT EXISTS comments (
     `id` INT NOT NULL,
     `entity_type` TEXT NOT NULL,

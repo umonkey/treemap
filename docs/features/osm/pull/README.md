@@ -1,44 +1,32 @@
-# Pulling Data from OSM
+# Pull from OpenStreetMap
 
-The `treemap osm-pull` command synchronizes data from OSM using a two-phase process.
+Pull is the inbound half of the sync. Each cycle downloads every single-tree node in the configured area from Overpass, compares it with the last copy it saw, and applies the differences to the platform. It never writes to OpenStreetMap.
 
-## Instances
+## The cycle
 
-The command iterates over enabled instances where `enable_osm_pull` is enabled, ordered by id.
+A cycle has three visible outcomes:
 
-Each instance must have a complete bounding box (`bbox_w`, `bbox_s`, `bbox_e`, `bbox_n`). When the bbox is incomplete, the command logs a warning and skips the instance. The bot user id comes from `osm_bot_id`; when it is `NULL` or `0`, the command falls back to `bot_user_id` in `config.toml`. If the effective id is `0`, the instance is skipped with a warning.
+- A tree node that the platform does not know about becomes a new tree at the node's coordinates, with its species and the tags the platform understands.
+- A node whose upstream version is newer than the copy the sync last applied updates the matching platform tree. If nobody edited that tree in the platform since the last sync, every supported field is refreshed. If a local edit exists, only the coordinates are taken from OpenStreetMap, so local field work is not overwritten.
+- A node that disappeared upstream marks the matching tree as gone. The tree is retained, not erased, so its history and photos stay available.
 
-## Overpass query
+Nodes outside the configured area are left untouched. Trees that were never in OpenStreetMap are not affected by a pull; they wait for the push side.
 
-The query is built from the instance bbox, which is stored as `[west, south, east, north]`. Overpass expects `(south, west, north, east)`, so the values are reordered:
+## Matching and first run
 
-```text
-[out:json];node[natural=tree](south,west,north,east);out meta;
-```
+On every start the sync rebuilds its node-to-tree mapping from the OpenStreetMap identifier the platform stores on imported trees. This is why the working copy can be discarded: the identifiers live in the platform. A first run against an existing deployment therefore rebuilds the mirror from Overpass and reconnects it to existing trees over one or two cycles. Expect the first cycle to be the longest.
 
-The `out meta;` part is required because the merge logic needs the node version, timestamp, uid, and user name.
+## Failure and recovery
 
-## Two-phase process
+- A failed Overpass request is retried with backoff. If the cycle still fails, it is logged, the position is not advanced, and the next cycle starts from the same place. Nothing is skipped.
+- A failed platform write aborts that cycle. Already committed trees stay committed; the remaining work is retried on the next cycle.
+- The service reports unhealthy when no full cycle has succeeded recently, which is the signal an operator acts on.
+- Recovery from a lost or corrupt working copy is to delete it and restart. The sync rebuilds from Overpass and the platform's identifiers; there is no backup to restore. Budget one long cycle for the rebuild and expect some churn on trees edited while the copy was missing.
 
-1. Retrieve current data from OSM. We use the Overpass API to fetch all tree nodes within the instance bounding box. These nodes are stored in the `osm_trees` table, which serves as a local cache of the OSM data and speeds up processing.
-2. For each OSM node in the instance bbox, add a new tree to the local `trees` table or update an existing record with new data from OSM.
+## Cost
 
-Remote changes are applied using the following algorithm:
+Pull is one Overpass query per cycle, normally hourly. It makes no OpenStreetMap writes, so it creates no changesets and does not add to the deployment's public editing history. Platform writes are bounded by how many nodes changed, not by the size of the area.
 
-1. We use the local tree's `osm:id` tag to find corresponding trees.
-2. If there is no local tree with that OSM id, we create a new one.
-3. If there is a local tree, but the node was deleted on the OSM side, we mark the tree as gone on our side.
-4. If the tree exists on both sides, and the remote version is newer, we update our local copy. We use the OSM node version number to track updates.
-5. If the tree was edited locally since the last sync, only the coordinates are updated from OSM. Otherwise, all supported tags are updated.
+## Known limitation
 
-## Cache behaviour
-
-`osm_trees` is a global cache keyed by OSM node id and shared by all instances. Visibility updates are scoped to the current instance bbox, so pulling one instance does not mark another instance's cached nodes as invisible. Nodes outside the instance bbox are left untouched.
-
-## Failure handling
-
-Each instance is processed in its own database transaction. When an instance fails, the error is logged, the loop continues with the next instance, and the command exits with a non-zero status after processing all instances. Already committed instances are not rolled back.
-
-## Scheduling
-
-We pull updates every hour. The command is sequential and preserves the Overpass retry and backoff behaviour, so adding instances increases the total runtime.
+The platform's update API cannot clear a field: sending an empty value means "leave unchanged". As a result, a tag removed in OpenStreetMap cannot be removed from the platform tree; the old value stays until an operator edits the tree in the platform. This is accepted for the current release. A follow-up will add an explicit clear operation; until then, treat upstream tag removals as a manual correction.

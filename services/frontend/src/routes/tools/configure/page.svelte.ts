@@ -9,9 +9,6 @@ export class PageState {
 	error = $state<IError | undefined>(undefined);
 	name = $state<string>('');
 	description = $state<string>('');
-	osmPull = $state<boolean>(false);
-	osmPush = $state<boolean>(false);
-	osmBotId = $state<string>('');
 
 	reload = async () => {
 		try {
@@ -22,9 +19,6 @@ export class PageState {
 			if (res.status === 200 && res.data) {
 				this.name = res.data.name;
 				this.description = res.data.description ?? '';
-				this.osmPull = res.data.enable_osm_pull;
-				this.osmPush = res.data.enable_osm_push;
-				this.osmBotId = res.data.osm_bot_id ?? '';
 				this.error = undefined;
 			} else {
 				this.error = res.error;
@@ -40,10 +34,7 @@ export class PageState {
 
 			const res = await updateInstance({
 				name: this.name,
-				description: this.description,
-				enable_osm_pull: this.osmPull,
-				enable_osm_push: this.osmPush,
-				osm_bot_id: this.osmBotId.trim()
+				description: this.description
 			});
 
 			if (res.status >= 200 && res.status < 300) {

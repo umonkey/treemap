@@ -5,6 +5,7 @@
 pub mod alert;
 pub mod alert_file;
 pub mod alert_photo;
+pub mod api_token;
 pub mod comment;
 pub mod email;
 pub mod export;
@@ -12,6 +13,7 @@ pub mod file;
 pub mod health;
 pub mod heatmap;
 pub mod iam;
+pub mod idempotency;
 pub mod instance;
 pub mod journal;
 pub mod like;

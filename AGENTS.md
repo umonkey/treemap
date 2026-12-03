@@ -7,6 +7,7 @@ API-first tree mapping platform: static SvelteKit frontend, Actix-Web Rust backe
 - `docs/`: Architectural decisions (ADRs) and project documentation.
 - `services/backend/`: Rust Actix-Web API (`services/backend/AGENTS.md`).
 - `services/chatbot/`: Rust Teloxide bot & alert daemons (`services/chatbot/AGENTS.md`).
+- `services/osm-bot/`: Rust OpenStreetMap sync service (`services/osm-bot/AGENTS.md`).
 - `services/frontend/`: TypeScript & SvelteKit 5 static client (`services/frontend/AGENTS.md`).
 - `services/learn/`: TypeScript & SvelteKit 5 standalone anonymous training quiz (`services/learn/AGENTS.md`).
 - `services/extractor/`: Python SfM & 360 panorama processing (`services/extractor/AGENTS.md`).

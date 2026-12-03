@@ -37,6 +37,34 @@ services:
     depends_on:
       - backend
 
+  # The OSM sync bot is optional. It starts only with the `osm` profile:
+  # docker compose --profile osm up -d
+  # Copy services/osm-bot/osm-bot.yaml.dist to osm-bot.yaml first.
+  osm-bot:
+    build:
+      context: services/osm-bot
+    container_name: trees_osm_bot
+    profiles:
+      - osm
+    restart: unless-stopped
+    volumes:
+      - osm-bot-var:/app/var
+      - ./services/osm-bot/osm-bot.yaml:/app/osm-bot.yaml:ro
+    environment:
+      - OSM_BOT_CONFIG=/app/osm-bot.yaml
+      - RUST_LOG=info
+    secrets:
+      - osm_token
+      - app_api_key
+    depends_on:
+      - backend
+    healthcheck:
+      test: ["CMD", "/app/bin/osm-bot", "status"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
   backend:
     build:
       context: services/backend
@@ -95,6 +123,7 @@ services:
 
 volumes:
   var:
+  osm-bot-var:
   svelte_kit_data:
 
 secrets:
@@ -118,6 +147,8 @@ secrets:
     file: .secrets/sqs_secret.txt
   osm_token:
     file: .secrets/osm_token.txt
+  app_api_key:
+    file: .secrets/app_api_key.txt
   smtp_user:
     file: .secrets/smtp_user.txt
   smtp_secret:

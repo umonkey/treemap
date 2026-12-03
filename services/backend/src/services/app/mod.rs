@@ -1,3 +1,4 @@
+use crate::domain::api_token::ApiTokenService;
 use crate::domain::email::{EmailRepository, EmailService};
 use crate::domain::journal::Source;
 use crate::infra::batch::BatchClient;
@@ -166,7 +167,7 @@ impl AppState {
         }
     }
 
-    pub fn get_user_id(&self, req: &HttpRequest) -> Result<u64> {
+    pub async fn get_user_id(&self, req: &HttpRequest) -> Result<u64> {
         let header = match req.headers().get("Authorization") {
             Some(h) => h,
             None => return Err(Error::MissingAuthorizationHeader),
@@ -181,6 +182,12 @@ impl AppState {
             Some(p) => p,
             None => return Err(Error::BadAuthorizationHeader),
         };
+
+        if payload.starts_with("tm_") {
+            let tokens = self.build::<ApiTokenService>()?;
+
+            return tokens.authenticate(payload).await;
+        }
 
         let token = match self.tokens.decode(payload) {
             Ok(t) => t,

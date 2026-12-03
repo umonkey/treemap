@@ -29,15 +29,12 @@ describe('configure PageState', () => {
 		mockedShowError.mockReset();
 	});
 
-	it('loads OSM settings from the API', async () => {
+	it('loads the instance settings from the API', async () => {
 		mockedGetInstance.mockResolvedValue({
 			status: 200,
 			data: {
 				name: 'Example Trees',
-				description: null,
-				enable_osm_pull: true,
-				enable_osm_push: false,
-				osm_bot_id: '134022734140280832'
+				description: 'A test instance.'
 			}
 		});
 
@@ -46,78 +43,50 @@ describe('configure PageState', () => {
 		await state.reload();
 
 		expect(state.name).toBe('Example Trees');
-		expect(state.osmPull).toBe(true);
-		expect(state.osmPush).toBe(false);
-		expect(state.osmBotId).toBe('134022734140280832');
+		expect(state.description).toBe('A test instance.');
 	});
 
-	it('sends the OSM settings on apply', async () => {
+	it('falls back to an empty description when the API returns null', async () => {
+		mockedGetInstance.mockResolvedValue({
+			status: 200,
+			data: {
+				name: 'Example Trees',
+				description: null
+			}
+		});
+
+		const state = new PageState();
+
+		await state.reload();
+
+		expect(state.description).toBe('');
+	});
+
+	it('sends the instance settings on apply', async () => {
 		mockedUpdateInstance.mockResolvedValue({ status: 202 });
 
 		const state = new PageState();
 		state.name = 'Example Trees';
 		state.description = 'A test instance.';
-		state.osmPull = true;
-		state.osmPush = true;
-		state.osmBotId = ' 42 ';
 
 		await state.apply();
 
 		expect(mockedUpdateInstance).toHaveBeenCalledWith({
 			name: 'Example Trees',
-			description: 'A test instance.',
-			enable_osm_pull: true,
-			enable_osm_push: true,
-			osm_bot_id: '42'
+			description: 'A test instance.'
 		});
-	});
-
-	it('round-trips a disabled push flag', async () => {
-		mockedGetInstance.mockResolvedValue({
-			status: 200,
-			data: {
-				name: 'Example Trees',
-				description: null,
-				enable_osm_pull: false,
-				enable_osm_push: false,
-				osm_bot_id: null
-			}
-		});
-		mockedUpdateInstance.mockResolvedValue({ status: 202 });
-
-		const state = new PageState();
-
-		await state.reload();
-		await state.apply();
-
-		expect(state.osmPush).toBe(false);
-		expect(mockedUpdateInstance).toHaveBeenCalledWith(
-			expect.objectContaining({ enable_osm_push: false })
-		);
-	});
-
-	it('sends an empty string to clear the bot id', async () => {
-		mockedUpdateInstance.mockResolvedValue({ status: 202 });
-
-		const state = new PageState();
-		state.name = 'Example Trees';
-		state.osmBotId = '   ';
-
-		await state.apply();
-
-		expect(mockedUpdateInstance).toHaveBeenCalledWith(expect.objectContaining({ osm_bot_id: '' }));
 	});
 
 	it('shows an error message when saving fails', async () => {
 		mockedUpdateInstance.mockResolvedValue({
 			status: 400,
-			error: { code: 'BadRequest', description: 'Invalid bot id.' }
+			error: { code: 'BadRequest', description: 'Invalid name.' }
 		});
 
 		const state = new PageState();
 
 		await state.apply();
 
-		expect(mockedShowError).toHaveBeenCalledWith('Invalid bot id.');
+		expect(mockedShowError).toHaveBeenCalledWith('Invalid name.');
 	});
 });

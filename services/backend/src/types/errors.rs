@@ -34,11 +34,11 @@ pub enum Error {
     DatabaseStructure(String),
     DuplicateRecord,
     DuplicateTree,
-    EnvNotSet,
     FileDownload,
     FileNotFound,
     FileUpload,
     GoogleUserInfo,
+    IdempotencyConflict,
     ImageResize,
     InstanceDisabled,
     InstanceNotFound,
@@ -106,9 +106,6 @@ impl Error {
             Error::DuplicateTree => {
                 r#"{"error":{"code":"DuplicateTree","description":"A tree with these coordinates already exists."}}"#.to_string()
             }
-            Error::EnvNotSet => {
-                r#"{"error":{"code":"EnvNotSet","description":"Environment variable not set."}}"#.to_string()
-            }
             Error::FileDownload => {
                 r#"{"error":{"code":"FileDownload","description":"Error downloading the file."}}"#.to_string()
             }
@@ -120,6 +117,9 @@ impl Error {
             }
             Error::GoogleUserInfo => {
                 r#"{"error":{"code":"GoogleUserInfo","description":"Could not get user info from Google."}}"#.to_string()
+            }
+            Error::IdempotencyConflict => {
+                r#"{"error":{"code":"IdempotencyConflict","description":"The idempotency key was used with a different request."}}"#.to_string()
             }
             Error::ImageResize => {
                 r#"{"error":{"code":"ImageResize","description":"Image reading or resizing failed."}}"#.to_string()
@@ -283,7 +283,9 @@ impl ResponseError for Error {
             | Error::BadRequest
             | Error::BadRequestMessage(_)
             | Error::PanoramaFailure(_) => StatusCode::BAD_REQUEST,
-            Error::DuplicateRecord | Error::DuplicateTree => StatusCode::CONFLICT,
+            Error::DuplicateRecord | Error::DuplicateTree | Error::IdempotencyConflict => {
+                StatusCode::CONFLICT
+            }
             Error::DatabaseQuery(_) => StatusCode::INTERNAL_SERVER_ERROR,
             _ => StatusCode::INTERNAL_SERVER_ERROR,
         }
@@ -308,11 +310,11 @@ impl fmt::Display for Error {
             Error::DatabaseStructure(s) => write!(f, "DatabaseStructure: {s}"),
             Error::DuplicateRecord => write!(f, "DuplicateRecord"),
             Error::DuplicateTree => write!(f, "DuplicateTree"),
-            Error::EnvNotSet => write!(f, "EnvNotSet"),
             Error::FileDownload => write!(f, "FileDownload"),
             Error::FileNotFound => write!(f, "FileNotFound"),
             Error::FileUpload => write!(f, "FileUpload"),
             Error::GoogleUserInfo => write!(f, "GoogleUserInfo"),
+            Error::IdempotencyConflict => write!(f, "IdempotencyConflict"),
             Error::ImageResize => write!(f, "ImageResize"),
             Error::InstanceDisabled => write!(f, "InstanceDisabled"),
             Error::InstanceNotFound => write!(f, "InstanceNotFound"),

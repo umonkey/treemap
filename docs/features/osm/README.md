@@ -1,61 +1,49 @@
-# OpenStreetMap Integration
+# OpenStreetMap Sync
 
-This page collects findings on how to integrate with OSM.
-We currently publish our data as user [YerevanTreeMap](https://www.openstreetmap.org/user/YerevanTreeMap).
+## Overview
 
-## Current status
+OpenStreetMap sync keeps the deployment's tree data and OpenStreetMap in step in both directions. Trees mapped in OpenStreetMap appear in the platform, and trees created or edited in the platform are written back to OpenStreetMap under the deployment's own mapper account. The organisation gets a public map that benefits from local mapping effort without manual re-entry, and its field data reaches the wider OpenStreetMap community instead of staying in a separate silo.
 
-- [x] Import new trees from OSM.
-- [x] Import tree updates from OSM.
-- [x] Export new trees to OSM.
-- [ ] Export changes to OSM.
+The main trade-off is that OpenStreetMap is a shared, community-edited dataset. Writes are public, attributed, and reviewed by other mappers, so the deployment needs an account, a documented editing activity, and a named person who answers changeset comments. The sync is also eventual: changes cross in the next cycle, not instantly, and a few upstream changes, such as tag removals, cannot be represented locally.
 
-## Workflow
+## Delivery model
 
-The integration consists of two separate steps: pulling and pushing. While they use different commands, they are not independent:
+Sync is available in the hosted service and in self-hosted deployments. It runs as an optional, separate service that the deployment operator enables; it is not part of the web application and does not share its database. A deployment that only wants to display OpenStreetMap links, or that has no OpenStreetMap account, can leave it disabled with no effect on the rest of the platform.
 
-- Pulling: the `treemap osm-pull` command should be run regularly to keep the local `osm_trees` cache up to date.
-- Pushing: the `treemap osm-push` and `treemap osm-push-changes` commands rely on the `osm_trees` cache to correctly identify changes and avoid duplicates. Therefore, you must pull data before pushing any changes.
+The service stores only a rebuildable working copy of the OpenStreetMap data it has seen and a mapping between OpenStreetMap nodes and platform trees. Deleting that copy costs one recovery cycle, not data.
 
-We pull updates every hour. We don't currently push any updates to OSM as that requires negotiation with the Data Working Group.
+## Sub-features
 
-## OSM basics
+- [Pull from OpenStreetMap](pull/README.md): import new trees, apply upstream edits, and retire trees whose node disappeared.
+- [Push to OpenStreetMap](push/README.md): send new trees, edits, and deletions upstream in changesets.
 
-In OSM, single trees are nodes with the following tags of interest:
+## Requirements
 
-- `natural=tree`: defines a single tree.
-- `leaf_type`: can be mapped from species.
-- `genus`: holds the first part of the latin scientific name, like _Quercus_ or _Fraxinus_. There are also localized versions like [genus:en](https://wiki.openstreetmap.org/wiki/Key:genus:en).
-- `species`: the full latin name, like _Quercus robur_ or _Tilia cordata_. If this is set, then `genus` is not needed.
-- `species:wikidata`: a code like _Q158746_ which has detailed information on the [Wikidata site](https://www.wikidata.org/wiki/Q158746), including names in many different languages and photos. This could be used for species suggestions.
+- An OpenStreetMap account for the deployment, with an OAuth token that allows creating and editing nodes and changesets.
+- A deployment-wide service credential for the platform API, limited to tree creation, tree editing, tagging, and reading the change feed. The operator mints and revokes it from the deployment host.
+- A configured area of interest, a contact address embedded in the OpenStreetMap user agent, and a changeset hashtag and activity link that identify the deployment's organised editing.
+- A host that can reach both the OpenStreetMap API and the public Overpass API. Outbound access is enough; no inbound port is opened.
 
-## Pulling data from OSM
+## Cost and effort
 
-The `treemap osm-pull` command synchronizes data from OSM using a two-phase process. Each instance builds its own Overpass query from its bounding box, and only enabled instances with OSM pull turned on are processed.
+Compute is negligible: one Overpass query and a bounded number of OpenStreetMap writes per cycle, sized to stay within community rate expectations. Overpass and the OpenStreetMap API are free to use but are shared community infrastructure, so polling is deliberately infrequent, normally once an hour. Storage is a small local database that tracks the mirrored nodes and the mapping; it grows with the number of trees in the area and stays in the low tens of megabytes for a city. Staff effort is concentrated in setup: creating the account, registering the application, documenting the editing activity, and minting the service credential, typically one to two hours. Ongoing effort is changeset review and answering mapper comments, a few minutes in a normal week.
 
-See `pull/README.md` for the detailed algorithm, cache behaviour, and failure handling.
+## Operations and limitations
 
-## Pushing data to OSM
+- The sync fails soft. If Overpass or the platform API is unreachable, the cycle reports failure, the service is marked unhealthy, and the next cycle retries. The web application and its data are unaffected.
+- Pull never advances its position on a failed cycle, so a failure delays imports rather than skipping them.
+- Push replays the platform change feed in order and skips writes made by its own service account. A first run against an existing deployment can surface a backlog of historical trees; the per-cycle write cap drains it over several cycles.
+- A tree deleted in the platform is deleted in OpenStreetMap. This is a real public edit and cannot be undone by the sync; the changeset history records it.
+- The platform cannot clear a field through its update API, so an OpenStreetMap tag removal is not propagated to the platform. This is an accepted limitation; see [Pull from OpenStreetMap](pull/README.md).
+- Two trees at identical coordinates cannot be told apart during crash recovery. The sync logs the ambiguity and leaves it for an operator instead of guessing.
+- Losing the working copy is recoverable by rebuilding from Overpass and the platform's OpenStreetMap identifiers. It is not a backup target.
 
-New trees are pushed to OSM using the `treemap osm-push` command. We look in the `trees` table to find trees that don't have an `osm:id` tag, create a new changeset and send 100 of those trees to OSM using the API. We then write the new received node id as the tree's `osm:id` tag. This is how we push new trees to OSM. This process normally runs every hour.
+Configuration keys, the credential workflow, and deployment steps are documented in [Configuration](../../Configuration.md) and [Deployment](../../Deployment.md).
 
-The command exits early when no enabled instance has `enable_osm_push` set. Because `trees` is not scoped to an instance, the flag currently acts as a deployment-wide switch: if any enabled instance enables push, the command pushes all eligible new trees.
+## Questions organisations usually ask
 
-We don't currently push updates to existing trees.
-
-## Configuration
-
-OSM settings are configured per instance in the `instances` table, either through the `/tools/configure` page or directly with SQL:
-
-- `enable_osm_pull`: enables pulling for the instance. The column is `NOT NULL DEFAULT 0`, and pull is disabled when the value is `0`.
-- `enable_osm_push`: enables pushing trees to OSM. The column is `NOT NULL DEFAULT 0`, and `osm-push` exits early when no enabled instance has the value set to `1`. Because `trees` is not scoped to an instance, the flag currently acts as a deployment-wide switch rather than limiting the push to the instance's area.
-- `osm_bot_id`: the local user id used for changes pulled from OSM. When `NULL`, the command falls back to `bot_user_id` in `config.toml`.
-- `bbox_w`, `bbox_s`, `bbox_e`, `bbox_n`: the bounding box that defines the instance area. Pull is skipped with a warning when the bbox is incomplete.
-
-The `overpass_endpoint` option remains in `config.toml` and is shared by all instances.
-
-To push new trees to OSM, the following additional options are required in `config.toml`:
-
-- `osm_client_id`: the application id, get it [here](https://www.openstreetmap.org/oauth2/applications).
-- `osm_hashtag`: this identifies your changesets, e.g. "YerevanTreeMap".
-- `osm_activity`: a link to the OSM Wiki page describing the organized editing activity.
+- Does this replace our mapping work? No. It mirrors and exchanges data; it does not edit OpenStreetMap beyond the changes the platform sends, and it never deletes a node because a platform record was merged.
+- Who owns the OpenStreetMap account? The deployment organisation. The account, its OAuth application, and the documented editing activity are the organisation's public identity in OpenStreetMap.
+- What happens if the sync stops? The platform keeps working and the map keeps serving the data it already has. Imports and exports pause until the service recovers; nothing is lost, because the platform change feed retains the pending work.
+- Can we run it for a small area first? Yes. The area of interest is configuration, and a test area is the recommended way to validate changesets before enabling the whole city.
+- Is the local state backed up? No, deliberately. It is a cache that can be rebuilt from OpenStreetMap and the platform; backing it up would only preserve a stale copy.

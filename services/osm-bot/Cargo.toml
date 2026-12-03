@@ -1,0 +1,24 @@
+[package]
+name = "osm-bot"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.97"
+
+[profile.release]
+debug = "line-tables-only"
+
+[lints.clippy]
+unwrap_used = "deny"
+
+[dependencies]
+anyhow = "1.0"
+env_logger = "0.10"
+libsql = { version = "0.6" }
+log = "0.4"
+reqwest = { version = "0.12.3", features = ["json"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_yaml_ng = "0.10"
+tokio = { version = "1", features = ["full"] }
+url = "2.5"
+xml = "0.8.20"

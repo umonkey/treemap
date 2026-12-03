@@ -6,8 +6,7 @@ import {
 	PUBLIC_GA_MEASUREMENT_ID,
 	PUBLIC_GA_STREAM_ID,
 	PUBLIC_MAPS_KEY,
-	PUBLIC_MAPTILER_KEY,
-	PUBLIC_OSM_AUTH_CLIENT_ID
+	PUBLIC_MAPTILER_KEY
 } from '$env/static/public';
 
 export const config = {
@@ -18,7 +17,6 @@ export const config = {
 	gaMeasurementId: PUBLIC_GA_MEASUREMENT_ID,
 	gaStreamId: PUBLIC_GA_STREAM_ID,
 	environment: PUBLIC_ENVIRONMENT,
-	osmAuthClientId: PUBLIC_OSM_AUTH_CLIENT_ID,
 	mapsKey: PUBLIC_MAPS_KEY,
 	mapTilerKey: PUBLIC_MAPTILER_KEY
 };

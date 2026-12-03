@@ -1,24 +1,8 @@
 use crate::domain::login::{GoogleAuthCallbackPayload, LoginService};
 use crate::services::Injected;
 use crate::types::Result;
+use actix_web::post;
 use actix_web::web::{Form, Redirect};
-use actix_web::{post, HttpResponse};
-use serde::Deserialize;
-
-#[derive(Debug, Deserialize)]
-pub struct OsmLoginPayload {
-    pub code: String,
-}
-
-#[post("/osm")]
-pub async fn osm_action(
-    login_service: Injected<LoginService>,
-    payload: Form<OsmLoginPayload>,
-) -> Result<HttpResponse> {
-    login_service.login_osm(payload.code.clone()).await?;
-
-    Ok(HttpResponse::Ok().finish())
-}
 
 #[post("/google")]
 pub async fn google_action(

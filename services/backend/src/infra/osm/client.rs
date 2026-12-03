@@ -11,8 +11,6 @@ use xml::escape::escape_str_attribute;
 
 pub struct OsmClient {
     client: Client,
-    client_id: Option<String>,
-    redirect_uri: Option<String>,
     hashtag: Option<String>,
     activity: Option<String>,
     user_agent: String,
@@ -21,9 +19,6 @@ pub struct OsmClient {
     // It is optional so that we don't fail to start the API when OSM sync is not configured.
     // FIXME: the API should not load this in the first place.
     osm_token: Option<String>,
-
-    // This is the app password, used to retrieve a token.
-    osm_client_secret: Option<String>,
 }
 
 impl OsmClient {
@@ -101,37 +96,6 @@ impl OsmClient {
         self.post(&url, xml).await?;
         info!("OSM diff uploaded to changeset {changeset_id}");
         Ok(())
-    }
-
-    pub async fn get_token(&self, code: &str) -> Result<String> {
-        let client_id = self.client_id.as_ref().ok_or_else(|| {
-            error!("OSM client id not set.");
-            Error::EnvNotSet
-        })?;
-
-        let redirect_uri = self.redirect_uri.as_ref().ok_or_else(|| {
-            error!("OSM redirect URI not set.");
-            Error::EnvNotSet
-        })?;
-
-        let secret = self.osm_client_secret.as_ref().ok_or_else(|| {
-            error!("OSM Client Secret not set.");
-            Error::EnvNotSet
-        })?;
-
-        let json = self
-            .request_json(&format!(
-                "https://api.openstreetmap.org/oauth/token?grant_type=authorization_code&code={code}&client_id={client_id}&client_secret={secret}&redirect_uri={redirect_uri}",
-            ))
-            .await?;
-
-        match json["access_token"].as_str() {
-            Some(token) => Ok(token.to_string()),
-
-            None => Err(Error::OsmExchange(
-                "OSM response does not contain access_token".to_string(),
-            )),
-        }
     }
 
     #[allow(unused)]
@@ -436,11 +400,8 @@ impl Injectable for OsmClient {
 
         Ok(Self {
             client: reqwest::Client::new(),
-            client_id: config.osm_client_id.clone(),
-            redirect_uri: config.osm_redirect_uri.clone(),
             hashtag: config.osm_hashtag.clone(),
             activity: config.osm_activity.clone(),
-            osm_client_secret: secrets.osm_client_secret.clone(),
             osm_token: secrets.osm_token.clone(),
             user_agent,
         })

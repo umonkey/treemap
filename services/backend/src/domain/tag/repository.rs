@@ -35,6 +35,38 @@ impl TagRepository {
         records.iter().map(TreeTag::from_attributes).collect()
     }
 
+    /// List `(tree_id, value)` pairs for a key, paged by ascending tree id.
+    pub async fn find_tree_values(
+        &self,
+        key: &str,
+        after: u64,
+        limit: u64,
+    ) -> Result<Vec<(u64, String)>> {
+        let sql = "SELECT `tree_id`, `value` FROM `trees_tags` WHERE `key` = ? AND `tree_id` > ? ORDER BY `tree_id` LIMIT ?";
+        let params = &[Value::from(key), Value::from(after), Value::from(limit)];
+
+        let rows = self.db.fetch_sql(sql, params).await?;
+
+        rows.iter()
+            .map(|row| Ok((row.require_u64("tree_id")?, row.require_string("value")?)))
+            .collect()
+    }
+
+    /// List tree ids that have no tag for a key, paged by ascending tree id.
+    pub async fn find_tree_ids_without_key(
+        &self,
+        key: &str,
+        after: u64,
+        limit: u64,
+    ) -> Result<Vec<u64>> {
+        let sql = "SELECT `id` FROM `trees` WHERE `id` > ? AND NOT EXISTS (SELECT 1 FROM `trees_tags` tt WHERE tt.`tree_id` = `trees`.`id` AND tt.`key` = ?) ORDER BY `id` LIMIT ?";
+        let params = &[Value::from(after), Value::from(key), Value::from(limit)];
+
+        let rows = self.db.fetch_sql(sql, params).await?;
+
+        rows.iter().map(|row| row.require_u64("id")).collect()
+    }
+
     pub async fn count(&self, tree_id: u64) -> Result<u64> {
         let query = CountQuery::new(TABLE).with_condition("tree_id", Value::from(tree_id));
 
@@ -146,6 +178,16 @@ mod tests {
         }
     }
 
+    async fn insert_tree(repo: &TagRepository, id: u64) {
+        repo.db
+            .execute_sql(
+                "INSERT INTO trees (id, lat, lon, species, state, added_at, updated_at, updated_by, added_by) VALUES (?, 40.0, 44.0, 'Birch', 'alive', 0, 0, 1, 1)",
+                &[Value::from(id)],
+            )
+            .await
+            .expect("Error inserting a tree.");
+    }
+
     #[tokio::test]
     async fn test_upsert_preserves_provenance() {
         let repo = setup().await;
@@ -200,6 +242,59 @@ mod tests {
             repo.delete(1, "osm:id").await.expect("Error deleting tag."),
             0
         );
+    }
+
+    #[tokio::test]
+    async fn test_find_tree_values_pages_by_tree_id() {
+        let repo = setup().await;
+
+        for id in 1..=3 {
+            insert_tree(&repo, id).await;
+        }
+
+        for (id, value) in [(1, "100"), (2, "200"), (3, "300")] {
+            repo.upsert(&make_tag(id, "osm:id", value, 1, 1))
+                .await
+                .expect("Error inserting tag.");
+        }
+
+        let first = repo
+            .find_tree_values("osm:id", 0, 2)
+            .await
+            .expect("Error listing tag values.");
+
+        assert_eq!(first, vec![(1, "100".to_string()), (2, "200".to_string())]);
+
+        let second = repo
+            .find_tree_values("osm:id", 2, 2)
+            .await
+            .expect("Error listing tag values.");
+
+        assert_eq!(second, vec![(3, "300".to_string())]);
+    }
+
+    #[tokio::test]
+    async fn test_find_tree_ids_without_key_excludes_tagged_trees() {
+        let repo = setup().await;
+
+        for id in 1..=4 {
+            insert_tree(&repo, id).await;
+        }
+
+        repo.upsert(&make_tag(2, "osm:id", "200", 1, 1))
+            .await
+            .expect("Error inserting tag.");
+
+        repo.upsert(&make_tag(4, "osm:id", "400", 1, 1))
+            .await
+            .expect("Error inserting tag.");
+
+        let ids = repo
+            .find_tree_ids_without_key("osm:id", 0, 10)
+            .await
+            .expect("Error listing untagged trees.");
+
+        assert_eq!(ids, vec![1, 3]);
     }
 
     #[tokio::test]

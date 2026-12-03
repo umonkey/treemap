@@ -29,6 +29,10 @@ impl IamService {
     pub async fn assign_default_role(&self, user_id: u64) -> Result<()> {
         self.repo.assign_role(user_id, "user").await
     }
+
+    pub async fn assign_role(&self, user_id: u64, role: &str) -> Result<()> {
+        self.repo.assign_role(user_id, role).await
+    }
 }
 
 impl Injectable for IamService {

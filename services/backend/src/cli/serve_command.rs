@@ -12,6 +12,7 @@ use crate::actions::file::file_router;
 use crate::actions::health::health_router;
 use crate::actions::heatmap::heatmap_router;
 use crate::actions::instance::instance_router;
+use crate::actions::journal::journal_router;
 use crate::actions::login::login_router;
 
 use crate::actions::mcp::mcp_router;
@@ -145,6 +146,7 @@ pub async fn serve_command() -> Result<()> {
                     .wrap(Transaction)
                     .wrap(sentry_actix::Sentry::with_transaction())
                     .service(web::scope("/comments").configure(comment_router))
+                    .service(web::scope("/journal").configure(journal_router))
                     .service(web::scope("/upload").configure(upload_router))
                     .service(web::scope("/settings").configure(settings_router))
                     .service(web::scope("/duplicates").configure(duplicate_router))

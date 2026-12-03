@@ -1,3 +1,5 @@
+mod api_token_create_command;
+mod api_token_revoke_command;
 mod backup_database_command;
 mod dispatch_emails_command;
 mod dispatch_panoramas_command;
@@ -17,6 +19,8 @@ mod update_tree_address_command;
 mod update_tree_addresses_command;
 mod upload_files_command;
 
+pub use self::api_token_create_command::*;
+pub use self::api_token_revoke_command::*;
 pub use self::backup_database_command::*;
 pub use self::dispatch_emails_command::*;
 pub use self::dispatch_panoramas_command::*;

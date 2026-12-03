@@ -2,7 +2,6 @@
 	import { locale as appLocale } from '$lib/locale';
 	import Button from '$lib/ui/button/Button.svelte';
 	import Buttons from '$lib/ui/buttons/Buttons.svelte';
-	import CheckInput from '$lib/ui/check-input/CheckInput.svelte';
 	import Form from '$lib/ui/form/Form.svelte';
 	import PageHeader from '$lib/ui/header/PageHeader.svelte';
 	import TextInput from '$lib/ui/text-input/TextInput.svelte';
@@ -40,27 +39,6 @@
 				value={pageState.description}
 				multiline
 				onChange={(value) => (pageState.description = value)}
-			/>
-
-			<h3>{locale.osmIntegration()}</h3>
-
-			<CheckInput
-				label={locale.osmPull()}
-				value={pageState.osmPull}
-				onChange={(value) => (pageState.osmPull = value)}
-			/>
-
-			<CheckInput
-				label={locale.osmPush()}
-				value={pageState.osmPush}
-				onChange={(value) => (pageState.osmPush = value)}
-			/>
-
-			<TextInput
-				label={locale.osmBotId()}
-				value={pageState.osmBotId}
-				hint={locale.osmBotIdHint()}
-				onChange={(value) => (pageState.osmBotId = value)}
 			/>
 
 			<Buttons>

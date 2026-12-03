@@ -7,6 +7,7 @@ pub mod file;
 pub mod health;
 pub mod heatmap;
 pub mod instance;
+pub mod journal;
 pub mod login;
 pub mod mcp;
 pub mod me;

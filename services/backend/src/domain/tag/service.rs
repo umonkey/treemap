@@ -25,6 +25,25 @@ impl TreeTagService {
         self.tags.find_by_tree(tree_id).await
     }
 
+    /// List `(tree_id, value)` pairs for a key, paged by tree id.
+    pub async fn list_values(
+        &self,
+        key: &str,
+        after: u64,
+        limit: u64,
+    ) -> Result<Vec<(u64, String)>> {
+        Self::validate_key(key)?;
+
+        self.tags.find_tree_values(key, after, limit).await
+    }
+
+    /// List the ids of trees without a tag for a key, paged by tree id.
+    pub async fn list_untagged(&self, key: &str, after: u64, limit: u64) -> Result<Vec<u64>> {
+        Self::validate_key(key)?;
+
+        self.tags.find_tree_ids_without_key(key, after, limit).await
+    }
+
     /// Insert or overwrite a tag, preserving the provenance of an existing key.
     pub async fn set(&self, tree_id: u64, key: &str, value: &str, user_id: u64) -> Result<TreeTag> {
         Self::validate_key(key)?;

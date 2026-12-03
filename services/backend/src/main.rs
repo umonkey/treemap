@@ -15,6 +15,7 @@ fn usage() {
     println!();
     println!("Commands:");
     println!("  backup-database         -- create a database backup");
+    println!("  create-api-token [--name NAME] [--user ID] -- create a service API token");
     println!("  dispatch-emails         -- run the email dispatcher daemon");
     println!("  dispatch-panoramas      -- process draft panoramas");
     println!("  dispatch-queue          -- run the queue consumer daemon");
@@ -26,6 +27,7 @@ fn usage() {
     println!("  osm-push-delete         -- remove deleted trees from OSM");
     println!("  osm-remap-duplicates    -- fix OSM IDs for merged trees");
     println!("  refresh-panorama-stats  -- recompute panorama geometry and bounds");
+    println!("  revoke-api-token ID     -- revoke an API token");
     println!("  scan-panoramas          -- scan and calculate file sizes for panoramas");
     println!("  serve                   -- run the web server");
     println!("  storage-sync            -- snapshot object storage inventory");
@@ -71,6 +73,8 @@ async fn run(command: &str) -> crate::types::Result<()> {
         "serve" => serve_command().await,
         "storage-sync" => storage_sync_command().await,
         "backup-database" => backup_database_command().await,
+        "create-api-token" => create_api_token_command().await,
+        "revoke-api-token" => revoke_api_token_command().await,
         "dispatch-emails" => dispatch_emails_command().await,
         "dispatch-panoramas" => dispatch_panoramas_command().await,
         "scan-panoramas" => scan_panoramas_command().await,

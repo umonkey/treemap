@@ -65,6 +65,11 @@ impl Permission for InstanceManage {
     const NAME: &'static str = "instance:manage";
 }
 
+pub struct JournalRead;
+impl Permission for JournalRead {
+    const NAME: &'static str = "journal:read";
+}
+
 pub struct PanoEdit;
 impl Permission for PanoEdit {
     const NAME: &'static str = "pano:edit";

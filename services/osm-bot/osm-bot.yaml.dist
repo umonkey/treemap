@@ -1,0 +1,41 @@
+# OpenStreetMap synchronisation bot.
+#
+# Copy this file to osm-bot.yaml and adjust the bbox and contact for your
+# deployment. OSM_BOT_CONFIG selects a different path. A missing file is a fatal
+# startup error; only the keys marked optional have defaults.
+
+# Base URL of the application API. The bot calls /v1/journal, /v1/trees and
+# /v1/me on this host.
+api_url: http://backend:8000
+
+# Area to synchronise, as [west, south, east, north] in degrees.
+# The default is the city of Yerevan.
+bbox: [44.35, 40.05, 44.65, 40.25]
+
+# Overpass API endpoint used to fetch the current tree nodes.
+overpass_endpoint: https://overpass-api.de/api/interpreter
+
+# Maximum number of OSM writes per push cycle (optional, default 100).
+changeset_size: 100
+
+# Trees younger than this many seconds are not pushed to OSM (optional,
+# default 3600).
+min_age: 3600
+
+# Seconds between synchronisation cycles (optional, default 3600).
+poll_interval: 3600
+
+# The bot's own SQLite state. It is rebuildable and must not share a volume with
+# the application database (optional, default var/osm-bot.sqlite).
+database: var/osm-bot.sqlite
+
+# Directory that holds the OSM_TOKEN and APP_API_KEY secret files (optional,
+# default /run/secrets).
+secrets_path: /run/secrets
+
+# Contact information embedded in the OSM user agent.
+contact: https://github.com/umonkey/treemap; info@kanachyerevan.am
+
+# Hashtag and activity link appended to every changeset comment (optional).
+hashtag: YerevanTreeMap
+activity: https://wiki.openstreetmap.org/wiki/Organised_Editing/Activities/Yerevan_Tree_Map

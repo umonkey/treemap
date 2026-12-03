@@ -42,6 +42,32 @@ services:
       retries: 3
       start_period: 30s
 
+  # The OSM sync bot is optional. Copy osm-bot.yaml to the deploy directory and
+  # start it with: docker compose --profile osm up -d
+  osm-bot:
+    image: ghcr.io/umonkey/treemap-osm-bot:latest
+    container_name: osm-bot
+    profiles:
+      - osm
+    restart: unless-stopped
+    volumes:
+      - osm-bot-var:/app/var
+      - ./osm-bot.yaml:/app/osm-bot.yaml:ro
+    environment:
+      - OSM_BOT_CONFIG=/app/osm-bot.yaml
+      - RUST_LOG=info
+    secrets:
+      - osm_token
+      - app_api_key
+    depends_on:
+      - backend
+    healthcheck:
+      test: ["CMD", "/app/bin/osm-bot", "status"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
   chatbot:
     image: ghcr.io/umonkey/treemap-chatbot:latest
     container_name: chatbot
@@ -86,6 +112,7 @@ services:
 
 volumes:
   var:
+  osm-bot-var:
   caddy_data:
   caddy_config:
 
@@ -110,6 +137,8 @@ secrets:
     file: .secrets/sqs_secret.txt
   osm_token:
     file: .secrets/osm_token.txt
+  app_api_key:
+    file: .secrets/app_api_key.txt
   smtp_user:
     file: .secrets/smtp_user.txt
   smtp_secret:

@@ -3,7 +3,6 @@ use crate::domain::iam::IamService;
 use crate::domain::instance::InstanceService;
 use crate::domain::user::{User, UserService};
 use crate::infra::google_auth::{AuthResponse, GoogleAuthClient};
-use crate::infra::osm::OsmClient;
 use crate::infra::tokens::{TokenClaims, TokenService};
 use crate::services::{Context, Injectable};
 use crate::types::*;
@@ -20,7 +19,6 @@ pub struct LoginService {
     iam_service: Arc<IamService>,
     instance_service: Arc<InstanceService>,
     auth: GoogleAuthClient,
-    osm: Arc<OsmClient>,
 }
 
 impl LoginService {
@@ -42,16 +40,6 @@ impl LoginService {
 
         let redirect = self.get_redirect_url(&req.state, &token)?;
         Ok(redirect)
-    }
-
-    pub async fn login_osm(&self, code: String) -> Result<()> {
-        debug!("Authenticating an OSM user.");
-
-        let token = self.osm.get_token(&code).await?;
-
-        info!("OSM token: {token}");
-
-        Ok(())
     }
 
     async fn get_user(&self, userinfo: &AuthResponse) -> Result<User> {
@@ -102,7 +90,6 @@ impl Injectable for LoginService {
             iam_service: Arc::new(ctx.build::<IamService>()?),
             instance_service: Arc::new(ctx.build::<InstanceService>()?),
             auth: GoogleAuthClient::new(),
-            osm: Arc::new(ctx.build::<OsmClient>()?),
         })
     }
 }
