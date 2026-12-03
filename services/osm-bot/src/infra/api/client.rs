@@ -87,16 +87,8 @@ impl AppClient {
         Self::decode(status, body).map(Some)
     }
 
-    pub async fn create_tree(
-        &self,
-        payload: &AddTreePayload,
-        idempotency_key: &str,
-    ) -> anyhow::Result<TreeList> {
-        let request = self
-            .client
-            .post(self.url("/v1/trees"))
-            .header("Idempotency-Key", idempotency_key)
-            .json(payload);
+    pub async fn create_tree(&self, payload: &AddTreePayload) -> anyhow::Result<TreeList> {
+        let request = self.client.post(self.url("/v1/trees")).json(payload);
 
         let (status, body) = self.send(request).await?;
 

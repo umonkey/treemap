@@ -13,7 +13,6 @@ pub mod file;
 pub mod health;
 pub mod heatmap;
 pub mod iam;
-pub mod idempotency;
 pub mod instance;
 pub mod journal;
 pub mod like;

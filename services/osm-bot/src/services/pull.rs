@@ -222,8 +222,7 @@ impl PullService {
             address: None,
             files: Vec::new(),
         };
-        let key = format!("osm-create:{}", node.id);
-        let trees = self.api.create_tree(&payload, &key).await?;
+        let trees = self.api.create_tree(&payload).await?;
         let tree = trees
             .trees
             .first()

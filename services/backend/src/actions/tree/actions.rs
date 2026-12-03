@@ -3,7 +3,6 @@ use super::schemas::*;
 use crate::actions::tree::schemas::ObservationRead;
 use crate::actions::user::UserList;
 use crate::domain::file::parse_file_ids;
-use crate::domain::idempotency::{IdempotencyRecord, IdempotencyRepository};
 use crate::domain::journal::JournalService;
 use crate::domain::like::LikeService;
 use crate::domain::observation::ObservationService;
@@ -23,12 +22,10 @@ use crate::services::tree_loader::SingleTreeResponse;
 use crate::services::tree_loader::{TreeList, TreeLoader};
 use crate::services::Injected;
 use crate::types::{Error, Result};
-use crate::utils::get_timestamp;
 use actix_web::web::{Json, Path, Query};
-use actix_web::{delete, get, patch, post, put, HttpRequest, HttpResponse};
+use actix_web::{delete, get, patch, post, put, HttpResponse};
 use log::warn;
 use serde::Deserialize;
-use sha2::{Digest, Sha256};
 
 #[derive(Debug, Deserialize)]
 pub struct PathInfo {
@@ -62,50 +59,26 @@ pub async fn add_photos_action(
 
 #[post("")]
 pub async fn add_trees_action(
-    req: HttpRequest,
     user_id: UserId,
     payload: Json<AddTreePayload>,
     trees_service: Injected<TreeService>,
     panorama_service: Injected<PanoramaService>,
-    idempotency: Injected<IdempotencyRepository>,
 ) -> Result<HttpResponse> {
     add_trees(
-        &req,
         *user_id,
         payload.into_inner(),
         &trees_service,
         &panorama_service,
-        &idempotency,
     )
     .await
 }
 
 async fn add_trees(
-    req: &HttpRequest,
     user_id: u64,
     payload: AddTreePayload,
     trees_service: &TreeService,
     panorama_service: &PanoramaService,
-    idempotency: &IdempotencyRepository,
 ) -> Result<HttpResponse> {
-    let key = read_idempotency_key(req)?;
-    let request_hash = match &key {
-        Some(_) => Some(hash_payload(&payload)?),
-        None => None,
-    };
-
-    if let (Some(key), Some(request_hash)) = (&key, &request_hash) {
-        if let Some(record) = idempotency.find(user_id, key).await? {
-            if record.request_hash != *request_hash {
-                return Err(Error::IdempotencyConflict);
-            }
-
-            return Ok(HttpResponse::Ok()
-                .content_type("application/json")
-                .body(record.response_body));
-        }
-    }
-
     let trees = trees_service
         .add_trees(AddTreeRequest {
             points: payload.points.clone(),
@@ -128,58 +101,7 @@ async fn add_trees(
 
     let response = TreeList::from_trees(&trees);
 
-    let (Some(key), Some(request_hash)) = (key, request_hash) else {
-        return Ok(HttpResponse::Ok().json(response));
-    };
-
-    let body = serde_json::to_string(&response)?;
-
-    idempotency
-        .insert(&IdempotencyRecord {
-            user_id,
-            key,
-            request_hash,
-            response_status: 200,
-            response_body: body.clone(),
-            created_at: get_timestamp(),
-        })
-        .await?;
-
-    Ok(HttpResponse::Ok()
-        .content_type("application/json")
-        .body(body))
-}
-
-const IDEMPOTENCY_HEADER: &str = "Idempotency-Key";
-const MAX_IDEMPOTENCY_KEY_BYTES: usize = 128;
-
-fn read_idempotency_key(req: &HttpRequest) -> Result<Option<String>> {
-    let Some(value) = req.headers().get(IDEMPOTENCY_HEADER) else {
-        return Ok(None);
-    };
-
-    let key = value.to_str().map_err(|_| invalid_idempotency_key())?;
-
-    if key.is_empty()
-        || key.len() > MAX_IDEMPOTENCY_KEY_BYTES
-        || !key.bytes().all(|byte| byte.is_ascii_graphic())
-    {
-        return Err(invalid_idempotency_key());
-    }
-
-    Ok(Some(key.to_string()))
-}
-
-fn invalid_idempotency_key() -> Error {
-    Error::BadRequestMessage(
-        "Invalid Idempotency-Key: it must be 1 to 128 visible ASCII bytes.".to_string(),
-    )
-}
-
-fn hash_payload(payload: &AddTreePayload) -> Result<String> {
-    let bytes = serde_json::to_vec(payload)?;
-
-    Ok(hex::encode(Sha256::digest(bytes)))
+    Ok(HttpResponse::Ok().json(response))
 }
 
 #[get("/new")]
@@ -554,125 +476,4 @@ pub async fn get_tree_actors_action(
 ) -> Result<Json<UserList>> {
     let users = service.get_tree_actors(path.id).await?;
     Ok(Json(UserList::from(users)))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::domain::tree::{LatLon, TreeState};
-    use crate::infra::database::CountQuery;
-    use crate::services::{AppState, ContextExt};
-    use actix_web::body::to_bytes;
-    use actix_web::test::TestRequest;
-
-    async fn setup() -> AppState {
-        AppState::new().await.expect("Error creating app state.")
-    }
-
-    fn make_payload(species: &str) -> AddTreePayload {
-        AddTreePayload {
-            points: vec![LatLon {
-                lat: 40.1,
-                lon: 44.1,
-            }],
-            species: species.to_string(),
-            notes: None,
-            height: None,
-            circumference: None,
-            diameter: None,
-            state: TreeState::Alive,
-            year: None,
-            address: None,
-            files: vec![],
-        }
-    }
-
-    fn make_request(key: &str) -> HttpRequest {
-        TestRequest::default()
-            .insert_header(("Idempotency-Key", key))
-            .to_http_request()
-    }
-
-    async fn call(
-        state: &AppState,
-        request: HttpRequest,
-        payload: AddTreePayload,
-    ) -> Result<HttpResponse> {
-        let trees = state
-            .build::<TreeService>()
-            .expect("Error creating TreeService");
-        let panorama = state
-            .build::<PanoramaService>()
-            .expect("Error creating PanoramaService");
-        let idempotency = state
-            .build::<IdempotencyRepository>()
-            .expect("Error creating IdempotencyRepository");
-
-        add_trees(&request, 1, payload, &trees, &panorama, &idempotency).await
-    }
-
-    #[tokio::test]
-    async fn test_add_trees_is_idempotent_on_replay() {
-        let state = setup().await;
-
-        let first = call(&state, make_request("create:1"), make_payload("Birch"))
-            .await
-            .expect("Error creating a tree.");
-
-        let first_body = to_bytes(first.into_body())
-            .await
-            .expect("Error reading the first response body.");
-
-        let second = call(&state, make_request("create:1"), make_payload("Birch"))
-            .await
-            .expect("Error replaying the request.");
-
-        let second_body = to_bytes(second.into_body())
-            .await
-            .expect("Error reading the second response body.");
-
-        assert_eq!(first_body, second_body);
-
-        let count = state
-            .database
-            .count(CountQuery::new("trees"))
-            .await
-            .expect("Error counting trees.");
-
-        assert_eq!(count, 1);
-    }
-
-    #[tokio::test]
-    async fn test_add_trees_idempotency_rejects_a_different_payload() {
-        let state = setup().await;
-
-        call(&state, make_request("create:2"), make_payload("Birch"))
-            .await
-            .expect("Error creating a tree.");
-
-        let error = call(&state, make_request("create:2"), make_payload("Oak"))
-            .await
-            .expect_err("Expected an idempotency conflict.");
-
-        assert!(matches!(error, Error::IdempotencyConflict));
-
-        let count = state
-            .database
-            .count(CountQuery::new("trees"))
-            .await
-            .expect("Error counting trees.");
-
-        assert_eq!(count, 1);
-    }
-
-    #[tokio::test]
-    async fn test_add_trees_idempotency_rejects_an_invalid_key() {
-        let state = setup().await;
-
-        let error = call(&state, make_request("has spaces"), make_payload("Birch"))
-            .await
-            .expect_err("Expected a bad request.");
-
-        assert!(matches!(error, Error::BadRequestMessage(_)));
-    }
 }

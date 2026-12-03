@@ -20,6 +20,7 @@ On every start the sync rebuilds its node-to-tree mapping from the OpenStreetMap
 
 - A failed Overpass request is retried with backoff. If the cycle still fails, it is logged, the position is not advanced, and the next cycle starts from the same place. Nothing is skipped.
 - A failed platform write aborts that cycle. Already committed trees stay committed; the remaining work is retried on the next cycle.
+- A cycle that fails after the platform created a tree but before its OpenStreetMap identifier is stored can import the node again on retry, leaving a duplicate tree that an operator removes.
 - The service reports unhealthy when no full cycle has succeeded recently, which is the signal an operator acts on.
 - Recovery from a lost or corrupt working copy is to delete it and restart. The sync rebuilds from Overpass and the platform's identifiers; there is no backup to restore. Budget one long cycle for the rebuild and expect some churn on trees edited while the copy was missing.
 
