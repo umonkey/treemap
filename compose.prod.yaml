@@ -41,14 +41,16 @@ services:
       retries: 3
       start_period: 30s
 
-  # The OSM sync bot is optional. Copy osm-bot.yaml to the deploy directory and
-  # start it with: docker compose --profile osm up -d
+  # The OSM sync bot is optional and never starts or restarts on its own. Copy
+  # osm-bot.yaml to the deploy directory and start it explicitly with:
+  # docker compose --profile osm up -d
+  # docker compose run --rm osm-bot
   osm-bot:
     image: ghcr.io/umonkey/treemap-osm-bot:latest
     container_name: osm-bot
     profiles:
       - osm
-    restart: unless-stopped
+    restart: "no"
     volumes:
       - osm-bot-var:/app/var
       - ./osm-bot.yaml:/app/osm-bot.yaml:ro
