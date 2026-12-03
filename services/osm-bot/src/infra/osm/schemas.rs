@@ -75,6 +75,12 @@ pub fn osm_tag(key: &str, value: &str) -> String {
     )
 }
 
+/// Formats a tree measurement for OpenStreetMap. OSM defaults to metres,
+/// so the unit must be omitted; the value must be a bare number.
+pub fn format_size(value: f64) -> String {
+    value.to_string()
+}
+
 /// Builds the body for creating a new tree node.
 pub fn format_new_tree_node(changeset_id: u64, tree_id: u64, tree: &OsmTreeRecord) -> String {
     let mut xml = format!(
@@ -94,19 +100,19 @@ pub fn format_new_tree_node(changeset_id: u64, tree_id: u64, tree: &OsmTreeRecor
 
     if let Some(value) = tree.height {
         if value > 0.0 {
-            xml.push_str(&osm_tag("height", &value.to_string()));
+            xml.push_str(&osm_tag("height", &format_size(value)));
         }
     }
 
     if let Some(value) = tree.circumference {
         if value > 0.0 {
-            xml.push_str(&osm_tag("circumference", &value.to_string()));
+            xml.push_str(&osm_tag("circumference", &format_size(value)));
         }
     }
 
     if let Some(value) = tree.diameter_crown {
         if value > 0.0 {
-            xml.push_str(&osm_tag("diameter_crown", &value.to_string()));
+            xml.push_str(&osm_tag("diameter_crown", &format_size(value)));
         }
     }
 
@@ -276,6 +282,38 @@ mod tests {
         assert!(xml.contains(r#"<tag k="height" v="6.5" />"#));
         assert!(!xml.contains("circumference"), "Zero values are skipped.");
         assert!(xml.contains(r#"<tag k="image" v="https://yerevan.treemaps.app/tree/77" />"#));
+    }
+
+    #[test]
+    fn integer_sizes_are_written_without_a_unit() {
+        let tree = OsmTreeRecord {
+            height: Some(15.0),
+            circumference: Some(2.0),
+            diameter_crown: Some(7.0),
+            ..record()
+        };
+
+        let xml = format_new_tree_node(5, 77, &tree);
+
+        assert!(xml.contains(r#"<tag k="height" v="15" />"#));
+        assert!(xml.contains(r#"<tag k="circumference" v="2" />"#));
+        assert!(xml.contains(r#"<tag k="diameter_crown" v="7" />"#));
+        assert!(!xml.contains("15m"));
+        assert!(!xml.contains("2m"));
+        assert!(!xml.contains("7m"));
+    }
+
+    #[test]
+    fn fractional_sizes_keep_their_decimals() {
+        let tree = OsmTreeRecord {
+            circumference: Some(2.72),
+            ..record()
+        };
+
+        let xml = format_new_tree_node(5, 77, &tree);
+
+        assert!(xml.contains(r#"<tag k="circumference" v="2.72" />"#));
+        assert!(!xml.contains("2.72m"));
     }
 
     #[test]

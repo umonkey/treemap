@@ -22,6 +22,7 @@ use crate::infra::api::Change;
 use crate::infra::api::JournalEntry;
 use crate::infra::api::TreeRecord;
 use crate::infra::osm::format_delete_diff;
+use crate::infra::osm::format_size;
 use crate::infra::osm::OsmClient;
 use crate::infra::osm::OsmElement;
 use anyhow::Context;
@@ -731,21 +732,21 @@ fn merge_changes(node: OsmElement, tree: &OsmTreeRecord) -> OsmElement {
 
     if let Some(value) = tree.height {
         if value > 0.0 {
-            node.tags.insert("height".to_string(), value.to_string());
+            node.tags.insert("height".to_string(), format_size(value));
         }
     }
 
     if let Some(value) = tree.circumference {
         if value > 0.0 {
             node.tags
-                .insert("circumference".to_string(), value.to_string());
+                .insert("circumference".to_string(), format_size(value));
         }
     }
 
     if let Some(value) = tree.diameter_crown {
         if value > 0.0 {
             node.tags
-                .insert("diameter_crown".to_string(), value.to_string());
+                .insert("diameter_crown".to_string(), format_size(value));
         }
     }
 
@@ -915,5 +916,29 @@ mod tests {
             Some("Platanus")
         );
         assert!(!merged.tags.contains_key("circumference"));
+    }
+
+    #[test]
+    fn merge_writes_a_bare_metre_value() {
+        let mut node = element(10, 40.0, 44.0);
+        node.tags.insert("height".to_string(), "15m".to_string());
+        node.tags
+            .insert("circumference".to_string(), "2.72m".to_string());
+
+        let record = OsmTreeRecord {
+            lat: 40.0,
+            lon: 44.0,
+            height: Some(15.0),
+            circumference: Some(2.72),
+            ..Default::default()
+        };
+
+        let merged = merge_changes(node, &record);
+
+        assert_eq!(merged.tags.get("height").map(String::as_str), Some("15"));
+        assert_eq!(
+            merged.tags.get("circumference").map(String::as_str),
+            Some("2.72")
+        );
     }
 }

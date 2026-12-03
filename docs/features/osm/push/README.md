@@ -13,6 +13,12 @@ One cycle handles at most the configured number of OpenStreetMap writes, so a la
 
 Every successful change advances the feed position. The position is written after the change, never before, so a crash repeats a change rather than skipping it.
 
+## Tag format
+
+The sync writes height, diameter_crown, and circumference in metres as bare numbers, such as `height=15`, `diameter_crown=7`, and `circumference=2.72`. OpenStreetMap treats an omitted unit as metres, and DendrOSM reports a unit suffix as a non-standard form.
+
+Older nodes that already carry an `m` suffix are left untouched. An ordinary edit that touches such a node rewrites its three measurements to the bare form, but there is no bulk repair of existing data.
+
 ## Changesets and attribution
 
 Writes are grouped into changesets with the deployment's comment, hashtag, and activity link, under the deployment's OpenStreetMap account. This is what lets the local community review the work and contact the operator. A changeset that is left open by a crash is closed on the next start after its created nodes are reconciled.
