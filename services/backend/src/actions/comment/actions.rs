@@ -50,7 +50,7 @@ pub async fn add_comment_action(
         .add_comment(entity_type, path.id, Some(*user_id), &payload.message)
         .await?;
 
-    Ok(HttpResponse::Accepted().finish())
+    Ok(HttpResponse::NoContent().finish())
 }
 
 #[get("")]

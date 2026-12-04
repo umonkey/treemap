@@ -54,7 +54,7 @@ export class SettingsPage {
 		this.saving = true;
 		try {
 			const { status, error } = await updateSettings(payload);
-			if (status === 202) {
+			if (status === 204) {
 				if (payload.name !== undefined && this.data) {
 					this.data = { ...this.data, user: { ...this.data.user, name: payload.name } };
 				}

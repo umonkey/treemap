@@ -60,5 +60,5 @@ pub async fn update_user_action(
 ) -> Result<HttpResponse> {
     user_service.update_user(path.id, body.into_inner()).await?;
 
-    Ok(HttpResponse::Accepted().finish())
+    Ok(HttpResponse::NoContent().finish())
 }

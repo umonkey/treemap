@@ -29,7 +29,7 @@ pub async fn update_settings_action(
         })
         .await?;
 
-    Ok(HttpResponse::Accepted().finish())
+    Ok(HttpResponse::NoContent().finish())
 }
 
 #[get("")]

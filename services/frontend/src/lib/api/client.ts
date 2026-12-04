@@ -21,7 +21,7 @@ export async function request<T>(
 
 		const response = await fetch(request);
 
-		if (response.status === 204 || response.status === 202) {
+		if (response.status === 204) {
 			return {
 				status: response.status,
 				data: undefined,

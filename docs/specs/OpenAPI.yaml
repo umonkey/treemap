@@ -203,8 +203,8 @@ paths:
             schema:
               $ref: "#/components/schemas/UserUpdate"
       responses:
-        "202":
-          description: User update accepted
+        "204":
+          description: User updated
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -642,8 +642,8 @@ paths:
             schema:
               $ref: "#/components/schemas/UpdatePhotos"
       responses:
-        "202":
-          description: Photos accepted for attachment
+        "204":
+          description: Photos attached
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -693,8 +693,8 @@ paths:
       security:
         - bearerAuth: []
       responses:
-        "202":
-          description: Like accepted
+        "204":
+          description: Tree liked
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -705,8 +705,8 @@ paths:
       security:
         - bearerAuth: []
       responses:
-        "202":
-          description: Unlike accepted
+        "204":
+          description: Tree unliked
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -1426,8 +1426,8 @@ paths:
             schema:
               $ref: "#/components/schemas/AddCommentPayload"
       responses:
-        "202":
-          description: Comment accepted
+        "204":
+          description: Comment added
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -1526,8 +1526,8 @@ paths:
       security:
         - bearerAuth: []
       responses:
-        "202":
-          description: File deletion accepted
+        "204":
+          description: File deleted
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1574,12 +1574,8 @@ paths:
       security:
         - bearerAuth: []
       responses:
-        "200":
-          description: Upload finalized (`null` JSON body)
-          content:
-            application/json:
-              schema:
-                type: "null"
+        "204":
+          description: Upload finalized
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -1774,8 +1770,8 @@ paths:
             schema:
               $ref: "#/components/schemas/UpdateUserSettingsPayload"
       responses:
-        "202":
-          description: Settings update accepted
+        "204":
+          description: Settings updated
         "401":
           $ref: "#/components/responses/Unauthorized"
 
@@ -2359,8 +2355,8 @@ paths:
             schema:
               $ref: "#/components/schemas/InstanceUpdate"
       responses:
-        "202":
-          description: Instance update accepted
+        "204":
+          description: Instance updated
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":

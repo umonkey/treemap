@@ -82,7 +82,7 @@ export async function updateSettings({
 		}
 	});
 
-	if (res.status === 202) {
+	if (res.status === 204) {
 		authStore.update((state) => {
 			if (state) {
 				return {
@@ -128,10 +128,7 @@ export async function getUser(id: string): Promise<IResponse<IUserWithRights>> {
 	});
 }
 
-export async function updateUser(
-	id: string,
-	props: Partial<IUser>
-): Promise<IResponse<IUserWithRights>> {
+export async function updateUser(id: string, props: Partial<IUser>): Promise<IResponse<void>> {
 	return await request('PUT', `v1/users/${id}`, {
 		body: JSON.stringify(props),
 		headers: {

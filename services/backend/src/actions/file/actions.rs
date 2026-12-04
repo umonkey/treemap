@@ -33,5 +33,5 @@ pub async fn delete_file_action(
 ) -> Result<HttpResponse> {
     file_service.delete(*user_id, path.id).await?;
 
-    Ok(HttpResponse::Accepted().finish())
+    Ok(HttpResponse::NoContent().finish())
 }

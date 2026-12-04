@@ -28,5 +28,5 @@ pub async fn update_instance_action(
 
     service.update(*user, &domain, payload.into_inner()).await?;
 
-    Ok(HttpResponse::Accepted().finish())
+    Ok(HttpResponse::NoContent().finish())
 }

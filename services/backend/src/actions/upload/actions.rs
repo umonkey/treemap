@@ -8,7 +8,7 @@ use crate::services::Injected;
 use crate::types::*;
 use crate::utils::*;
 use actix_web::web::{Json, Path};
-use actix_web::{post, HttpRequest};
+use actix_web::{post, HttpRequest, HttpResponse};
 
 #[post("")]
 pub async fn upload_action(
@@ -39,8 +39,8 @@ pub async fn finish_upload_action(
     upload_service: Injected<UploadService>,
     user_id: UserId,
     path: Path<u64>,
-) -> Result<Json<()>> {
+) -> Result<HttpResponse> {
     let id = path.into_inner();
     upload_service.finish_upload(*user_id, id).await?;
-    Ok(Json(()))
+    Ok(HttpResponse::NoContent().finish())
 }

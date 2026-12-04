@@ -63,7 +63,7 @@ describe('configure PageState', () => {
 	});
 
 	it('sends the instance settings on apply', async () => {
-		mockedUpdateInstance.mockResolvedValue({ status: 202 });
+		mockedUpdateInstance.mockResolvedValue({ status: 204 });
 
 		const state = new PageState();
 		state.name = 'Example Trees';

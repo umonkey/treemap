@@ -54,7 +54,7 @@ pub async fn add_photos_action(
 
     service.attach(path.id, *user_id, file_ids).await?;
 
-    Ok(HttpResponse::Accepted().finish())
+    Ok(HttpResponse::NoContent().finish())
 }
 
 #[post("")]
@@ -262,9 +262,7 @@ pub async fn like_tree_action(
 ) -> Result<HttpResponse> {
     service.like_tree(path.id, *user_id).await?;
 
-    Ok(HttpResponse::Accepted()
-        .content_type("application/json")
-        .finish())
+    Ok(HttpResponse::NoContent().finish())
 }
 
 #[put("/{id:\\d+}/position")]
@@ -317,9 +315,7 @@ pub async fn unlike_tree_action(
 ) -> Result<HttpResponse> {
     service.unlike_tree(path.id, *user_id).await?;
 
-    Ok(HttpResponse::Accepted()
-        .content_type("application/json")
-        .finish())
+    Ok(HttpResponse::NoContent().finish())
 }
 
 #[put("/{id:\\d+}")]

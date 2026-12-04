@@ -61,8 +61,8 @@ afterEach(async () => {
 describe('processUpload', () => {
 	test('resumes at the uploaded stage without transferring the file again', async () => {
 		const item = await addRecord({ stage: 'uploaded', file_id: 'file-1' });
-		vi.mocked(finishUpload).mockResolvedValue({ status: 200 });
-		vi.mocked(addPhotos).mockResolvedValue({ status: 200 });
+		vi.mocked(finishUpload).mockResolvedValue({ status: 204 });
+		vi.mocked(addPhotos).mockResolvedValue({ status: 204 });
 
 		await expect(processUpload(item)).resolves.toBe('file-1');
 
@@ -76,7 +76,7 @@ describe('processUpload', () => {
 
 	test('only attaches the file at the finished stage', async () => {
 		const item = await addRecord({ stage: 'finished', file_id: 'file-1' });
-		vi.mocked(addPhotos).mockResolvedValue({ status: 200 });
+		vi.mocked(addPhotos).mockResolvedValue({ status: 204 });
 
 		await expect(processUpload(item)).resolves.toBe('file-1');
 
@@ -96,8 +96,8 @@ describe('processUpload', () => {
 			data: { id: 'file-2', url: 'https://storage.test/put' }
 		});
 		vi.mocked(putFileToStorage).mockResolvedValue({ status: 200 });
-		vi.mocked(finishUpload).mockResolvedValue({ status: 200 });
-		vi.mocked(addPhotos).mockResolvedValue({ status: 200 });
+		vi.mocked(finishUpload).mockResolvedValue({ status: 204 });
+		vi.mocked(addPhotos).mockResolvedValue({ status: 204 });
 
 		await expect(processUpload(item, onProgress)).resolves.toBe('file-2');
 
