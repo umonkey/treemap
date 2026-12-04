@@ -10,7 +10,7 @@ Write one file per plan at `.agents/plans/plan-<YYYYMMDD-HHMMSS>-<slug>.md` from
 > Status: planning | awaiting approval | approved | executing wave 1/3 | blocked | done
 > Approved: 2026-12-04T15:32:00Z
 > Base: <base-ref>@<sha>
-> Issues: <issue references>
+> Issues: <issue references or follow-up titles>
 
 Use these sections in order.
 
@@ -26,11 +26,13 @@ One paragraph describing the change and why.
 
 - Chosen approach and why.
 - Alternative considered and why it was rejected.
+- Recommended alternative and why it was not chosen, when the user overrode it.
 - Trade-off accepted.
 
 ## Non-goals
 
 - Work that is explicitly out of scope.
+- Work split out as follow-up issues, with numbers or working titles.
 
 ## Waves
 
