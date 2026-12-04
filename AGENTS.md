@@ -56,6 +56,13 @@ After changing Rust, confirm no suppression survived: `grep -rn --include='*.rs'
 
 Use Conventional Commits. The scope is the domain (`upload`, `map`, `alerts`, `osm`, `segmentation`), never the layer (`frontend`, `backend`, `docs`). The body is a short bullet list of user-visible changes. Do not quote or backtick symbol names. Mark API or migration breaks with `BREAKING CHANGE:`.
 
+## Database Specification
+
+`docs/Database.dbml` is the specification for every table, column, index, and relationship in both physical databases. NEVER make a database change that conflicts with the spec. Update the spec first, then the migration or query, in the same change.
+
+- The application database is shared by `services/backend` and `services/chatbot`.
+- The OSM bot database is private to `services/osm-bot` and lives in its own file.
+
 ## Architectural Invariants
 
 - The backend and chatbot share one SQLite database. A schema change to a table both services read (`chatbot_alerts`, `chatbot_alerts_photos`, `trees`, `instances`) must update both services in the same change.

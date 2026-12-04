@@ -1,5 +1,13 @@
-// Database schema for the tree map application.
-// Generated from services/backend/dev/schema-sqlite.sql
+// Database specification for the tree map application.
+// This file documents two separate SQLite databases:
+// - Application database: shared by services/backend and services/chatbot.
+// - OSM bot database: private to services/osm-bot, in its own file.
+// The executable snapshots are services/backend/dev/schema-sqlite.sql and
+// services/osm-bot/dev/schema.sql. Update this specification first.
+
+// ===========================================================================
+// Application database (shared by services/backend and services/chatbot)
+// ===========================================================================
 
 Table trees {
   id int [pk]
@@ -10,7 +18,7 @@ Table trees {
   height real
   circumference real
   diameter real
-  state text [not null, default: 'healthy']
+  state text [not null, default: 'alive', note: 'alive | dead | stump | gone | replaced | error | placeholder | unknown']
   added_at int [not null]
   updated_at int [not null]
   updated_by int [not null]
@@ -20,11 +28,28 @@ Table trees {
   address text
   like_count int [not null, default: 0]
   comment_count int [not null, default: 0]
+  height_updated_at int [not null, default: 0]
+  diameter_updated_at int [not null, default: 0]
+  circumference_updated_at int [not null, default: 0]
+  images_updated_at int [not null, default: 0]
+  observations_updated_at int [not null, default: 0]
   replaces int
   replaced_by int
+
+  Indexes {
+    lat
+    lon
+    state
+    height_updated_at
+    diameter_updated_at
+    circumference_updated_at
+    images_updated_at
+    observations_updated_at
+  }
 }
 
 // Free-form key/value tags per tree: one value per key, keyed by tree.
+// Writes require the tree:tag permission.
 Table trees_tags {
   tree_id int [not null]
   key text [not null, note: 'Namespaced tag key, e.g. osm:id']
@@ -41,13 +66,14 @@ Table trees_tags {
 // Append-only change journal (ADR 0032).
 // One row per logical action; the entity tables remain authoritative for current state.
 // No foreign keys: entity_kind and entity_id are polymorphic by design.
+// UPDATE and DELETE are rejected by triggers. The actor_id ref below is logical only.
 Table journal_entries {
   id int [pk, note: 'Snowflake id; ties are ordered after occurred_at']
   entity_kind text [not null, note: 'tree | water_source | panorama | user']
   entity_id text [not null, note: 'Text, polymorphic reference to entity_kind; no foreign key']
   action text [not null, note: 'created | updated | confirmed | merged | replaced | removed | imported']
   occurred_at int [not null, note: 'Server time when the change was recorded']
-  actor_id int [not null, note: 'User or service account id']
+  actor_id int [not null, note: 'User or service account id; logical ref only, no SQL FK']
   source text [not null, note: 'Application that submitted the write: web | cli | system']
   correlation_id text [note: 'Groups events emitted by one request or job']
   changes text [not null, note: 'JSON array of {field, old, new}']
@@ -60,6 +86,188 @@ Table journal_entries {
   }
 }
 
+// User accounts.
+Table users {
+  id int [pk]
+  email text [unique, not null]
+  name text [not null]
+  picture text [not null]
+  role text [not null, default: 'user', note: 'Legacy; RBAC uses user_roles']
+  trees_count int [not null, default: 0]
+  comments_count int [not null, default: 0]
+  updates_count int [not null, default: 0]
+  files_count int [not null, default: 0]
+  last_active_at int [not null, default: 0]
+}
+
+Table roles {
+  id text [pk]
+}
+
+Table permissions {
+  id text [pk]
+}
+
+Table role_permissions {
+  role_id text [not null]
+  permission_id text [not null]
+
+  Indexes {
+    (role_id, permission_id) [pk]
+  }
+}
+
+Table user_roles {
+  user_id int [not null]
+  role_id text [not null]
+
+  Indexes {
+    (user_id, role_id) [pk]
+  }
+}
+
+// Deployment API credentials. Only the SHA-256 hash of the secret is stored.
+Table api_tokens {
+  id int [pk]
+  user_id int [not null]
+  name text [not null]
+  token_hash text [not null, unique, note: 'SHA-256; plaintext is never stored']
+  created_at int [not null]
+  last_used_at int
+  revoked_at int
+}
+
+// Polymorphic comment thread; entity_type is open text, but the backend accepts only 'tree' and 'panorama' today.
+// A null added_by marks a system comment.
+Table comments {
+  id int [pk]
+  entity_type text [not null]
+  entity_id int [not null]
+  added_at int [not null]
+  added_by int
+  message text [not null]
+
+  Indexes {
+    (entity_type, entity_id)
+    added_at
+  }
+}
+
+Table queue_messages {
+  id int [pk]
+  added_at int [not null]
+  available_at int [not null]
+  payload text [not null, note: 'JSON']
+  attempts int [not null, default: 0]
+
+  Indexes {
+    added_at
+    available_at
+    attempts
+  }
+}
+
+Table species {
+  name text [pk]
+  local text [not null]
+  keywords text [not null]
+  wikidata_id text [not null]
+}
+
+Table likes {
+  tree_id int [not null]
+  user_id int [not null]
+  state int [not null, default: 0]
+  updated_at int [not null]
+
+  Indexes {
+    (tree_id, user_id) [pk]
+    state
+  }
+}
+
+Table observations {
+  id int [pk]
+  tree_id int [not null]
+  created_by int [not null]
+  created_at int [not null]
+  bark_damage int [not null, default: 0]
+  dry_branches int [not null, default: 0]
+  leaking int [not null, default: 0]
+  root_damage int [not null, default: 0]
+  open_roots int [not null, default: 0]
+  topping int [not null, default: 0]
+  fungal_bodies int [not null, default: 0]
+  vfork int [not null, default: 0]
+  cavities int [not null, default: 0]
+  vines int [not null, default: 0]
+  nests int [not null, default: 0]
+  nesting_boxes int [not null, default: 0]
+  bug_holes int [not null, default: 0]
+  inclined int [not null, default: 0]
+
+  Indexes {
+    tree_id
+  }
+}
+
+Table panoramas {
+  id int [pk]
+  storage_key text
+  created_at int [not null]
+  created_by int [not null]
+  image_count int [not null, default: 0]
+  file_size int
+  processing_time int
+  status text [not null, default: 'NEEDS_FILES', note: 'NEEDS_FILES | NEEDS_PROCESSING | NEEDS_PROCESSING_FINISH']
+  title text [not null]
+  visible int [not null, default: 0]
+  source_video_path text
+  gpx_path text
+  video_timestamp real
+  lat_offset real [not null, default: 0.0]
+  lon_offset real [not null, default: 0.0]
+  processing_arn text
+  processing_status text
+  min_lat real
+  max_lat real
+  min_lon real
+  max_lon real
+  points_json text
+  distance real [not null, default: 0.0]
+
+  Indexes {
+    created_at
+  }
+}
+
+Table panoramas_images {
+  id int [pk]
+  panorama_id int [not null]
+  filename text [not null]
+  lat real [not null]
+  lng real [not null]
+  heading real [not null]
+  pitch real [not null]
+  roll real [not null]
+  hidden int [not null, default: 0]
+
+  Indexes {
+    panorama_id
+  }
+}
+
+Table panoramas_hints {
+  image_id int [not null]
+  angle real [not null]
+  user_id int [not null]
+  created_at int [not null, default: 0]
+
+  Indexes {
+    image_id
+  }
+}
+
 Table water_source {
   id int [pk]
   created_at int [not null]
@@ -68,9 +276,50 @@ Table water_source {
   lat real [not null]
   lon real [not null]
   status text [not null, default: 'operational']
+
+  Indexes {
+    lat
+    lon
+    status
+  }
 }
 
-// Legacy upload ticket table, retained until the file storage cleanup.
+Table instances {
+  id int [pk]
+  domain text [not null, unique]
+  name text [not null]
+  description text
+  email text [not null]
+  enabled int [not null, default: 1]
+  bbox_w real
+  bbox_s real
+  bbox_e real
+  bbox_n real
+}
+
+Table emails {
+  id int [pk, increment]
+  recipient text [not null]
+  event_name text [not null]
+  template_data text [not null, note: 'JSON']
+  status text [not null, default: 'PENDING', note: 'PENDING | SENT | FAILED']
+  attempts int [not null, default: 0]
+  last_error text
+  created_at int [not null]
+  sent_at int
+
+  Indexes {
+    status
+  }
+}
+
+Table schema_migrations {
+  id text [pk]
+  applied_at int [not null]
+
+  Note: 'Legacy table in the schema snapshot; no migration runner reads it.'
+}
+
 // Universal file storage.
 Table files {
   id int [pk]
@@ -86,7 +335,7 @@ Table files {
 
 Table files_variants {
   file_id int [not null]
-  name text [not null, note: 'original | small | large | poster']
+  name text [not null, note: 'original | small | large | poster (reserved, not written today)']
   key text [not null]
   mime_type text [not null]
   size_bytes int [not null]
@@ -115,6 +364,43 @@ Table trees_files {
   }
 }
 
+Table chatbot_alerts {
+  id int [pk, increment]
+  created_at int [not null]
+  created_by int [not null, note: 'Application user id; logical ref only']
+  chat_id int [note: 'Telegram chat id']
+  message_id int
+  username text
+  language_code text
+  lat real
+  lon real
+  description text
+  status text [not null, default: 'draft', note: 'draft | new today; backend stores free text']
+  response_text text
+  responded_at int
+  reported_at int
+  ping_at int
+
+  Indexes {
+    created_at
+    created_by
+    reported_at
+    (status, reported_at)
+    (status, ping_at)
+  }
+}
+
+// Legacy read-only photos; new uploads use chatbot_alerts_files.
+Table chatbot_alerts_photos {
+  id int [pk, increment]
+  alert_id int [not null]
+  photo_path text [not null]
+
+  Indexes {
+    alert_id
+  }
+}
+
 Table chatbot_alerts_files {
   id int [pk]
   alert_id int [not null, note: 'References chatbot_alerts.id']
@@ -124,6 +410,24 @@ Table chatbot_alerts_files {
 
   Indexes {
     (alert_id, file_id) [unique]
+  }
+}
+
+Table chatbot_outbox {
+  id int [pk, increment]
+  chat_id int [not null]
+  topic_id int
+  text text [not null]
+  attachments text [note: 'JSON array']
+  status text [not null, default: 'pending', note: 'pending | processing | sent | failed']
+  created_at int [not null]
+  sent_at int
+  next_retry_at int [not null]
+  attempts int [not null, default: 0]
+  error_message text
+
+  Indexes {
+    (status, next_retry_at)
   }
 }
 
@@ -137,127 +441,6 @@ Table water_source_files {
   Indexes {
     (water_source_id, file_id) [unique]
   }
-}
-
-// Migration-only map from legacy bare S3 keys to new files.
-Table users {
-  id int [pk]
-  email text [unique, not null]
-  name text [not null]
-  picture text [not null]
-  role text [not null, default: 'user']
-  trees_count int [not null, default: 0]
-  comments_count int [not null, default: 0]
-  updates_count int [not null, default: 0]
-  files_count int [not null, default: 0]
-  last_active_at int [not null, default: 0]
-}
-
-// Polymorphic comment thread; entity_type is open text, but the backend accepts only 'tree' and 'panorama' today.
-// A null added_by marks a system comment.
-Table comments {
-  id int [pk]
-  entity_type text [not null]
-  entity_id int [not null]
-  added_at int [not null]
-  added_by int
-  message text [not null]
-
-  Indexes {
-    (entity_type, entity_id)
-    added_at
-  }
-}
-
-Table queue_messages {
-  id int [pk]
-  added_at int [not null]
-  available_at int [not null]
-  payload text [not null]
-  attempts int [not null, default: 0]
-}
-
-Table species {
-  name text [pk]
-  local text [not null]
-  keywords text [not null]
-  wikidata_id text [not null]
-}
-
-Table likes {
-  tree_id int [not null]
-  user_id int [not null]
-  state int [not null, default: 0]
-  updated_at int [not null]
-
-  Indexes {
-    (tree_id, user_id) [pk]
-  }
-}
-
-Table observations {
-  id int [pk]
-  tree_id int [not null]
-  created_by int [not null]
-  created_at int [not null]
-  bark_damage int [not null, default: 0]
-  dry_branches int [not null, default: 0]
-  leaking int [not null, default: 0]
-  root_damage int [not null, default: 0]
-  open_roots int [not null, default: 0]
-  topping int [not null, default: 0]
-  fungal_bodies int [not null, default: 0]
-  vfork int [not null, default: 0]
-  cavities int [not null, default: 0]
-  vines int [not null, default: 0]
-  nests int [not null, default: 0]
-  nesting_boxes int [not null, default: 0]
-  bug_holes int [not null, default: 0]
-  inclined int [not null, default: 0]
-}
-
-Table panoramas {
-  id int [pk]
-  storage_key varchar
-  created_at int [not null]
-  created_by int [not null]
-  image_count int [not null, default: 0]
-  file_size int
-  processing_time int
-  status text [not null, default: 'NEEDS_FILES']
-  title text [not null]
-  visible int [not null, default: 0]
-  source_video_path text
-  gpx_path text
-  video_timestamp real
-  lat_offset real [not null, default: 0.0]
-  lon_offset real [not null, default: 0.0]
-  processing_arn text
-  processing_status text
-  min_lat real
-  max_lat real
-  min_lon real
-  max_lon real
-  points_json text
-}
-
-Table panoramas_images {
-  id int [pk]
-  panorama_id int [not null]
-  filename text [not null]
-  lat real [not null]
-  lng real [not null]
-  heading real [not null]
-  pitch real [not null]
-  roll real [not null]
-  hidden int [not null, default: 0]
-}
-
-Table panoramas_hints {
-  image_id int [not null]
-  angle real [not null]
-  user_id int [not null]
-  created_at int [not null, default: 0]
 }
 
 // Object storage inventory snapshot, written by the storage-sync job.
@@ -277,6 +460,89 @@ Table storage_objects {
   }
 }
 
+// ===========================================================================
+// OSM bot database (separate SQLite file, owned by services/osm-bot)
+// Never opened by the application. The code rename to these prefixed names
+// is tracked in #333.
+// ===========================================================================
+
+// The bot's own mirror table. The application table of the same name was
+// dropped by migration 043; this table belongs to the separate bot database.
+Table osm_trees {
+  id int [pk]
+  lat real [not null]
+  lon real [not null]
+  genus text
+  species text
+  species_wikidata text
+  height real
+  circumference real
+  diameter_crown real
+  image text
+  version int [not null, default: 0]
+  timestamp text [not null, default: '']
+  user_id int [not null, default: 0]
+  user_name text [not null, default: '']
+  visible int [not null, default: 1]
+  last_seen_at int
+
+  Indexes {
+    lat
+    lon
+    visible
+    last_seen_at
+  }
+}
+
+Table osm_tree_map {
+  osm_id int [pk]
+  tree_id int [not null]
+  version int [not null, default: 0]
+  last_sync_at int [not null, default: 0]
+  visible int [not null, default: 1]
+
+  Indexes {
+    tree_id
+  }
+}
+
+Table osm_journal_cursor {
+  id int [pk, note: 'Singleton; CHECK (id = 1)']
+  occurred_at int [not null, default: 0]
+  entry_id int [not null, default: 0]
+}
+
+Table osm_pending_changesets {
+  changeset_id int [pk]
+  comment text [not null]
+  opened_at int [not null]
+  closed_at int
+}
+
+Table osm_pending_nodes {
+  id int [pk]
+  changeset_id int [not null]
+  tree_id int [not null]
+  lat real [not null]
+  lon real [not null]
+  osm_id int
+
+  Indexes {
+    changeset_id
+    tree_id
+  }
+}
+
+Table osm_push_queue {
+  tree_id int [pk]
+  queued_at int [not null]
+}
+
+Table osm_meta {
+  key text [pk]
+  value int [not null]
+}
+
 // Relationships
 Ref: likes.tree_id > trees.id
 Ref: observations.tree_id > trees.id
@@ -289,6 +555,17 @@ Ref: comments.added_by > users.id
 Ref: likes.user_id > users.id
 Ref: observations.created_by > users.id
 Ref: panoramas.created_by > users.id
+
+Ref: trees_tags.tree_id > trees.id
+Ref: trees_tags.added_by > users.id
+Ref: water_source.created_by > users.id
+Ref: journal_entries.actor_id > users.id [note: 'Logical only; no SQL FK']
+
+Ref: api_tokens.user_id > users.id
+Ref: user_roles.user_id > users.id
+Ref: user_roles.role_id > roles.id
+Ref: role_permissions.role_id > roles.id
+Ref: role_permissions.permission_id > permissions.id
 
 Ref: trees.species > species.name
 
@@ -304,6 +581,9 @@ Ref: trees_files.tree_id > trees.id
 Ref: trees_files.file_id > files.id
 Ref: trees_files.added_by > users.id
 Ref: trees_files.deleted_by > users.id
+Ref: chatbot_alerts.created_by > users.id [note: 'Logical only; no SQL FK']
+Ref: chatbot_alerts_photos.alert_id > chatbot_alerts.id
+Ref: chatbot_alerts_files.alert_id > chatbot_alerts.id
 Ref: chatbot_alerts_files.file_id > files.id
 Ref: chatbot_alerts_files.added_by > users.id
 Ref: water_source_files.water_source_id > water_source.id

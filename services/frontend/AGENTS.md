@@ -62,3 +62,7 @@ This directory contains the static frontend for the tree mapping application.
 
 - `kit.serviceWorker.register` is `false` on purpose. Registration lives in `src/lib/utils/serviceWorker.ts` and treats a refusal as non-fatal. Do not re-enable SvelteKit's auto-registration; it produces unhandled `Rejected` events in Sentry.
 - Hashed `_app/immutable` chunks are not retained across deploys. A stale tab fails with `Failed to fetch dynamically imported module`. Treat it as a deployment/staleness signal, not a code bug, and do not blanket-ignore it in Sentry.
+
+## Database
+
+This service never opens the database. If a change requires a schema change, update `docs/Database.dbml` first and coordinate with the backend; never add a query or model that conflicts with the spec.
