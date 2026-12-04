@@ -102,7 +102,7 @@ impl JournalRepository {
                     occurred_at,
                     actor_id,
                     field: change.field.clone(),
-                    new_value: render_value(change.new.as_ref()),
+                    new_value: render_value(&change.field, change.new.as_ref()),
                 });
             }
         }
@@ -115,12 +115,26 @@ impl JournalRepository {
 }
 
 /// Renders a stored value the way the history endpoint returns it: as text,
-/// with null rendered as absent and booleans as 1 or 0.
-fn render_value(value: Option<&serde_json::Value>) -> Option<String> {
+/// with null rendered as absent, booleans as 1 or 0, and numeric `osm_id` /
+/// `replaced_by` values formatted as unsigned integers.
+fn render_value(field: &str, value: Option<&serde_json::Value>) -> Option<String> {
     match value? {
         serde_json::Value::Null => None,
         serde_json::Value::String(text) => Some(text.clone()),
         serde_json::Value::Bool(flag) => Some(if *flag { "1" } else { "0" }.to_string()),
+        serde_json::Value::Number(num) if matches!(field, "osm_id" | "replaced_by") => {
+            if let Some(id) = num.as_u64() {
+                Some(id.to_string())
+            } else if let Some(float) = num.as_f64() {
+                if float.is_finite() && float >= 0.0 {
+                    Some((float as u64).to_string())
+                } else {
+                    Some(num.to_string())
+                }
+            } else {
+                Some(num.to_string())
+            }
+        }
         other => Some(other.to_string()),
     }
 }
@@ -246,5 +260,73 @@ mod tests {
             .expect("Missing merged_from change.");
 
         assert_eq!(merged_from.new, Some(serde_json::json!(31)));
+    }
+
+    #[test]
+    fn test_render_value_formats_id_fields_as_u64_strings() {
+        assert_eq!(
+            render_value("osm_id", Some(&serde_json::json!(13893913103.0))),
+            Some("13893913103".to_string())
+        );
+        assert_eq!(
+            render_value(
+                "replaced_by",
+                Some(&serde_json::json!(3.0094813930363706e+17))
+            ),
+            Some("300948139303637056".to_string())
+        );
+        assert_eq!(
+            render_value("osm_id", Some(&serde_json::json!(13893913103_u64))),
+            Some("13893913103".to_string())
+        );
+        assert_eq!(
+            render_value(
+                "replaced_by",
+                Some(&serde_json::json!(300948139303637056_u64))
+            ),
+            Some("300948139303637056".to_string())
+        );
+        assert_eq!(render_value("osm_id", Some(&serde_json::Value::Null)), None);
+        assert_eq!(render_value("replaced_by", None), None);
+        assert_eq!(
+            render_value("height", Some(&serde_json::json!(5.5))),
+            Some("5.5".to_string())
+        );
+    }
+
+    #[tokio::test]
+    async fn test_find_changes_formats_id_floats() {
+        let repo = setup().await;
+
+        repo.append(&JournalEntry {
+            id: 60,
+            entity_kind: EntityKind::Tree,
+            entity_id: 99,
+            action: Action::Updated,
+            occurred_at: 5000,
+            actor_id: 3,
+            source: Source::Web,
+            correlation_id: None,
+            changes: vec![
+                Change::number("osm_id", None, 13893913103.0),
+                Change::number("replaced_by", None, 3.0094813930363706e+17),
+                Change::number("height", None, 5.5),
+            ],
+        })
+        .await
+        .expect("Error appending entry.");
+
+        let changes = repo
+            .find_changes(EntityKind::Tree, 99, None, None)
+            .await
+            .expect("Error finding changes.");
+
+        assert_eq!(changes.len(), 3);
+        assert_eq!(changes[0].field, "osm_id");
+        assert_eq!(changes[0].new_value.as_deref(), Some("13893913103"));
+        assert_eq!(changes[1].field, "replaced_by");
+        assert_eq!(changes[1].new_value.as_deref(), Some("300948139303637056"));
+        assert_eq!(changes[2].field, "height");
+        assert_eq!(changes[2].new_value.as_deref(), Some("5.5"));
     }
 }

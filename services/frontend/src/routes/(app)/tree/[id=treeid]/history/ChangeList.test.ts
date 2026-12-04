@@ -86,4 +86,58 @@ describe('ChangeList', () => {
 		expect(container.querySelectorAll('.commit-item')).toHaveLength(0);
 		expect(container.textContent).toContain('No changes found for this tree.');
 	});
+
+	it('renders osm_id changes as a link to OpenStreetMap', () => {
+		const changes: IChange[] = [
+			{
+				id: 'c1',
+				tree_id: 'tree-1',
+				name: 'osm_id',
+				value: '13893913103',
+				added_at: Date.UTC(2024, 5, 1, 10, 0, 0) / 1000,
+				added_by: 'missing-user'
+			}
+		];
+
+		const { container } = render(ChangeList, {
+			props: { changes }
+		});
+
+		const line = container.querySelector('.line-text');
+		expect(line?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Linked to OSM node 13893913103');
+
+		const link = line?.querySelector('a');
+		expect(link).not.toBeNull();
+		expect(link?.getAttribute('href')).toBe('https://www.openstreetmap.org/node/13893913103');
+		expect(link?.getAttribute('target')).toBe('_blank');
+		expect(link?.getAttribute('rel')).toBe('noopener noreferrer');
+		expect(link?.textContent).toBe('13893913103');
+	});
+
+	it('renders replaced_by changes as an internal link to the replacement tree', () => {
+		const changes: IChange[] = [
+			{
+				id: 'c1',
+				tree_id: 'tree-1',
+				name: 'replaced_by',
+				value: '12345',
+				added_at: Date.UTC(2024, 5, 1, 10, 0, 0) / 1000,
+				added_by: 'missing-user'
+			}
+		];
+
+		const { container } = render(ChangeList, {
+			props: { changes }
+		});
+
+		const line = container.querySelector('.line-text');
+		expect(line?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Replaced this with another tree');
+
+		const link = line?.querySelector('a');
+		expect(link).not.toBeNull();
+		expect(link?.getAttribute('href')).toBe('/tree/12345');
+		expect(link?.getAttribute('target')).toBeNull();
+		expect(link?.getAttribute('rel')).toBeNull();
+		expect(link?.textContent).toBe('another tree');
+	});
 });

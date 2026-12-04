@@ -21,7 +21,17 @@
 				<div class="content">
 					<div class="lines">
 						{#each group.lines as line}
-							<div class="line-text">{line}</div>
+							<div class="line-text">
+								{line.text}
+								{#if line.link}
+									<a
+										href={line.link.href}
+										target={line.link.external ? '_blank' : undefined}
+										rel={line.link.external ? 'noopener noreferrer' : undefined}
+										>{line.link.label}</a
+									>
+								{/if}
+							</div>
 						{/each}
 					</div>
 					<div class="attribution">{group.userName} · {group.date}</div>
@@ -59,7 +69,7 @@
 		height: 10px;
 		border-radius: 50%;
 		background-color: var(--pico-primary, currentColor);
-		margin-top: 0.45rem;
+		margin-top: 0.25rem;
 		flex-shrink: 0;
 	}
 
