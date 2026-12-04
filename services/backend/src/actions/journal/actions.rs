@@ -28,8 +28,7 @@ pub async fn get_journal_action(
 
     let next_cursor = entries
         .last()
-        .map(|entry| Cursor::from_entry(entry).render())
-        .or_else(|| query.cursor.clone());
+        .map(|entry| Cursor::from_entry(entry).render());
 
     let entries = entries.iter().map(JournalEntryRead::from_entry).collect();
 

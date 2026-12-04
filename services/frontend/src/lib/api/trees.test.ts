@@ -1,6 +1,12 @@
-import { describe, expect, it } from 'vitest';
-import { getSearchTreesGeoJSON } from './trees';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getLikedTrees, getSearchTreesGeoJSON, getUpdatedTrees } from './trees';
 import { config } from '$lib/env';
+import * as client from './client';
+
+vi.mock('./client', () => ({
+	request: vi.fn(),
+	getAuthHeaders: vi.fn(() => ({ Authorization: 'Bearer test-token' }))
+}));
 
 describe('getSearchTreesGeoJSON', () => {
 	it('builds a search.geojson URL with the given bounds and query', () => {
@@ -29,5 +35,69 @@ describe('getSearchTreesGeoJSON', () => {
 		expect(params.get('w')).toBe('-180');
 		expect(params.get('zoom')).toBe('10');
 		expect(params.get('search')).toBe('');
+	});
+});
+
+describe('getUpdatedTrees', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+	});
+
+	it('sends default limit and omits cursor when not provided', async () => {
+		const mockResponse = { status: 200, data: { trees: [], users: [], next_cursor: null } };
+		vi.mocked(client.request).mockResolvedValue(mockResponse);
+
+		const res = await getUpdatedTrees();
+
+		expect(client.request).toHaveBeenCalledWith('GET', 'v1/trees/updated?limit=10');
+		expect(res).toBe(mockResponse);
+	});
+
+	it('sends limit and cursor when cursor is non-empty', async () => {
+		const mockResponse = { status: 200, data: { trees: [], users: [], next_cursor: '200:2' } };
+		vi.mocked(client.request).mockResolvedValue(mockResponse);
+
+		await getUpdatedTrees({ limit: 24, cursor: '100:1' });
+
+		expect(client.request).toHaveBeenCalledWith('GET', 'v1/trees/updated?limit=24&cursor=100%3A1');
+	});
+
+	it('omits cursor when null or empty string', async () => {
+		vi.mocked(client.request).mockResolvedValue({ status: 200, data: { trees: [], users: [] } });
+
+		await getUpdatedTrees({ limit: 5, cursor: null });
+		expect(client.request).toHaveBeenCalledWith('GET', 'v1/trees/updated?limit=5');
+
+		await getUpdatedTrees({ limit: 5, cursor: '' });
+		expect(client.request).toHaveBeenCalledWith('GET', 'v1/trees/updated?limit=5');
+	});
+});
+
+describe('getLikedTrees', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+	});
+
+	it('sends default limit, auth headers, and omits cursor when not provided', async () => {
+		const mockResponse = { status: 200, data: { trees: [], users: [], next_cursor: null } };
+		vi.mocked(client.request).mockResolvedValue(mockResponse);
+
+		const res = await getLikedTrees();
+
+		expect(client.request).toHaveBeenCalledWith('GET', 'v1/trees/liked?limit=10', {
+			headers: { Authorization: 'Bearer test-token' }
+		});
+		expect(res).toBe(mockResponse);
+	});
+
+	it('sends limit and cursor when cursor is non-empty', async () => {
+		const mockResponse = { status: 200, data: { trees: [], users: [], next_cursor: '300:3' } };
+		vi.mocked(client.request).mockResolvedValue(mockResponse);
+
+		await getLikedTrees({ limit: 24, cursor: '150:4' });
+
+		expect(client.request).toHaveBeenCalledWith('GET', 'v1/trees/liked?limit=24&cursor=150%3A4', {
+			headers: { Authorization: 'Bearer test-token' }
+		});
 	});
 });

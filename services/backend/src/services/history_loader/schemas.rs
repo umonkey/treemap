@@ -11,6 +11,8 @@ use serde::Serialize;
 pub struct HistoryList {
     pub props: Vec<HistoryChange>,
     pub users: Vec<UserRead>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_cursor: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -27,7 +29,16 @@ impl HistoryList {
         let props: Vec<HistoryChange> = changes.iter().map(HistoryChange::from).collect();
         let users: Vec<UserRead> = users.iter().map(UserRead::from).collect();
 
-        HistoryList { props, users }
+        HistoryList {
+            props,
+            users,
+            next_cursor: None,
+        }
+    }
+
+    pub fn with_next_cursor(mut self, next_cursor: Option<String>) -> Self {
+        self.next_cursor = next_cursor;
+        self
     }
 }
 
@@ -73,11 +84,13 @@ mod tests {
         let list = HistoryList {
             props: vec![HistoryChange::from(&change())],
             users: Vec::new(),
+            next_cursor: None,
         };
 
         let json = serde_json::to_value(&list).expect("Error serializing history.");
 
         assert!(json.get("props").is_some());
         assert!(json.get("users").is_some());
+        assert!(json.get("next_cursor").is_none());
     }
 }

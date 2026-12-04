@@ -32,7 +32,7 @@ export class PageState {
 	tiles = $state<Tile[]>([]);
 	loading = $state<boolean>(false);
 	error = $state<boolean>(false);
-	skip = $state<number>(0);
+	cursor = $state<string | null>(null);
 	hasMore = $state<boolean>(true);
 
 	load = async () => {
@@ -41,8 +41,8 @@ export class PageState {
 		}
 
 		const params = {
-			count: PAGE_SIZE,
-			skip: this.skip
+			limit: PAGE_SIZE,
+			cursor: this.cursor
 		};
 
 		try {
@@ -56,7 +56,8 @@ export class PageState {
 				const added = data.trees.map(formatTile);
 				this.tiles = [...this.tiles, ...added];
 				this.error = false;
-				this.hasMore = data.trees.length === PAGE_SIZE;
+				this.cursor = data.next_cursor ?? null;
+				this.hasMore = Boolean(data.next_cursor);
 			} else {
 				this.error = true;
 			}
@@ -69,7 +70,7 @@ export class PageState {
 	};
 
 	reset = () => {
-		this.skip = 0;
+		this.cursor = null;
 		this.tiles = [];
 		this.hasMore = true;
 	};
@@ -78,7 +79,6 @@ export class PageState {
 		if (this.loading || !this.hasMore) {
 			return;
 		}
-		this.skip += PAGE_SIZE;
 		this.load();
 	};
 }

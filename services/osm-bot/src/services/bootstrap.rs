@@ -67,10 +67,10 @@ impl BootstrapService {
     }
 
     async fn rebuild_mapping(&self, report: &mut BootstrapReport) -> anyhow::Result<()> {
-        let mut after = 0;
+        let mut cursor: Option<String> = None;
 
         loop {
-            let page = self.api.list_tag_values(TAG_KEY, after).await?;
+            let page = self.api.list_tag_values(TAG_KEY, cursor.as_deref()).await?;
 
             for item in &page.tags {
                 let tree_id = item.tree_id.parse::<u64>().with_context(|| {
@@ -86,8 +86,8 @@ impl BootstrapService {
                 report.mapped += 1;
             }
 
-            match next_page(after, page.next_cursor) {
-                Some(next) => after = next,
+            match next_page(cursor.as_deref(), page.next_cursor) {
+                Some(next) => cursor = Some(next),
                 None => break,
             }
         }
@@ -96,10 +96,10 @@ impl BootstrapService {
     }
 
     async fn rebuild_queue(&self, report: &mut BootstrapReport) -> anyhow::Result<()> {
-        let mut after = 0;
+        let mut cursor: Option<String> = None;
 
         loop {
-            let page = self.api.list_untagged(TAG_KEY, after).await?;
+            let page = self.api.list_untagged(TAG_KEY, cursor.as_deref()).await?;
 
             for id in &page.ids {
                 let tree_id = id
@@ -109,8 +109,8 @@ impl BootstrapService {
                 report.queued += self.enqueue(tree_id).await? as usize;
             }
 
-            match next_page(after, page.next_cursor) {
-                Some(next) => after = next,
+            match next_page(cursor.as_deref(), page.next_cursor) {
+                Some(next) => cursor = Some(next),
                 None => break,
             }
         }
@@ -132,9 +132,9 @@ impl BootstrapService {
     }
 }
 
-fn next_page(current: u64, next: Option<u64>) -> Option<u64> {
+fn next_page(current: Option<&str>, next: Option<String>) -> Option<String> {
     match next {
-        Some(next) if next > current => Some(next),
+        Some(next) if !next.is_empty() && current != Some(next.as_str()) => Some(next),
         _ => None,
     }
 }
@@ -145,9 +145,16 @@ mod tests {
 
     #[test]
     fn stops_on_a_repeated_or_missing_cursor() {
-        assert_eq!(next_page(10, Some(20)), Some(20));
-        assert_eq!(next_page(10, Some(10)), None);
-        assert_eq!(next_page(10, Some(5)), None);
-        assert_eq!(next_page(10, None), None);
+        assert_eq!(
+            next_page(None, Some("20".to_string())),
+            Some("20".to_string())
+        );
+        assert_eq!(
+            next_page(Some("10"), Some("20".to_string())),
+            Some("20".to_string())
+        );
+        assert_eq!(next_page(Some("10"), Some("10".to_string())), None);
+        assert_eq!(next_page(Some("10"), Some(String::new())), None);
+        assert_eq!(next_page(Some("10"), None), None);
     }
 }

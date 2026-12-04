@@ -47,28 +47,30 @@ impl AppClient {
         Self::decode(status, body)
     }
 
-    pub async fn list_tag_values(&self, key: &str, after: u64) -> anyhow::Result<TagValueList> {
+    pub async fn list_tag_values(
+        &self,
+        key: &str,
+        cursor: Option<&str>,
+    ) -> anyhow::Result<TagValueList> {
         let request = self
             .client
             .get(self.url(&format!("/v1/trees/tags/{}", encode_segment(key))))
-            .query(&[
-                ("after", after.to_string()),
-                ("limit", TAG_PAGE_SIZE.to_string()),
-            ]);
+            .query(&pagination_query(cursor));
 
         let (status, body) = self.send(request).await?;
 
         Self::decode(status, body)
     }
 
-    pub async fn list_untagged(&self, key: &str, after: u64) -> anyhow::Result<TreeIdList> {
+    pub async fn list_untagged(
+        &self,
+        key: &str,
+        cursor: Option<&str>,
+    ) -> anyhow::Result<TreeIdList> {
         let request = self
             .client
             .get(self.url(&format!("/v1/trees/without-tag/{}", encode_segment(key))))
-            .query(&[
-                ("after", after.to_string()),
-                ("limit", TAG_PAGE_SIZE.to_string()),
-            ]);
+            .query(&pagination_query(cursor));
 
         let (status, body) = self.send(request).await?;
 
@@ -183,6 +185,16 @@ impl AppClient {
     }
 }
 
+fn pagination_query(cursor: Option<&str>) -> Vec<(&'static str, String)> {
+    let mut query = vec![("limit", TAG_PAGE_SIZE.to_string())];
+
+    if let Some(value) = cursor {
+        query.push(("cursor", value.to_string()));
+    }
+
+    query
+}
+
 /// Percent-encodes a single path segment. Tag keys contain a colon, which is
 /// legal in a path but simpler to encode.
 pub fn encode_segment(value: &str) -> String {
@@ -235,5 +247,20 @@ mod tests {
             .expect("Decoding failed.");
 
         assert_eq!(value["ok"], true);
+    }
+
+    #[test]
+    fn builds_pagination_query_with_and_without_cursor() {
+        assert_eq!(
+            pagination_query(None),
+            vec![("limit", TAG_PAGE_SIZE.to_string())]
+        );
+        assert_eq!(
+            pagination_query(Some("42")),
+            vec![
+                ("limit", TAG_PAGE_SIZE.to_string()),
+                ("cursor", "42".to_string()),
+            ]
+        );
     }
 }

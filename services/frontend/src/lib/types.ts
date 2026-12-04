@@ -204,6 +204,7 @@ export interface IChange {
 export interface IChangeList {
 	props: IChange[];
 	users: IUser[];
+	next_cursor?: string | null;
 }
 
 export interface ILatLon {
@@ -237,6 +238,7 @@ export interface IReplaceTreeRequest {
 export interface ITreeList {
 	trees: ITree[];
 	users: IUser[];
+	next_cursor?: string | null;
 }
 
 export interface ISpeciesStats {

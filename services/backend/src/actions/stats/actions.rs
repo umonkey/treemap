@@ -1,4 +1,5 @@
 use super::schemas::{SpeciesStatsList, StateStatsList, StreetStatsList, TopUserList};
+use crate::actions::pagination::{parse_u64_cursor, take_page_with_has_more, PaginationQuery};
 use crate::domain::species::{DiversityReport, SpeciesService};
 use crate::domain::stats::StatsService;
 use crate::domain::tree::TreeService;
@@ -7,13 +8,9 @@ use crate::services::tree_loader::{TreeList, TreeLoader};
 use crate::services::Injected;
 use crate::types::*;
 use actix_web::{get, web::Json, web::Query};
-use serde::Deserialize;
 
-#[derive(Debug, Deserialize)]
-pub struct QueryParams {
-    pub count: Option<u64>,
-    pub skip: Option<u64>,
-}
+const DEFAULT_MISMATCH_LIMIT: u64 = 100;
+const MAX_MISMATCH_LIMIT: u64 = 500;
 
 #[get("/height")]
 pub async fn get_top_height_action(
@@ -61,14 +58,25 @@ pub async fn get_top_diameter_action(
 pub async fn get_species_mismatch_action(
     tree_service: Injected<TreeService>,
     tree_loader: Injected<TreeLoader>,
-    query: Query<QueryParams>,
+    query: Query<PaginationQuery>,
 ) -> Result<Json<TreeList>> {
-    let count = query.count.unwrap_or(100);
-    let skip = query.skip.unwrap_or(0);
+    let cursor = parse_u64_cursor(query.cursor.as_deref())?;
+    let limit = query.clamped_limit(DEFAULT_MISMATCH_LIMIT, MAX_MISMATCH_LIMIT);
 
-    let trees = tree_service.get_mismatching_species(count, skip).await?;
+    let mut trees = tree_service
+        .get_mismatching_species(cursor, limit + 1)
+        .await?;
 
-    let list = tree_loader.load_list(&trees).await?;
+    let next_cursor = if take_page_with_has_more(&mut trees, limit) {
+        trees.last().map(|tree| tree.id.to_string())
+    } else {
+        None
+    };
+
+    let list = tree_loader
+        .load_list(&trees)
+        .await?
+        .with_next_cursor(next_cursor);
 
     Ok(Json(list))
 }

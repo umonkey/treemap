@@ -43,8 +43,8 @@ impl TreeService {
         Ok(trees)
     }
 
-    pub async fn get_new_trees(&self, count: u64, skip: u64) -> Result<Vec<Tree>> {
-        self.trees.get_recently_created(count, skip).await
+    pub async fn get_new_trees(&self, cursor: Option<(u64, u64)>, limit: u64) -> Result<Vec<Tree>> {
+        self.trees.get_recently_created(cursor, limit).await
     }
 
     pub async fn get_defaults(&self, user_id: u64) -> Result<NewTreeDefaultsResponse> {
@@ -108,12 +108,21 @@ impl TreeService {
         Ok(TreeStats { count })
     }
 
-    pub async fn get_recently_updated(&self, count: u64, skip: u64) -> Result<Vec<Tree>> {
-        self.trees.get_recently_updated(count, skip).await
+    pub async fn get_recently_updated(
+        &self,
+        cursor: Option<(u64, u64)>,
+        limit: u64,
+    ) -> Result<Vec<Tree>> {
+        self.trees.get_recently_updated(cursor, limit).await
     }
 
-    pub async fn get_liked_trees(&self, user_id: u64, count: u64, skip: u64) -> Result<Vec<Tree>> {
-        self.trees.get_liked_by_user(user_id, count, skip).await
+    pub async fn get_liked_trees(
+        &self,
+        user_id: u64,
+        cursor: Option<(u64, u64)>,
+        limit: u64,
+    ) -> Result<Vec<(Tree, u64)>> {
+        self.trees.get_liked_by_user(user_id, cursor, limit).await
     }
 
     pub async fn move_tree(&self, tree_id: u64, user_id: u64, lat: f64, lon: f64) -> Result<Tree> {
@@ -534,14 +543,29 @@ impl TreeService {
         Ok(())
     }
 
-    pub async fn get_mismatching_species(&self, count: u64, skip: u64) -> Result<Vec<Tree>> {
-        let rows = self
-            .db
-            .fetch_sql(
-                "SELECT * FROM trees WHERE state <> 'gone' AND species <> 'Unknown species' AND species <> 'Unknown' AND species NOT IN (SELECT name FROM species) LIMIT ?1 OFFSET ?2",
-                &[Value::from(count), Value::from(skip)],
-            )
-            .await?;
+    pub async fn get_mismatching_species(
+        &self,
+        cursor: Option<u64>,
+        limit: u64,
+    ) -> Result<Vec<Tree>> {
+        let rows = match cursor {
+            Some(id) => {
+                self.db
+                    .fetch_sql(
+                        "SELECT * FROM trees WHERE state <> 'gone' AND species <> 'Unknown species' AND species <> 'Unknown' AND species NOT IN (SELECT name FROM species) AND id > ?1 ORDER BY id ASC LIMIT ?2",
+                        &[Value::from(id as i64), Value::from(limit as i64)],
+                    )
+                    .await?
+            }
+            None => {
+                self.db
+                    .fetch_sql(
+                        "SELECT * FROM trees WHERE state <> 'gone' AND species <> 'Unknown species' AND species <> 'Unknown' AND species NOT IN (SELECT name FROM species) ORDER BY id ASC LIMIT ?1",
+                        &[Value::from(limit as i64)],
+                    )
+                    .await?
+            }
+        };
 
         let mut records = Vec::new();
 
@@ -826,13 +850,29 @@ mod tests {
             .await
             .expect("Error adding tree.");
 
-        let res = service
-            .get_mismatching_species(10, 0)
+        service
+            .db
+            .execute_sql("INSERT INTO trees (id, lat, lon, species, state, added_at, updated_at, updated_by, added_by) VALUES (2, 40.1, 44.1, 'Another Fake', 'alive', 0, 0, 1, 1)", &[])
+            .await
+            .expect("Error adding tree.");
+
+        let first = service
+            .get_mismatching_species(None, 1)
             .await
             .expect("Error getting mismatch.");
 
-        assert_eq!(res.len(), 1);
-        assert_eq!(res[0].species, "Fake Species");
+        assert_eq!(first.len(), 1);
+        assert_eq!(first[0].id, 1);
+        assert_eq!(first[0].species, "Fake Species");
+
+        let second = service
+            .get_mismatching_species(Some(1), 10)
+            .await
+            .expect("Error getting mismatch.");
+
+        assert_eq!(second.len(), 1);
+        assert_eq!(second[0].id, 2);
+        assert_eq!(second[0].species, "Another Fake");
     }
 
     #[tokio::test]

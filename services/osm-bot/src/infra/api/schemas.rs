@@ -122,7 +122,7 @@ pub struct TreeList {
 #[derive(Clone, Debug, Deserialize)]
 pub struct TagValueList {
     pub tags: Vec<TagValue>,
-    pub next_cursor: Option<u64>,
+    pub next_cursor: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -134,7 +134,7 @@ pub struct TagValue {
 #[derive(Clone, Debug, Deserialize)]
 pub struct TreeIdList {
     pub ids: Vec<String>,
-    pub next_cursor: Option<u64>,
+    pub next_cursor: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -279,7 +279,7 @@ mod tests {
         let list: TagValueList = serde_json::from_str(
             r#"{
                 "tags": [{"tree_id": "30", "value": "555"}],
-                "next_cursor": 30
+                "next_cursor": "30"
             }"#,
         )
         .expect("Cannot parse tag value list.");
@@ -287,7 +287,7 @@ mod tests {
         assert_eq!(list.tags.len(), 1);
         assert_eq!(list.tags[0].tree_id, "30");
         assert_eq!(list.tags[0].value, "555");
-        assert_eq!(list.next_cursor, Some(30));
+        assert_eq!(list.next_cursor.as_deref(), Some("30"));
     }
 
     #[test]
@@ -295,12 +295,12 @@ mod tests {
         let list: TreeIdList = serde_json::from_str(
             r#"{
                 "ids": ["10", "20"],
-                "next_cursor": 20
+                "next_cursor": "20"
             }"#,
         )
         .expect("Cannot parse tree id list.");
 
         assert_eq!(list.ids, vec!["10", "20"]);
-        assert_eq!(list.next_cursor, Some(20));
+        assert_eq!(list.next_cursor.as_deref(), Some("20"));
     }
 }

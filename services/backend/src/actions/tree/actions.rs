@@ -1,5 +1,8 @@
 use super::schemas::AddTreePayload;
 use super::schemas::*;
+use crate::actions::pagination::{
+    parse_pair_cursor, parse_u64_cursor, take_page_with_has_more, PaginationQuery,
+};
 use crate::actions::tree::schemas::ObservationRead;
 use crate::actions::user::UserList;
 use crate::domain::file::parse_file_ids;
@@ -27,15 +30,12 @@ use actix_web::{delete, get, patch, post, put, HttpResponse};
 use log::warn;
 use serde::Deserialize;
 
+const DEFAULT_PAGE_SIZE: u64 = 50;
+const MAX_PAGE_SIZE: u64 = 50;
+
 #[derive(Debug, Deserialize)]
 pub struct PathInfo {
     pub id: u64,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct HistoryRequest {
-    pub limit: Option<u64>,
-    pub offset: Option<u64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -106,28 +106,55 @@ async fn add_trees(
 
 #[get("/new")]
 pub async fn get_new_trees_action(
-    query: Query<AddedTreesRequest>,
+    query: Query<PaginationQuery>,
     service: Injected<TreeService>,
     loader: Injected<TreeLoader>,
 ) -> Result<Json<TreeList>> {
-    let count = query.get_count();
-    let skip = query.get_skip();
-    let trees = service.get_new_trees(count, skip).await?;
-    let trees = loader.load_list(&trees).await?;
-    Ok(Json(trees))
+    let cursor = parse_pair_cursor(query.cursor.as_deref())?;
+    let limit = query.clamped_limit(DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
+    let mut trees = service.get_new_trees(cursor, limit + 1).await?;
+    let has_more = take_page_with_has_more(&mut trees, limit);
+    let next_cursor = if has_more {
+        trees
+            .last()
+            .map(|tree| format!("{}:{}", tree.added_at, tree.id))
+    } else {
+        None
+    };
+
+    let list = loader
+        .load_list(&trees)
+        .await?
+        .with_next_cursor(next_cursor);
+
+    Ok(Json(list))
 }
 
 #[get("/liked")]
 pub async fn get_liked_trees_action(
     user_id: UserId,
-    query: Query<AddedTreesRequest>,
+    query: Query<PaginationQuery>,
     service: Injected<TreeService>,
     loader: Injected<TreeLoader>,
 ) -> Result<Json<TreeList>> {
-    let count = query.get_count();
-    let skip = query.get_skip();
-    let trees = service.get_liked_trees(*user_id, count, skip).await?;
-    let res = loader.load_list(&trees).await?;
+    let cursor = parse_pair_cursor(query.cursor.as_deref())?;
+    let limit = query.clamped_limit(DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
+    let mut items = service.get_liked_trees(*user_id, cursor, limit + 1).await?;
+    let has_more = take_page_with_has_more(&mut items, limit);
+    let next_cursor = if has_more {
+        items
+            .last()
+            .map(|(tree, liked_at)| format!("{liked_at}:{}", tree.id))
+    } else {
+        None
+    };
+    let trees: Vec<_> = items.into_iter().map(|(tree, _)| tree).collect();
+
+    let res = loader
+        .load_list(&trees)
+        .await?
+        .with_next_cursor(next_cursor);
+
     Ok(Json(res))
 }
 
@@ -154,14 +181,26 @@ pub async fn get_tree_defaults_action(
 #[get("/{id:\\d+}/history")]
 pub async fn get_tree_history_action(
     path: Path<PathInfo>,
-    query: Query<HistoryRequest>,
+    query: Query<PaginationQuery>,
     service: Injected<JournalService>,
     loader: Injected<HistoryLoader>,
 ) -> Result<Json<HistoryList>> {
-    let changes = service
-        .tree_history(path.id, query.limit, query.offset)
+    let offset = parse_u64_cursor(query.cursor.as_deref())?.unwrap_or(0);
+    let limit = query.limit.map(|l| l.max(1));
+    let mut changes = service
+        .tree_history(path.id, limit.map(|l| l + 1), Some(offset))
         .await?;
-    let res = loader.load_list(&changes).await?;
+
+    let next_cursor = match limit {
+        Some(l) if take_page_with_has_more(&mut changes, l) => Some((offset + l).to_string()),
+        _ => None,
+    };
+
+    let res = loader
+        .load_list(&changes)
+        .await?
+        .with_next_cursor(next_cursor);
+
     Ok(Json(res))
 }
 
@@ -243,14 +282,27 @@ pub async fn search_trees_json_action(
 
 #[get("/updated")]
 pub async fn get_updated_trees_action(
-    query: Query<AddedTreesRequest>,
+    query: Query<PaginationQuery>,
     service: Injected<TreeService>,
     loader: Injected<TreeLoader>,
 ) -> Result<Json<TreeList>> {
-    let count = query.get_count();
-    let skip = query.get_skip();
-    let trees = service.get_recently_updated(count, skip).await?;
-    let res = loader.load_list(&trees).await?;
+    let cursor = parse_pair_cursor(query.cursor.as_deref())?;
+    let limit = query.clamped_limit(DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
+    let mut trees = service.get_recently_updated(cursor, limit + 1).await?;
+    let has_more = take_page_with_has_more(&mut trees, limit);
+    let next_cursor = if has_more {
+        trees
+            .last()
+            .map(|tree| format!("{}:{}", tree.updated_at, tree.id))
+    } else {
+        None
+    };
+
+    let res = loader
+        .load_list(&trees)
+        .await?
+        .with_next_cursor(next_cursor);
+
     Ok(Json(res))
 }
 

@@ -94,41 +94,88 @@ impl TreeRepository {
         self.fetch(query, params).await
     }
 
-    pub async fn get_recently_created(&self, count: u64, skip: u64) -> Result<Vec<Tree>> {
-        let query = SelectQuery::new(TABLE)
-            .with_order_desc("added_at")
-            .with_limit(count)
-            .with_offset(skip);
-
-        self.query_multiple(query).await
+    pub async fn get_recently_created(
+        &self,
+        cursor: Option<(u64, u64)>,
+        limit: u64,
+    ) -> Result<Vec<Tree>> {
+        self.get_recent_by_column("added_at", cursor, limit).await
     }
 
-    pub async fn get_recently_updated(&self, count: u64, skip: u64) -> Result<Vec<Tree>> {
-        let query = SelectQuery::new(TABLE)
-            .with_order_desc("updated_at")
-            .with_limit(count)
-            .with_offset(skip);
+    pub async fn get_recently_updated(
+        &self,
+        cursor: Option<(u64, u64)>,
+        limit: u64,
+    ) -> Result<Vec<Tree>> {
+        self.get_recent_by_column("updated_at", cursor, limit).await
+    }
 
-        self.query_multiple(query).await
+    async fn get_recent_by_column(
+        &self,
+        column: &str,
+        cursor: Option<(u64, u64)>,
+        limit: u64,
+    ) -> Result<Vec<Tree>> {
+        match cursor {
+            Some((timestamp, id)) => {
+                let sql = format!(
+                    "SELECT * FROM `{TABLE}` WHERE ({column} < ?1 OR ({column} = ?1 AND id < ?2)) ORDER BY {column} DESC, id DESC LIMIT ?3"
+                );
+                let params = [
+                    Value::from(timestamp as i64),
+                    Value::from(id as i64),
+                    Value::from(limit as i64),
+                ];
+
+                self.fetch(&sql, &params).await
+            }
+            None => {
+                let sql =
+                    format!("SELECT * FROM `{TABLE}` ORDER BY {column} DESC, id DESC LIMIT ?1");
+                let params = [Value::from(limit as i64)];
+
+                self.fetch(&sql, &params).await
+            }
+        }
     }
 
     pub async fn get_liked_by_user(
         &self,
         user_id: u64,
-        count: u64,
-        skip: u64,
-    ) -> Result<Vec<Tree>> {
-        let sql = format!(
-            "SELECT t.* FROM `{}` t JOIN likes l ON t.id = l.tree_id WHERE l.user_id = ? AND l.state = 1 ORDER BY l.updated_at DESC LIMIT ? OFFSET ?",
-            TABLE
-        );
-        let params = &[
-            Value::from(user_id as i64),
-            Value::from(count as i64),
-            Value::from(skip as i64),
-        ];
+        cursor: Option<(u64, u64)>,
+        limit: u64,
+    ) -> Result<Vec<(Tree, u64)>> {
+        let rows = match cursor {
+            Some((updated_at, tree_id)) => {
+                let sql = format!(
+                    "SELECT t.*, l.updated_at AS like_updated_at FROM `{TABLE}` t JOIN likes l ON t.id = l.tree_id WHERE l.user_id = ?1 AND l.state = 1 AND (l.updated_at < ?2 OR (l.updated_at = ?2 AND l.tree_id < ?3)) ORDER BY l.updated_at DESC, l.tree_id DESC LIMIT ?4"
+                );
+                let params = [
+                    Value::from(user_id as i64),
+                    Value::from(updated_at as i64),
+                    Value::from(tree_id as i64),
+                    Value::from(limit as i64),
+                ];
 
-        self.fetch(&sql, params).await
+                self.db.fetch_sql(&sql, &params).await?
+            }
+            None => {
+                let sql = format!(
+                    "SELECT t.*, l.updated_at AS like_updated_at FROM `{TABLE}` t JOIN likes l ON t.id = l.tree_id WHERE l.user_id = ?1 AND l.state = 1 ORDER BY l.updated_at DESC, l.tree_id DESC LIMIT ?2"
+                );
+                let params = [Value::from(user_id as i64), Value::from(limit as i64)];
+
+                self.db.fetch_sql(&sql, &params).await?
+            }
+        };
+
+        rows.iter()
+            .map(|row| {
+                let tree = Tree::from_attributes(row)?;
+                let like_updated_at = row.require_u64("like_updated_at")?;
+                Ok((tree, like_updated_at))
+            })
+            .collect()
     }
 
     pub async fn get_close(&self, lat: f64, lon: f64, distance: f64) -> Result<Vec<Tree>> {
@@ -1123,5 +1170,123 @@ mod tests {
 
         assert_eq!(changes[0].occurred_at, 2026);
         assert_eq!(changes[1].occurred_at, 2024);
+    }
+
+    #[tokio::test]
+    async fn test_recently_created_and_updated_cursor_pagination() {
+        let repo = setup().await;
+
+        repo.db
+            .execute_sql("DELETE FROM trees", &[])
+            .await
+            .expect("Error clearing trees.");
+
+        for (id, added_at, updated_at) in [(1, 100, 300), (2, 100, 200), (3, 200, 200)] {
+            repo.add(&Tree {
+                id,
+                added_at,
+                updated_at,
+                ..Default::default()
+            })
+            .await
+            .expect("Error adding tree.");
+        }
+
+        let created_first = repo
+            .get_recently_created(None, 2)
+            .await
+            .expect("Error fetching created page 1.");
+        assert_eq!(
+            created_first.iter().map(|t| t.id).collect::<Vec<_>>(),
+            vec![3, 2]
+        );
+
+        let created_second = repo
+            .get_recently_created(Some((100, 2)), 2)
+            .await
+            .expect("Error fetching created page 2.");
+        assert_eq!(
+            created_second.iter().map(|t| t.id).collect::<Vec<_>>(),
+            vec![1]
+        );
+
+        let updated_first = repo
+            .get_recently_updated(None, 2)
+            .await
+            .expect("Error fetching updated page 1.");
+        assert_eq!(
+            updated_first.iter().map(|t| t.id).collect::<Vec<_>>(),
+            vec![1, 3]
+        );
+
+        let updated_second = repo
+            .get_recently_updated(Some((200, 3)), 2)
+            .await
+            .expect("Error fetching updated page 2.");
+        assert_eq!(
+            updated_second.iter().map(|t| t.id).collect::<Vec<_>>(),
+            vec![2]
+        );
+    }
+
+    #[tokio::test]
+    async fn test_get_liked_by_user_cursor_pagination_uses_like_timestamp() {
+        let repo = setup().await;
+
+        repo.db
+            .execute_sql("DELETE FROM likes", &[])
+            .await
+            .expect("Error clearing likes.");
+        repo.db
+            .execute_sql("DELETE FROM trees", &[])
+            .await
+            .expect("Error clearing trees.");
+
+        for (id, tree_updated_at) in [(1, 900), (2, 100), (3, 500)] {
+            repo.add(&Tree {
+                id,
+                updated_at: tree_updated_at,
+                ..Default::default()
+            })
+            .await
+            .expect("Error adding tree.");
+        }
+
+        for (tree_id, like_updated_at) in [(1, 10), (2, 20), (3, 20)] {
+            repo.db
+                .execute_sql(
+                    "INSERT INTO likes (tree_id, user_id, state, updated_at) VALUES (?1, 7, 1, ?2)",
+                    &[
+                        Value::from(tree_id as i64),
+                        Value::from(like_updated_at as i64),
+                    ],
+                )
+                .await
+                .expect("Error inserting like.");
+        }
+
+        let first = repo
+            .get_liked_by_user(7, None, 2)
+            .await
+            .expect("Error fetching liked page 1.");
+        assert_eq!(
+            first
+                .iter()
+                .map(|(t, liked_at)| (t.id, *liked_at))
+                .collect::<Vec<_>>(),
+            vec![(3, 20), (2, 20)]
+        );
+
+        let second = repo
+            .get_liked_by_user(7, Some((20, 2)), 2)
+            .await
+            .expect("Error fetching liked page 2.");
+        assert_eq!(
+            second
+                .iter()
+                .map(|(t, liked_at)| (t.id, *liked_at))
+                .collect::<Vec<_>>(),
+            vec![(1, 10)]
+        );
     }
 }

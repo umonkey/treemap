@@ -23,11 +23,6 @@ impl SelectQuery {
         self
     }
 
-    pub fn with_offset(mut self, value: u64) -> Self {
-        self.offset = Some(value as i64);
-        self
-    }
-
     #[allow(unused)]
     pub fn with_order(mut self, column: &str) -> Self {
         self.order.push((column.to_string(), "ASC".to_string()));
@@ -139,7 +134,6 @@ mod tests {
     fn test_chain() -> Result<()> {
         let query = SelectQuery::new("trees")
             .with_limit(1)
-            .with_offset(2)
             .with_order_desc("added_at")
             .with_condition("state", Value::from("dead".to_string()));
 
@@ -147,7 +141,7 @@ mod tests {
 
         assert_eq!(
             query,
-            "SELECT * FROM `trees` WHERE `state` = ? ORDER BY `added_at` DESC LIMIT 1 OFFSET 2"
+            "SELECT * FROM `trees` WHERE `state` = ? ORDER BY `added_at` DESC LIMIT 1"
         );
         assert_eq!(1, params.len());
         assert_eq!(Value::from("dead".to_string()), params[0]);

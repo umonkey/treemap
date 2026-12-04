@@ -1,13 +1,6 @@
 use crate::domain::tag::TreeTag;
 use crate::domain::tree::{LatLon, TreeState};
 use serde::{Deserialize, Serialize};
-use std::cmp::min;
-
-const DEFAULT_PAGE_SIZE: u64 = 50;
-
-// The maximum number of trees that can be requested.
-// Needs to be one more than the default page size to check if there are more trees to fetch.
-const MAX_PAGE_SIZE: u64 = DEFAULT_PAGE_SIZE + 1;
 
 #[derive(Debug, Serialize)]
 pub struct FileUploadResponse {
@@ -131,29 +124,6 @@ impl TreeTagList {
         Self {
             tags: tags.iter().map(TreeTagRead::from).collect(),
         }
-    }
-}
-
-// Reverse tag lookups are paged by tree id, not by offset.
-const DEFAULT_TAG_PAGE_SIZE: u64 = 1000;
-const MAX_TAG_PAGE_SIZE: u64 = 5000;
-
-#[derive(Debug, Deserialize)]
-pub struct TagListingQuery {
-    pub after: Option<u64>,
-    pub limit: Option<u64>,
-}
-
-impl TagListingQuery {
-    pub fn get_after(&self) -> u64 {
-        self.after.unwrap_or(0)
-    }
-
-    pub fn get_limit(&self) -> u64 {
-        min(
-            MAX_TAG_PAGE_SIZE,
-            self.limit.unwrap_or(DEFAULT_TAG_PAGE_SIZE),
-        )
     }
 }
 
@@ -298,23 +268,6 @@ impl AddObservationRequest {
             bug_holes: self.bug_holes,
             inclined: self.inclined,
         }
-    }
-}
-
-// Paging settings for new and updated tree listing.
-#[derive(Debug, Deserialize)]
-pub struct AddedTreesRequest {
-    pub count: Option<u64>,
-    pub skip: Option<u64>,
-}
-
-impl AddedTreesRequest {
-    pub fn get_count(&self) -> u64 {
-        min(MAX_PAGE_SIZE, self.count.unwrap_or(DEFAULT_PAGE_SIZE))
-    }
-
-    pub fn get_skip(&self) -> u64 {
-        self.skip.unwrap_or(0)
     }
 }
 

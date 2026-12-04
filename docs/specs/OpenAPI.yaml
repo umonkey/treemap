@@ -362,8 +362,8 @@ paths:
       tags: [Trees]
       summary: List recently added trees
       parameters:
-        - $ref: "#/components/parameters/CountParam"
-        - $ref: "#/components/parameters/SkipParam"
+        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/LimitParam"
       responses:
         "200":
           description: Recently added trees and authors
@@ -371,14 +371,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TreeList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
 
   /v1/trees/updated:
     get:
       tags: [Trees]
       summary: List recently updated trees
       parameters:
-        - $ref: "#/components/parameters/CountParam"
-        - $ref: "#/components/parameters/SkipParam"
+        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/LimitParam"
       responses:
         "200":
           description: Recently updated trees and authors
@@ -386,6 +388,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TreeList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
 
   /v1/trees/liked:
     get:
@@ -394,8 +398,8 @@ paths:
       security:
         - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/CountParam"
-        - $ref: "#/components/parameters/SkipParam"
+        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/LimitParam"
       responses:
         "200":
           description: Liked trees and authors
@@ -403,6 +407,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TreeList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
 
@@ -445,7 +451,7 @@ paths:
       tags: [Trees]
       summary: List trees having a specific tag key
       parameters:
-        - $ref: "#/components/parameters/TagAfterParam"
+        - $ref: "#/components/parameters/CursorParam"
         - $ref: "#/components/parameters/TagLimitParam"
       responses:
         "200":
@@ -454,6 +460,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TagValueList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
 
   /v1/trees/without-tag/{key}:
     parameters:
@@ -466,7 +474,7 @@ paths:
       tags: [Trees]
       summary: List trees missing a specific tag key
       parameters:
-        - $ref: "#/components/parameters/TagAfterParam"
+        - $ref: "#/components/parameters/CursorParam"
         - $ref: "#/components/parameters/TagLimitParam"
       responses:
         "200":
@@ -475,6 +483,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TreeIdList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
 
   /v1/trees/{id}:
     parameters:
@@ -550,18 +560,14 @@ paths:
       tags: [Trees]
       summary: Get tree change history
       parameters:
+        - $ref: "#/components/parameters/CursorParam"
         - name: limit
           in: query
           required: false
+          description: Maximum items to return
           schema:
             type: integer
             minimum: 1
-        - name: offset
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 0
       responses:
         "200":
           description: Tree change history entries and users
@@ -569,6 +575,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HistoryList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -1729,13 +1737,16 @@ paths:
       tags: [Stats]
       summary: Trees with unrecognized or mismatched species
       parameters:
-        - name: count
+        - $ref: "#/components/parameters/CursorParam"
+        - name: limit
           in: query
           required: false
+          description: Maximum items to return (default 100, capped at 500)
           schema:
             type: integer
+            minimum: 1
+            maximum: 500
             default: 100
-        - $ref: "#/components/parameters/SkipParam"
       responses:
         "200":
           description: Mismatched trees and authors
@@ -1743,6 +1754,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TreeList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
 
   /v1/stats/streets:
     get:
@@ -2466,32 +2479,23 @@ components:
       schema:
         type: number
         format: double
-    CountParam:
-      name: count
+    CursorParam:
+      name: cursor
       in: query
       required: false
-      description: Number of items to return (default 50, capped at 51)
+      description: Opaque pagination cursor from the previous response's next_cursor
+      schema:
+        type: string
+    LimitParam:
+      name: limit
+      in: query
+      required: false
+      description: Maximum items to return (default 50, capped at 50)
       schema:
         type: integer
         minimum: 1
+        maximum: 50
         default: 50
-    SkipParam:
-      name: skip
-      in: query
-      required: false
-      description: Offset into results (default 0)
-      schema:
-        type: integer
-        minimum: 0
-        default: 0
-    TagAfterParam:
-      name: after
-      in: query
-      required: false
-      description: Keyset cursor (tree ID, default 0)
-      schema:
-        $ref: "#/components/schemas/SnowflakeId"
-        default: "0"
     SearchParam:
       name: search
       in: query
@@ -2892,6 +2896,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/UserRead"
+        next_cursor:
+          type: [string, "null"]
 
     TreeTagRead:
       type: object
@@ -3219,6 +3225,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/UserRead"
+        next_cursor:
+          type: [string, "null"]
 
     AddObservationRequest:
       type: object

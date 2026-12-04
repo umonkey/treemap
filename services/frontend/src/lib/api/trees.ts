@@ -299,31 +299,37 @@ export async function getNewTrees(): Promise<IResponse<ITreeList>> {
 }
 
 export async function getUpdatedTrees({
-	count = 10,
-	skip = 0
+	limit = 10,
+	cursor
 }: {
-	count: number;
-	skip: number;
-}): Promise<IResponse<ITreeList>> {
+	limit?: number;
+	cursor?: string | null;
+} = {}): Promise<IResponse<ITreeList>> {
 	const params = new URLSearchParams({
-		count: count.toString(),
-		skip: skip.toString()
+		limit: limit.toString()
 	});
+
+	if (cursor) {
+		params.set('cursor', cursor);
+	}
 
 	return await request('GET', `v1/trees/updated?${params.toString()}`);
 }
 
 export async function getLikedTrees({
-	count = 10,
-	skip = 0
+	limit = 10,
+	cursor
 }: {
-	count: number;
-	skip: number;
-}): Promise<IResponse<ITreeList>> {
+	limit?: number;
+	cursor?: string | null;
+} = {}): Promise<IResponse<ITreeList>> {
 	const params = new URLSearchParams({
-		count: count.toString(),
-		skip: skip.toString()
+		limit: limit.toString()
 	});
+
+	if (cursor) {
+		params.set('cursor', cursor);
+	}
 
 	return await request('GET', `v1/trees/liked?${params.toString()}`, {
 		headers: getAuthHeaders()

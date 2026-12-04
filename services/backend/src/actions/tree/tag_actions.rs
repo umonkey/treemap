@@ -1,7 +1,6 @@
-use super::schemas::{
-    SetTagPayload, TagListingQuery, TagValueList, TreeIdList, TreeTagList, TreeTagRead,
-};
+use super::schemas::{SetTagPayload, TagValueList, TreeIdList, TreeTagList, TreeTagRead};
 use super::PathInfo;
+use crate::actions::pagination::{parse_u64_cursor, take_page_with_has_more, PaginationQuery};
 use crate::domain::tag::TreeTagService;
 use crate::services::app::{RequirePermission, TreeTag};
 use crate::services::Injected;
@@ -9,6 +8,9 @@ use crate::types::Result;
 use actix_web::web::{Json, Path, Query};
 use actix_web::{delete, get, put, HttpResponse};
 use serde::Deserialize;
+
+const DEFAULT_TAG_PAGE_SIZE: u64 = 1000;
+const MAX_TAG_PAGE_SIZE: u64 = 5000;
 
 #[derive(Debug, Deserialize)]
 pub struct TagPath {
@@ -34,7 +36,7 @@ pub async fn get_tree_tags_action(
 #[get("/tags/{key}")]
 pub async fn get_tag_values_action(
     path: Path<TagKeyPath>,
-    query: Query<TagListingQuery>,
+    query: Query<PaginationQuery>,
     service: Injected<TreeTagService>,
 ) -> Result<Json<TagValueList>> {
     tag_values(&path.key, &query, &service).await
@@ -42,17 +44,14 @@ pub async fn get_tag_values_action(
 
 async fn tag_values(
     key: &str,
-    query: &TagListingQuery,
+    query: &PaginationQuery,
     service: &TreeTagService,
 ) -> Result<Json<TagValueList>> {
-    let limit = query.get_limit();
-    let mut values = service
-        .list_values(key, query.get_after(), limit + 1)
-        .await?;
+    let after = parse_u64_cursor(query.cursor.as_deref())?.unwrap_or(0);
+    let limit = query.clamped_limit(DEFAULT_TAG_PAGE_SIZE, MAX_TAG_PAGE_SIZE);
+    let mut values = service.list_values(key, after, limit + 1).await?;
 
-    let next = if values.len() > limit as usize {
-        values.truncate(limit as usize);
-
+    let next = if take_page_with_has_more(&mut values, limit) {
         values.last().map(|(tree_id, _)| *tree_id)
     } else {
         None
@@ -64,7 +63,7 @@ async fn tag_values(
 #[get("/without-tag/{key}")]
 pub async fn get_untagged_action(
     path: Path<TagKeyPath>,
-    query: Query<TagListingQuery>,
+    query: Query<PaginationQuery>,
     service: Injected<TreeTagService>,
 ) -> Result<Json<TreeIdList>> {
     untagged(&path.key, &query, &service).await
@@ -72,17 +71,14 @@ pub async fn get_untagged_action(
 
 async fn untagged(
     key: &str,
-    query: &TagListingQuery,
+    query: &PaginationQuery,
     service: &TreeTagService,
 ) -> Result<Json<TreeIdList>> {
-    let limit = query.get_limit();
-    let mut ids = service
-        .list_untagged(key, query.get_after(), limit + 1)
-        .await?;
+    let after = parse_u64_cursor(query.cursor.as_deref())?.unwrap_or(0);
+    let limit = query.clamped_limit(DEFAULT_TAG_PAGE_SIZE, MAX_TAG_PAGE_SIZE);
+    let mut ids = service.list_untagged(key, after, limit + 1).await?;
 
-    let next = if ids.len() > limit as usize {
-        ids.truncate(limit as usize);
-
+    let next = if take_page_with_has_more(&mut ids, limit) {
         ids.last().copied()
     } else {
         None
@@ -162,8 +158,8 @@ mod tests {
 
         let first = tag_values(
             "osm:id",
-            &TagListingQuery {
-                after: None,
+            &PaginationQuery {
+                cursor: None,
                 limit: Some(2),
             },
             &service,
@@ -180,8 +176,8 @@ mod tests {
 
         let second = tag_values(
             "osm:id",
-            &TagListingQuery {
-                after: Some(2),
+            &PaginationQuery {
+                cursor: Some("2".to_string()),
                 limit: Some(2),
             },
             &service,
@@ -193,6 +189,24 @@ mod tests {
         assert_eq!(second.tags.len(), 1);
         assert_eq!(second.tags[0].tree_id, "3");
         assert_eq!(second.next_cursor, None);
+    }
+
+    #[tokio::test]
+    async fn test_get_tag_values_rejects_malformed_cursor() {
+        let (_state, service) = setup().await;
+
+        let err = tag_values(
+            "osm:id",
+            &PaginationQuery {
+                cursor: Some("not-a-number".to_string()),
+                limit: Some(2),
+            },
+            &service,
+        )
+        .await
+        .expect_err("Malformed cursor should fail.");
+
+        assert!(matches!(err, crate::types::Error::BadRequestMessage(_)));
     }
 
     #[tokio::test]
@@ -215,8 +229,8 @@ mod tests {
 
         let result = untagged(
             "osm:id",
-            &TagListingQuery {
-                after: None,
+            &PaginationQuery {
+                cursor: None,
                 limit: Some(10),
             },
             &service,

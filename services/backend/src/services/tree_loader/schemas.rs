@@ -33,6 +33,8 @@ pub struct TreeRead {
 pub struct TreeList {
     pub trees: Vec<TreeRead>,
     pub users: Vec<UserRead>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_cursor: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -68,6 +70,7 @@ impl TreeList {
         Self {
             trees: items,
             users: vec![],
+            next_cursor: None,
         }
     }
 
@@ -77,7 +80,13 @@ impl TreeList {
         Self {
             users: records,
             trees: self.trees.clone(),
+            next_cursor: self.next_cursor.clone(),
         }
+    }
+
+    pub fn with_next_cursor(mut self, next_cursor: Option<String>) -> Self {
+        self.next_cursor = next_cursor;
+        self
     }
 }
 
