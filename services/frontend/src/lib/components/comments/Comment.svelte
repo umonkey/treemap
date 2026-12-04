@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { locale as appLocale } from '$lib/locale';
+	import { routes } from '$lib/routes';
 	import { getUser } from '$lib/stores/userStore';
 	import type { IComment } from '$lib/types';
 	import { formatDate } from '$lib/utils/strings';
 	import { locale as commentsLocale } from './comments.lang';
 
-	const { comment }: { comment: IComment } = $props();
+	const { comment, showTreeLink = false }: { comment: IComment; showTreeLink?: boolean } = $props();
 
 	const formatRelativeDate = (timestamp: number): string => {
 		const diffDays = Math.floor((Date.now() - timestamp * 1000) / 86_400_000);
@@ -30,12 +31,14 @@
 	<p class="message">{comment.message}</p>
 	<div class="meta">
 		<span class="author">
-			{#if comment.added_by === null}
+			{#if showTreeLink}
+				<a class="tree-link" href={routes.treeDetails(comment.entity_id)}>{comment.entity_id}</a>
+			{:else if comment.added_by === null}
 				{appLocale.commentSystem()}
-			{:else if user}
-				{user.name}
 			{:else}
-				{appLocale.userUnknown()}
+				<a class="author-link" href={routes.userDetails(comment.added_by)}>
+					{user ? user.name : appLocale.userUnknown()}
+				</a>
 			{/if}
 		</span>
 		<span class="date" title={date}>{relativeDate}</span>
@@ -65,5 +68,14 @@
 		gap: var(--gap);
 		font-size: 0.8em;
 		opacity: 0.7;
+	}
+
+	.tree-link,
+	.tree-link:hover,
+	.tree-link:visited,
+	.tree-link:focus,
+	.tree-link:active {
+		color: inherit;
+		text-decoration: none;
 	}
 </style>

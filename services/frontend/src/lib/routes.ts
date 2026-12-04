@@ -81,5 +81,9 @@ export const routes = {
 	toolsRangeSubmit: () => '/tools/range/submit',
 	toolsMerge: () => '/tools/merge',
 	toolsMergePair: (src: string, dst: string) => `/tools/merge/${src}/${dst}`,
-	toolsUnknownSpecies: () => '/tools/unknown-species'
+	toolsUnknownSpecies: () => '/tools/unknown-species',
+	userDetails: (id: string) => `/user/${id}`,
+	userPhotos: (id: string) => `/user/${id}/photos`,
+	userComments: (id: string) => `/user/${id}/comments`,
+	userHistory: (id: string) => `/user/${id}/history`
 };

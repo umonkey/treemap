@@ -1,3 +1,4 @@
+import { addUsers } from '$lib/stores/userStore';
 import type { ITree } from '$lib/types';
 import { cleanup, render } from '@testing-library/svelte';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -65,5 +66,39 @@ describe('DetailsTable', () => {
 		expect(container.querySelector('.details-table')).not.toBeNull();
 		const row = getByText('Status').closest('tr');
 		expect(row?.querySelector('td')?.textContent).toBe('dead');
+	});
+
+	it('renders Added by row linking to user profile when added_by is present', () => {
+		addUsers([
+			{
+				id: 'u1',
+				name: 'Alice',
+				email: 'alice@example.com',
+				picture: '',
+				trees_count: 1,
+				comments_count: 0,
+				updates_count: 0,
+				files_count: 0,
+				last_active_at: 0
+			}
+		]);
+
+		const { getByText } = render(DetailsTable, {
+			props: { tree: makeTree({ added_by: 'u1' }) }
+		});
+
+		const row = getByText('Added by').closest('tr');
+		const link = row?.querySelector('td a');
+		expect(link).not.toBeNull();
+		expect(link?.textContent?.trim()).toBe('Alice');
+		expect(link?.getAttribute('href')).toBe('/user/u1');
+	});
+
+	it('omits Added by row when added_by is empty', () => {
+		const { queryByText } = render(DetailsTable, {
+			props: { tree: makeTree({ added_by: '' }) }
+		});
+
+		expect(queryByText('Added by')).toBeNull();
 	});
 });

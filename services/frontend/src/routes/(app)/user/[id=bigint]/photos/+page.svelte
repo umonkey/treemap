@@ -1,0 +1,111 @@
+<script lang="ts">
+	import { page } from '$app/state';
+	import InfiniteScroll from '$lib/components/layout/InfiniteScroll.svelte';
+	import ImageViewer from '$lib/components/photos/ImageViewer.svelte';
+	import { locale } from '$lib/locale';
+	import { hasPermission } from '$lib/stores/authStore';
+	import { UserPhotosPageState } from './page.svelte.ts';
+
+	const pageState = new UserPhotosPageState();
+	const id = $derived(page.params.id as string);
+
+	const isEmpty = $derived(!pageState.error && !pageState.loading && pageState.slides.length === 0);
+
+	$effect(() => {
+		if (id && $hasPermission('photo:read')) {
+			pageState.reload(id);
+		}
+	});
+
+	const handleLoad = (e: Event) => {
+		const target = e.currentTarget as HTMLImageElement;
+		target.style.opacity = '1';
+	};
+</script>
+
+{#if !$hasPermission('photo:read')}
+	<p>{locale.photoReadDenied()}</p>
+{:else if pageState.error && pageState.slides.length === 0}
+	<p>{pageState.error}</p>
+{:else if isEmpty}
+	<p class="empty">{locale.noPhotosUploaded()}</p>
+{:else}
+	<div class="gallery">
+		<InfiniteScroll
+			onLoadMore={() => pageState.loadMore(id)}
+			enabled={!pageState.loading && pageState.hasMore}
+		>
+			<div class="grid">
+				{#each pageState.slides as item (item.id)}
+					<button
+						type="button"
+						class="tile"
+						onclick={() => pageState.openViewer(item)}
+						title={item.label}
+					>
+						<img src={item.small} loading="lazy" alt="Tree" onload={handleLoad} />
+						{#if item.label}
+							<span class="badge">{item.label}</span>
+						{/if}
+					</button>
+				{/each}
+			</div>
+		</InfiniteScroll>
+
+		{#if pageState.selected}
+			<ImageViewer item={pageState.selected} onClose={pageState.closeViewer} />
+		{/if}
+	</div>
+{/if}
+
+<style>
+	.gallery {
+		position: relative;
+		width: 100%;
+	}
+
+	.empty {
+		margin: 0;
+	}
+
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 8px;
+	}
+
+	.tile {
+		position: relative;
+		display: block;
+		aspect-ratio: 1/1;
+		overflow: hidden;
+		background-color: rgba(128, 128, 128, 0.2);
+		border: none;
+		padding: 0;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.tile img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		color: transparent;
+		background-color: rgba(0, 0, 0, 0.2);
+		opacity: 0;
+		transition: opacity 0.1s ease-in-out;
+	}
+
+	.tile .badge {
+		position: absolute;
+		bottom: 4px;
+		left: 4px;
+		padding: 2px 6px;
+		border-radius: 4px;
+		background-color: rgba(0, 0, 0, 0.55);
+		color: #fff;
+		font-size: 0.8rem;
+		line-height: 1.2;
+	}
+</style>

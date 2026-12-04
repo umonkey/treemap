@@ -1,7 +1,8 @@
 //! File ticket creation and processing.
 
-use super::models::{File, FileKind, FileStatus, FileVariant};
+use super::models::{File, FileDetails, FileKind, FileStatus, FileVariant};
 use super::repository::FileRepository;
+use crate::infra::config::Config;
 use crate::infra::queue::Queue;
 use crate::infra::storage::FileBucket;
 use crate::services::queue_consumer::ProcessFileMessage;
@@ -19,6 +20,7 @@ pub struct FileService {
     storage: Arc<FileBucket>,
     queue: Arc<Queue>,
     thumbnailer: Arc<ThumbnailerService>,
+    config: Arc<Config>,
 }
 
 impl FileService {
@@ -103,6 +105,27 @@ impl FileService {
 
     pub async fn get(&self, id: u64) -> Result<Option<File>> {
         self.files.get(id).await
+    }
+
+    pub async fn list_by_user(
+        &self,
+        user_id: u64,
+        cursor: Option<(u64, u64)>,
+        limit: u64,
+    ) -> Result<Vec<FileDetails>> {
+        let files = self.files.find_by_user(user_id, cursor, limit).await?;
+        let mut result = Vec::with_capacity(files.len());
+
+        for file in files {
+            let variants = self.files.get_variants(file.id).await?;
+            result.push(FileDetails { file, variants });
+        }
+
+        Ok(result)
+    }
+
+    pub fn base_url(&self) -> &str {
+        &self.config.files_base_url
     }
 
     /// Soft-delete a file owned by the caller.
@@ -224,6 +247,7 @@ impl Injectable for FileService {
             storage: ctx.storage(),
             queue: ctx.queue(),
             thumbnailer: Arc::new(ctx.build::<ThumbnailerService>()?),
+            config: ctx.config(),
         })
     }
 }

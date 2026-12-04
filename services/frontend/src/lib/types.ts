@@ -190,6 +190,12 @@ export interface ICommentList {
 	comments: IComment[];
 	users: IUser[];
 	trees: ITree[];
+	next_cursor?: string | null;
+}
+
+export interface IUserFileList {
+	files: ITreeFile[];
+	next_cursor?: string | null;
 }
 
 export interface IChange {

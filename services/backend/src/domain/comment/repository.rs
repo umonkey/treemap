@@ -39,6 +39,39 @@ impl CommentRepository {
         self.query_multiple(query).await
     }
 
+    pub async fn find_by_author(
+        &self,
+        author_id: u64,
+        cursor: Option<(u64, u64)>,
+        limit: u64,
+    ) -> Result<Vec<Comment>> {
+        let rows = match cursor {
+            Some((added_at, id)) => {
+                let sql = format!(
+                    "SELECT * FROM `{TABLE}` WHERE added_by = ?1 AND (added_at < ?2 OR (added_at = ?2 AND id < ?3)) ORDER BY added_at DESC, id DESC LIMIT ?4"
+                );
+                let params = [
+                    Value::from(author_id as i64),
+                    Value::from(added_at as i64),
+                    Value::from(id as i64),
+                    Value::from(limit as i64),
+                ];
+
+                self.db.fetch_sql(&sql, &params).await?
+            }
+            None => {
+                let sql = format!(
+                    "SELECT * FROM `{TABLE}` WHERE added_by = ?1 ORDER BY added_at DESC, id DESC LIMIT ?2"
+                );
+                let params = [Value::from(author_id as i64), Value::from(limit as i64)];
+
+                self.db.fetch_sql(&sql, &params).await?
+            }
+        };
+
+        rows.iter().map(Comment::from_attributes).collect()
+    }
+
     pub async fn count_by_entity(&self, entity_type: CommentEntity, entity_id: u64) -> Result<u64> {
         let query = CountQuery::new(TABLE)
             .with_condition("entity_type", Value::from(entity_type.as_str()))
@@ -226,5 +259,42 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(1, water);
+    }
+
+    #[tokio::test]
+    async fn test_find_by_author_paginates_newest_first() {
+        let repo = setup().await;
+
+        let mut c1 = comment(1, CommentEntity::Tree, 10);
+        c1.added_at = 100;
+        c1.added_by = Some(7);
+
+        let mut c2 = comment(2, CommentEntity::Tree, 11);
+        c2.added_at = 200;
+        c2.added_by = Some(7);
+
+        let mut c3 = comment(3, CommentEntity::Tree, 12);
+        c3.added_at = 200;
+        c3.added_by = Some(7);
+
+        let mut c4 = comment(4, CommentEntity::Tree, 13);
+        c4.added_at = 300;
+        c4.added_by = Some(8);
+
+        for c in [&c1, &c2, &c3, &c4] {
+            repo.add(c).await.unwrap();
+        }
+
+        let first = repo.find_by_author(7, None, 2).await.unwrap();
+        let first_ids: Vec<u64> = first.iter().map(|c| c.id).collect();
+        assert_eq!(first_ids, vec![3, 2]);
+
+        let last = first.last().unwrap();
+        let second = repo
+            .find_by_author(7, Some((last.added_at, last.id)), 2)
+            .await
+            .unwrap();
+        let second_ids: Vec<u64> = second.iter().map(|c| c.id).collect();
+        assert_eq!(second_ids, vec![1]);
     }
 }

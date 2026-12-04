@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { showInfo } from '$lib/errors';
 	import { locale } from '$lib/locale';
+	import { routes } from '$lib/routes';
+	import { getUser } from '$lib/stores/userStore';
 	import type { ITree } from '$lib/types';
 	import { formatState } from '$lib/utils/trees';
 
@@ -13,6 +15,8 @@
 	const hasLocation = $derived(Number.isFinite(tree.lat) && Number.isFinite(tree.lon));
 	const coordsText = $derived(hasLocation ? `${tree.lat.toFixed(6)}, ${tree.lon.toFixed(6)}` : '');
 	const hasId = $derived(Boolean(tree.id));
+	const addedByUser = $derived(tree.added_by ? $getUser(tree.added_by) : undefined);
+	const hasAddedBy = $derived(Boolean(tree.added_by));
 	const notes = $derived(tree.notes?.trim() ?? '');
 
 	const copyText = async (text: string) => {
@@ -27,7 +31,7 @@
 	};
 </script>
 
-{#if hasYear || hasStatus || hasLocation || hasId || notes}
+{#if hasYear || hasStatus || hasLocation || hasId || hasAddedBy || notes}
 	<table class="details-table">
 		<tbody>
 			{#if hasYear}
@@ -69,6 +73,16 @@
 						>
 							{tree.id}
 						</button>
+					</td>
+				</tr>
+			{/if}
+			{#if hasAddedBy}
+				<tr>
+					<th>{locale.addedByLabel()}</th>
+					<td>
+						<a href={routes.userDetails(tree.added_by)}>
+							{addedByUser ? addedByUser.name : locale.userUnknown()}
+						</a>
 					</td>
 				</tr>
 			{/if}

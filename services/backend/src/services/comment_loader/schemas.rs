@@ -22,6 +22,8 @@ pub struct CommentList {
     pub comments: Vec<CommentRead>,
     pub users: Vec<UserRead>,
     pub trees: Vec<TreeRead>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_cursor: Option<String>,
 }
 
 impl CommentList {
@@ -36,7 +38,13 @@ impl CommentList {
             comments,
             users,
             trees,
+            next_cursor: None,
         }
+    }
+
+    pub fn with_next_cursor(mut self, next_cursor: Option<String>) -> Self {
+        self.next_cursor = next_cursor;
+        self
     }
 }
 
@@ -72,5 +80,19 @@ mod tests {
         let read = CommentRead::from_record(&record);
 
         assert_eq!(None, read.added_by);
+    }
+
+    #[test]
+    fn test_comment_list_omits_none_next_cursor() {
+        let list = CommentList::from_records(&[], &[], &[]);
+        let json = serde_json::to_value(&list).expect("Error serializing comments.");
+        assert!(json.get("next_cursor").is_none());
+
+        let with_cursor = list.with_next_cursor(Some("100:1".to_string()));
+        let json = serde_json::to_value(&with_cursor).expect("Error serializing comments.");
+        assert_eq!(
+            json.get("next_cursor").and_then(|v| v.as_str()),
+            Some("100:1")
+        );
     }
 }

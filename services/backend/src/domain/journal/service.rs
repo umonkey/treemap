@@ -108,6 +108,17 @@ impl JournalService {
             .find_changes(EntityKind::Tree, tree_id, limit, offset)
             .await
     }
+
+    pub async fn user_history(
+        &self,
+        actor_id: u64,
+        limit: Option<u64>,
+        offset: Option<u64>,
+    ) -> Result<Vec<JournalChange>> {
+        self.entries
+            .find_changes_by_actor(actor_id, limit, offset)
+            .await
+    }
 }
 
 impl Injectable for JournalService {

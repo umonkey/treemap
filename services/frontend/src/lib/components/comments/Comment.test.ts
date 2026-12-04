@@ -1,5 +1,7 @@
 import { locale } from '$lib/locale';
-import type { IComment } from '$lib/types';
+import { routes } from '$lib/routes';
+import { addUsers } from '$lib/stores/userStore';
+import type { IComment, IUser } from '$lib/types';
 import { cleanup, render } from '@testing-library/svelte';
 import { afterEach, describe, expect, test } from 'vitest';
 import Comment from './Comment.svelte';
@@ -14,6 +16,19 @@ const comment = (overrides: Partial<IComment> = {}): IComment => ({
 	...overrides
 });
 
+const user = (overrides: Partial<IUser> = {}): IUser => ({
+	id: 'user1',
+	name: 'Alice',
+	email: 'alice@example.com',
+	picture: '',
+	trees_count: 1,
+	comments_count: 2,
+	updates_count: 3,
+	files_count: 4,
+	last_active_at: 0,
+	...overrides
+});
+
 describe('Comment', () => {
 	afterEach(cleanup);
 
@@ -23,5 +38,38 @@ describe('Comment', () => {
 		});
 
 		expect(container.textContent).toContain(locale.commentSystem());
+	});
+
+	test('renders an author link when added_by is set and user is unknown', () => {
+		const { container } = render(Comment, {
+			props: { comment: comment({ added_by: 'missing-user' }) }
+		});
+
+		const link = container.querySelector('a.author-link');
+		expect(link?.getAttribute('href')).toBe(routes.userDetails('missing-user'));
+		expect(link?.textContent?.trim()).toBe(locale.userUnknown());
+	});
+
+	test('renders an author link with user name when user is loaded', () => {
+		addUsers([user({ id: 'user1', name: 'Alice' })]);
+
+		const { container } = render(Comment, {
+			props: { comment: comment({ added_by: 'user1' }) }
+		});
+
+		const link = container.querySelector('a.author-link');
+		expect(link?.getAttribute('href')).toBe(routes.userDetails('user1'));
+		expect(link?.textContent?.trim()).toBe('Alice');
+	});
+
+	test('renders a plain-styled tree link when showTreeLink is true', () => {
+		const { container } = render(Comment, {
+			props: { comment: comment({ entity_id: '42', added_by: 'user1' }), showTreeLink: true }
+		});
+
+		const treeLink = container.querySelector('a.tree-link');
+		expect(treeLink?.getAttribute('href')).toBe(routes.treeDetails('42'));
+		expect(treeLink?.textContent?.trim()).toBe('42');
+		expect(container.querySelector('a.author-link')).toBeNull();
 	});
 });

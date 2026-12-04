@@ -1,9 +1,12 @@
 import type {
+	IChangeList,
+	ICommentList,
 	IHeatMapList,
 	ILikeList,
 	IMeResponse,
 	IResponse,
 	IUser,
+	IUserFileList,
 	IUserList,
 	IUserWithRights
 } from '$lib/types';
@@ -140,4 +143,51 @@ export async function updateUser(id: string, props: Partial<IUser>): Promise<IRe
 
 export async function getUserHeatMap(id: string): Promise<IResponse<IHeatMapList>> {
 	return await request('GET', `v1/users/${id}/heatmap`);
+}
+
+const getUserFeed = async <T>(
+	path: string,
+	cursor?: string | null,
+	limit?: number
+): Promise<IResponse<T>> => {
+	const params = new URLSearchParams();
+	if (cursor) {
+		params.set('cursor', cursor);
+	}
+	if (limit !== undefined) {
+		params.set('limit', limit.toString());
+	}
+	const query = params.toString();
+	const url = query ? `${path}?${query}` : path;
+
+	return await request('GET', url, {
+		headers: {
+			'Content-Type': 'application/json',
+			...getAuthHeaders()
+		}
+	});
+};
+
+export async function getUserFiles(
+	id: string,
+	cursor?: string | null,
+	limit?: number
+): Promise<IResponse<IUserFileList>> {
+	return await getUserFeed(`v1/users/${id}/files`, cursor, limit);
+}
+
+export async function getUserComments(
+	id: string,
+	cursor?: string | null,
+	limit?: number
+): Promise<IResponse<ICommentList>> {
+	return await getUserFeed(`v1/users/${id}/comments`, cursor, limit);
+}
+
+export async function getUserHistory(
+	id: string,
+	cursor?: string | null,
+	limit?: number
+): Promise<IResponse<IChangeList>> {
+	return await getUserFeed(`v1/users/${id}/history`, cursor, limit);
 }

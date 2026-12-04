@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { IChange } from '$lib/types';
 	import { locale } from '$lib/locale';
+	import { routes } from '$lib/routes';
 	import { format } from './hooks';
 
 	const { changes }: { changes: IChange[] } = $props();
@@ -34,7 +35,13 @@
 							</div>
 						{/each}
 					</div>
-					<div class="attribution">{group.userName} · {group.date}</div>
+					<div class="attribution">
+						{#if group.userId}
+							<a href={routes.userDetails(group.userId)}>{group.userName}</a> · {group.date}
+						{:else}
+							{group.userName} · {group.date}
+						{/if}
+					</div>
 				</div>
 			</div>
 		{/each}
