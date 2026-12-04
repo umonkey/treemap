@@ -1,5 +1,6 @@
 <script lang="ts">
 	import CloseIcon from '$lib/icons/CloseIcon.svelte';
+	import { routes } from '$lib/routes';
 	import type { IGalleryItem } from '$lib/types';
 	import { ImageViewerLogic } from './ImageViewer.svelte.ts';
 
@@ -54,7 +55,15 @@
 		onpointercancel={viewer.handlePointerUp}
 	/>
 	<button class="close" aria-label="Close" onclick={onClose}><CloseIcon /></button>
-	{#if item.description}
+	{#if item.authorId && item.authorName}
+		<p class="caption">
+			{#if item.dateLabel}{`${item.dateLabel} by `} {/if} <a
+				class="author-link"
+				href={routes.userDetails(item.authorId)}
+				onclick={onClose}>{item.authorName}</a
+			>
+		</p>
+	{:else if item.description}
 		<p class="caption">{item.description}</p>
 	{/if}
 </div>
@@ -144,6 +153,16 @@
 		-webkit-box-orient: vertical;
 		line-clamp: 2;
 		overflow: hidden;
+	}
+
+	.author-link,
+	.author-link:hover,
+	.author-link:visited,
+	.author-link:focus,
+	.author-link:active {
+		pointer-events: auto;
+		color: inherit;
+		text-decoration: none;
 	}
 
 	@media screen and (max-width: 1023px) {

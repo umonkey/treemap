@@ -320,6 +320,9 @@ export interface IGalleryItem {
 	large: string;
 	label: string;
 	description: string;
+	authorId?: string;
+	authorName?: string;
+	dateLabel?: string;
 }
 
 export interface IHeatMap {

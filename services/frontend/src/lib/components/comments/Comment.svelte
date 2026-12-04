@@ -74,7 +74,12 @@
 	.tree-link:hover,
 	.tree-link:visited,
 	.tree-link:focus,
-	.tree-link:active {
+	.tree-link:active,
+	.author-link,
+	.author-link:hover,
+	.author-link:visited,
+	.author-link:focus,
+	.author-link:active {
 		color: inherit;
 		text-decoration: none;
 	}

@@ -107,4 +107,13 @@
 		opacity: 0.7;
 		margin-top: 0.25rem;
 	}
+
+	.attribution a,
+	.attribution a:hover,
+	.attribution a:visited,
+	.attribution a:focus,
+	.attribution a:active {
+		color: inherit;
+		text-decoration: none;
+	}
 </style>

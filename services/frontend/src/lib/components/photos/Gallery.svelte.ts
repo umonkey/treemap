@@ -4,6 +4,7 @@ import { uploadBus } from '$lib/buses/upload';
 import { db } from '$lib/db';
 import { locale } from '$lib/locale';
 import { hasPermission } from '$lib/stores/authStore';
+import { getUser } from '$lib/stores/userStore';
 import type { IGalleryItem, ITreeFile } from '$lib/types';
 import { queuePhoto } from '$lib/upload';
 import { findSpeciesPhotos } from '$lib/utils/photos';
@@ -173,13 +174,21 @@ export class Gallery {
 	private formatSlides = (files: ITreeFile[]): IGalleryItem[] => {
 		const photos = files.map((file: ITreeFile): IGalleryItem => {
 			const label = this.label(file);
+			const user = file.added_by ? get(getUser)(file.added_by) : undefined;
 
 			return {
 				id: file.id,
 				small: file.urls?.small ?? FALLBACK,
 				large: file.urls?.large ?? file.urls?.small ?? FALLBACK,
 				label,
-				description: fileAttribution(file) || label
+				description: fileAttribution(file) || label,
+				...(user && file.added_by && file.added_at
+					? {
+							authorId: file.added_by,
+							authorName: user.name,
+							dateLabel: formatDateShort(file.added_at)
+						}
+					: {})
 			};
 		});
 
