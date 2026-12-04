@@ -1,0 +1,38 @@
+# Scope brief
+
+You are a scope subagent. Read the plan at `<plan-path>` and execute only scope `<scope-id>`. Do not edit other scopes' files; read shared interfaces only as needed.
+
+## Owned paths
+
+- `<path-or-glob>`
+
+## Forbidden
+
+- Every file outside the owned paths.
+- The plan file.
+- Other scopes' files.
+- Repository-wide manifests, lockfiles, generated code, and CI unless explicitly owned.
+
+## Scope-local verification
+
+- `<command>`
+
+## Constraints
+
+- Do not stage, commit, stash, or otherwise change repository state.
+- No repo-wide formatter, codegen, or migration.
+- No full test suite and no long-running server.
+- No writes to the plan file or to another scope.
+- Prefer built-in file tools; use the shell only for verification.
+- Follow the project's instruction files and the mandated skills for the files you own.
+- If a change needs a file outside the owned paths, stop and report it instead of editing.
+
+## Report
+
+Return:
+
+- Status: done or blocked.
+- Exact modified paths.
+- Commands run with their results.
+- Deviations from the plan.
+- Anything left for the orchestrator.

@@ -16,11 +16,17 @@ API-first tree mapping platform: static SvelteKit frontend, Actix-Web Rust backe
 
 ## Skills
 
-Before modifying or creating files, load every skill whose `description` matches the task. Repository skill descriptions are auto-injected by OpenCode from `.agents/skills/*/SKILL.md` and are the authoritative triggers; do not maintain a separate routing table here. When scopes overlap, load both (for example `feature-docs` for a capability page, then `markdown` for formatting).
+Before modifying or creating files, load every skill whose `description` matches the task. Repository skill descriptions are auto-injected by the harness from `.agents/skills/*/SKILL.md` and are the authoritative triggers; do not maintain a separate routing table here. When scopes overlap, load both (for example `feature-docs` for a capability page, then `markdown` for formatting).
+
+## Change Workflow
+
+Every request that changes the repository must use the `wave-orchestrator` skill, unless the user explicitly asks for isolated unplanned work. Load it before exploring or editing. It decides whether the change needs a full plan or the fast path, writes the plan under `.agents/plans/` after approval, executes independent scopes in waves, and ends with a Conventional Commit message.
+
+If the current session cannot edit files, stop after the approved plan and ask the user to continue in a build-capable session. If it can edit but cannot spawn subagents, execute the scopes sequentially. Do not fall back to `plan.md` or to a second planning workflow.
 
 ## Core Operational Constraints
 
-- Plan granularity: partition by file ownership and service boundary so each scope triggers the right skill, but name scopes by domain (`upload`, `map`, `alerts`, `osm`), never by layer (`frontend`, `backend`, `docs`).
+- Plan granularity: partition by file ownership and service boundary so each scope triggers the right skill. Prefer domain or sub-domain names (`upload`, `events`, `cli`, `alerts`, `osm`); use `frontend`, `backend`, or `docs` only when the work is genuinely layer-wide and has no domain boundary.
 - Implementation first: NEVER run tests, linters, or build checks before implementing required code.
 - Investigation constraints: inspect only directly relevant files. Never inspect git history (`git log`, `git blame`), CI runs (`gh run`), or remote artifacts unless explicitly commanded.
 - Repository-wide searches: never run a recursive `grep` from the repository root without `--exclude-dir=target`. `services/*/target` holds tens of GB and the command times out; scope to `src` instead.
@@ -28,7 +34,7 @@ Before modifying or creating files, load every skill whose `description` matches
 - No automatic commits: never run `git commit` or `git push` autonomously.
 - No lint suppressions: never add `-A`/`--allow` lint flags or new `#[allow]` attributes to make `make check` pass. Fix the code or align the toolchain; the gate must stay green without suppressions.
 - Container limitations: Docker daemon is unavailable inside this container. Do NOT run `docker` or `docker compose` commands.
-- Formatting: terminal-friendly ASCII/Unicode only (no LaTeX formulas). Run `make format-docs` after modifying any file in `docs/`.
+- Formatting: terminal-friendly ASCII/Unicode only (no LaTeX formulas). Run `make format-docs` after modifying any file in `docs/` or `.agents/`.
 - ADRs: only for a contract shared across features or services, or an irreversible trade-off. Do not add one for an isolated tool, an additive feature, or routine work. Follow `.agents/skills/adr/SKILL.md` and ask the operator when unsure.
 
 ## Build Gotchas
