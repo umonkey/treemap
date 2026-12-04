@@ -1,29 +1,30 @@
 <script lang="ts">
-	import UserPic from '$lib/components/layout/UserPic.svelte';
 	import type { IChange } from '$lib/types';
 	import { locale } from '$lib/locale';
 	import { format } from './hooks';
 
-	const { changes } = $props<{
-		changes: IChange[];
-	}>();
+	const { changes }: { changes: IChange[] } = $props();
+
+	const groups = $derived(format(changes));
 </script>
 
 <div class="change-list">
-	{#if changes.length > 0}
-		{#each format(changes) as rec}
-			<div class="record">
-				<div class="userpic-cell">
-					<UserPic
-						src={rec.picture}
-						name={rec.userName}
-						alt={rec.userName ?? 'userpic'}
-						class="history-pic"
-					/>
+	{#if groups.length > 0}
+		{#each groups as group, i}
+			<div class="commit-item">
+				<div class="timeline" aria-hidden="true">
+					<div class="marker"></div>
+					{#if i < groups.length - 1}
+						<div class="line"></div>
+					{/if}
 				</div>
-				<div>
-					<div class="header">{rec.header}</div>
-					<div class="body">{rec.body}</div>
+				<div class="content">
+					<div class="lines">
+						{#each group.lines as line}
+							<div class="line-text">{line}</div>
+						{/each}
+					</div>
+					<div class="attribution">{group.userName} · {group.date}</div>
 				</div>
 			</div>
 		{/each}
@@ -36,31 +37,57 @@
 	.change-list {
 		display: flex;
 		flex-direction: column;
-		gap: 1rem;
 		margin-top: 1rem;
-		overflow-x: hidden;
 	}
 
-	.record {
+	.commit-item {
 		display: flex;
 		flex-direction: row;
-		gap: 1rem;
-
-		.userpic-cell {
-			flex: 0 0 30px;
-		}
+		gap: 0.75rem;
 	}
 
-	:global(.history-pic) {
-		width: 30px;
-		height: 30px;
+	.timeline {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		flex-shrink: 0;
+		width: 1rem;
+	}
+
+	.marker {
+		width: 10px;
+		height: 10px;
 		border-radius: 50%;
-		border: 2px solid #fff;
-		box-sizing: border-box;
-		object-fit: cover;
+		background-color: var(--pico-primary, currentColor);
+		margin-top: 0.45rem;
+		flex-shrink: 0;
 	}
 
-	.body {
-		padding-left: 2rem;
+	.line {
+		width: 2px;
+		flex: 1;
+		background-color: var(--pico-muted-border-color, #ccc);
+		margin-top: 0.25rem;
+	}
+
+	.content {
+		padding-bottom: 1rem;
+		min-width: 0;
+	}
+
+	.commit-item:last-child .content {
+		padding-bottom: 0;
+	}
+
+	.lines {
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+	}
+
+	.attribution {
+		font-size: 0.85em;
+		opacity: 0.7;
+		margin-top: 0.25rem;
 	}
 </style>

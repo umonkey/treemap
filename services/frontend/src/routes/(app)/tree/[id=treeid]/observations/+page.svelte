@@ -2,7 +2,6 @@
 	import { page } from '$app/state';
 	import { locale } from '$lib/locale';
 	import { isAuthenticated } from '$lib/stores/authStore';
-	import { getUser } from '$lib/stores/userStore';
 	import AuthWrapper from '$lib/ui/auth-wrapper/AuthWrapper.svelte';
 	import CheckInput from '$lib/ui/check-input/CheckInput.svelte';
 	import HelpButton from '$lib/ui/help-button/HelpButton.svelte';
@@ -17,13 +16,6 @@
 			pageState.reload(id);
 		}
 	});
-
-	const user = $derived($getUser(pageState.observation.created_by));
-	const date = $derived(
-		pageState.observation.created_at > 0
-			? new Date(pageState.observation.created_at * 1000).toISOString().split('T')[0]
-			: ''
-	);
 
 	const fields: { id: ObservationField; label: string }[] = [
 		{ id: 'bark_damage', label: locale.observationBarkDamage() },
@@ -46,18 +38,6 @@
 </script>
 
 <AuthWrapper>
-	<div class="observation-status">
-		{#if !pageState.loading}
-			{#if pageState.observation.created_at > 0 && pageState.observation.created_by}
-				<p>Last observation made on {date} by {user?.name ?? 'unknown user'}</p>
-			{:else}
-				<p>There are no observations for this tree, add the first one.</p>
-			{/if}
-		{:else}
-			<p>Loading...</p>
-		{/if}
-	</div>
-
 	<table class="observation-table">
 		<tbody>
 			{#each fields as field}
@@ -112,10 +92,5 @@
 	.help-cell {
 		width: 40px;
 		text-align: right;
-	}
-
-	.observation-status {
-		color: var(--text-color-secondary);
-		font-size: 0.9em;
 	}
 </style>
