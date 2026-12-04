@@ -3,7 +3,7 @@
 use super::models::TreeFile;
 use super::repository::TreeFileRepository;
 use crate::domain::file::FileRepository;
-use crate::domain::tree::TreeRepository;
+use crate::domain::tree::{Tree, TreeRepository};
 use crate::domain::user::UserRepository;
 use crate::services::{Context, Injectable};
 use crate::types::{Error, Result};
@@ -74,7 +74,7 @@ impl TreeFileService {
     }
 
     /// Set the tree thumbnail to a file owned by the caller.
-    pub async fn set_thumbnail(&self, tree_id: u64, file_id: u64, user_id: u64) -> Result<()> {
+    pub async fn set_thumbnail(&self, tree_id: u64, file_id: u64, user_id: u64) -> Result<Tree> {
         self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
 
         let file = self.files.get(file_id).await?.ok_or(Error::FileNotFound)?;
@@ -93,7 +93,7 @@ impl TreeFileService {
 
         info!("Thumbnail for tree {tree_id} changed to file {file_id} by {user_id}.");
 
-        Ok(())
+        self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)
     }
 
     async fn set_thumbnail_if_empty(&self, tree_id: u64, file_id: u64, user_id: u64) -> Result<()> {

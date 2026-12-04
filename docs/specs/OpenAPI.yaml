@@ -265,7 +265,7 @@ paths:
             schema:
               $ref: "#/components/schemas/AddTreePayload"
       responses:
-        "200":
+        "201":
           description: Created trees (`users` array is empty)
           content:
             application/json:
@@ -669,8 +669,12 @@ paths:
             schema:
               $ref: "#/components/schemas/ThumbnailPayload"
       responses:
-        "202":
-          description: Thumbnail update accepted
+        "200":
+          description: Updated tree details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SingleTreeResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -723,8 +727,12 @@ paths:
             schema:
               $ref: "#/components/schemas/LatLon"
       responses:
-        "202":
-          description: Position update accepted
+        "200":
+          description: Updated tree details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SingleTreeResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":

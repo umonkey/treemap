@@ -123,26 +123,38 @@ export async function getGeoJSON(
 }
 
 export async function addTree(props: IAddTreesRequest): Promise<IResponse<ITreeList>> {
-	return await request('POST', 'v1/trees', {
+	const res = await request<ITreeList>('POST', 'v1/trees', {
 		body: JSON.stringify(props),
 		headers: {
 			'Content-Type': 'application/json',
 			...getAuthHeaders()
 		}
 	});
+
+	if (res.status >= 200 && res.status < 300 && res.data) {
+		addTrees(res.data.trees);
+	}
+
+	return res;
 }
 
 export async function replaceTree(
 	id: string,
 	props: IReplaceTreeRequest
 ): Promise<IResponse<ITreeList>> {
-	return await request('PUT', `v1/trees/${id}/replace`, {
+	const res = await request<ITreeList>('PUT', `v1/trees/${id}/replace`, {
 		body: JSON.stringify(props),
 		headers: {
 			'Content-Type': 'application/json',
 			...getAuthHeaders()
 		}
 	});
+
+	if (res.status === 200 && res.data) {
+		addTrees(res.data.trees);
+	}
+
+	return res;
 }
 
 export async function updateTree(id: string, props: ITreeUpdatePayload): Promise<IResponse<ITree>> {
@@ -318,14 +330,23 @@ export async function getLikedTrees({
 	});
 }
 
-export async function changeTreeThumbnail(tree: string, file: string): Promise<IResponse<void>> {
-	return await request('PUT', `v1/trees/${tree}/thumbnail`, {
+export async function changeTreeThumbnail(
+	tree: string,
+	file: string
+): Promise<IResponse<ISingleTree>> {
+	const res = await request<ISingleTree>('PUT', `v1/trees/${tree}/thumbnail`, {
 		body: JSON.stringify({ file }),
 		headers: {
 			'Content-Type': 'application/json',
 			...getAuthHeaders()
 		}
 	});
+
+	if (res.status === 200 && res.data) {
+		addTrees([res.data]);
+	}
+
+	return res;
 }
 
 export async function likeTree(id: string): Promise<IResponse<void>> {

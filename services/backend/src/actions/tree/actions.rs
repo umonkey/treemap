@@ -101,7 +101,7 @@ async fn add_trees(
 
     let response = TreeList::from_trees(&trees);
 
-    Ok(HttpResponse::Ok().json(response))
+    Ok(HttpResponse::Created().json(response))
 }
 
 #[get("/new")]
@@ -273,14 +273,15 @@ pub async fn move_tree_action(
     path: Path<PathInfo>,
     payload: Json<MoveRequestPayload>,
     service: Injected<TreeService>,
-) -> Result<HttpResponse> {
-    service
+    loader: Injected<TreeLoader>,
+) -> Result<Json<SingleTreeResponse>> {
+    let tree = service
         .move_tree(path.id, *user_id, payload.lat, payload.lon)
         .await?;
 
-    Ok(HttpResponse::Accepted()
-        .content_type("application/json")
-        .finish())
+    let res = loader.load_single(&tree).await?;
+
+    Ok(Json(res))
 }
 
 #[put("/{id:\\d+}/replace")]
@@ -459,14 +460,15 @@ pub async fn update_tree_thumbnail_action(
     path: Path<PathInfo>,
     payload: Json<ThumbnailPayload>,
     service: Injected<TreeFileService>,
-) -> Result<HttpResponse> {
+    loader: Injected<TreeLoader>,
+) -> Result<Json<SingleTreeResponse>> {
     let file_id = payload.file.parse().map_err(|_| Error::BadImage)?;
 
-    service.set_thumbnail(path.id, file_id, *user_id).await?;
+    let tree = service.set_thumbnail(path.id, file_id, *user_id).await?;
 
-    Ok(HttpResponse::Accepted()
-        .content_type("application/json")
-        .finish())
+    let res = loader.load_single(&tree).await?;
+
+    Ok(Json(res))
 }
 
 #[get("/{id:\\d+}/actors")]

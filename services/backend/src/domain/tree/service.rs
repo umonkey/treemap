@@ -116,7 +116,7 @@ impl TreeService {
         self.trees.get_liked_by_user(user_id, count, skip).await
     }
 
-    pub async fn move_tree(&self, tree_id: u64, user_id: u64, lat: f64, lon: f64) -> Result<()> {
+    pub async fn move_tree(&self, tree_id: u64, user_id: u64, lat: f64, lon: f64) -> Result<Tree> {
         let tree = self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
 
         self.trees.r#move(&tree, lat, lon, user_id).await?;
@@ -125,7 +125,7 @@ impl TreeService {
 
         self.users.increment_update_count(user_id).await?;
 
-        Ok(())
+        self.get_tree(tree_id).await
     }
 
     pub async fn replace_tree(&self, req: ReplaceTreeRequest) -> Result<Vec<Tree>> {

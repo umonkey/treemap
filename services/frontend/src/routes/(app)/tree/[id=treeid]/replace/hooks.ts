@@ -4,7 +4,6 @@
 
 import { getTree, replaceTree } from '$lib/api/trees';
 import { goto, routes } from '$lib/routes';
-import { addTrees } from '$lib/stores/treeStore';
 import { addUsers } from '$lib/stores/userStore';
 import type { IReplaceTreeRequest, ITree } from '$lib/types';
 import { get } from 'svelte/store';
@@ -68,8 +67,6 @@ export const editor = (tree_id: string) => {
 		await replaceTree(tree_id, req)
 			.then((res) => {
 				if (res.status >= 200 && res.status < 300 && res.data) {
-					addTrees(res.data.trees);
-
 					if (res.data.trees.length === 2) {
 						goto(routes.treeDetails(res.data.trees[1].id));
 					} else {

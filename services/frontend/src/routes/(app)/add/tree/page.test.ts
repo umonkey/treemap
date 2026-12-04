@@ -40,7 +40,7 @@ beforeEach(() => {
 		if (req.method === 'POST' && req.url === 'https://api.treemaps.app/v1/trees') {
 			return {
 				ok: true,
-				status: 200,
+				status: 201,
 				json: async () =>
 					({
 						trees: [
@@ -180,7 +180,7 @@ describe('add page', async () => {
 				request = req;
 
 				return {
-					status: 200,
+					status: 201,
 					data: {
 						trees: [{ ...DEFAULT_TREE, id: 'added1' }],
 						users: []
