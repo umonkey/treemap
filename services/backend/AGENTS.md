@@ -43,6 +43,8 @@ Public API resources live under `/v1` (trees, alerts, files, upload, species, wa
 
 ## Queue Commands
 
+`docs/specs/AsyncAPI.yaml` is the contract for the queue. Update it before changing a command, its parameters, the envelope, or the retry semantics.
+
 A queued command exists in three hand-maintained places, and the compiler does not cross-check them:
 
 1. The message struct, its `encode()`, and the `QueueCommand` variant in `src/services/queue_consumer/schemas.rs`.

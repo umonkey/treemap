@@ -1,0 +1,575 @@
+asyncapi: 3.1.0
+id: urn:treemap:sqs:trees_updates
+
+info:
+  title: Tree Mapping Background Queue
+  version: 1.0.0
+  description: |
+    Contract for the `trees_updates` SQS queue used by `services/backend` for
+    background work. The backend is both the producer and the consumer.
+
+    ## Envelope
+
+    Every message body is a UTF-8 JSON object with two top-level fields:
+
+    ```json
+    {"command": "ProcessFile", "params": {"id": 12345}}
+    ```
+
+    `command` is a case-sensitive, PascalCase discriminator. `params` is an
+    object whose shape depends on the command. Unknown top-level fields and
+    unknown `params` fields are ignored by the decoder.
+
+    There is no SNS envelope, no base64 encoding, and no SQS message
+    attributes. The body is self-describing.
+
+    ## Delivery
+
+    The queue is a standard (non-FIFO) SQS queue. Delivery is at-least-once
+    and ordering is not guaranteed. Handlers must tolerate duplicates and
+    reordering.
+
+    The `dispatch-queue` daemon receives one message at a time with a
+    10-second long poll. On success it deletes the message. On a handler
+    error it calls `ChangeMessageVisibility` with
+    `60 * (receive_count + 1)` seconds, so retries back off linearly.
+
+    A body that is not valid JSON, has no `command`, has no `params` object,
+    or names an unknown command is logged and deleted. It is not retried.
+    Changing a command name or a parameter shape is therefore a breaking
+    change for in-flight messages.
+
+    Queue attributes that the code does not fix - the dead-letter queue,
+    `maxReceiveCount`, message retention, and the default visibility timeout -
+    are deployment configuration. The consumer requests 10-second long
+    polling explicitly and overrides visibility only on failure.
+
+    ## Local development
+
+    When `sqs_url` is unset, the backend uses the SQLite `queue_messages`
+    table with the same envelope and the same handler code. That driver stops
+    selecting a message after 10 attempts.
+
+    ## Compatibility
+
+    Add a new command instead of changing an existing one. If a parameter
+    must change, drain the queue before deploying the consumer, or introduce
+    a new command name. The all-commands decode test in
+    `services/backend/src/services/queue_encoder/mod.rs` must cover every
+    variant.
+
+defaultContentType: application/json
+
+servers:
+  production:
+    host: sqs.{region}.amazonaws.com
+    protocol: sqs
+    protocolVersion: "2012-11-05"
+    description: |
+      Production queue. The queue URL is configured with `sqs_url`; the
+      shipped value points at the `trees_updates` queue in `eu-west-1`. The
+      region is derived from the queue URL host.
+    variables:
+      region:
+        default: eu-west-1
+        description: AWS region that hosts the queue.
+    security:
+      - $ref: "#/components/securitySchemes/awsSigV4"
+
+channels:
+  treesUpdates:
+    address: trees_updates
+    title: Background work queue
+    description: |
+      Single work queue for the backend. All commands share this channel;
+      `command` selects the handler. The queue is not FIFO, so messages for
+      the same entity can arrive out of order.
+    bindings:
+      sqs:
+        queue:
+          name: trees_updates
+          fifoQueue: false
+    messages:
+      ProcessFile:
+        $ref: "#/components/messages/ProcessFile"
+      UpdateTreeAddress:
+        $ref: "#/components/messages/UpdateTreeAddress"
+      AddPhoto:
+        $ref: "#/components/messages/AddPhoto"
+      UpdateUserpic:
+        $ref: "#/components/messages/UpdateUserpic"
+      UpdatePanoramaStats:
+        $ref: "#/components/messages/UpdatePanoramaStats"
+      DownloadPanoramaLogs:
+        $ref: "#/components/messages/DownloadPanoramaLogs"
+
+operations:
+  sendProcessFile:
+    action: send
+    channel:
+      $ref: "#/channels/treesUpdates"
+    messages:
+      - $ref: "#/channels/treesUpdates/messages/ProcessFile"
+    summary: Enqueue file processing
+    description: |
+      Sent after the client finishes an upload
+      (`POST /v1/upload/{id}/finish`). The file is marked `processing` before
+      the message is sent.
+    tags:
+      - name: Files
+
+  receiveProcessFile:
+    action: receive
+    channel:
+      $ref: "#/channels/treesUpdates"
+    messages:
+      - $ref: "#/channels/treesUpdates/messages/ProcessFile"
+    summary: Process an uploaded file
+    description: |
+      Handled by `dispatch-queue`. Reads the original, writes the small and
+      large variants, and marks the file `ready`. Re-enqueueing is safe. A
+      missing, deleted, or already-ready file is a no-op. A processing
+      failure marks the file `failed` and returns an error, so SQS retries it.
+    tags:
+      - name: Files
+
+  sendUpdateTreeAddress:
+    action: send
+    channel:
+      $ref: "#/channels/treesUpdates"
+    messages:
+      - $ref: "#/channels/treesUpdates/messages/UpdateTreeAddress"
+    summary: Enqueue tree address resolution
+    description: |
+      Sent on tree creation (`POST /v1/trees`) and on a tree update that
+      clears the address (`PUT /v1/trees/{id}`). The tree row is written
+      before the message is sent.
+    tags:
+      - name: Trees
+
+  receiveUpdateTreeAddress:
+    action: receive
+    channel:
+      $ref: "#/channels/treesUpdates"
+    messages:
+      - $ref: "#/channels/treesUpdates/messages/UpdateTreeAddress"
+    summary: Resolve and persist a tree address
+    description: |
+      Resolves the address with Nominatim outside the write transaction, then
+      persists it. A missing tree or an empty geocoding result is a no-op.
+    tags:
+      - name: Trees
+
+  sendAddPhoto:
+    action: send
+    channel:
+      $ref: "#/channels/treesUpdates"
+    messages:
+      - $ref: "#/channels/treesUpdates/messages/AddPhoto"
+    summary: Enqueue a tree photo attachment
+    description: |
+      Sent when photos are added to a tree (`POST /v1/trees/{id}/photos`),
+      when a tree is created with files, and when a tree is replaced with
+      files (`PUT /v1/trees/{id}/replace`).
+    tags:
+      - name: Trees
+
+  receiveAddPhoto:
+    action: receive
+    channel:
+      $ref: "#/channels/treesUpdates"
+    messages:
+      - $ref: "#/channels/treesUpdates/messages/AddPhoto"
+    summary: Attach a file to a tree
+    description: |
+      Attaches the file to the tree. The file may still be `pending` or
+      `processing`. A missing file is a no-op.
+    tags:
+      - name: Trees
+
+  sendUpdateUserpic:
+    action: send
+    channel:
+      $ref: "#/channels/treesUpdates"
+    messages:
+      - $ref: "#/channels/treesUpdates/messages/UpdateUserpic"
+    summary: Enqueue a profile picture update
+    description: |
+      Sent by `PATCH /v1/settings` when the request includes a picture file
+      id.
+    tags:
+      - name: Users
+
+  receiveUpdateUserpic:
+    action: receive
+    channel:
+      $ref: "#/channels/treesUpdates"
+    messages:
+      - $ref: "#/channels/treesUpdates/messages/UpdateUserpic"
+    summary: Set a user's profile picture
+    description: |
+      Sets the user's picture to the file's small variant. Fails and retries
+      if the file is missing, deleted, or owned by another user.
+    tags:
+      - name: Users
+
+  sendUpdatePanoramaStats:
+    action: send
+    channel:
+      $ref: "#/channels/treesUpdates"
+    messages:
+      - $ref: "#/channels/treesUpdates/messages/UpdatePanoramaStats"
+    summary: Enqueue a panorama stats refresh
+    description: |
+      Sent after a panorama offset change (`PATCH /api/panoramas/{id}`), an
+      image hide/show (`PATCH /api/panoramas/images/{id}`), or the
+      `refresh-panorama-stats` CLI. Sent with a 1-second delay so the write
+      that triggered it is visible.
+    tags:
+      - name: Panoramas
+
+  receiveUpdatePanoramaStats:
+    action: receive
+    channel:
+      $ref: "#/channels/treesUpdates"
+    messages:
+      - $ref: "#/channels/treesUpdates/messages/UpdatePanoramaStats"
+    summary: Recompute panorama geometry
+    description: |
+      Recomputes the panorama's pre-rendered track geometry and bounds from
+      its visible images. Idempotent.
+    tags:
+      - name: Panoramas
+
+  sendDownloadPanoramaLogs:
+    action: send
+    channel:
+      $ref: "#/channels/treesUpdates"
+    messages:
+      - $ref: "#/channels/treesUpdates/messages/DownloadPanoramaLogs"
+    summary: Enqueue a panorama log download
+    description: |
+      Sent by `dispatch-panoramas` when a Batch job reaches SUCCEEDED or
+      FAILED and reports a CloudWatch log stream. Sent with a 30-second delay
+      so the stream is readable.
+    tags:
+      - name: Panoramas
+
+  receiveDownloadPanoramaLogs:
+    action: receive
+    channel:
+      $ref: "#/channels/treesUpdates"
+    messages:
+      - $ref: "#/channels/treesUpdates/messages/DownloadPanoramaLogs"
+    summary: Copy a panorama log stream to storage
+    description: |
+      Copies the CloudWatch log stream to `{storage_key}/processing.log`.
+      Idempotent; overwrites the previous file.
+    tags:
+      - name: Panoramas
+
+components:
+  securitySchemes:
+    awsSigV4:
+      type: userPassword
+      description: |
+        AWS access key ID and secret access key used to sign SQS requests with
+        Signature Version 4. The backend reads them from the `SQS_KEY` and
+        `SQS_SECRET` secrets. The queue URL selects the endpoint and region.
+
+  messages:
+    ProcessFile:
+      name: ProcessFile
+      title: Process a file
+      summary: Turn a completed upload into its derived variants.
+      description: |
+        Enqueued when an upload finishes. The file is marked `processing`
+        before the message is sent. Re-enqueueing is safe; a missing, deleted,
+        or already-ready file is a no-op. A processing failure marks the file
+        `failed` and returns an error so the message is retried.
+      contentType: application/json
+      bindings:
+        sqs: {}
+      payload:
+        $ref: "#/components/schemas/ProcessFilePayload"
+      examples:
+        - name: processFile
+          summary: Process file 12345
+          payload:
+            command: ProcessFile
+            params:
+              id: 12345
+      tags:
+        - name: Files
+
+    UpdateTreeAddress:
+      name: UpdateTreeAddress
+      title: Update a tree address
+      summary: Resolve and persist a tree's street address.
+      description: |
+        Enqueued on tree creation and on an update that clears the address.
+        The tree row is written before the message is sent.
+      contentType: application/json
+      bindings:
+        sqs: {}
+      payload:
+        $ref: "#/components/schemas/UpdateTreeAddressPayload"
+      examples:
+        - name: updateTreeAddress
+          summary: Resolve the address of tree 12345
+          payload:
+            command: UpdateTreeAddress
+            params:
+              id: 12345
+      tags:
+        - name: Trees
+
+    AddPhoto:
+      name: AddPhoto
+      title: Add a tree photo
+      summary: Attach an uploaded file to a tree.
+      description: |
+        Enqueued when photos are added to a tree, when a tree is created with
+        files, and when a tree is replaced with files. The file may still be
+        `pending` or `processing`.
+      contentType: application/json
+      bindings:
+        sqs: {}
+      payload:
+        $ref: "#/components/schemas/AddPhotoPayload"
+      examples:
+        - name: addPhoto
+          summary: Attach file 67890 to tree 12345
+          payload:
+            command: AddPhoto
+            params:
+              tree_id: 12345
+              file_id: 67890
+      tags:
+        - name: Trees
+
+    UpdateUserpic:
+      name: UpdateUserpic
+      title: Update a profile picture
+      summary: Set a user's picture from an uploaded file.
+      description: |
+        Enqueued by `PATCH /v1/settings` when the request includes a picture
+        file id. The handler uses the file's small variant.
+      contentType: application/json
+      bindings:
+        sqs: {}
+      payload:
+        $ref: "#/components/schemas/UpdateUserpicPayload"
+      examples:
+        - name: updateUserpic
+          summary: Set the picture of user 12345 to file 67890
+          payload:
+            command: UpdateUserpic
+            params:
+              user_id: 12345
+              file_id: 67890
+      tags:
+        - name: Users
+
+    UpdatePanoramaStats:
+      name: UpdatePanoramaStats
+      title: Update panorama statistics
+      summary: Recompute a panorama's pre-rendered geometry and bounds.
+      description: |
+        Enqueued after an offset change, an image hide/show, or the
+        `refresh-panorama-stats` CLI. Sent with a 1-second delay.
+      contentType: application/json
+      bindings:
+        sqs: {}
+      payload:
+        $ref: "#/components/schemas/UpdatePanoramaStatsPayload"
+      examples:
+        - name: updatePanoramaStats
+          summary: Refresh panorama 12345
+          payload:
+            command: UpdatePanoramaStats
+            params:
+              id: 12345
+      tags:
+        - name: Panoramas
+
+    DownloadPanoramaLogs:
+      name: DownloadPanoramaLogs
+      title: Download panorama logs
+      summary: Copy a Batch job log stream into the panorama folder.
+      description: |
+        Enqueued when a processing job reaches SUCCEEDED or FAILED and
+        reports a CloudWatch log stream. Sent with a 30-second delay.
+      contentType: application/json
+      bindings:
+        sqs: {}
+      payload:
+        $ref: "#/components/schemas/DownloadPanoramaLogsPayload"
+      examples:
+        - name: downloadPanoramaLogs
+          summary: Copy the log stream of panorama 12345
+          payload:
+            command: DownloadPanoramaLogs
+            params:
+              id: 12345
+              log_stream: extract-12345
+      tags:
+        - name: Panoramas
+
+  schemas:
+    ProcessFilePayload:
+      type: object
+      description: Envelope for the ProcessFile command.
+      required:
+        - command
+        - params
+      properties:
+        command:
+          type: string
+          const: ProcessFile
+          description: Case-sensitive command discriminator.
+        params:
+          type: object
+          description: Parameters for the ProcessFile command.
+          required:
+            - id
+          properties:
+            id:
+              type: integer
+              format: uint64
+              minimum: 0
+              description: File id (`files.id`).
+
+    UpdateTreeAddressPayload:
+      type: object
+      description: Envelope for the UpdateTreeAddress command.
+      required:
+        - command
+        - params
+      properties:
+        command:
+          type: string
+          const: UpdateTreeAddress
+          description: Case-sensitive command discriminator.
+        params:
+          type: object
+          description: Parameters for the UpdateTreeAddress command.
+          required:
+            - id
+          properties:
+            id:
+              type: integer
+              format: uint64
+              minimum: 0
+              description: Tree id (`trees.id`).
+
+    AddPhotoPayload:
+      type: object
+      description: Envelope for the AddPhoto command.
+      required:
+        - command
+        - params
+      properties:
+        command:
+          type: string
+          const: AddPhoto
+          description: Case-sensitive command discriminator.
+        params:
+          type: object
+          description: Parameters for the AddPhoto command.
+          required:
+            - tree_id
+            - file_id
+          properties:
+            tree_id:
+              type: integer
+              format: uint64
+              minimum: 0
+              description: Tree id (`trees.id`).
+            file_id:
+              type: integer
+              format: uint64
+              minimum: 0
+              description: File id (`files.id`).
+
+    UpdateUserpicPayload:
+      type: object
+      description: Envelope for the UpdateUserpic command.
+      required:
+        - command
+        - params
+      properties:
+        command:
+          type: string
+          const: UpdateUserpic
+          description: Case-sensitive command discriminator.
+        params:
+          type: object
+          description: Parameters for the UpdateUserpic command.
+          required:
+            - user_id
+            - file_id
+          properties:
+            user_id:
+              type: integer
+              format: uint64
+              minimum: 0
+              description: User id (`users.id`).
+            file_id:
+              type: integer
+              format: uint64
+              minimum: 0
+              description: File id (`files.id`).
+
+    UpdatePanoramaStatsPayload:
+      type: object
+      description: Envelope for the UpdatePanoramaStats command.
+      required:
+        - command
+        - params
+      properties:
+        command:
+          type: string
+          const: UpdatePanoramaStats
+          description: Case-sensitive command discriminator.
+        params:
+          type: object
+          description: Parameters for the UpdatePanoramaStats command.
+          required:
+            - id
+          properties:
+            id:
+              type: integer
+              format: uint64
+              minimum: 0
+              description: Panorama id (`panoramas.id`).
+
+    DownloadPanoramaLogsPayload:
+      type: object
+      description: Envelope for the DownloadPanoramaLogs command.
+      required:
+        - command
+        - params
+      properties:
+        command:
+          type: string
+          const: DownloadPanoramaLogs
+          description: Case-sensitive command discriminator.
+        params:
+          type: object
+          description: Parameters for the DownloadPanoramaLogs command.
+          required:
+            - id
+            - log_stream
+          properties:
+            id:
+              type: integer
+              format: uint64
+              minimum: 0
+              description: Panorama id (`panoramas.id`).
+            log_stream:
+              type: string
+              minLength: 1
+              description: |
+                CloudWatch Logs stream name reported by AWS Batch, for example
+                `extract-12345`.
