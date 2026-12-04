@@ -27,7 +27,7 @@ tags:
   - name: Users
     description: User profiles, activity heatmaps, and administration
   - name: Trees
-    description: Tree CRUD, search, GeoJSON/CSV exports, likes, history, observations, and tags
+    description: Tree CRUD, search, GeoJSON/CSV exports, history, observations, and tags
   - name: Species
     description: Tree species catalog and suggestions
   - name: Streets
@@ -38,6 +38,8 @@ tags:
     description: Field alerts, active alert GeoJSON, and alert photos
   - name: Comments
     description: Comments on trees and panoramas
+  - name: Likes
+    description: Likes on trees, users, and water sources
   - name: Heatmap
     description: Global contribution activity heatmap
   - name: Duplicates
@@ -689,34 +691,6 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /v1/trees/{id}/likes:
-    parameters:
-      - $ref: "#/components/parameters/NumericId"
-    post:
-      tags: [Trees]
-      summary: Like a tree
-      security:
-        - bearerAuth: []
-      responses:
-        "204":
-          description: Tree liked
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-    delete:
-      tags: [Trees]
-      summary: Unlike a tree
-      security:
-        - bearerAuth: []
-      responses:
-        "204":
-          description: Tree unliked
-        "401":
-          $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -1462,6 +1436,61 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+
+  # -------------------------------------------------------------------------
+  # Likes
+  # -------------------------------------------------------------------------
+  /v1/likes/{entity_type}/{id}:
+    parameters:
+      - name: entity_type
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [tree, user, water]
+      - $ref: "#/components/parameters/NumericId"
+    head:
+      tags: [Likes]
+      summary: Check if the current user likes an entity
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Entity is liked by the current user
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Entity is not liked by the current user
+    post:
+      tags: [Likes]
+      summary: Like an entity
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Entity liked
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Likes]
+      summary: Unlike an entity
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Entity unliked
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
 
   # -------------------------------------------------------------------------
   # Heatmap
@@ -2729,9 +2758,12 @@ components:
 
     LikeRead:
       type: object
-      required: [tree_id, user_id]
+      required: [entity_type, entity_id, user_id]
       properties:
-        tree_id:
+        entity_type:
+          type: string
+          enum: [tree, user, water]
+        entity_id:
           type: string
         user_id:
           type: string

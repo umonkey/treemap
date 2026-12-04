@@ -13,6 +13,7 @@ use crate::actions::health::health_router;
 use crate::actions::heatmap::heatmap_router;
 use crate::actions::instance::instance_router;
 use crate::actions::journal::journal_router;
+use crate::actions::like::like_router;
 use crate::actions::login::login_router;
 
 use crate::actions::mcp::mcp_router;
@@ -78,7 +79,7 @@ pub async fn serve_command() -> Result<()> {
             .wrap(
                 Cors::default()
                     .allow_any_origin()
-                    .allowed_methods(vec!["GET", "POST", "PUT", "PATCH", "DELETE"])
+                    .allowed_methods(vec!["HEAD", "GET", "POST", "PUT", "PATCH", "DELETE"])
                     .allow_any_header()
                     .max_age(3600),
             )
@@ -187,6 +188,7 @@ fn configure_v1(cfg: &mut web::ServiceConfig) {
     cfg.service(get_trees_json_action)
         .service(get_water_json_action)
         .service(web::scope("/comments").configure(comment_router))
+        .service(web::scope("/likes").configure(like_router))
         .service(web::scope("/journal").configure(journal_router))
         .service(web::scope("/upload").configure(upload_router))
         .service(web::scope("/settings").configure(settings_router))

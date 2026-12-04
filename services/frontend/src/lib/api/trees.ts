@@ -355,24 +355,6 @@ export async function changeTreeThumbnail(
 	return res;
 }
 
-export async function likeTree(id: string): Promise<IResponse<void>> {
-	return await request('POST', `v1/trees/${id}/likes`, {
-		headers: {
-			'Content-Type': 'application/json',
-			...getAuthHeaders()
-		}
-	});
-}
-
-export async function unlikeTree(id: string): Promise<IResponse<void>> {
-	return await request('DELETE', `v1/trees/${id}/likes`, {
-		headers: {
-			'Content-Type': 'application/json',
-			...getAuthHeaders()
-		}
-	});
-}
-
 export async function getDuplicates(): Promise<IResponse<DuplicateList>> {
 	return await request<DuplicateList>('GET', 'v1/duplicates', {
 		headers: getAuthHeaders()

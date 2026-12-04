@@ -1,5 +1,5 @@
 use super::schemas::*;
-use crate::domain::like::Like;
+use crate::domain::like::{Like, LikeEntity};
 use crate::domain::tree::TreeRepository;
 use crate::domain::user::{User, UserRepository};
 use crate::services::*;
@@ -14,10 +14,20 @@ pub struct LikeLoader {
 
 impl LikeLoader {
     pub async fn load_list(&self, likes: &[Like]) -> Result<LikeList> {
-        let tree_ids: Vec<u64> = likes.iter().map(|r| r.tree_id).collect();
+        let tree_ids: Vec<u64> = likes
+            .iter()
+            .filter(|r| r.entity_type == LikeEntity::Tree)
+            .map(|r| r.entity_id)
+            .collect();
         let trees = self.trees.get_multiple(&tree_ids).await?;
 
-        let user_ids: Vec<u64> = trees.iter().map(|t| t.added_by).collect();
+        let mut user_ids: Vec<u64> = trees.iter().map(|t| t.added_by).collect();
+        user_ids.extend(
+            likes
+                .iter()
+                .filter(|r| r.entity_type == LikeEntity::User)
+                .map(|r| r.entity_id),
+        );
         let users = self.load_users(&user_ids).await?;
 
         Ok(LikeList::from_records(likes, &users, &trees))

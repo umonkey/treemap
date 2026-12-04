@@ -8,6 +8,7 @@ pub mod health;
 pub mod heatmap;
 pub mod instance;
 pub mod journal;
+pub mod like;
 pub mod login;
 pub mod mcp;
 pub mod me;

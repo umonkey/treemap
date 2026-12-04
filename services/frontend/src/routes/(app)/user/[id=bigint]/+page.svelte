@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
 	import UserHeatMap from '$lib/components/heat/UserHeatMap.svelte';
+	import LikeButton from '$lib/components/LikeButton.svelte';
 	import { handleShareUser } from '$lib/hooks/shareUser';
 	import EditIcon from '$lib/icons/EditIcon.svelte';
-	import HeartIcon from '$lib/icons/HeartIcon.svelte';
 	import PaperPlaneIcon from '$lib/icons/PaperPlaneIcon.svelte';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
@@ -24,10 +24,7 @@
 	{@const { user, roles } = layoutState.userWithRights}
 
 	<div class="action-row">
-		<button type="button" class="action-btn" disabled>
-			<span class="btn-icon"><HeartIcon /></span>
-			<span>{locale.actionLike()}</span>
-		</button>
+		<LikeButton entityType="user" entityId={user.id} />
 		{#if isOwnProfile}
 			<a class="action-btn" href={routes.settings()}>
 				<span class="btn-icon"><EditIcon /></span>

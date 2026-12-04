@@ -1,5 +1,5 @@
 use crate::actions::user::UserRead;
-use crate::domain::like::Like;
+use crate::domain::like::{Like, LikeEntity};
 use crate::domain::tree::Tree;
 use crate::domain::user::User;
 use crate::services::tree_loader::TreeRead;
@@ -14,14 +14,16 @@ pub struct LikeList {
 
 #[derive(Debug, Serialize)]
 pub struct LikeRead {
-    pub tree_id: String,
+    pub entity_type: LikeEntity,
+    pub entity_id: String,
     pub user_id: String,
 }
 
 impl LikeRead {
     pub fn from_record(record: &Like) -> Self {
         Self {
-            tree_id: record.tree_id.to_string(),
+            entity_type: record.entity_type,
+            entity_id: record.entity_id.to_string(),
             user_id: record.user_id.to_string(),
         }
     }

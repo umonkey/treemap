@@ -21,7 +21,7 @@ export async function request<T>(
 
 		const response = await fetch(request);
 
-		if (response.status === 204) {
+		if (response.status === 204 || (method.toUpperCase() === 'HEAD' && response.status < 400)) {
 			return {
 				status: response.status,
 				data: undefined,

@@ -2,6 +2,7 @@ use super::models::{Tree, TreeLocation};
 use super::schemas::*;
 use crate::domain::comment::CommentEntity;
 use crate::domain::journal::{Action, Change, EntityKind, JournalService};
+use crate::domain::like::LikeEntity;
 use crate::infra::database::{CountQuery, IncrementQuery, InsertQuery, SelectQuery, UpdateQuery};
 use crate::infra::database::{Database, Value};
 use crate::services::{Context, Injectable};
@@ -148,9 +149,10 @@ impl TreeRepository {
         let rows = match cursor {
             Some((updated_at, tree_id)) => {
                 let sql = format!(
-                    "SELECT t.*, l.updated_at AS like_updated_at FROM `{TABLE}` t JOIN likes l ON t.id = l.tree_id WHERE l.user_id = ?1 AND l.state = 1 AND (l.updated_at < ?2 OR (l.updated_at = ?2 AND l.tree_id < ?3)) ORDER BY l.updated_at DESC, l.tree_id DESC LIMIT ?4"
+                    "SELECT t.*, l.updated_at AS like_updated_at FROM `{TABLE}` t JOIN likes l ON t.id = l.entity_id WHERE l.entity_type = ?1 AND l.user_id = ?2 AND l.state = 1 AND (l.updated_at < ?3 OR (l.updated_at = ?3 AND l.entity_id < ?4)) ORDER BY l.updated_at DESC, l.entity_id DESC LIMIT ?5"
                 );
                 let params = [
+                    Value::from(LikeEntity::Tree.as_str()),
                     Value::from(user_id as i64),
                     Value::from(updated_at as i64),
                     Value::from(tree_id as i64),
@@ -161,9 +163,13 @@ impl TreeRepository {
             }
             None => {
                 let sql = format!(
-                    "SELECT t.*, l.updated_at AS like_updated_at FROM `{TABLE}` t JOIN likes l ON t.id = l.tree_id WHERE l.user_id = ?1 AND l.state = 1 ORDER BY l.updated_at DESC, l.tree_id DESC LIMIT ?2"
+                    "SELECT t.*, l.updated_at AS like_updated_at FROM `{TABLE}` t JOIN likes l ON t.id = l.entity_id WHERE l.entity_type = ?1 AND l.user_id = ?2 AND l.state = 1 ORDER BY l.updated_at DESC, l.entity_id DESC LIMIT ?3"
                 );
-                let params = [Value::from(user_id as i64), Value::from(limit as i64)];
+                let params = [
+                    Value::from(LikeEntity::Tree.as_str()),
+                    Value::from(user_id as i64),
+                    Value::from(limit as i64),
+                ];
 
                 self.db.fetch_sql(&sql, &params).await?
             }
@@ -546,7 +552,8 @@ impl TreeRepository {
             .db
             .count(
                 CountQuery::new("likes")
-                    .with_condition("tree_id", Value::from(tree_id as i64))
+                    .with_condition("entity_type", Value::from(LikeEntity::Tree.as_str()))
+                    .with_condition("entity_id", Value::from(tree_id as i64))
                     .with_condition("state", Value::from(1)),
             )
             .await?;
@@ -1255,7 +1262,7 @@ mod tests {
         for (tree_id, like_updated_at) in [(1, 10), (2, 20), (3, 20)] {
             repo.db
                 .execute_sql(
-                    "INSERT INTO likes (tree_id, user_id, state, updated_at) VALUES (?1, 7, 1, ?2)",
+                    "INSERT INTO likes (entity_type, entity_id, user_id, state, updated_at) VALUES ('tree', ?1, 7, 1, ?2)",
                     &[
                         Value::from(tree_id as i64),
                         Value::from(like_updated_at as i64),
@@ -1264,6 +1271,15 @@ mod tests {
                 .await
                 .expect("Error inserting like.");
         }
+
+        // Non-tree like with the same entity_id must not be returned.
+        repo.db
+            .execute_sql(
+                "INSERT INTO likes (entity_type, entity_id, user_id, state, updated_at) VALUES ('user', 1, 7, 1, 999)",
+                &[],
+            )
+            .await
+            .expect("Error inserting user like.");
 
         let first = repo
             .get_liked_by_user(7, None, 2)

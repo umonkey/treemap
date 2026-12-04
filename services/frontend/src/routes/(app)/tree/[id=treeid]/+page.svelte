@@ -1,17 +1,14 @@
 <script lang="ts">
-	import { getContext, onMount } from 'svelte';
+	import { getContext } from 'svelte';
+	import LikeButton from '$lib/components/LikeButton.svelte';
 	import { handleShareTree } from '$lib/hooks/shareTree';
 	import EditIcon from '$lib/icons/EditIcon.svelte';
-	import HeartIcon from '$lib/icons/HeartIcon.svelte';
-	import HeartSolidIcon from '$lib/icons/HeartSolidIcon.svelte';
 	import MoveIcon from '$lib/icons/MoveIcon.svelte';
 	import PaperPlaneIcon from '$lib/icons/PaperPlaneIcon.svelte';
 	import ReplaceIcon from '$lib/icons/ReplaceIcon.svelte';
 	import SearchIcon from '$lib/icons/SearchIcon.svelte';
-	import { like, preloadMeLikes, unlike } from '$lib/likes';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
-	import { isLiked } from '$lib/stores/likeStore';
 	import DetailsTable from './components/DetailsTable.svelte';
 	import Properties from './components/Properties.svelte';
 	import { TREE_CONTEXT_KEY, type TreeLayoutState } from './layout.svelte.ts';
@@ -19,40 +16,18 @@
 
 	const layoutState = getContext<TreeLayoutState>(TREE_CONTEXT_KEY);
 
-	onMount(() => {
-		preloadMeLikes();
-	});
-
-	const isTreeLiked = $derived(layoutState.tree ? $isLiked(layoutState.tree.id) : false);
-
 	const osmId = $derived.by(() => {
 		const value = layoutState.tree?.tags?.find((tag) => tag.key === 'osm:id')?.value;
 		const parsed = Number(value);
 		return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 	});
-
-	const onLike = async () => {
-		const tree = layoutState.tree;
-		if (!tree) return;
-
-		if (!isTreeLiked) {
-			await like(tree.id);
-		} else {
-			await unlike(tree.id);
-		}
-	};
 </script>
 
 {#if layoutState.tree}
 	{@const tree = layoutState.tree}
 
 	<div class="action-row">
-		<button type="button" class="action-btn" class:liked={isTreeLiked} onclick={onLike}>
-			<span class="btn-icon">
-				{#if isTreeLiked}<HeartSolidIcon />{:else}<HeartIcon />{/if}
-			</span>
-			<span>{locale.actionLike()}</span>
-		</button>
+		<LikeButton entityType="tree" entityId={tree.id} />
 		<button type="button" class="action-btn" onclick={() => handleShareTree(tree.id)}>
 			<span class="btn-icon"><PaperPlaneIcon /></span>
 			<span>{locale.actionShare()}</span>
@@ -120,11 +95,6 @@
 
 		&:hover {
 			background-color: rgba(128, 128, 128, 0.2);
-		}
-
-		&.liked {
-			color: #ff3040;
-			border-color: rgba(255, 48, 64, 0.35);
 		}
 	}
 

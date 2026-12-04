@@ -8,7 +8,7 @@
 	import SaveIcon from '$lib/icons/SaveIcon.svelte';
 	import SettingsIcon from '$lib/icons/SettingsIcon.svelte';
 	import WikiIcon from '$lib/icons/WikipediaIcon.svelte';
-	import { like, preloadMeLikes, unlike } from '$lib/likes';
+	import { checkLike, like, unlike } from '$lib/likes';
 	import { routes } from '$lib/routes';
 	import { isLiked } from '$lib/stores/likeStore';
 	import type { ISingleTree } from '$lib/types';
@@ -20,7 +20,7 @@
 
 	const { tree }: { tree: ISingleTree } = $props();
 
-	const isTreeLiked = $derived($isLiked(tree.id));
+	const isTreeLiked = $derived($isLiked('tree', tree.id));
 
 	const osmId = $derived.by(() => {
 		const value = tree.tags?.find((tag) => tag.key === 'osm:id')?.value;
@@ -29,7 +29,7 @@
 	});
 
 	onMount(() => {
-		preloadMeLikes();
+		checkLike('tree', tree.id);
 		actionsState.reload(tree.id);
 	});
 
@@ -37,9 +37,9 @@
 		e.preventDefault();
 
 		if (!isTreeLiked) {
-			await like(tree.id);
+			await like('tree', tree.id);
 		} else {
-			await unlike(tree.id);
+			await unlike('tree', tree.id);
 		}
 	};
 

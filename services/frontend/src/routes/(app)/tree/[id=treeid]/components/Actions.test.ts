@@ -9,8 +9,8 @@ vi.mock('$lib/api/trees', () => ({
 }));
 
 vi.mock('$lib/likes', () => ({
+	checkLike: vi.fn(),
 	like: vi.fn(),
-	preloadMeLikes: vi.fn(),
 	unlike: vi.fn()
 }));
 

@@ -298,8 +298,11 @@ export interface IMyPosition {
 	accuracy: number;
 }
 
+export type LikeEntityType = 'tree' | 'user' | 'water';
+
 export interface ILike {
-	tree_id: string;
+	entity_type: LikeEntityType;
+	entity_id: string;
 	user_id: string;
 }
 

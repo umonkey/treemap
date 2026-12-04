@@ -7,7 +7,6 @@ use crate::actions::tree::schemas::ObservationRead;
 use crate::actions::user::UserList;
 use crate::domain::file::parse_file_ids;
 use crate::domain::journal::JournalService;
-use crate::domain::like::LikeService;
 use crate::domain::observation::ObservationService;
 use crate::domain::panorama::PanoramaService;
 use crate::domain::tree::NewTreeDefaultsResponse;
@@ -26,7 +25,7 @@ use crate::services::tree_loader::{TreeList, TreeLoader};
 use crate::services::Injected;
 use crate::types::{Error, Result};
 use actix_web::web::{Json, Path, Query};
-use actix_web::{delete, get, patch, post, put, HttpResponse};
+use actix_web::{get, patch, post, put, HttpResponse};
 use log::warn;
 use serde::Deserialize;
 
@@ -306,17 +305,6 @@ pub async fn get_updated_trees_action(
     Ok(Json(res))
 }
 
-#[post("/{id:\\d+}/likes")]
-pub async fn like_tree_action(
-    user_id: UserId,
-    path: Path<PathInfo>,
-    service: Injected<LikeService>,
-) -> Result<HttpResponse> {
-    service.like_tree(path.id, *user_id).await?;
-
-    Ok(HttpResponse::NoContent().finish())
-}
-
 #[put("/{id:\\d+}/position")]
 pub async fn move_tree_action(
     user_id: UserId,
@@ -357,17 +345,6 @@ pub async fn replace_tree_action(
         .await?;
 
     Ok(Json(TreeList::from_trees(&trees)))
-}
-
-#[delete("/{id:\\d+}/likes")]
-pub async fn unlike_tree_action(
-    user_id: UserId,
-    path: Path<PathInfo>,
-    service: Injected<LikeService>,
-) -> Result<HttpResponse> {
-    service.unlike_tree(path.id, *user_id).await?;
-
-    Ok(HttpResponse::NoContent().finish())
 }
 
 #[put("/{id:\\d+}")]

@@ -1,47 +1,52 @@
-import { likeTree, unlikeTree } from '$lib/api/trees';
-import { getMeLikes } from '$lib/api/users';
-import { haveOwnLikes, likeStore } from '$lib/stores/likeStore';
-import type { ILike } from '$lib/types';
+import { hasLike, likeEntity, unlikeEntity } from '$lib/api/likes';
+import { isAuthenticated } from '$lib/stores/authStore';
+import { likeKey, likeStore } from '$lib/stores/likeStore';
+import type { LikeEntityType } from '$lib/types';
 import { get } from 'svelte/store';
 
-export const preloadMeLikes = async () => {
-	if (get(haveOwnLikes)) {
-		console.debug('[likes] Already have own likes.');
+export const checkLike = async (entityType: LikeEntityType, entityId: string): Promise<void> => {
+	const key = likeKey(entityType, entityId);
+
+	if (key in get(likeStore)) {
 		return;
 	}
 
-	console.debug('[likes] Preloading own likes.');
+	if (!get(isAuthenticated)) {
+		return;
+	}
 
-	const { status, data } = await getMeLikes();
+	const liked = await hasLike(entityType, entityId);
 
-	if (status === 200 && data) {
-		likeStore.update(() => data.likes.map((x: ILike) => x.tree_id));
+	likeStore.update((likes) => ({
+		...likes,
+		[key]: liked
+	}));
+};
+
+export const like = async (entityType: LikeEntityType, entityId: string): Promise<void> => {
+	const res = await likeEntity(entityType, entityId);
+
+	if (res.status < 400) {
+		const key = likeKey(entityType, entityId);
+		likeStore.update((likes) => ({
+			...likes,
+			[key]: true
+		}));
+
+		console.debug(`[likes] ${key} liked.`);
 	}
 };
 
-export const like = async (tree: string) => {
-	const res = await likeTree(tree);
+export const unlike = async (entityType: LikeEntityType, entityId: string): Promise<void> => {
+	const res = await unlikeEntity(entityType, entityId);
 
 	if (res.status < 400) {
-		likeStore.update((likes: string[] | undefined) => {
-			const updated = likes ? [...(likes ?? [])].filter((t) => t !== tree) : [];
-			updated.push(tree);
-			return updated;
-		});
+		const key = likeKey(entityType, entityId);
+		likeStore.update((likes) => ({
+			...likes,
+			[key]: false
+		}));
 
-		console.debug(`[likes] Tree ${tree} liked.`);
-	}
-};
-
-export const unlike = async (tree: string) => {
-	const res = await unlikeTree(tree);
-
-	if (res.status < 400) {
-		likeStore.update((likes: string[] | undefined) => {
-			const updated = [...(likes ?? [])].filter((t) => t !== tree);
-			return updated;
-		});
-
-		console.debug(`[likes] Tree ${tree} unliked.`);
+		console.debug(`[likes] ${key} unliked.`);
 	}
 };
