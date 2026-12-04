@@ -4,7 +4,6 @@
 	import { mapBottomPadding } from '$lib/components/map/mapBottomPadding';
 	import SidebarSearchInput from '$lib/components/search/SidebarSearchInput.svelte';
 	import CloseIcon from '$lib/icons/CloseIcon.svelte';
-	import EditIcon from '$lib/icons/EditIcon.svelte';
 	import SpinnerIcon from '$lib/icons/SpinnerIcon.svelte';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
@@ -129,12 +128,6 @@
 					<span class="state-badge" data-state={tree.state}>{badge}</span>
 				{/if}
 			</div>
-			<a
-				class="edit"
-				href={routes.treeEdit(id)}
-				title={locale.editTree()}
-				aria-label={locale.editTree()}><EditIcon /></a
-			>
 			<button
 				class="close"
 				aria-label={locale.editCancel()}
@@ -218,30 +211,6 @@
 				border: none;
 				color: light-dark(black, white);
 				opacity: 0.5;
-			}
-
-			.edit {
-				flex: 0 0 30px;
-				display: flex;
-				align-items: center;
-				justify-content: center;
-
-				width: 30px;
-				height: 30px;
-				cursor: pointer;
-
-				color: light-dark(black, white);
-				opacity: 0.5;
-
-				:global(svg) {
-					width: 18px;
-					height: 18px;
-				}
-
-				&:hover,
-				&:focus-visible {
-					opacity: 1;
-				}
 			}
 		}
 
@@ -359,8 +328,7 @@
 			}
 
 			/* The header icon actions move to the search row on desktop. */
-			.header .close,
-			.header .edit {
+			.header .close {
 				display: none;
 			}
 

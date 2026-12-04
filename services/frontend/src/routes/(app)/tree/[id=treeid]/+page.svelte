@@ -14,6 +14,7 @@
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
 	import { isLiked } from '$lib/stores/likeStore';
+	import DetailsTable from './components/DetailsTable.svelte';
 	import Properties from './components/Properties.svelte';
 	import { TREE_CONTEXT_KEY, type TreeLayoutState } from './layout.svelte.ts';
 	import { TreePageState } from './page.svelte.ts';
@@ -81,6 +82,8 @@
 
 	<Properties {tree} />
 
+	<DetailsTable {tree} />
+
 	{#if pageState.observations}
 		<Observations observation={pageState.observations} />
 	{/if}
@@ -116,21 +119,21 @@
 		align-items: center;
 		justify-content: center;
 		gap: 6px;
-		height: 38px;
+		height: 30px;
 		padding: 0 10px;
 		box-sizing: border-box;
 		border-radius: 12px;
 		border: 1px solid var(--sep-color);
-		background-color: transparent;
+		background-color: rgba(128, 128, 128, 0.1);
 		color: var(--text-color);
 		font: inherit;
-		font-size: 0.875rem;
+		font-size: 0.8125rem;
 		font-weight: 500;
 		text-decoration: none;
 		cursor: pointer;
 
 		&:hover {
-			background-color: var(--tab-hover-color);
+			background-color: rgba(128, 128, 128, 0.2);
 		}
 
 		&.liked {
@@ -140,8 +143,8 @@
 	}
 
 	.btn-icon {
-		width: 18px;
-		height: 18px;
+		width: 15px;
+		height: 15px;
 		flex-shrink: 0;
 		display: flex;
 		align-items: center;

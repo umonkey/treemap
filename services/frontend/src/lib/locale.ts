@@ -386,6 +386,14 @@ class EnglishLocale {
 		return 'Description';
 	}
 
+	public objectIdLabel(): string {
+		return 'Object ID';
+	}
+
+	public copiedToClipboard(): string {
+		return 'Copied to clipboard';
+	}
+
 	public notesHint(): string {
 		return 'Add some notable details that could help visitors understand the importance of this tree.';
 	}
@@ -532,6 +540,30 @@ class EnglishLocale {
 
 	public propYear(): string {
 		return 'Year';
+	}
+
+	public propTotalHeight(): string {
+		return 'Total Height';
+	}
+
+	public propCrownBase(): string {
+		return 'Crown Base';
+	}
+
+	public propTrunkGirth(): string {
+		return 'Trunk Girth';
+	}
+
+	public propCrownWidth(): string {
+		return 'Crown Width';
+	}
+
+	public unitMeters(): string {
+		return 'm';
+	}
+
+	public unitCentimeters(): string {
+		return 'cm';
 	}
 
 	public noComments(): string {
@@ -1215,6 +1247,14 @@ class RussianLocale extends EnglishLocale {
 		return 'Заметки';
 	}
 
+	public objectIdLabel(): string {
+		return 'ID объекта';
+	}
+
+	public copiedToClipboard(): string {
+		return 'Скопировано в буфер обмена';
+	}
+
 	public notesHint(): string {
 		return 'Добавьте важные детали об этом дереве, которые помогут людям понять его важность.';
 	}
@@ -1357,6 +1397,30 @@ class RussianLocale extends EnglishLocale {
 
 	public propYear(): string {
 		return 'Год';
+	}
+
+	public propTotalHeight(): string {
+		return 'Общая высота';
+	}
+
+	public propCrownBase(): string {
+		return 'Основание кроны';
+	}
+
+	public propTrunkGirth(): string {
+		return 'Обхват ствола';
+	}
+
+	public propCrownWidth(): string {
+		return 'Ширина кроны';
+	}
+
+	public unitMeters(): string {
+		return 'м';
+	}
+
+	public unitCentimeters(): string {
+		return 'см';
 	}
 
 	public noComments(): string {
@@ -2048,6 +2112,14 @@ class ArmenianLocale extends EnglishLocale {
 		return 'Նկարագրություն';
 	}
 
+	public objectIdLabel(): string {
+		return 'Օբյեկտի ID';
+	}
+
+	public copiedToClipboard(): string {
+		return 'Պատճենվել է';
+	}
+
 	public notesHint(): string {
 		return 'Ավելացրեք որոշ նշանակալի մանրամասներ, որոնք կարող են օգնել այցելուներին հասկանալ այս ծառի կարևորությունը:';
 	}
@@ -2190,6 +2262,30 @@ class ArmenianLocale extends EnglishLocale {
 
 	public propYear(): string {
 		return 'Տարի';
+	}
+
+	public propTotalHeight(): string {
+		return 'Ընդհանուր բարձրություն';
+	}
+
+	public propCrownBase(): string {
+		return 'Սաղարթի հիմք';
+	}
+
+	public propTrunkGirth(): string {
+		return 'Բնի շրջագիծ';
+	}
+
+	public propCrownWidth(): string {
+		return 'Սաղարթի լայնություն';
+	}
+
+	public unitMeters(): string {
+		return 'մ';
+	}
+
+	public unitCentimeters(): string {
+		return 'սմ';
 	}
 
 	public noComments(): string {
