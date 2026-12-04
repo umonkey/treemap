@@ -42,10 +42,11 @@
 		};
 	});
 
-	// The sidebar is wide on the content tabs, but narrow where the content is:
-	// the preview page and the move view.
+	// The sidebar is wide on non-tab sub-pages (edit, delete, replace, 360),
+	// and narrow on all tree tabs and inline editors.
 	const narrowPaths = $derived([
 		routes.treeDetails(id),
+		routes.treePhotos(id),
 		routes.treeMove(id),
 		routes.treeComments(id),
 		routes.treeObservations(id),
@@ -76,6 +77,24 @@
 		if (id) state.reload(id);
 	});
 
+	const stateBadge = (value: string | null): string | null => {
+		switch (value) {
+			case 'alive':
+			case 'healthy':
+				return locale.treeStateBadgeFair();
+			case 'dead':
+				return locale.treeStateBadgeDead();
+			case 'stump':
+				return locale.treeStateBadgeStump();
+			case 'gone':
+				return locale.treeStateBadgeGone();
+			case 'replaced':
+				return locale.treeStateBadgeReplaced();
+			default:
+				return null;
+		}
+	};
+
 	const title = $derived(
 		state.tree
 			? `${formatSpecies(state.tree.species)} — ${state.tree.address ?? 'address unknown'} — ${locale.appTitle()}`
@@ -90,8 +109,9 @@
 <div class="tree" class:wide={sidebarState.wide} class:loading={state.loading} use:mapBottomPadding>
 	{#if state.tree}
 		{@const tree = state.tree}
+		{@const badge = stateBadge(tree.state)}
 
-		<div class="search">
+		<div class="search padded">
 			<SidebarSearchInput
 				value={state.query}
 				onInput={state.handleInput}
@@ -100,9 +120,14 @@
 			/>
 		</div>
 
-		<div class="header">
+		<div class="header padded">
 			<div class="title">
-				<QuickEdit url={routes.treeEditSpecies(id)}>{formatSpecies(tree.species)}</QuickEdit>
+				<span class="species">
+					<QuickEdit url={routes.treeEditSpecies(id)}>{formatSpecies(tree.species)}</QuickEdit>
+				</span>
+				{#if badge}
+					<span class="state-badge" data-state={tree.state}>{badge}</span>
+				{/if}
 			</div>
 			<a
 				class="edit"
@@ -117,15 +142,9 @@
 			>
 		</div>
 
-		<div class="subtitle">
+		<div class="subtitle padded">
+			<span class="pin" aria-hidden="true">📍</span>
 			<div class="addr">{tree.address ?? 'Address unknown'}</div>
-			<button
-				class="id"
-				type="button"
-				title={locale.copyId()}
-				aria-label={locale.copyId()}
-				onclick={state.copyId}>#{tree.id}</button
-			>
 		</div>
 
 		<TreeTabs {tree} />
@@ -135,7 +154,7 @@
 		<div class="loading-state"><SpinnerIcon /></div>
 	{/if}
 
-	<div class="content">
+	<div class="content padded">
 		{@render children()}
 	</div>
 </div>
@@ -148,7 +167,7 @@
 		flex-direction: column;
 		gap: var(--gap);
 
-		padding: var(--gap);
+		padding: var(--gap) 0;
 		line-height: 1.5em;
 
 		/* Default positioning for small phones */
@@ -229,13 +248,57 @@
 		.title {
 			flex-grow: 1;
 			flex-shrink: 1;
+			min-width: 0;
+			display: flex;
+			flex-direction: row;
+			align-items: center;
+			gap: 8px;
 			font-size: 120%;
 			line-height: 30px;
 
-			white-space: nowrap;
-			overflow: hidden;
-			text-overflow: ellipsis;
+			.species {
+				min-width: 0;
+				font-style: italic;
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+
+			.state-badge {
+				flex-shrink: 0;
+				font-size: 11px;
+				font-weight: 600;
+				line-height: 1.4;
+				padding: 2px 8px;
+				border-radius: 999px;
+				background-color: rgba(16, 185, 129, 0.16);
+				color: light-dark(#047857, #34d399);
+
+				&[data-state='dead'] {
+					background-color: rgba(239, 68, 68, 0.15);
+					color: light-dark(#b91c1c, #f87171);
+				}
+
+				&[data-state='stump'] {
+					background-color: rgba(245, 158, 11, 0.16);
+					color: light-dark(#b45309, #fbbf24);
+				}
+
+				&[data-state='gone'] {
+					background-color: rgba(128, 128, 128, 0.16);
+					color: var(--text-color-inactive);
+				}
+
+				&[data-state='replaced'] {
+					background-color: rgba(59, 130, 246, 0.16);
+					color: light-dark(#1d4ed8, #60a5fa);
+				}
+			}
 		}
+	}
+
+	.padded {
+		padding: 0 var(--gap);
 	}
 
 	.content {
@@ -249,23 +312,19 @@
 	.subtitle {
 		display: flex;
 		flex-direction: row;
-		gap: 1rem;
-		opacity: 0.5;
+		align-items: center;
+		gap: 4px;
+		opacity: 0.6;
+		font-size: 0.9rem;
+
+		.pin {
+			font-size: 0.8em;
+			flex-shrink: 0;
+		}
 
 		.addr {
 			flex: 1 1;
-		}
-
-		.id {
-			opacity: 0.5;
-			margin: 0;
-			padding: 0;
-			border: none;
-			background: none;
-			color: inherit;
-			font: inherit;
-			line-height: inherit;
-			cursor: pointer;
+			min-width: 0;
 		}
 	}
 
@@ -296,9 +355,6 @@
 			}
 
 			.title {
-				display: flex;
-				flex-direction: column;
-				gap: var(--gap);
 				margin-bottom: var(--gap);
 			}
 
@@ -320,15 +376,14 @@
 	}
 
 	/**
-	 * On mobile, the panel is collapsed by default: it hugs whatever chrome it
-	 * holds. Expanding reveals the content, letting the panel grow with it, up
-	 * to 80dvh; beyond that the content scrolls.
+	 * On mobile, the panel has a fixed 50dvh height so switching tabs does not
+	 * jump the layout; overflowing tab content scrolls internally.
 	 **/
 	@media screen and (max-width: 1023px) {
 		.tree {
 			position: fixed;
 			bottom: var(--bottom-nav-height);
-			max-height: 80dvh;
+			height: 50dvh;
 			padding-bottom: var(--gap);
 			border-width: 0;
 			overflow: hidden;
@@ -336,13 +391,8 @@
 			animation: slideUp 0.2s ease-out;
 
 			.content {
-				max-height: 0;
-				overflow: hidden;
-				transition: max-height 0.2s ease-in-out;
-			}
-
-			.content {
-				max-height: 80dvh;
+				flex: 1 1 auto;
+				min-height: 0;
 				overflow-y: auto;
 			}
 		}
