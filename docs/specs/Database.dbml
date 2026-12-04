@@ -1,9 +1,9 @@
-// Database specification for the tree map application.
-// This file documents two separate SQLite databases:
-// - Application database: shared by services/backend and services/chatbot.
-// - OSM bot database: private to services/osm-bot, in its own file.
-// The executable snapshots are services/backend/dev/schema-sqlite.sql and
-// services/osm-bot/dev/schema.sql. Update this specification first.
+// Database specification for the tree map application database,
+// shared by services/backend and services/chatbot.
+// The executable snapshot is services/backend/dev/schema-sqlite.sql.
+// Update this specification first.
+//
+// The separate OSM bot database is specified in docs/specs/Database-osm.dbml.
 
 // ===========================================================================
 // Application database (shared by services/backend and services/chatbot)
@@ -458,89 +458,6 @@ Table storage_objects {
     (bucket, key) [pk]
     missing_since
   }
-}
-
-// ===========================================================================
-// OSM bot database (separate SQLite file, owned by services/osm-bot)
-// Never opened by the application. The code rename to these prefixed names
-// is tracked in #333.
-// ===========================================================================
-
-// The bot's own mirror table. The application table of the same name was
-// dropped by migration 043; this table belongs to the separate bot database.
-Table osm_trees {
-  id int [pk]
-  lat real [not null]
-  lon real [not null]
-  genus text
-  species text
-  species_wikidata text
-  height real
-  circumference real
-  diameter_crown real
-  image text
-  version int [not null, default: 0]
-  timestamp text [not null, default: '']
-  user_id int [not null, default: 0]
-  user_name text [not null, default: '']
-  visible int [not null, default: 1]
-  last_seen_at int
-
-  Indexes {
-    lat
-    lon
-    visible
-    last_seen_at
-  }
-}
-
-Table osm_tree_map {
-  osm_id int [pk]
-  tree_id int [not null]
-  version int [not null, default: 0]
-  last_sync_at int [not null, default: 0]
-  visible int [not null, default: 1]
-
-  Indexes {
-    tree_id
-  }
-}
-
-Table osm_journal_cursor {
-  id int [pk, note: 'Singleton; CHECK (id = 1)']
-  occurred_at int [not null, default: 0]
-  entry_id int [not null, default: 0]
-}
-
-Table osm_pending_changesets {
-  changeset_id int [pk]
-  comment text [not null]
-  opened_at int [not null]
-  closed_at int
-}
-
-Table osm_pending_nodes {
-  id int [pk]
-  changeset_id int [not null]
-  tree_id int [not null]
-  lat real [not null]
-  lon real [not null]
-  osm_id int
-
-  Indexes {
-    changeset_id
-    tree_id
-  }
-}
-
-Table osm_push_queue {
-  tree_id int [pk]
-  queued_at int [not null]
-}
-
-Table osm_meta {
-  key text [pk]
-  value int [not null]
 }
 
 // Relationships

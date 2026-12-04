@@ -61,7 +61,7 @@ Use Conventional Commits. The scope is the domain (`upload`, `map`, `alerts`, `o
 
 ## Database Specification
 
-`docs/specs/Database.dbml` is the specification for every table, column, index, and relationship in both physical databases. NEVER make a database change that conflicts with the spec. Update the spec first, then the migration or query, in the same change.
+`docs/specs/Database.dbml` is the specification for every table, column, index, and relationship in the shared application database, and `docs/specs/Database-osm.dbml` is the specification for the private OSM bot database. NEVER make a database change that conflicts with the spec. Update the spec first, then the migration or query, in the same change.
 
 - The application database is shared by `services/backend` and `services/chatbot`.
 - The OSM bot database is private to `services/osm-bot` and lives in its own file.

@@ -49,9 +49,7 @@ The bot database is disposable and rebuildable. It holds the OSM mirror, the nod
 
 The app-side `osm:id` tag is display and rebuild data. The mapping is owned by the bot and repaired from `merged` journal entries.
 
-`docs/specs/Database.dbml` (the OSM bot section) is the contract for this database. Update it before changing `dev/schema.sql` or any query. NEVER make a schema change that conflicts with the spec.
-
-All bot tables use the `osm_` prefix. The code rename to those names is tracked in #333.
+`docs/specs/Database-osm.dbml` is the contract for this database. Update it before changing `dev/schema.sql` or any query. NEVER make a schema change that conflicts with the spec.
 
 ## Verification
 

@@ -6,4 +6,4 @@ Whenever the app runs in the cloud, where local storage is not available, or nee
 
 ## Schema reference
 
-The database specification is [Database.dbml](specs/Database.dbml). It documents the shared application database and the separate osm-bot database.
+The database specifications are [Database.dbml](specs/Database.dbml) for the shared application database and [Database-osm.dbml](specs/Database-osm.dbml) for the separate `osm-bot` database.
