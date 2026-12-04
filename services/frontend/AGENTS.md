@@ -65,4 +65,4 @@ This directory contains the static frontend for the tree mapping application.
 
 ## Database
 
-This service never opens the database. If a change requires a schema change, update `docs/Database.dbml` first and coordinate with the backend; never add a query or model that conflicts with the spec.
+This service never opens the database. If a change requires a schema change, update `docs/specs/Database.dbml` first and coordinate with the backend; never add a query or model that conflicts with the spec.

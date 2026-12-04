@@ -34,7 +34,7 @@ This directory contains the Telegram chatbot service and its background workers.
 
 Schema changes are owned by `services/backend/dev/migrations/`. When a shared table changes, follow the `database-migrations` skill and update the chatbot models, repositories, and daemons in the same change.
 
-`docs/Database.dbml` is the contract for the shared application database. Update it before changing a chatbot table, model, or repository. NEVER let a query rely on a column or table the spec does not describe.
+`docs/specs/Database.dbml` is the contract for the shared application database. Update it before changing a chatbot table, model, or repository. NEVER let a query rely on a column or table the spec does not describe.
 
 ## CLI Commands
 

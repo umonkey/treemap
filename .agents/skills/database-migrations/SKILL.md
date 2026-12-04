@@ -17,7 +17,7 @@ description: Checklist for changing the SQLite schema, adding migrations, permis
 - The application never enables `PRAGMA foreign_keys`, so `DROP TABLE` does not cascade to child tables. Do not enable it in a migration. `PRAGMA defer_foreign_keys` does not suppress `ON DELETE CASCADE`.
 - Keep `services/backend/dev/schema-sqlite.sql` in sync with the migrations; it is the snapshot used by tests and local setup.
 - Tests execute dev/schema-sqlite.sql in memory; they do not run the migration file. Keep the snapshot and the migration identical by hand, because no check diffs them.
-- `docs/Database.dbml` is the contract. Update it first; then the migration, the schema snapshot, and the service code. Never let code diverge from the spec. The file documents the application database and the separate osm-bot database.
+- `docs/specs/Database.dbml` is the contract. Update it first; then the migration, the schema snapshot, and the service code. Never let code diverge from the spec. The file documents the application database and the separate osm-bot database.
 
 ## Permissions
 

@@ -25,7 +25,7 @@ and no environment variables. Progress is stored in the browser's `localStorage`
 
 - Keep the app anonymous. Do not add an API client, authentication, Sentry, analytics, or
   `PUBLIC_*` variables.
-- This app has no database. If that changes, update `docs/Database.dbml` first; never introduce a schema that conflicts with the spec.
+- This app has no database. If that changes, update `docs/specs/Database.dbml` first; never introduce a schema that conflicts with the spec.
 - Persist player progress only under `learn:progress:v1` in `localStorage`, through
   `src/lib/progress.ts`. Clearing site data intentionally resets progress.
 - Use Svelte 5 runes (`$state`, `$derived`, `$props`, `$effect`) and typed props.

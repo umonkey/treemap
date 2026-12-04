@@ -62,7 +62,7 @@ Schema changes are raw forward-only SQL files in `dev/migrations/`, applied manu
 
 SQLite cannot change a column's nullability in place; rebuild the table in the `006`/`024` style (create new, copy, drop, rename, recreate indexes). The application never enables `PRAGMA foreign_keys`, so `DROP TABLE` does not cascade to child tables; do not enable it in a migration. `PRAGMA defer_foreign_keys` does not suppress `ON DELETE CASCADE`. Follow the `database-migrations` skill for the cross-service checklist.
 
-`docs/Database.dbml` is the contract. Update it before writing the migration; the migration, `dev/schema-sqlite.sql`, and the spec land together. NEVER make a schema change that conflicts with the spec.
+`docs/specs/Database.dbml` is the contract. Update it before writing the migration; the migration, `dev/schema-sqlite.sql`, and the spec land together. NEVER make a schema change that conflicts with the spec.
 
 ## Useful commands
 
