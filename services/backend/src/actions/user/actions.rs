@@ -20,6 +20,8 @@ use serde::Deserialize;
 
 const DEFAULT_PAGE_SIZE: u64 = 50;
 const MAX_PAGE_SIZE: u64 = 50;
+const DEFAULT_HISTORY_PAGE_SIZE: u64 = 100;
+const MAX_HISTORY_PAGE_SIZE: u64 = 100;
 
 #[derive(Debug, Deserialize)]
 pub struct PathInfo {
@@ -126,23 +128,34 @@ pub async fn get_user_history(
     service: Injected<JournalService>,
     loader: Injected<HistoryLoader>,
 ) -> Result<Json<HistoryList>> {
-    let offset = parse_u64_cursor(query.cursor.as_deref())?.unwrap_or(0);
-    let limit = query.limit.map(|l| l.max(1));
-    let mut changes = service
-        .user_history(path.id, limit.map(|l| l + 1), Some(offset))
-        .await?;
-
-    let next_cursor = match limit {
-        Some(l) if take_page_with_has_more(&mut changes, l) => Some((offset + l).to_string()),
-        _ => None,
-    };
-
-    let res = loader
-        .load_list(&changes)
-        .await?
-        .with_next_cursor(next_cursor);
+    let res = load_user_history(path.id, &query, &service, &loader).await?;
 
     Ok(Json(res))
+}
+
+async fn load_user_history(
+    user_id: u64,
+    query: &PaginationQuery,
+    service: &JournalService,
+    loader: &HistoryLoader,
+) -> Result<HistoryList> {
+    let offset = parse_u64_cursor(query.cursor.as_deref())?.unwrap_or(0);
+    let limit = query.clamped_limit(DEFAULT_HISTORY_PAGE_SIZE, MAX_HISTORY_PAGE_SIZE);
+
+    let mut changes = service
+        .user_history(user_id, Some(limit + 1), Some(offset))
+        .await?;
+
+    let next_cursor = if take_page_with_has_more(&mut changes, limit) {
+        Some((offset + limit).to_string())
+    } else {
+        None
+    };
+
+    Ok(loader
+        .load_list(&changes)
+        .await?
+        .with_next_cursor(next_cursor))
 }
 
 #[put("/{id}")]
@@ -155,4 +168,69 @@ pub async fn update_user_action(
     user_service.update_user(path.id, body.into_inner()).await?;
 
     Ok(HttpResponse::NoContent().finish())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::journal::{Action, Change, EntityKind};
+    use crate::services::{AppState, ContextExt};
+
+    #[tokio::test]
+    async fn test_get_user_history_defaults_to_100_items_and_paginates() {
+        let state = AppState::new().await.expect("Error creating app state.");
+        let user_id = 999_001;
+
+        let journal = state
+            .build::<JournalService>()
+            .expect("Error building journal service.");
+
+        for idx in 0..105 {
+            journal
+                .record(
+                    EntityKind::Tree,
+                    idx + 1,
+                    Action::Updated,
+                    user_id,
+                    None,
+                    vec![Change::number("height", None, (idx + 1) as f64)],
+                )
+                .await
+                .expect("Error recording journal change.");
+        }
+
+        let history_loader = state
+            .build::<HistoryLoader>()
+            .expect("Error building history loader.");
+
+        let first_page = load_user_history(
+            user_id,
+            &PaginationQuery {
+                cursor: None,
+                limit: None,
+            },
+            &journal,
+            &history_loader,
+        )
+        .await
+        .expect("Error fetching first page of user history.");
+
+        assert_eq!(first_page.props.len(), 100);
+        assert_eq!(first_page.next_cursor.as_deref(), Some("100"));
+
+        let second_page = load_user_history(
+            user_id,
+            &PaginationQuery {
+                cursor: Some("100".to_string()),
+                limit: None,
+            },
+            &journal,
+            &history_loader,
+        )
+        .await
+        .expect("Error fetching second page of user history.");
+
+        assert_eq!(second_page.props.len(), 5);
+        assert_eq!(second_page.next_cursor, None);
+    }
 }
