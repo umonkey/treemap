@@ -13,7 +13,7 @@ export class PageState {
 			if (res.status === 200 && res.data) {
 				this.source = res.data;
 
-				mapBus.emit('moveOnce', {
+				mapBus.emit('move', {
 					lat: res.data.lat,
 					lng: res.data.lon
 				});

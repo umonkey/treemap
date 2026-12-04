@@ -37,7 +37,7 @@ export class PreviewState {
 				if (this.alert.lat !== null && this.alert.lon !== null) {
 					const ll = { lat: this.alert.lat, lng: this.alert.lon };
 					mapBus.emit('pin', ll);
-					mapBus.emit('moveOnce', ll);
+					mapBus.emit('move', ll);
 				}
 			} else if (res.error) {
 				showError(res.error.description);

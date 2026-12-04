@@ -44,7 +44,7 @@ export class TreeLayoutState {
 
 				const ll = { lat: res.data.lat, lng: res.data.lon };
 				mapBus.emit('pin', ll);
-				mapBus.emit('moveOnce', ll);
+				mapBus.emit('move', ll);
 			} else if (res.error) {
 				this.error = res.error;
 				showError(res.error.description);

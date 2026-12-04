@@ -4,22 +4,7 @@ import { LngLatBounds, type Map } from 'maplibre-gl';
 
 export class MapEventBridge {
 	private map: Map | undefined;
-	private moving = false;
-	private hasMoved = false;
-
-	private handleMoveStart = () => {
-		console.debug('[map.events] moveStart');
-		this.moving = true;
-	};
-
-	private handleMoveEnd = () => {
-		console.debug('[map.events] moveEnd');
-		if (this.moving) {
-			this.hasMoved = true;
-		}
-
-		this.moving = false;
-	};
+	private lastTarget: ILatLng | undefined = undefined;
 
 	private handleFit = ({ start, end }: { start: ILatLng; end: ILatLng }) => {
 		if (this.map) {
@@ -32,43 +17,39 @@ export class MapEventBridge {
 	};
 
 	private handleMove = (ll: ILatLng) => {
-		if (this.map) {
-			console.debug(`[map.events] Move to ${ll.lat},${ll.lng}`);
-
-			this.map.easeTo({ center: [ll.lng, ll.lat] });
-		} else {
+		if (!this.map) {
 			console.debug(`[map.events] Move to ${ll.lat},${ll.lng} (unable)`);
-		}
-	};
-
-	private handleMoveOnce = (ll: ILatLng) => {
-		if (this.hasMoved || this.moving) {
-			console.debug(`[map.events] Move (once) ignored to ${ll.lat},${ll.lng}`);
 			return;
 		}
 
-		this.handleMove(ll);
+		if (
+			this.lastTarget &&
+			Math.abs(this.lastTarget.lat - ll.lat) < 1e-5 &&
+			Math.abs(this.lastTarget.lng - ll.lng) < 1e-5
+		) {
+			console.debug(`[map.events] Move ignored (same target) to ${ll.lat},${ll.lng}`);
+			return;
+		}
+
+		console.debug(`[map.events] Move to ${ll.lat},${ll.lng}`);
+		this.lastTarget = ll;
+		this.map.easeTo({ center: [ll.lng, ll.lat] });
 	};
 
 	public init = (map: Map) => {
 		console.debug('[map.events] Init.');
 
 		this.map = map;
-		map.on('movestart', this.handleMoveStart);
-		map.on('moveend', this.handleMoveEnd);
 		mapBus.on('fit', this.handleFit);
 		mapBus.on('move', this.handleMove);
-		mapBus.on('moveOnce', this.handleMoveOnce);
 
 		return () => {
 			console.debug('[map.events] Destroy.');
 
-			map.off('movestart', this.handleMoveStart);
-			map.off('moveend', this.handleMoveEnd);
 			mapBus.off('fit', this.handleFit);
 			mapBus.off('move', this.handleMove);
-			mapBus.off('moveOnce', this.handleMoveOnce);
 			this.map = undefined;
+			this.lastTarget = undefined;
 		};
 	};
 }
