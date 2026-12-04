@@ -80,7 +80,7 @@
 		border-collapse: separate;
 		border-spacing: 0;
 		border: 1px solid var(--sep-color);
-		border-radius: 12px;
+		border-radius: 0.5rem;
 		overflow: hidden;
 		font-size: 0.875rem;
 	}

@@ -105,7 +105,7 @@
 		padding: 10px 12px;
 		box-sizing: border-box;
 		border: 1px solid var(--sep-color);
-		border-radius: 12px;
+		border-radius: 0.5rem;
 		background-color: transparent;
 		min-width: 0;
 	}

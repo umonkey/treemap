@@ -122,7 +122,7 @@
 		height: 30px;
 		padding: 0 10px;
 		box-sizing: border-box;
-		border-radius: 12px;
+		border-radius: 0.5rem;
 		border: 1px solid var(--sep-color);
 		background-color: rgba(128, 128, 128, 0.1);
 		color: var(--text-color);
