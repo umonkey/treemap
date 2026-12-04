@@ -1,10 +1,10 @@
 import type {
-	IHeatMap,
+	IHeatMapList,
 	IResponse,
-	ISpeciesStats,
-	IStateStats,
+	ISpeciesStatsList,
+	IStateStatsList,
 	IStats,
-	IStreetStats,
+	IStreetStatsList,
 	ITopUserList,
 	ITreeList
 } from '$lib/types';
@@ -14,7 +14,7 @@ export async function getStats(): Promise<IResponse<IStats>> {
 	return await request('GET', 'v1/trees/stats');
 }
 
-export async function getSpeciesStats(): Promise<IResponse<ISpeciesStats[]>> {
+export async function getSpeciesStats(): Promise<IResponse<ISpeciesStatsList>> {
 	return await request('GET', 'v1/stats/species');
 }
 
@@ -34,15 +34,15 @@ export async function getTopCircumference(): Promise<IResponse<ITreeList>> {
 	return await request('GET', 'v1/stats/circumference');
 }
 
-export async function getTopStreets(): Promise<IResponse<IStreetStats[]>> {
+export async function getTopStreets(): Promise<IResponse<IStreetStatsList>> {
 	return await request('GET', 'v1/stats/streets');
 }
 
-export async function getStateStats(): Promise<IResponse<IStateStats[]>> {
+export async function getStateStats(): Promise<IResponse<IStateStatsList>> {
 	return await request('GET', 'v1/stats/state');
 }
 
-export async function getHeatMap(): Promise<IResponse<IHeatMap[]>> {
+export async function getHeatMap(): Promise<IResponse<IHeatMapList>> {
 	return await request('GET', 'v1/heatmap');
 }
 

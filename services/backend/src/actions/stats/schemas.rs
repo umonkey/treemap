@@ -1,5 +1,22 @@
+use crate::domain::species::SpeciesStats;
+use crate::domain::stats::{StateStatsResponse, StreetStatsResponse};
 use crate::domain::user::UserActivity;
 use serde::Serialize;
+
+#[derive(Debug, Serialize)]
+pub struct StateStatsList {
+    pub stats: Vec<StateStatsResponse>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SpeciesStatsList {
+    pub stats: Vec<SpeciesStats>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct StreetStatsList {
+    pub stats: Vec<StreetStatsResponse>,
+}
 
 #[derive(Debug, Serialize)]
 pub struct TopUser {

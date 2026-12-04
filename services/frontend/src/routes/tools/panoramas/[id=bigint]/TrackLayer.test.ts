@@ -38,7 +38,7 @@ describe('TrackLayerState', () => {
 	it('converts track points into a single LineString feature', async () => {
 		vi.mocked(getPanoramaTrack).mockResolvedValue({
 			status: 200,
-			data: [makePoint(40.1, 44.5), makePoint(40.2, 44.6)]
+			data: { track: [makePoint(40.1, 44.5), makePoint(40.2, 44.6)] }
 		});
 
 		await state.reload('1');
@@ -65,7 +65,7 @@ describe('TrackLayerState', () => {
 	it('clears the track without an error when there are fewer than two points', async () => {
 		vi.mocked(getPanoramaTrack).mockResolvedValue({
 			status: 200,
-			data: [makePoint(40.1, 44.5)]
+			data: { track: [makePoint(40.1, 44.5)] }
 		});
 
 		await state.reload('1');
@@ -110,14 +110,14 @@ describe('TrackLayerState', () => {
 		);
 		vi.mocked(getPanoramaTrack).mockResolvedValueOnce({
 			status: 200,
-			data: [makePoint(40.3, 44.7), makePoint(40.4, 44.8)]
+			data: { track: [makePoint(40.3, 44.7), makePoint(40.4, 44.8)] }
 		});
 
 		const firstReload = state.reload('1');
 		await state.reload('2');
 		resolveFirst({
 			status: 200,
-			data: [makePoint(40.1, 44.5), makePoint(40.2, 44.6)]
+			data: { track: [makePoint(40.1, 44.5), makePoint(40.2, 44.6)] }
 		});
 		await firstReload;
 

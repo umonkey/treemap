@@ -155,8 +155,24 @@ export interface ISpeciesListItem extends ISpeciesDetails {
 	count: number;
 }
 
+export interface ISpeciesSuggestList {
+	species: string[];
+}
+
+export interface ISpeciesSearchList {
+	species: ISpecies[];
+}
+
+export interface ISpeciesList {
+	species: ISpeciesListItem[];
+}
+
 export interface IStreet {
 	name: string;
+}
+
+export interface IStreetList {
+	streets: IStreet[];
 }
 
 export type CommentEntityType = 'tree' | 'water' | 'panorama' | 'alert';
@@ -242,6 +258,18 @@ export interface IStateStats {
 	count: number;
 }
 
+export interface ISpeciesStatsList {
+	stats: ISpeciesStats[];
+}
+
+export interface IStreetStatsList {
+	stats: IStreetStats[];
+}
+
+export interface IStateStatsList {
+	stats: IStateStats[];
+}
+
 export interface IMyPosition {
 	lat: number;
 	lng: number;
@@ -291,6 +319,10 @@ export interface IHeatMap {
 	value: number;
 }
 
+export interface IHeatMapList {
+	heatmap: IHeatMap[];
+}
+
 /**
  * Ticket for file upload.
  */
@@ -303,6 +335,10 @@ export interface IExportFile {
 	name: string;
 	url: string;
 	size: number;
+}
+
+export interface IExportFileList {
+	files: IExportFile[];
 }
 
 export type DuplicateList = {

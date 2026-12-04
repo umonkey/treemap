@@ -7,6 +7,11 @@ pub struct StreetRead {
     pub name: String,
 }
 
+#[derive(Debug, Serialize)]
+pub struct StreetSearchResponse {
+    pub streets: Vec<StreetRead>,
+}
+
 impl From<String> for StreetRead {
     fn from(value: String) -> Self {
         Self {

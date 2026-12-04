@@ -1,4 +1,4 @@
-use super::schemas::StreetRead;
+use super::schemas::{StreetRead, StreetSearchResponse};
 use crate::domain::street::{StreetReport, StreetService};
 use crate::responders::csv::trees_to_csv;
 use crate::services::Injected;
@@ -27,11 +27,11 @@ pub struct CsvReportQuery {
 pub async fn search_streets_action(
     street_service: Injected<StreetService>,
     query: Query<SearchQuery>,
-) -> Result<Json<Vec<StreetRead>>> {
+) -> Result<Json<StreetSearchResponse>> {
     let records = street_service.search(&query.query).await?;
-    let res = records.iter().map(|f| f.into()).collect();
+    let streets: Vec<StreetRead> = records.iter().map(|f| f.into()).collect();
 
-    Ok(Json(res))
+    Ok(Json(StreetSearchResponse { streets }))
 }
 
 #[get("/report")]

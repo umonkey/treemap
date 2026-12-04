@@ -22,26 +22,26 @@ struct QueryParams {
 pub async fn suggest_species_action(
     user_id: UserId,
     species_service: Injected<SpeciesService>,
-) -> Result<Json<Vec<String>>> {
+) -> Result<Json<SpeciesSuggestResponse>> {
     let species = species_service.suggest(*user_id).await?;
 
-    Ok(Json(species))
+    Ok(Json(SpeciesSuggestResponse { species }))
 }
 
 #[get("/search")]
 pub async fn search_species_action(
     species_service: Injected<SpeciesService>,
     query: Query<QueryParams>,
-) -> Result<Json<Vec<SpeciesRead>>> {
+) -> Result<Json<SpeciesSearchResponse>> {
     let species = species_service.search(&query.query).await?;
     let output = species.iter().map(|f| f.into()).collect();
-    Ok(Json(output))
+    Ok(Json(SpeciesSearchResponse { species: output }))
 }
 
 #[get("/list")]
 pub async fn list_species_action(
     species_service: Injected<SpeciesService>,
-) -> Result<Json<Vec<SpeciesListItem>>> {
+) -> Result<Json<SpeciesListResponse>> {
     let species = species_service.list().await?;
     let counts = species_service.get_counts().await?;
 
@@ -50,7 +50,7 @@ pub async fn list_species_action(
         .map(|s| SpeciesListItem::new(s, counts.get(&s.name).copied().unwrap_or(0)))
         .collect();
 
-    Ok(Json(output))
+    Ok(Json(SpeciesListResponse { species: output }))
 }
 
 #[get("/{name}")]

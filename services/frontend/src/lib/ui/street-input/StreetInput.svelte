@@ -31,7 +31,7 @@
 
 		searchStreets(target.value).then((res) => {
 			if (res.status === 200 && res.data) {
-				options = res.data;
+				options = res.data.streets;
 				showOptions = options.length > 0;
 			}
 		});

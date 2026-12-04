@@ -1,4 +1,4 @@
-use super::schemas::{AddAlertPayload, AlertRead, UpdateAlertPayload};
+use super::schemas::{AddAlertPayload, AlertPhotosResponse, AlertRead, UpdateAlertPayload};
 use crate::domain::alert::{AlertRepository, AlertService};
 use crate::domain::alert_file::AlertFileService;
 use crate::domain::iam::IamService;
@@ -108,9 +108,9 @@ pub async fn get_alert_photos_action(
     state: Data<AppState>,
     path: Path<PathInfo>,
     photos: Injected<AlertFileService>,
-) -> Result<Json<Vec<String>>> {
+) -> Result<Json<AlertPhotosResponse>> {
     let base_url = &state.config.files_base_url;
-    let urls = photos.get_urls(path.id, base_url).await?;
+    let photos = photos.get_urls(path.id, base_url).await?;
 
-    Ok(Json(urls))
+    Ok(Json(AlertPhotosResponse { photos }))
 }

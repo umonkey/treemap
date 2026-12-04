@@ -21,7 +21,7 @@ export class UserHeatMap {
 			const { status, data: d, error: e } = await getUserHeatMap(this.userId);
 
 			if (status === 200 && d) {
-				this.data = d;
+				this.data = d.heatmap;
 			}
 
 			if (e) {

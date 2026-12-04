@@ -980,9 +980,13 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  type: string
+                type: object
+                required: [species]
+                properties:
+                  species:
+                    type: array
+                    items:
+                      type: string
         "401":
           $ref: "#/components/responses/Unauthorized"
 
@@ -998,9 +1002,13 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/SpeciesRead"
+                type: object
+                required: [species]
+                properties:
+                  species:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SpeciesRead"
 
   /v1/species/list:
     get:
@@ -1012,9 +1020,13 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/SpeciesListItem"
+                type: object
+                required: [species]
+                properties:
+                  species:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SpeciesListItem"
 
   /v1/species:
     post:
@@ -1105,9 +1117,13 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/StreetRead"
+                type: object
+                required: [streets]
+                properties:
+                  streets:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/StreetRead"
 
   /v1/streets/report:
     get:
@@ -1369,10 +1385,14 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  type: string
-                  format: uri
+                type: object
+                required: [photos]
+                properties:
+                  photos:
+                    type: array
+                    items:
+                      type: string
+                      format: uri
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -1678,9 +1698,13 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/StateStatsResponse"
+                type: object
+                required: [stats]
+                properties:
+                  stats:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/StateStatsResponse"
 
   /v1/stats/species:
     get:
@@ -1692,9 +1716,13 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/SpeciesStats"
+                type: object
+                required: [stats]
+                properties:
+                  stats:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SpeciesStats"
 
   /v1/stats/species/mismatch:
     get:
@@ -1726,9 +1754,13 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/StreetStatsResponse"
+                type: object
+                required: [stats]
+                properties:
+                  stats:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/StreetStatsResponse"
 
   /v1/stats/top-users:
     get:
@@ -1806,9 +1838,13 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/PanoramaRead"
+                type: object
+                required: [panoramas]
+                properties:
+                  panoramas:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PanoramaRead"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1997,9 +2033,13 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/PanoramaFileRead"
+                type: object
+                required: [files]
+                properties:
+                  files:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PanoramaFileRead"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -2200,9 +2240,13 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/TrackPoint"
+                type: object
+                required: [track]
+                properties:
+                  track:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TrackPoint"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -2259,9 +2303,13 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/PanoramaHintRead"
+                type: object
+                required: [hints]
+                properties:
+                  hints:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PanoramaHintRead"
         "404":
           $ref: "#/components/responses/NotFound"
     post:
@@ -2315,9 +2363,13 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ExportFile"
+                type: object
+                required: [files]
+                properties:
+                  files:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ExportFile"
 
   # -------------------------------------------------------------------------
   # Instance
@@ -2608,9 +2660,13 @@ components:
           type: string
 
     HeatmapList:
-      type: array
-      items:
-        $ref: "#/components/schemas/HeatmapItem"
+      type: object
+      required: [heatmap]
+      properties:
+        heatmap:
+          type: array
+          items:
+            $ref: "#/components/schemas/HeatmapItem"
 
     UserRead:
       type: object
@@ -2873,25 +2929,25 @@ components:
 
     TagValueList:
       type: object
-      required: [items, next]
+      required: [tags, next_cursor]
       properties:
-        items:
+        tags:
           type: array
           items:
             $ref: "#/components/schemas/TagValueRead"
-        next:
+        next_cursor:
           type: [string, "null"]
           pattern: "^[0-9]+$"
 
     TreeIdList:
       type: object
-      required: [ids, next]
+      required: [ids, next_cursor]
       properties:
         ids:
           type: array
           items:
             type: string
-        next:
+        next_cursor:
           type: [string, "null"]
           pattern: "^[0-9]+$"
 

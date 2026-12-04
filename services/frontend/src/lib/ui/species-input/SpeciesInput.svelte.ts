@@ -21,7 +21,7 @@ export class SpeciesInputLogic {
 			this.loading = true;
 			const { status, data, error } = await suggestSpecies();
 			if (status === 200 && data) {
-				this.suggested = data;
+				this.suggested = data.species;
 				this.error = undefined;
 			} else {
 				this.suggested = [];
@@ -37,7 +37,7 @@ export class SpeciesInputLogic {
 
 		searchSpecies(target.value).then((res) => {
 			if (res.status === 200 && res.data) {
-				this.options = res.data;
+				this.options = res.data.species;
 				this.showOptions = this.options.length > 0;
 			}
 		});

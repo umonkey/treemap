@@ -34,7 +34,7 @@ describe('panorama files PageState', () => {
 	it('loads the files of a panorama', async () => {
 		mockedGetPanoramaFiles.mockResolvedValueOnce({
 			status: 200,
-			data: [logFile, imageFile]
+			data: { files: [logFile, imageFile] }
 		});
 
 		const state = new PageState();
@@ -50,7 +50,7 @@ describe('panorama files PageState', () => {
 	it('sorts non-image files first and then alphabetically', async () => {
 		mockedGetPanoramaFiles.mockResolvedValueOnce({
 			status: 200,
-			data: [imageFile, anotherImageFile, logFile]
+			data: { files: [imageFile, anotherImageFile, logFile] }
 		});
 
 		const state = new PageState();

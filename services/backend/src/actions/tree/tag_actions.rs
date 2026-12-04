@@ -172,11 +172,11 @@ mod tests {
         .expect("Error listing tag values.")
         .into_inner();
 
-        assert_eq!(first.items.len(), 2);
-        assert_eq!(first.items[0].tree_id, "1");
-        assert_eq!(first.items[0].value, "100");
-        assert_eq!(first.items[1].tree_id, "2");
-        assert_eq!(first.next, Some("2".to_string()));
+        assert_eq!(first.tags.len(), 2);
+        assert_eq!(first.tags[0].tree_id, "1");
+        assert_eq!(first.tags[0].value, "100");
+        assert_eq!(first.tags[1].tree_id, "2");
+        assert_eq!(first.next_cursor, Some("2".to_string()));
 
         let second = tag_values(
             "osm:id",
@@ -190,9 +190,9 @@ mod tests {
         .expect("Error listing tag values.")
         .into_inner();
 
-        assert_eq!(second.items.len(), 1);
-        assert_eq!(second.items[0].tree_id, "3");
-        assert_eq!(second.next, None);
+        assert_eq!(second.tags.len(), 1);
+        assert_eq!(second.tags[0].tree_id, "3");
+        assert_eq!(second.next_cursor, None);
     }
 
     #[tokio::test]
@@ -226,6 +226,6 @@ mod tests {
         .into_inner();
 
         assert_eq!(result.ids, vec!["1", "3"]);
-        assert_eq!(result.next, None);
+        assert_eq!(result.next_cursor, None);
     }
 }

@@ -44,7 +44,7 @@ describe('alert detail PageState', () => {
 	beforeEach(() => {
 		mockedGetAlertFull.mockReset();
 		mockedGetAlertPhotos.mockReset();
-		mockedGetAlertPhotos.mockResolvedValue({ status: 200, data: [] });
+		mockedGetAlertPhotos.mockResolvedValue({ status: 200, data: { photos: [] } });
 	});
 
 	it('loads the alert, users, and photos', async () => {
@@ -54,7 +54,7 @@ describe('alert detail PageState', () => {
 		});
 		mockedGetAlertPhotos.mockResolvedValueOnce({
 			status: 200,
-			data: ['https://example.com/photo.jpg']
+			data: { photos: ['https://example.com/photo.jpg'] }
 		});
 
 		const state = new PageState();

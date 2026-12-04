@@ -72,7 +72,7 @@ impl BootstrapService {
         loop {
             let page = self.api.list_tag_values(TAG_KEY, after).await?;
 
-            for item in &page.items {
+            for item in &page.tags {
                 let tree_id = item.tree_id.parse::<u64>().with_context(|| {
                     format!("Malformed tree id in the tag listing: {}", item.tree_id)
                 })?;
@@ -86,7 +86,7 @@ impl BootstrapService {
                 report.mapped += 1;
             }
 
-            match next_page(after, page.next) {
+            match next_page(after, page.next_cursor) {
                 Some(next) => after = next,
                 None => break,
             }
@@ -109,7 +109,7 @@ impl BootstrapService {
                 report.queued += self.enqueue(tree_id).await? as usize;
             }
 
-            match next_page(after, page.next) {
+            match next_page(after, page.next_cursor) {
                 Some(next) => after = next,
                 None => break,
             }

@@ -1,6 +1,6 @@
-use super::schemas::TopUserList;
-use crate::domain::species::{DiversityReport, SpeciesService, SpeciesStats};
-use crate::domain::stats::{StateStatsResponse, StatsService, StreetStatsResponse};
+use super::schemas::{SpeciesStatsList, StateStatsList, StreetStatsList, TopUserList};
+use crate::domain::species::{DiversityReport, SpeciesService};
+use crate::domain::stats::StatsService;
 use crate::domain::tree::TreeService;
 use crate::domain::user::UserService;
 use crate::services::tree_loader::{TreeList, TreeLoader};
@@ -28,17 +28,17 @@ pub async fn get_top_height_action(
 #[get("/state")]
 pub async fn get_state_stats_action(
     stats_service: Injected<StatsService>,
-) -> Result<Json<Vec<StateStatsResponse>>> {
+) -> Result<Json<StateStatsList>> {
     let stats = stats_service.count_trees_by_state().await?;
-    Ok(Json(stats))
+    Ok(Json(StateStatsList { stats }))
 }
 
 #[get("/species")]
 pub async fn get_species_stats_action(
     species_service: Injected<SpeciesService>,
-) -> Result<Json<Vec<SpeciesStats>>> {
-    let res = species_service.get_stats().await?;
-    Ok(Json(res))
+) -> Result<Json<SpeciesStatsList>> {
+    let stats = species_service.get_stats().await?;
+    Ok(Json(SpeciesStatsList { stats }))
 }
 
 #[get("/top-users")]
@@ -76,9 +76,9 @@ pub async fn get_species_mismatch_action(
 #[get("/streets")]
 pub async fn get_top_streets_action(
     stats_service: Injected<StatsService>,
-) -> Result<Json<Vec<StreetStatsResponse>>> {
-    let res = stats_service.get_top_streets().await?;
-    Ok(Json(res))
+) -> Result<Json<StreetStatsList>> {
+    let stats = stats_service.get_top_streets().await?;
+    Ok(Json(StreetStatsList { stats }))
 }
 
 #[get("/circumference")]

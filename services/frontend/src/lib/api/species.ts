@@ -1,12 +1,18 @@
-import type { IResponse, ISpecies, ISpeciesDetails, ISpeciesListItem } from '$lib/types';
+import type {
+	IResponse,
+	ISpeciesDetails,
+	ISpeciesList,
+	ISpeciesSearchList,
+	ISpeciesSuggestList
+} from '$lib/types';
 import { getAuthHeaders, request } from './client';
 
-export async function searchSpecies(query: string): Promise<IResponse<ISpecies[]>> {
+export async function searchSpecies(query: string): Promise<IResponse<ISpeciesSearchList>> {
 	const params = new URLSearchParams({ query });
 	return await request('GET', `v1/species/search?${params}`);
 }
 
-export async function suggestSpecies(): Promise<IResponse<string[]>> {
+export async function suggestSpecies(): Promise<IResponse<ISpeciesSuggestList>> {
 	return await request('GET', 'v1/species/suggest', {
 		headers: {
 			'Content-Type': 'application/json',
@@ -16,8 +22,8 @@ export async function suggestSpecies(): Promise<IResponse<string[]>> {
 }
 
 // Return all known species.
-export async function listSpecies(): Promise<IResponse<ISpeciesListItem[]>> {
-	return await request<ISpeciesListItem[]>('GET', 'v1/species/list');
+export async function listSpecies(): Promise<IResponse<ISpeciesList>> {
+	return await request<ISpeciesList>('GET', 'v1/species/list');
 }
 
 // Return a single species by its latin name.

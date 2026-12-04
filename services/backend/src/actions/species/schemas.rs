@@ -9,6 +9,21 @@ pub struct SpeciesRead {
     pub local: String,
 }
 
+#[derive(Debug, Serialize)]
+pub struct SpeciesSuggestResponse {
+    pub species: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SpeciesSearchResponse {
+    pub species: Vec<SpeciesRead>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SpeciesListResponse {
+    pub species: Vec<SpeciesListItem>,
+}
+
 impl From<Species> for SpeciesRead {
     fn from(rec: Species) -> Self {
         Self {

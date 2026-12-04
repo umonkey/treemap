@@ -20,7 +20,7 @@ export class GlobalHeatMap {
 			const { status, data: d, error: e } = await getHeatMap();
 
 			if (status === 200 && d) {
-				this.data = d;
+				this.data = d.heatmap;
 			}
 
 			if (e) {

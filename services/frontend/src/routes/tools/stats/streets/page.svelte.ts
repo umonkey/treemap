@@ -10,10 +10,10 @@ export class PageState {
 		try {
 			this.loading = true;
 
-			const { status, data: stats, error: err } = await getTopStreets();
+			const { status, data, error: err } = await getTopStreets();
 
-			if (status === 200 && stats) {
-				this.data = stats;
+			if (status === 200 && data) {
+				this.data = data.stats;
 				this.error = undefined;
 			} else {
 				this.data = [];

@@ -105,7 +105,7 @@ class PanoramaViewerLogic {
 		const res = await getPanoramasImageHints(imageId);
 		if (this.currentImageId !== imageId) return;
 		if (res.status === 200 && res.data) {
-			this.setTrees(res.data);
+			this.setTrees(res.data.hints);
 		} else {
 			this.setTrees([]);
 			showError(res.error?.description || 'Failed to load hints');
@@ -130,7 +130,7 @@ class PanoramaViewerLogic {
 
 		const hintsRes = await getPanoramasImageHints(this.currentImageId);
 		if (hintsRes.status === 200 && hintsRes.data) {
-			this.setTrees(hintsRes.data);
+			this.setTrees(hintsRes.data.hints);
 		}
 		this.isBusy = false;
 

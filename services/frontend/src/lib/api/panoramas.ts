@@ -42,8 +42,12 @@ export interface UpdatePanorama {
 	lon_offset?: number;
 }
 
-export async function getPanoramas(): Promise<IResponse<Panorama[]>> {
-	return await request<Panorama[]>('GET', 'api/panoramas', {
+export interface PanoramaList {
+	panoramas: Panorama[];
+}
+
+export async function getPanoramas(): Promise<IResponse<PanoramaList>> {
+	return await request<PanoramaList>('GET', 'api/panoramas', {
 		headers: getAuthHeaders()
 	});
 }
@@ -224,8 +228,12 @@ export interface PanoramaHint {
 	image_id?: string | null;
 }
 
-export async function getPanoramasImageHints(id: string): Promise<IResponse<PanoramaHint[]>> {
-	return await request<PanoramaHint[]>('GET', `api/panoramas/images/${id}/hints`, {
+export interface PanoramaHintList {
+	hints: PanoramaHint[];
+}
+
+export async function getPanoramasImageHints(id: string): Promise<IResponse<PanoramaHintList>> {
+	return await request<PanoramaHintList>('GET', `api/panoramas/images/${id}/hints`, {
 		headers: getAuthHeaders()
 	});
 }
@@ -305,8 +313,12 @@ export interface PanoramaFile {
 	size: number;
 }
 
-export async function getPanoramaFiles(id: string): Promise<IResponse<PanoramaFile[]>> {
-	return await request<PanoramaFile[]>('GET', `api/panoramas/${id}/files`, {
+export interface PanoramaFileList {
+	files: PanoramaFile[];
+}
+
+export async function getPanoramaFiles(id: string): Promise<IResponse<PanoramaFileList>> {
+	return await request<PanoramaFileList>('GET', `api/panoramas/${id}/files`, {
 		headers: getAuthHeaders()
 	});
 }
@@ -318,8 +330,12 @@ export interface PanoramaTrackPoint {
 	timestamp: string;
 }
 
-export async function getPanoramaTrack(id: string): Promise<IResponse<PanoramaTrackPoint[]>> {
-	return await request<PanoramaTrackPoint[]>('GET', `api/panoramas/${id}/track.json`, {
+export interface PanoramaTrack {
+	track: PanoramaTrackPoint[];
+}
+
+export async function getPanoramaTrack(id: string): Promise<IResponse<PanoramaTrack>> {
+	return await request<PanoramaTrack>('GET', `api/panoramas/${id}/track.json`, {
 		headers: getAuthHeaders()
 	});
 }

@@ -1,9 +1,9 @@
 use super::schemas::{
     AddPanoramaHintRequest, CompleteMultipartRequest, GetPanoramaHintsRequest,
-    GetPanoramasGeoJSONRequest, MultipartUploadResponse, PanoramaExport, PanoramaFileRead,
-    PanoramaHintRead, PanoramaImageExport, PanoramaImageRead, PanoramaMetaExport, PanoramaRead,
-    RestartPanoramaRequest, StartMultipartRequest, TrackPoint, UpdatePanoramaImageRequest,
-    UploadUrlResponse,
+    GetPanoramasGeoJSONRequest, MultipartUploadResponse, PanoramaExport, PanoramaFileList,
+    PanoramaHintList, PanoramaImageExport, PanoramaImageRead, PanoramaList, PanoramaMetaExport,
+    PanoramaRead, PanoramaTrackResponse, RestartPanoramaRequest, StartMultipartRequest, TrackPoint,
+    UpdatePanoramaImageRequest, UploadUrlResponse,
 };
 use crate::domain::panorama::{CreatePanorama, PanoramaHint, PanoramaService, UpdatePanorama};
 use crate::domain::tree::Bounds;
@@ -17,10 +17,10 @@ use actix_web::{delete, get, patch, post, HttpResponse};
 pub async fn list_panoramas_action(
     _user: RequirePermission<PanoEdit>,
     service: Injected<PanoramaService>,
-) -> Result<Json<Vec<PanoramaRead>>> {
+) -> Result<Json<PanoramaList>> {
     let panoramas = service.get_all_panoramas().await?;
-    let res = panoramas.into_iter().map(PanoramaRead::from).collect();
-    Ok(Json(res))
+    let panoramas = panoramas.into_iter().map(PanoramaRead::from).collect();
+    Ok(Json(PanoramaList { panoramas }))
 }
 
 #[post("")]
@@ -52,10 +52,10 @@ pub async fn list_panorama_files_action(
     _user: RequirePermission<PanoEdit>,
     service: Injected<PanoramaService>,
     path: Path<u64>,
-) -> Result<Json<Vec<PanoramaFileRead>>> {
+) -> Result<Json<PanoramaFileList>> {
     let id = path.into_inner();
     let files = service.get_panorama_files(id).await?;
-    Ok(Json(files))
+    Ok(Json(PanoramaFileList { files }))
 }
 
 #[get("/{id}/geo.json")]
@@ -228,7 +228,7 @@ pub async fn verify_track_upload_action(
 pub async fn get_panorama_track_action(
     service: Injected<PanoramaService>,
     path: Path<u64>,
-) -> Result<Json<Vec<TrackPoint>>> {
+) -> Result<Json<PanoramaTrackResponse>> {
     let id = path.into_inner();
     let data = service.get_track_data(id).await?;
     let points = crate::utils::parse_gpx(&data)?;
@@ -262,7 +262,9 @@ pub async fn get_panorama_track_action(
         });
     }
 
-    Ok(Json(track_points))
+    Ok(Json(PanoramaTrackResponse {
+        track: track_points,
+    }))
 }
 
 #[get("/geo.json")]
@@ -328,10 +330,10 @@ pub async fn get_panorama_hints_by_id_action(
 pub async fn get_panorama_image_hints_action(
     service: Injected<PanoramaService>,
     path: Path<u64>,
-) -> Result<Json<Vec<PanoramaHintRead>>> {
+) -> Result<Json<PanoramaHintList>> {
     let id = path.into_inner();
-    let res = service.get_image_hints(id).await?;
-    Ok(Json(res))
+    let hints = service.get_image_hints(id).await?;
+    Ok(Json(PanoramaHintList { hints }))
 }
 
 #[post("/images/{id}/hints")]

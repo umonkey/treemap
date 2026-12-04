@@ -40,7 +40,7 @@ export class PageState {
 		}
 
 		if (photos.status === 200 && photos.data) {
-			this.photos = photos.data;
+			this.photos = photos.data.photos;
 		} else {
 			this.photos = [];
 		}

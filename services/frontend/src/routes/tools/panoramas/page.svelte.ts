@@ -18,7 +18,7 @@ export class PageState {
 			this.isLoading = false;
 		}
 		if (res.status === 200 && res.data) {
-			this.panoramas = res.data;
+			this.panoramas = res.data.panoramas;
 		} else {
 			this.error = res.error;
 		}

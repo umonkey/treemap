@@ -17,7 +17,7 @@ export class TrackLayerState {
 		if (this.currentPanoramaId !== panoramaId) return;
 
 		if (res.status === 200 && res.data) {
-			this.trackGeoJson = this.toGeoJson(res.data);
+			this.trackGeoJson = this.toGeoJson(res.data.track);
 		} else if (res.status === 404) {
 			this.trackGeoJson = undefined;
 		} else {

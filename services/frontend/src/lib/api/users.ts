@@ -1,5 +1,5 @@
 import type {
-	IHeatMap,
+	IHeatMapList,
 	ILikeList,
 	IMeResponse,
 	IResponse,
@@ -138,6 +138,6 @@ export async function updateUser(id: string, props: Partial<IUser>): Promise<IRe
 	});
 }
 
-export async function getUserHeatMap(id: string): Promise<IResponse<IHeatMap[]>> {
+export async function getUserHeatMap(id: string): Promise<IResponse<IHeatMapList>> {
 	return await request('GET', `v1/users/${id}/heatmap`);
 }

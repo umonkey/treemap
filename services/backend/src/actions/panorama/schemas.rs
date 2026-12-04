@@ -22,6 +22,26 @@ pub struct PanoramaFileRead {
 }
 
 #[derive(Debug, Serialize)]
+pub struct PanoramaList {
+    pub panoramas: Vec<PanoramaRead>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PanoramaFileList {
+    pub files: Vec<PanoramaFileRead>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PanoramaTrackResponse {
+    pub track: Vec<TrackPoint>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PanoramaHintList {
+    pub hints: Vec<PanoramaHintRead>,
+}
+
+#[derive(Debug, Serialize)]
 pub struct PanoramaRead {
     pub id: String,
     pub created_at: i64,

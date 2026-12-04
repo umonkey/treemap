@@ -2,8 +2,10 @@
 //! Note that there's a user-level heatmap in the user module too.
 
 mod actions;
+mod schemas;
 
 pub use actions::*;
+pub use schemas::HeatmapList;
 
 use actix_web::web::ServiceConfig;
 

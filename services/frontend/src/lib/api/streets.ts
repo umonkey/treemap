@@ -1,8 +1,8 @@
 import { config } from '$lib/env';
-import type { IResponse, IStreet, StreetReport } from '$lib/types';
+import type { IResponse, IStreetList, StreetReport } from '$lib/types';
 import { request } from './client';
 
-export async function searchStreets(query: string): Promise<IResponse<IStreet[]>> {
+export async function searchStreets(query: string): Promise<IResponse<IStreetList>> {
 	const params = new URLSearchParams({ query });
 	return await request('GET', `v1/streets/search?${params}`);
 }

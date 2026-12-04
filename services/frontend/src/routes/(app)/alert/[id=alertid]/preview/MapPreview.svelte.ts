@@ -47,7 +47,7 @@ export class PreviewState {
 
 		getAlertPhotos(id).then((res) => {
 			if (res.status === 200 && res.data) {
-				this.photos = res.data;
+				this.photos = res.data.photos;
 			} else {
 				this.photos = [];
 			}

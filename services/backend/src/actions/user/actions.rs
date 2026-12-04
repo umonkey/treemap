@@ -1,5 +1,6 @@
 use super::schemas::{UserList, UserReadWithRights};
-use crate::domain::heatmap::{HeatmapItem, HeatmapService};
+use crate::actions::heatmap::HeatmapList;
+use crate::domain::heatmap::HeatmapService;
 use crate::domain::iam::IamService;
 use crate::domain::user::{UserService, UserUpdate};
 use crate::services::app::{RequirePermission, UserManage};
@@ -46,9 +47,9 @@ pub async fn get_user(
 pub async fn get_user_heatmap(
     heatmap_service: Injected<HeatmapService>,
     path: Path<PathInfo>,
-) -> Result<Json<Vec<HeatmapItem>>> {
-    let stats = heatmap_service.get_user(path.id).await?;
-    Ok(Json(stats))
+) -> Result<Json<HeatmapList>> {
+    let heatmap = heatmap_service.get_user(path.id).await?;
+    Ok(Json(HeatmapList { heatmap }))
 }
 
 #[put("/{id}")]

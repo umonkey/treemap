@@ -32,7 +32,7 @@ export class PageState {
 		this.error = undefined;
 		const res = await getPanoramaFiles(id);
 		if (res.status === 200 && res.data) {
-			this.files = res.data;
+			this.files = res.data.files;
 		} else {
 			this.files = [];
 			this.error = res.error;

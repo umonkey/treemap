@@ -105,8 +105,12 @@ export async function updateAlert(
 	});
 }
 
-export async function getAlertPhotos(id: string): Promise<IResponse<string[]>> {
-	return await request<string[]>('GET', `v1/alerts/${id}/photos`);
+export interface IAlertPhotoList {
+	photos: string[];
+}
+
+export async function getAlertPhotos(id: string): Promise<IResponse<IAlertPhotoList>> {
+	return await request<IAlertPhotoList>('GET', `v1/alerts/${id}/photos`);
 }
 
 export async function getAlertList(): Promise<IResponse<IAlertList>> {

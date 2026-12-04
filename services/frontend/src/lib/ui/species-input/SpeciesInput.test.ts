@@ -12,7 +12,7 @@ beforeEach(() => {
 			return {
 				ok: true,
 				status: 200,
-				json: async () => ['Ulmus', 'Elm', 'unknown']
+				json: async () => ({ species: ['Ulmus', 'Elm', 'unknown'] })
 			};
 		}
 
@@ -21,12 +21,14 @@ beforeEach(() => {
 			return {
 				ok: true,
 				status: 200,
-				json: async () => [
-					{
-						name: 'Ulmus',
-						local: 'Elm'
-					}
-				]
+				json: async () => ({
+					species: [
+						{
+							name: 'Ulmus',
+							local: 'Elm'
+						}
+					]
+				})
 			};
 		}
 

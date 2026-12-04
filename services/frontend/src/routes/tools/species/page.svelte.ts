@@ -13,7 +13,7 @@ export class PageState {
 		try {
 			const res = await listSpecies();
 			if (res.status === 200 && res.data) {
-				this.species = res.data;
+				this.species = res.data.species;
 			} else {
 				this.error = res.error || {
 					code: 'load_failed',

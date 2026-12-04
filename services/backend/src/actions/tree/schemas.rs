@@ -165,13 +165,13 @@ pub struct TagValueRead {
 
 #[derive(Debug, Serialize)]
 pub struct TagValueList {
-    pub items: Vec<TagValueRead>,
-    pub next: Option<String>,
+    pub tags: Vec<TagValueRead>,
+    pub next_cursor: Option<String>,
 }
 
 impl TagValueList {
     pub fn from_values(values: &[(u64, String)], next: Option<u64>) -> Self {
-        let items = values
+        let tags = values
             .iter()
             .map(|(tree_id, value)| TagValueRead {
                 tree_id: tree_id.to_string(),
@@ -180,8 +180,8 @@ impl TagValueList {
             .collect();
 
         Self {
-            items,
-            next: next.map(|id| id.to_string()),
+            tags,
+            next_cursor: next.map(|id| id.to_string()),
         }
     }
 }
@@ -189,7 +189,7 @@ impl TagValueList {
 #[derive(Debug, Serialize)]
 pub struct TreeIdList {
     pub ids: Vec<String>,
-    pub next: Option<String>,
+    pub next_cursor: Option<String>,
 }
 
 impl TreeIdList {
@@ -198,7 +198,7 @@ impl TreeIdList {
 
         Self {
             ids,
-            next: next.map(|id| id.to_string()),
+            next_cursor: next.map(|id| id.to_string()),
         }
     }
 }

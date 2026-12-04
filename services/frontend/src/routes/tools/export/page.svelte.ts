@@ -10,10 +10,10 @@ export class ExportPage {
 		try {
 			this.loading = true;
 
-			const { status, data: files, error: err } = await getExportFiles();
+			const { status, data, error: err } = await getExportFiles();
 
-			if (status === 200 && files) {
-				this.data = files;
+			if (status === 200 && data) {
+				this.data = data.files;
 				this.error = undefined;
 			} else {
 				this.data = [];
