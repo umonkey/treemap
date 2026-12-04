@@ -36,6 +36,7 @@ describe('change-list/hooks', () => {
 			{
 				header: '01.01.1970, John Doe:',
 				body: 'height → 1',
+				userName: 'John Doe',
 				picture: 'https://example.com/johndoe.jpg'
 			}
 		]);
@@ -59,7 +60,8 @@ describe('change-list/hooks', () => {
 			{
 				header: '01.01.1970, (unknown user):',
 				body: 'height → 1',
-				picture: '/src/lib/assets/cat.jpeg'
+				userName: null,
+				picture: null
 			}
 		]);
 	});

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { menuBus } from '$lib/buses/menuBus';
+	import UserPic from '$lib/components/layout/UserPic.svelte';
 	import { FEATURES } from '$lib/features';
 	import HeartIcon from '$lib/icons/HeartIcon.svelte';
 	import HeartSolidIcon from '$lib/icons/HeartSolidIcon.svelte';
@@ -84,8 +85,13 @@
 
 	{#if actionsState.actors.length > 0}
 		<a class="actors" href={routes.treeHistory(tree.id)}>
-			{#each actionsState.actors as user}
-				<img src={user.user.picture} alt={user.user.name} referrerpolicy="no-referrer" />
+			{#each actionsState.actors as user (user.user.id)}
+				<UserPic
+					src={user.user.picture}
+					name={user.user.name}
+					alt={user.user.name}
+					class="actor-pic"
+				/>
 			{/each}
 		</a>
 	{/if}
@@ -149,14 +155,17 @@
 		justify-content: flex-end;
 		height: 30px;
 
-		img {
+		:global(.userpic) {
+			margin-left: -15px;
+		}
+
+		:global(.actor-pic) {
 			width: 30px;
 			height: 30px;
 			object-fit: cover;
 			object-position: center;
 			border-radius: 50%;
 			border: 2px solid #fff;
-			margin-left: -15px;
 			box-sizing: border-box;
 		}
 	}

@@ -11,7 +11,7 @@
 
 <div class="container">
 	<div class="header">
-		<UserPic src={userpic} alt="userpic" class="userpic-header" />
+		<UserPic src={userpic} {name} alt="userpic" class="userpic-header" />
 
 		<div class="data">
 			<h1>Welcome, {name}</h1>
@@ -34,8 +34,6 @@
 		width: 90px;
 		height: 90px;
 		border-radius: 50%;
-		background-color: #000;
-		color: transparent; /* hide alt */
 		display: block;
 		box-shadow: 2px 2px 5px 0px rgba(0, 0, 0, 1);
 		z-index: 2;

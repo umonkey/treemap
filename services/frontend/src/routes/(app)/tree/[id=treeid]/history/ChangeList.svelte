@@ -1,4 +1,5 @@
 <script lang="ts">
+	import UserPic from '$lib/components/layout/UserPic.svelte';
 	import type { IChange } from '$lib/types';
 	import { locale } from '$lib/locale';
 	import { format } from './hooks';
@@ -12,8 +13,13 @@
 	{#if changes.length > 0}
 		{#each format(changes) as rec}
 			<div class="record">
-				<div class="userpic">
-					<img src={rec.picture} alt="userpic" />
+				<div class="userpic-cell">
+					<UserPic
+						src={rec.picture}
+						name={rec.userName}
+						alt={rec.userName ?? 'userpic'}
+						class="history-pic"
+					/>
 				</div>
 				<div>
 					<div class="header">{rec.header}</div>
@@ -40,12 +46,12 @@
 		flex-direction: row;
 		gap: 1rem;
 
-		.userpic {
+		.userpic-cell {
 			flex: 0 0 30px;
 		}
 	}
 
-	img {
+	:global(.history-pic) {
 		width: 30px;
 		height: 30px;
 		border-radius: 50%;

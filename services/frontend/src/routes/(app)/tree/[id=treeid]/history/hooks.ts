@@ -1,4 +1,3 @@
-import PLACEHOLDER from '$lib/assets/cat.jpeg';
 import { getUser } from '$lib/stores/userStore';
 import type { IChange } from '$lib/types';
 import { formatDate } from '$lib/utils/strings';
@@ -7,7 +6,8 @@ import { get } from 'svelte/store';
 type Response = {
 	header: string;
 	body: string;
-	picture: string;
+	userName: string | null;
+	picture: string | null;
 };
 
 export const format = (changes: IChange[]): Response[] => {
@@ -19,7 +19,8 @@ export const format = (changes: IChange[]): Response[] => {
 		return {
 			header: `${date}, ${userName}:`,
 			body: `${change.name} → ${change.value}`,
-			picture: user?.picture ?? PLACEHOLDER
+			userName: user?.name ?? null,
+			picture: user?.picture ?? null
 		} as Response;
 	});
 };
