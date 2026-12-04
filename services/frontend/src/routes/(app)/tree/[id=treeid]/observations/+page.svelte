@@ -1,12 +1,15 @@
 <script lang="ts">
+	import { getContext } from 'svelte';
 	import { page } from '$app/state';
 	import { locale as appLocale } from '$lib/locale';
 	import { isAuthenticated } from '$lib/stores/authStore';
 	import AuthWrapper from '$lib/ui/auth-wrapper/AuthWrapper.svelte';
 	import CheckInput from '$lib/ui/check-input/CheckInput.svelte';
+	import { TREE_CONTEXT_KEY, type TreeLayoutState } from '../layout.svelte.ts';
 	import { locale } from './observations.lang';
 	import { ObservationsPage, type ObservationField } from './page.svelte';
 
+	const layoutState = getContext<TreeLayoutState>(TREE_CONTEXT_KEY);
 	const pageState = new ObservationsPage();
 
 	const id = $derived(page.params.id);
@@ -47,7 +50,10 @@
 							id={field.id}
 							disabled={pageState.loading || !$isAuthenticated}
 							bind:value={pageState.observation[field.id]}
-							onChange={(value) => pageState.handleChange(field.id, value)}
+							onChange={(value) => {
+								pageState.handleChange(field.id, value);
+								layoutState.observations = { ...pageState.observation };
+							}}
 						/>
 					</td>
 					<td class="label-cell">

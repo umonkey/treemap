@@ -342,6 +342,10 @@ class EnglishLocale {
 		return 'Fair';
 	}
 
+	public treeStateBadgePoor(): string {
+		return 'Poor';
+	}
+
 	public treeStateBadgeDead(): string {
 		return 'Dead';
 	}
@@ -1237,6 +1241,10 @@ class RussianLocale extends EnglishLocale {
 
 	public treeStateBadgeFair(): string {
 		return 'Хорошее';
+	}
+
+	public treeStateBadgePoor(): string {
+		return 'Плохое';
 	}
 
 	public treeStateBadgeDead(): string {
@@ -2138,6 +2146,10 @@ class ArmenianLocale extends EnglishLocale {
 
 	public treeStateBadgeFair(): string {
 		return 'Լավ';
+	}
+
+	public treeStateBadgePoor(): string {
+		return 'Վատ';
 	}
 
 	public treeStateBadgeDead(): string {

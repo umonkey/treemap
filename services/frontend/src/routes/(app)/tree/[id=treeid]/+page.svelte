@@ -1,7 +1,5 @@
 <script lang="ts">
 	import { getContext, onMount } from 'svelte';
-	import { page } from '$app/state';
-	import Observations from '$lib/components/observation/Observations.svelte';
 	import { handleShareTree } from '$lib/hooks/shareTree';
 	import EditIcon from '$lib/icons/EditIcon.svelte';
 	import HeartIcon from '$lib/icons/HeartIcon.svelte';
@@ -17,17 +15,9 @@
 	import DetailsTable from './components/DetailsTable.svelte';
 	import Properties from './components/Properties.svelte';
 	import { TREE_CONTEXT_KEY, type TreeLayoutState } from './layout.svelte.ts';
-	import { TreePageState } from './page.svelte.ts';
 	import '$lib/styles/variables.css';
 
 	const layoutState = getContext<TreeLayoutState>(TREE_CONTEXT_KEY);
-	const pageState = new TreePageState();
-
-	const id = $derived(page.params.id as string);
-
-	$effect(() => {
-		pageState.reload(id);
-	});
 
 	onMount(() => {
 		preloadMeLikes();
@@ -83,10 +73,6 @@
 	<Properties {tree} />
 
 	<DetailsTable {tree} />
-
-	{#if pageState.observations}
-		<Observations observation={pageState.observations} />
-	{/if}
 
 	<div class="action-row">
 		<a class="action-btn" href={routes.treeEdit(tree.id)}>

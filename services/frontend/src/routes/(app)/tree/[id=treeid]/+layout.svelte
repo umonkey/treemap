@@ -7,6 +7,7 @@
 	import SpinnerIcon from '$lib/icons/SpinnerIcon.svelte';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
+	import { hasObservationDefects } from '$lib/utils/observations';
 	import { formatSpecies } from '$lib/utils/trees';
 	import { sidebarState } from '$lib/stores/sidebar.svelte';
 	import { hasPermission } from '$lib/stores/authStore';
@@ -76,11 +77,13 @@
 		if (id) state.reload(id);
 	});
 
-	const stateBadge = (value: string | null): string | null => {
+	const hasDefects = $derived(hasObservationDefects(state.observations));
+
+	const stateBadge = (value: string | null, defects: boolean): string | null => {
 		switch (value) {
 			case 'alive':
 			case 'healthy':
-				return locale.treeStateBadgeFair();
+				return defects ? locale.treeStateBadgePoor() : locale.treeStateBadgeFair();
 			case 'dead':
 				return locale.treeStateBadgeDead();
 			case 'stump':
@@ -108,7 +111,9 @@
 <div class="tree" class:wide={sidebarState.wide} class:loading={state.loading} use:mapBottomPadding>
 	{#if state.tree}
 		{@const tree = state.tree}
-		{@const badge = stateBadge(tree.state)}
+		{@const badge = stateBadge(tree.state, hasDefects)}
+		{@const badgeState =
+			(tree.state === 'alive' || tree.state === 'healthy') && hasDefects ? 'poor' : tree.state}
 
 		<div class="search padded">
 			<SidebarSearchInput
@@ -125,7 +130,7 @@
 					<QuickEdit url={routes.treeEditSpecies(id)}>{formatSpecies(tree.species)}</QuickEdit>
 				</span>
 				{#if badge}
-					<span class="state-badge" data-state={tree.state}>{badge}</span>
+					<span class="state-badge" data-state={badgeState}>{badge}</span>
 				{/if}
 			</div>
 			<button
@@ -140,7 +145,7 @@
 			<div class="addr">{tree.address ?? 'Address unknown'}</div>
 		</div>
 
-		<TreeTabs {tree} />
+		<TreeTabs {tree} observations={state.observations} />
 
 		<ClipboardUploader treeId={id} />
 	{:else if state.loading}
@@ -242,6 +247,11 @@
 				border-radius: 999px;
 				background-color: rgba(16, 185, 129, 0.16);
 				color: light-dark(#047857, #34d399);
+
+				&[data-state='poor'] {
+					background-color: rgba(245, 158, 11, 0.16);
+					color: light-dark(#b45309, #fbbf24);
+				}
 
 				&[data-state='dead'] {
 					background-color: rgba(239, 68, 68, 0.15);

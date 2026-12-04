@@ -1,9 +1,10 @@
+import { getObservations } from '$lib/api/observations';
 import { getTree } from '$lib/api/trees';
 import { mapBus } from '$lib/buses/mapBus';
 import { showError } from '$lib/errors';
 import { goto, routes } from '$lib/routes';
 import { treeStore } from '$lib/stores/treeStore';
-import type { IError, ISingleTree } from '$lib/types';
+import type { IError, IObservation, ISingleTree } from '$lib/types';
 import { fromStore } from 'svelte/store';
 
 export const TREE_CONTEXT_KEY = Symbol('tree-layout');
@@ -30,12 +31,14 @@ export class TreeLayoutState {
 
 	loading = $state(false);
 	error = $state<IError>();
+	observations = $state<IObservation | null>(null);
 	expand = $state(false);
 	query = $state<string>('');
 
 	public reload = (id: string) => {
 		this.id = id;
 		this.error = undefined;
+		this.observations = null;
 		this.loading = true;
 
 		getTree(id).then((res) => {
@@ -50,6 +53,17 @@ export class TreeLayoutState {
 				showError(res.error.description);
 			}
 			this.loading = false;
+		});
+
+		getObservations(id).then((res) => {
+			if (this.id !== id) {
+				return;
+			}
+			if (res.status === 200 && res.data) {
+				this.observations = res.data;
+			} else {
+				this.observations = null;
+			}
 		});
 	};
 
