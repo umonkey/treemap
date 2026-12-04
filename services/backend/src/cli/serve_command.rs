@@ -18,15 +18,15 @@ use crate::actions::login::login_router;
 use crate::actions::mcp::mcp_router;
 use crate::actions::me::me_router;
 use crate::actions::meta::meta_router;
-use crate::actions::panorama::panorama_router;
+use crate::actions::panorama::{get_panoramas_geo_json_action, panorama_router};
 use crate::actions::settings::{app_settings_router, settings_router};
 use crate::actions::species::species_router;
 use crate::actions::stats::stats_router;
 use crate::actions::street::street_router;
-use crate::actions::tree::tree_router;
+use crate::actions::tree::{get_trees_json_action, tree_router};
 use crate::actions::upload::upload_router;
 use crate::actions::user::user_router;
-use crate::actions::water::water_router;
+use crate::actions::water::{get_water_json_action, water_router};
 use crate::services::*;
 use crate::types::Result;
 use actix_cors::Cors;
@@ -135,31 +135,14 @@ pub async fn serve_command() -> Result<()> {
                     .wrap(DefaultHeaders::new().add(("Cache-Control", "no-store")))
                     .wrap(Transaction)
                     .wrap(sentry_actix::Sentry::with_transaction())
-                    .service(web::scope("/panoramas").configure(panorama_router))
-                    .service(web::scope("/export").configure(export_router))
-                    .service(web::scope("/settings").configure(app_settings_router))
-                    .service(web::scope("/instance").configure(instance_router)),
+                    .configure(configure_api),
             )
             .service(
                 web::scope("/v1")
                     .wrap(DefaultHeaders::new().add(("Cache-Control", "no-store")))
                     .wrap(Transaction)
                     .wrap(sentry_actix::Sentry::with_transaction())
-                    .service(web::scope("/comments").configure(comment_router))
-                    .service(web::scope("/journal").configure(journal_router))
-                    .service(web::scope("/upload").configure(upload_router))
-                    .service(web::scope("/settings").configure(settings_router))
-                    .service(web::scope("/duplicates").configure(duplicate_router))
-                    .service(web::scope("/files").configure(file_router))
-                    .service(web::scope("/heatmap").configure(heatmap_router))
-                    .service(web::scope("/alerts").configure(alert_router))
-                    .service(web::scope("/me").configure(me_router))
-                    .service(web::scope("/species").configure(species_router))
-                    .service(web::scope("/stats").configure(stats_router))
-                    .service(web::scope("/streets").configure(street_router))
-                    .service(web::scope("/trees").configure(tree_router))
-                    .service(web::scope("/water").configure(water_router))
-                    .service(web::scope("/users").configure(user_router)),
+                    .configure(configure_v1),
             )
             .service(
                 web::scope("/v3")
@@ -190,4 +173,106 @@ pub async fn serve_command() -> Result<()> {
     .await?;
 
     Ok(())
+}
+
+fn configure_api(cfg: &mut web::ServiceConfig) {
+    cfg.service(get_panoramas_geo_json_action)
+        .service(web::scope("/panoramas").configure(panorama_router))
+        .service(web::scope("/export").configure(export_router))
+        .service(web::scope("/settings").configure(app_settings_router))
+        .service(web::scope("/instance").configure(instance_router));
+}
+
+fn configure_v1(cfg: &mut web::ServiceConfig) {
+    cfg.service(get_trees_json_action)
+        .service(get_water_json_action)
+        .service(web::scope("/comments").configure(comment_router))
+        .service(web::scope("/journal").configure(journal_router))
+        .service(web::scope("/upload").configure(upload_router))
+        .service(web::scope("/settings").configure(settings_router))
+        .service(web::scope("/duplicates").configure(duplicate_router))
+        .service(web::scope("/files").configure(file_router))
+        .service(web::scope("/heatmap").configure(heatmap_router))
+        .service(web::scope("/alerts").configure(alert_router))
+        .service(web::scope("/me").configure(me_router))
+        .service(web::scope("/species").configure(species_router))
+        .service(web::scope("/stats").configure(stats_router))
+        .service(web::scope("/streets").configure(street_router))
+        .service(web::scope("/trees").configure(tree_router))
+        .service(web::scope("/water").configure(water_router))
+        .service(web::scope("/users").configure(user_router));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use actix_web::http::StatusCode;
+    use actix_web::test;
+
+    #[actix_web::test]
+    async fn test_geojson_routes_match_expected_handlers() {
+        let state = Arc::new(AppState::new().await.expect("Error creating app state."));
+
+        let app = test::init_service(
+            App::new()
+                .app_data(web::Data::from(state))
+                .service(web::scope("/api").configure(configure_api))
+                .service(web::scope("/v1").configure(configure_v1)),
+        )
+        .await;
+
+        let ok_routes = [
+            "/api/panoramas.geojson?n=0&e=0&s=0&w=0&points=false&lines=false",
+            "/api/panoramas/hints.geojson?n=0&e=0&s=0&w=0",
+            "/api/panoramas/123/hints.geojson",
+            "/v1/trees.geojson?n=1&e=1&s=0&w=0&zoom=10",
+            "/v1/trees/search.geojson?n=1&e=1&s=0&w=0",
+            "/v1/water.geojson?n=1&e=1&s=0&w=0",
+            "/v1/alerts/active.geojson",
+        ];
+
+        for uri in ok_routes {
+            let req = test::TestRequest::get().uri(uri).to_request();
+            let resp = test::call_service(&app, req).await;
+            assert_eq!(resp.status(), StatusCode::OK, "expected 200 for {uri}");
+        }
+
+        // `/{id}.geojson` must match `get_panorama_geo_json_action` (public, returns 404
+        // for missing panorama) rather than `get_panorama_action` (`/{id}`, requires
+        // `PanoEdit` and returns 401 when unauthenticated).
+        let geo_req = test::TestRequest::get()
+            .uri("/api/panoramas/123.geojson")
+            .to_request();
+        let geo_resp = test::call_service(&app, geo_req).await;
+        assert_ne!(
+            geo_resp.status(),
+            StatusCode::UNAUTHORIZED,
+            "/{{id}}.geojson must not be shadowed by /{{id}}"
+        );
+
+        let pano_req = test::TestRequest::get()
+            .uri("/api/panoramas/123")
+            .to_request();
+        let pano_resp = test::call_service(&app, pano_req).await;
+        assert_eq!(pano_resp.status(), StatusCode::UNAUTHORIZED);
+
+        let removed_routes = [
+            "/api/panoramas/123/geo.json",
+            "/api/panoramas/123/hints.json",
+            "/v1/trees/geo.json",
+            "/v1/trees/search.json",
+            "/v1/water/geo.json",
+            "/v1/alerts/active",
+        ];
+
+        for uri in removed_routes {
+            let req = test::TestRequest::get().uri(uri).to_request();
+            let resp = test::call_service(&app, req).await;
+            assert_eq!(
+                resp.status(),
+                StatusCode::NOT_FOUND,
+                "expected 404 for removed route {uri}"
+            );
+        }
+    }
 }

@@ -170,7 +170,7 @@ export async function getPanoramasGeoJSON(
 		params.set('lines', 'true');
 	}
 
-	return await request<unknown>('GET', `api/panoramas/geo.json?${params.toString()}`);
+	return await request<unknown>('GET', `api/panoramas.geojson?${params.toString()}`);
 }
 
 export interface PanoramaImage {
@@ -214,11 +214,11 @@ export async function getPanoramasHints(
 		w: w.toString()
 	});
 
-	return await request<unknown>('GET', `api/panoramas/hints.json?${params.toString()}`);
+	return await request<unknown>('GET', `api/panoramas/hints.geojson?${params.toString()}`);
 }
 
 export async function getPanoramaHints(id: string): Promise<IResponse<unknown>> {
-	return await request<unknown>('GET', `api/panoramas/${id}/hints.json`);
+	return await request<unknown>('GET', `api/panoramas/${id}/hints.geojson`);
 }
 
 export interface PanoramaHint {
@@ -302,7 +302,7 @@ export async function exportPanorama(id: string): Promise<IResponse<PanoramaExpo
 }
 
 export async function getPanoramaGeoJSON(id: string): Promise<IResponse<unknown>> {
-	return await request<unknown>('GET', `api/panoramas/${id}/geo.json`, {
+	return await request<unknown>('GET', `api/panoramas/${id}.geojson`, {
 		headers: getAuthHeaders()
 	});
 }

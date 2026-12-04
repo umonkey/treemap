@@ -34,7 +34,7 @@ export async function getWaterGeoJSON(
 		w: w.toString()
 	});
 
-	return await request<IWaterCollection>('GET', `v1/water/geo.json?${params.toString()}`);
+	return await request<IWaterCollection>('GET', `v1/water.geojson?${params.toString()}`);
 }
 
 // Return a single water source.

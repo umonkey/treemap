@@ -3,10 +3,10 @@ import { getSearchTreesGeoJSON } from './trees';
 import { config } from '$lib/env';
 
 describe('getSearchTreesGeoJSON', () => {
-	it('builds a search.json URL with the given bounds and query', () => {
+	it('builds a search.geojson URL with the given bounds and query', () => {
 		const url = getSearchTreesGeoJSON('liriodendron', 16, { n: 41, e: 45, s: 40, w: 44 });
 
-		expect(url.startsWith(`${config.apiRoot}v1/trees/search.json?`)).toBe(true);
+		expect(url.startsWith(`${config.apiRoot}v1/trees/search.geojson?`)).toBe(true);
 
 		const params = new URLSearchParams(url.split('?')[1]);
 
@@ -22,7 +22,7 @@ describe('getSearchTreesGeoJSON', () => {
 		const url = getSearchTreesGeoJSON('');
 		const params = new URLSearchParams(url.split('?')[1]);
 
-		expect(url).toContain('v1/trees/search.json');
+		expect(url).toContain('v1/trees/search.geojson');
 		expect(params.get('n')).toBe('90');
 		expect(params.get('e')).toBe('180');
 		expect(params.get('s')).toBe('-90');

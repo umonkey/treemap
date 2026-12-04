@@ -278,7 +278,7 @@ paths:
         "409":
           $ref: "#/components/responses/Conflict"
 
-  /v1/trees/geo.json:
+  /v1/trees.geojson:
     get:
       tags: [Trees]
       summary: Get trees as GeoJSON
@@ -329,7 +329,7 @@ paths:
               schema:
                 type: string
 
-  /v1/trees/search.json:
+  /v1/trees/search.geojson:
     get:
       tags: [Trees]
       summary: Export matching trees as GeoJSON download
@@ -1187,7 +1187,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
 
-  /v1/water/geo.json:
+  /v1/water.geojson:
     get:
       tags: [Water]
       summary: Get water sources as GeoJSON
@@ -1294,7 +1294,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
 
-  /v1/alerts/active:
+  /v1/alerts/active.geojson:
     get:
       tags: [Alerts]
       summary: Get active alerts (last 7 days) as GeoJSON
@@ -1873,7 +1873,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
 
-  /api/panoramas/geo.json:
+  /api/panoramas.geojson:
     get:
       tags: [Panoramas]
       summary: Get panoramas in bounding box as GeoJSON
@@ -1902,7 +1902,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/GeoJsonFeatureCollection"
 
-  /api/panoramas/hints.json:
+  /api/panoramas/hints.geojson:
     get:
       tags: [Panoramas]
       summary: Get panorama tree hints in bounding box as GeoJSON
@@ -1967,7 +1967,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /api/panoramas/{id}/geo.json:
+  /api/panoramas/{id}.geojson:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     get:
@@ -1983,7 +1983,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /api/panoramas/{id}/hints.json:
+  /api/panoramas/{id}/hints.geojson:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     get:

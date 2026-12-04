@@ -61,7 +61,7 @@ pub async fn get_alert_full_action(
     Ok(Json(loader.load_one(&alert).await?))
 }
 
-#[get("/active")]
+#[get("/active.geojson")]
 pub async fn get_active_alerts_action(alerts: Injected<AlertRepository>) -> Result<HttpResponse> {
     let active_alerts = alerts.get_active(7).await?;
     Ok(crate::responders::geo_json::respond_with_alerts(

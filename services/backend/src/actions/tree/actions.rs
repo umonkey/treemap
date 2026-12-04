@@ -204,7 +204,7 @@ pub async fn get_trees_action(
     Ok(Json(loader.load_list(&trees).await?))
 }
 
-#[get("/geo.json")]
+#[get("/trees.geojson")]
 pub async fn get_trees_json_action(
     query: Query<GetTreesRequest>,
     user_id: OptionalUserId,
@@ -228,7 +228,7 @@ pub async fn search_trees_csv_action(
     crate::responders::csv::trees_to_csv(trees, "trees")
 }
 
-#[get("/search.json")]
+#[get("/search.geojson")]
 pub async fn search_trees_json_action(
     query: Query<GetTreesRequest>,
     user_id: OptionalUserId,

@@ -73,7 +73,7 @@ export interface IUpdateAlertRequest {
 }
 
 export async function getActiveAlertsGeoJSON(): Promise<IResponse<IAlertCollection>> {
-	return await request<IAlertCollection>('GET', 'v1/alerts/active');
+	return await request<IAlertCollection>('GET', 'v1/alerts/active.geojson');
 }
 
 export async function addAlert(req: IAddAlertRequest): Promise<IResponse<IAlert>> {

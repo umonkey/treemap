@@ -43,7 +43,7 @@ describe('ContextMenuLogic', () => {
 		mapBus.emit('bounds', { n: 41, e: 45, s: 40, w: 44, zoom: 16 });
 
 		const url = logic.downloadUrl;
-		expect(url).toContain('v1/trees/search.json');
+		expect(url).toContain('v1/trees/search.geojson');
 		expect(url).toContain('n=41');
 		expect(url).toContain('e=45');
 		expect(url).toContain('s=40');

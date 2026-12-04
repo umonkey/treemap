@@ -52,7 +52,7 @@ pub async fn update_water_action(
     Ok(Json(WaterSourceRead::from_source(&source)))
 }
 
-#[get("/geo.json")]
+#[get("/water.geojson")]
 pub async fn get_water_json_action(
     query: Query<GetWaterRequest>,
     service: Injected<WaterService>,

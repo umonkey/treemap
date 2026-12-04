@@ -24,7 +24,6 @@ pub fn tree_router(cfg: &mut ServiceConfig) {
         .service(get_tree_stats_action)
         .service(get_tree_tags_action)
         .service(get_trees_action)
-        .service(get_trees_json_action)
         .service(get_untagged_action)
         .service(search_trees_csv_action)
         .service(search_trees_json_action)

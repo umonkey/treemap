@@ -119,7 +119,7 @@ export async function getGeoJSON(
 		params.set('zoom', zoom.toString());
 	}
 
-	return await request<IMarkers>('GET', `v1/trees/geo.json?${params.toString()}`);
+	return await request<IMarkers>('GET', `v1/trees.geojson?${params.toString()}`);
 }
 
 export async function addTree(props: IAddTreesRequest): Promise<IResponse<ITreeList>> {
@@ -429,5 +429,5 @@ export function getSearchTreesGeoJSON(query: string, zoom?: number, bounds?: IBo
 		search: query
 	});
 
-	return `${config.apiRoot}v1/trees/search.json?${params.toString()}`;
+	return `${config.apiRoot}v1/trees/search.geojson?${params.toString()}`;
 }

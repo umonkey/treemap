@@ -58,7 +58,7 @@ pub async fn list_panorama_files_action(
     Ok(Json(PanoramaFileList { files }))
 }
 
-#[get("/{id}/geo.json")]
+#[get("/{id}.geojson")]
 pub async fn get_panorama_geo_json_action(
     service: Injected<PanoramaService>,
     path: Path<u64>,
@@ -267,7 +267,7 @@ pub async fn get_panorama_track_action(
     }))
 }
 
-#[get("/geo.json")]
+#[get("/panoramas.geojson")]
 pub async fn get_panoramas_geo_json_action(
     service: Injected<PanoramaService>,
     query: Query<GetPanoramasGeoJSONRequest>,
@@ -294,7 +294,7 @@ pub async fn get_panoramas_geo_json_action(
     ))
 }
 
-#[get("/hints.json")]
+#[get("/hints.geojson")]
 pub async fn get_panorama_hints_action(
     service: Injected<PanoramaService>,
     query: Query<GetPanoramaHintsRequest>,
@@ -313,7 +313,7 @@ pub async fn get_panorama_hints_action(
         .json(geojson))
 }
 
-#[get("/{id}/hints.json")]
+#[get("/{id}/hints.geojson")]
 pub async fn get_panorama_hints_by_id_action(
     service: Injected<PanoramaService>,
     path: Path<u64>,
