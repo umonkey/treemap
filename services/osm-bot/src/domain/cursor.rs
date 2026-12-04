@@ -1,6 +1,6 @@
 //! Position in the application's journal feed, rendered as `occurred_at:id`.
 
-use crate::database::BotDatabase;
+use crate::infra::database::BotDatabase;
 use anyhow::{bail, Context};
 use libsql::Value;
 

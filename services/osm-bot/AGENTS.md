@@ -13,9 +13,9 @@ The service never opens the application database. It talks to the app only throu
 
 ## Architecture & Directory Structure
 
-- `src/config.rs`: loads and validates `osm-bot.yaml`.
-- `src/secrets.rs`: reads `OSM_TOKEN` and `APP_API_KEY` from the environment or the secrets directory.
-- `src/database.rs`: opens the local SQLite file, applies `dev/schema.sql`, and enables WAL.
+- `src/infra/config.rs`: loads and validates `osm-bot.yaml`.
+- `src/infra/secrets.rs`: reads `OSM_TOKEN` and `APP_API_KEY` from the environment or the secrets directory.
+- `src/infra/database.rs`: opens the local SQLite file, applies `dev/schema.sql`, and enables WAL.
 - `src/domain/`: mirror rows, the node-to-tree mapping, the journal cursor, and pending changeset intents.
 - `src/infra/overpass.rs`: Overpass query builder and retrying client.
 - `src/infra/osm/`: OSM API client, changeset and node XML schemas.

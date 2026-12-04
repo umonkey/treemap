@@ -4,9 +4,9 @@
 //! mirror keeps their last known state, and rows that the next fetch does not
 //! return are marked invisible.
 
-use crate::database::BotDatabase;
-use crate::database::DbRow;
 use crate::infra::api::TreeRecord;
+use crate::infra::database::BotDatabase;
+use crate::infra::database::DbRow;
 use crate::infra::osm::OsmElement;
 use libsql::Value;
 use log::debug;
@@ -367,7 +367,7 @@ impl MirrorRepository {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::database::BotDatabase;
+    use crate::infra::database::BotDatabase;
 
     async fn setup() -> (BotDatabase, MirrorRepository) {
         let path =

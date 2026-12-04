@@ -3,11 +3,11 @@
 //! The bot's database is disposable, so every start re-derives the mapping from
 //! the app's `osm:id` tags and collects trees that still need a node.
 
-use crate::database::BotDatabase;
 use crate::domain::now_timestamp;
 use crate::domain::CursorRepository;
 use crate::domain::MappingRepository;
 use crate::infra::api::AppClient;
+use crate::infra::database::BotDatabase;
 use anyhow::Context;
 use libsql::Value;
 use log::info;

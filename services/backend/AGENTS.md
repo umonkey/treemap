@@ -27,6 +27,49 @@ The API follows the Action-Domain-Responder model.
 - Use macro-based routing (e.g., `#[get("/...")]`) for web actions.
 - Action modules should define their router function (e.g., `pub fn tree_router(cfg: &mut ServiceConfig)`) in the `mod.rs` file, importing handlers from `actions.rs` via `pub use actions::*;`.
 
+## Dependency Injection Pattern
+
+The project uses an on-the-fly dependency injection system based on `Context` and `Injectable` traits.
+
+### Core Traits
+
+- `Context`: a trait implemented by `AppState` that provides access to core infrastructure (Database, Config, Queue, etc.).
+- `Injectable`: a trait that services and repositories implement to define how they are constructed from a `Context`.
+- `ContextExt`: provides the `.build::<T>()` method on any context to instantiate an `Injectable` type.
+
+### Creating a New Service or Repository
+
+1. Define your struct.
+2. Implement `Injectable` for it.
+3. Use `ctx.build::<OtherType>()?` to resolve dependencies that also implement `Injectable`.
+4. Use `ctx.some_client()` or similar for core infrastructure dependencies provided by `Context`.
+
+Example:
+
+```rust
+impl Injectable for MyService {
+    fn inject(ctx: &dyn Context) -> Result<Self> {
+        Ok(Self {
+            db: ctx.database(),
+            repo: Arc::new(ctx.build::<MyRepository>()?),
+            osm: Arc::new(ctx.build::<OsmClient>()?),
+        })
+    }
+}
+```
+
+### Using Services in Actions
+
+In Actix-Web handlers, use the `build` method on the `Data<AppState>`:
+
+```rust
+pub async fn my_action(state: Data<AppState>) -> Result<Json<...>> {
+    let service = state.build::<MyService>()?;
+    let result = service.do_something().await?;
+    Ok(Json(result))
+}
+```
+
 ## Routing
 
 Public API resources live under `/v1` (trees, alerts, files, upload, species, water, users, me, stats, streets, heatmap, comments, settings, duplicates). `/api` is reserved for operator and admin surfaces (panoramas, export, app settings, instance). Do not add a public resource under `/api`; join the existing `/v1` scope and its router.

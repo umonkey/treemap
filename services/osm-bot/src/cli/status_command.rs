@@ -3,10 +3,10 @@
 //! Healthy means the last successful cycle is not older than
 //! `max(2 * poll_interval, 600)` seconds. Secrets are never read here.
 
-use crate::config::Config;
-use crate::database::BotDatabase;
-use crate::database::META_LAST_SUCCESS_AT;
 use crate::domain::now_timestamp;
+use crate::infra::config::Config;
+use crate::infra::database::BotDatabase;
+use crate::infra::database::META_LAST_SUCCESS_AT;
 use anyhow::Context;
 use log::info;
 use log::warn;

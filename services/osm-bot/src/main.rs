@@ -6,11 +6,8 @@
 //! SQLite state.
 
 mod cli;
-mod config;
-mod database;
 mod domain;
 mod infra;
-mod secrets;
 mod services;
 
 use anyhow::bail;

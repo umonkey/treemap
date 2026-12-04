@@ -1,6 +1,6 @@
 ---
 name: rust
-description: Rust style, structural simplification, DI pattern, and error boundary standards for services/backend/ and services/chatbot/. Use when modifying any *.rs files or Cargo.toml.
+description: Rust style, project structure, structural simplification, and error boundary standards for Rust services (services/backend/, services/chatbot/, services/osm-bot/). Use when modifying any *.rs files or Cargo.toml.
 ---
 
 # Skill: rust
@@ -19,48 +19,15 @@ description: Rust style, structural simplification, DI pattern, and error bounda
 - Preserve behavior while restructuring. Output order, log text, and error propagation must stay identical unless the task is explicitly about them.
 - Do not over-abstract. Two or three lines that read clearly are fine. Extract only when the duplication is a real editing hazard or a third copy appears, and only if the extraction is shorter than the duplication it removes. A new type whose only purpose is to hold heterogeneous items is a net loss.
 
-## Dependency Injection Pattern
+## Project Structure
 
-The project uses an on-the-fly dependency injection system based on `Context` and `Injectable` traits.
+Rust services follow a layered `src/` layout:
 
-### Core Traits
-
-- `Context`: a trait implemented by `AppState` that provides access to core infrastructure (Database, Config, Queue, etc.).
-- `Injectable`: a trait that services and repositories implement to define how they are constructed from a `Context`.
-- `ContextExt`: provides the `.build::<T>()` method on any context to instantiate an `Injectable` type.
-
-### Creating a New Service or Repository
-
-1. Define your struct.
-2. Implement `Injectable` for it.
-3. Use `ctx.build::<OtherType>()?` to resolve dependencies that also implement `Injectable`.
-4. Use `ctx.some_client()` or similar for core infrastructure dependencies provided by `Context`.
-
-Example:
-
-```rust
-impl Injectable for MyService {
-    fn inject(ctx: &dyn Context) -> Result<Self> {
-        Ok(Self {
-            db: ctx.database(),
-            repo: Arc::new(ctx.build::<MyRepository>()?),
-            osm: Arc::new(ctx.build::<OsmClient>()?),
-        })
-    }
-}
-```
-
-### Using Services in Actions
-
-In Actix-Web handlers, use the `build` method on the `Data<AppState>`:
-
-```rust
-pub async fn my_action(state: Data<AppState>) -> Result<Json<...>> {
-    let service = state.build::<MyService>()?;
-    let result = service.do_something().await?;
-    Ok(Json(result))
-}
-```
+- `src/actions/` or `src/cli/`: entry points (HTTP handlers or CLI commands) that parse input, call domain/service logic, and format output.
+- `src/domain/`: business logic, domain models, and data/repository abstractions.
+- `src/infra/`: accessors and adapters for external resources (such as `config`, `database`, `secrets`, object storage, queues, and external HTTP/API clients).
+- `src/services/`: application-level orchestration across domains.
+- `src/utils/`: small pure helpers with no service/infra dependencies (when needed).
 
 ## Error Handling
 

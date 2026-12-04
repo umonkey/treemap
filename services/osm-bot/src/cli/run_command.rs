@@ -1,18 +1,18 @@
 //! The `run` command: bootstrap, then the pull and push loop.
 
-use crate::config::Config;
-use crate::database::BotDatabase;
-use crate::database::META_LAST_SUCCESS_AT;
 use crate::domain::now_timestamp;
 use crate::domain::CursorRepository;
 use crate::domain::MappingRepository;
 use crate::domain::MirrorRepository;
 use crate::domain::PendingRepository;
 use crate::infra::api::AppClient;
+use crate::infra::config::Config;
+use crate::infra::database::BotDatabase;
+use crate::infra::database::META_LAST_SUCCESS_AT;
 use crate::infra::osm::OsmClient;
 use crate::infra::osm::OSM_API_URL;
 use crate::infra::overpass::OverpassClient;
-use crate::secrets::Secrets;
+use crate::infra::secrets::Secrets;
 use crate::services::BootstrapService;
 use crate::services::PullConfig;
 use crate::services::PullService;

@@ -5,8 +5,8 @@
 //! intended node are written before the request, so a crash can be repaired by
 //! downloading the changeset and matching created nodes by coordinates.
 
-use crate::database::BotDatabase;
-use crate::database::DbRow;
+use crate::infra::database::BotDatabase;
+use crate::infra::database::DbRow;
 use libsql::Value;
 
 const CHANGESETS: &str = "pending_changesets";

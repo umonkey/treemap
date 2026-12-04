@@ -11,7 +11,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-const SCHEMA: &str = include_str!("../dev/schema.sql");
+const SCHEMA: &str = include_str!("../../dev/schema.sql");
 
 const WAL_ATTEMPTS: u32 = 3;
 const WAL_INITIAL_RETRY_DELAY: Duration = Duration::from_millis(200);

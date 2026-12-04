@@ -5,7 +5,6 @@
 //! successful write, and the only non-idempotent operation, node creation, is
 //! persisted as an intent before the request so a crash can be repaired.
 
-use crate::database::BotDatabase;
 use crate::domain::has_changes;
 use crate::domain::now_timestamp;
 use crate::domain::osm_round_coord;
@@ -21,6 +20,7 @@ use crate::infra::api::AppClient;
 use crate::infra::api::Change;
 use crate::infra::api::JournalEntry;
 use crate::infra::api::TreeRecord;
+use crate::infra::database::BotDatabase;
 use crate::infra::osm::format_delete_diff;
 use crate::infra::osm::format_size;
 use crate::infra::osm::OsmClient;

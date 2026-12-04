@@ -3,8 +3,8 @@
 //! The app's `osm:id` tag is the display copy; this table is the bot's own
 //! authoritative mapping and is rebuilt from that tag on every start.
 
-use crate::database::BotDatabase;
-use crate::database::DbRow;
+use crate::infra::database::BotDatabase;
+use crate::infra::database::DbRow;
 use libsql::Value;
 
 const TABLE: &str = "tree_map";
