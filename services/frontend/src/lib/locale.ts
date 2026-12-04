@@ -306,6 +306,10 @@ class EnglishLocale {
 		return 'State';
 	}
 
+	public statusLabel(): string {
+		return 'Status';
+	}
+
 	public stateUnknown(): string {
 		return 'unknown';
 	}
@@ -1165,6 +1169,10 @@ class RussianLocale extends EnglishLocale {
 
 	public stateLabel(): string {
 		return 'Состояние';
+	}
+
+	public statusLabel(): string {
+		return 'Статус';
 	}
 
 	public stateUnknown(): string {
@@ -2030,6 +2038,10 @@ class ArmenianLocale extends EnglishLocale {
 
 	public stateLabel(): string {
 		return 'Վիճակը';
+	}
+
+	public statusLabel(): string {
+		return 'Կարգավիճակ';
 	}
 
 	public stateUnknown(): string {

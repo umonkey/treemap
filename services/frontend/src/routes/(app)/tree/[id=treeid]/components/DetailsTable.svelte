@@ -2,12 +2,14 @@
 	import { showInfo } from '$lib/errors';
 	import { locale } from '$lib/locale';
 	import type { ITree } from '$lib/types';
+	import { formatState } from '$lib/utils/trees';
 
 	const { tree } = $props<{
 		tree: ITree;
 	}>();
 
 	const hasYear = $derived(tree.year !== null && tree.year !== undefined && tree.year > 0);
+	const hasStatus = $derived(Boolean(tree.state));
 	const hasLocation = $derived(Number.isFinite(tree.lat) && Number.isFinite(tree.lon));
 	const coordsText = $derived(hasLocation ? `${tree.lat.toFixed(6)}, ${tree.lon.toFixed(6)}` : '');
 	const hasId = $derived(Boolean(tree.id));
@@ -25,13 +27,19 @@
 	};
 </script>
 
-{#if hasYear || hasLocation || hasId || notes}
+{#if hasYear || hasStatus || hasLocation || hasId || notes}
 	<table class="details-table">
 		<tbody>
 			{#if hasYear}
 				<tr>
 					<th>{locale.yearLabel()}</th>
 					<td>{tree.year}</td>
+				</tr>
+			{/if}
+			{#if hasStatus}
+				<tr>
+					<th>{locale.statusLabel()}</th>
+					<td>{formatState(tree.state)}</td>
 				</tr>
 			{/if}
 			{#if hasLocation}

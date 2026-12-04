@@ -5,7 +5,15 @@
 	import CommentForm from './CommentForm.svelte';
 	import { CommentThreadState } from './CommentThread.svelte.ts';
 
-	const { entityType, entityId }: { entityType: CommentEntityType; entityId: string } = $props();
+	const {
+		entityType,
+		entityId,
+		emptyMessage
+	}: {
+		entityType: CommentEntityType;
+		entityId: string;
+		emptyMessage?: string;
+	} = $props();
 
 	const state = new CommentThreadState();
 
@@ -24,7 +32,7 @@
 			{/each}
 		</div>
 	{:else}
-		<p>{appLocale.noComments()}</p>
+		<p>{emptyMessage ?? appLocale.noComments()}</p>
 	{/if}
 </div>
 
