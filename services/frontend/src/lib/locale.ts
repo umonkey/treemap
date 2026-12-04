@@ -885,6 +885,38 @@ class EnglishLocale {
 	public tabTrees(): string {
 		return 'Trees';
 	}
+
+	public nameLabel(): string {
+		return 'Name';
+	}
+
+	public rolesLabel(): string {
+		return 'Roles';
+	}
+
+	public treesAddedLabel(): string {
+		return 'Trees added';
+	}
+
+	public commentsAddedLabel(): string {
+		return 'Comments added';
+	}
+
+	public addedByLabel(): string {
+		return 'Added by';
+	}
+
+	public userNotFound(): string {
+		return 'User not found.';
+	}
+
+	public noPhotosUploaded(): string {
+		return 'No photos uploaded yet.';
+	}
+
+	public treeNumber(id: string): string {
+		return `Tree #${id}`;
+	}
 }
 
 class RussianLocale extends EnglishLocale {
@@ -1758,6 +1790,38 @@ class RussianLocale extends EnglishLocale {
 	public tabTrees(): string {
 		return 'Деревья';
 	}
+
+	public nameLabel(): string {
+		return 'Имя';
+	}
+
+	public rolesLabel(): string {
+		return 'Роли';
+	}
+
+	public treesAddedLabel(): string {
+		return 'Добавлено деревьев';
+	}
+
+	public commentsAddedLabel(): string {
+		return 'Добавлено комментариев';
+	}
+
+	public addedByLabel(): string {
+		return 'Добавлено';
+	}
+
+	public userNotFound(): string {
+		return 'Пользователь не найден.';
+	}
+
+	public noPhotosUploaded(): string {
+		return 'Фотографии ещё не загружены.';
+	}
+
+	public treeNumber(id: string): string {
+		return `Дерево #${id}`;
+	}
 }
 
 class ArmenianLocale extends EnglishLocale {
@@ -2514,6 +2578,38 @@ class ArmenianLocale extends EnglishLocale {
 
 	public toastSlowNetwork(): string {
 		return 'Ցանցային կապը դանդաղ է: Հավելվածը կարող է սխալ աշխատել:';
+	}
+
+	public nameLabel(): string {
+		return 'Անուն';
+	}
+
+	public rolesLabel(): string {
+		return 'Դերեր';
+	}
+
+	public treesAddedLabel(): string {
+		return 'Ավելացված ծառեր';
+	}
+
+	public commentsAddedLabel(): string {
+		return 'Ավելացված մեկնաբանություններ';
+	}
+
+	public addedByLabel(): string {
+		return 'Ավելացրել է';
+	}
+
+	public userNotFound(): string {
+		return 'Օգտատերը չի գտնվել։';
+	}
+
+	public noPhotosUploaded(): string {
+		return 'Լուսանկարներ դեռ չեն վերբեռնվել։';
+	}
+
+	public treeNumber(id: string): string {
+		return `Ծառ #${id}`;
 	}
 }
 

@@ -80,16 +80,19 @@ describe('change-list/hooks', () => {
 		expect(formatted).toStrictEqual([
 			{
 				date: '2024-06-02',
+				userId: 'user-1',
 				userName: 'John Doe',
 				lines: [{ text: 'Set "species" to "Quercus robur"' }]
 			},
 			{
 				date: '2024-06-01',
+				userId: 'user-1',
 				userName: 'John Doe',
 				lines: [{ text: 'Set "state" to "alive"' }, { text: 'Removed "notes"' }]
 			},
 			{
 				date: '2024-06-01',
+				userId: 'user-2',
 				userName: 'Jane Smith',
 				lines: [{ text: 'Set "height" to "12"' }]
 			}
@@ -119,6 +122,7 @@ describe('change-list/hooks', () => {
 		expect(formatted).toStrictEqual([
 			{
 				date: '2024-01-15',
+				userId: 'missing-user',
 				userName: '(unknown user)',
 				lines: [{ text: 'Removed "notes"' }, { text: 'Removed "address"' }]
 			}
@@ -158,6 +162,7 @@ describe('change-list/hooks', () => {
 		expect(formatted).toStrictEqual([
 			{
 				date: '2024-06-01',
+				userId: 'missing-user',
 				userName: '(unknown user)',
 				lines: [{ text: 'Set "height" to "10"' }]
 			}
@@ -204,6 +209,7 @@ describe('change-list/hooks', () => {
 		expect(formatted).toStrictEqual([
 			{
 				date: '2024-06-01',
+				userId: 'missing-user',
 				userName: '(unknown user)',
 				lines: [{ text: 'Set new coordinates' }, { text: 'Set "height" to "10"' }]
 			}
@@ -235,6 +241,7 @@ describe('change-list/hooks', () => {
 		expect(formatted).toStrictEqual([
 			{
 				date: '2024-06-01',
+				userId: 'missing-user',
 				userName: '(unknown user)',
 				lines: [
 					{
@@ -276,6 +283,7 @@ describe('change-list/hooks', () => {
 		expect(formatted).toStrictEqual([
 			{
 				date: '2024-06-01',
+				userId: 'missing-user',
 				userName: '(unknown user)',
 				lines: [
 					{

@@ -190,6 +190,12 @@ export interface ICommentList {
 	comments: IComment[];
 	users: IUser[];
 	trees: ITree[];
+	next_cursor?: string | null;
+}
+
+export interface IUserFileList {
+	files: ITreeFile[];
+	next_cursor?: string | null;
 }
 
 export interface IChange {
@@ -204,6 +210,20 @@ export interface IChange {
 export interface IChangeList {
 	props: IChange[];
 	users: IUser[];
+	next_cursor?: string | null;
+}
+
+export interface IUserHistoryChange {
+	id: string;
+	entity_type: string;
+	entity_id: string;
+	added_at: number;
+	name: string;
+	value: string;
+}
+
+export interface IUserHistoryList {
+	props: IUserHistoryChange[];
 	next_cursor?: string | null;
 }
 
@@ -314,6 +334,9 @@ export interface IGalleryItem {
 	large: string;
 	label: string;
 	description: string;
+	authorId?: string;
+	authorName?: string;
+	dateLabel?: string;
 }
 
 export interface IHeatMap {

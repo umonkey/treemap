@@ -24,6 +24,44 @@ impl FileRepository {
         }
     }
 
+    pub async fn find_by_user(
+        &self,
+        user_id: u64,
+        cursor: Option<(u64, u64)>,
+        limit: u64,
+    ) -> Result<Vec<File>> {
+        let rows = match cursor {
+            Some((created_at, id)) => {
+                let sql = format!(
+                    "SELECT * FROM `{FILES}` WHERE created_by = ?1 AND deleted_at IS NULL AND is_visible = 1 AND status = ?2 AND (created_at < ?3 OR (created_at = ?3 AND id < ?4)) ORDER BY created_at DESC, id DESC LIMIT ?5"
+                );
+                let params = [
+                    Value::from(user_id as i64),
+                    Value::from(FileStatus::Ready.as_str()),
+                    Value::from(created_at as i64),
+                    Value::from(id as i64),
+                    Value::from(limit as i64),
+                ];
+
+                self.db.fetch_sql(&sql, &params).await?
+            }
+            None => {
+                let sql = format!(
+                    "SELECT * FROM `{FILES}` WHERE created_by = ?1 AND deleted_at IS NULL AND is_visible = 1 AND status = ?2 ORDER BY created_at DESC, id DESC LIMIT ?3"
+                );
+                let params = [
+                    Value::from(user_id as i64),
+                    Value::from(FileStatus::Ready.as_str()),
+                    Value::from(limit as i64),
+                ];
+
+                self.db.fetch_sql(&sql, &params).await?
+            }
+        };
+
+        rows.iter().map(File::from_attributes).collect()
+    }
+
     pub async fn get_details(&self, id: u64) -> Result<Option<FileDetails>> {
         let file = match self.get(id).await? {
             Some(file) => file,
@@ -225,5 +263,46 @@ mod tests {
 
         assert_eq!(variant.key, "files/1/small.jpg");
         assert_eq!(variant.width, Some(100));
+    }
+
+    #[tokio::test]
+    async fn test_find_by_user_paginates_and_filters() {
+        let repo = setup().await;
+
+        let ready = |id: u64, created_at: u64, created_by: u64| File {
+            id,
+            kind: FileKind::Photo,
+            status: FileStatus::Ready,
+            is_visible: true,
+            created_at,
+            created_by,
+            ..Default::default()
+        };
+
+        repo.add(&ready(1, 100, 7)).await.unwrap();
+        repo.add(&ready(2, 200, 7)).await.unwrap();
+        repo.add(&ready(3, 200, 7)).await.unwrap();
+        repo.add(&ready(4, 300, 8)).await.unwrap();
+        repo.add(&file(5)).await.unwrap();
+
+        let mut hidden = ready(6, 400, 7);
+        hidden.is_visible = false;
+        repo.add(&hidden).await.unwrap();
+
+        let mut deleted = ready(7, 500, 7);
+        deleted.deleted_at = Some(501);
+        repo.add(&deleted).await.unwrap();
+
+        let first = repo.find_by_user(7, None, 2).await.unwrap();
+        let first_ids: Vec<u64> = first.iter().map(|f| f.id).collect();
+        assert_eq!(first_ids, vec![3, 2]);
+
+        let last = first.last().unwrap();
+        let second = repo
+            .find_by_user(7, Some((last.created_at, last.id)), 2)
+            .await
+            .unwrap();
+        let second_ids: Vec<u64> = second.iter().map(|f| f.id).collect();
+        assert_eq!(second_ids, vec![1]);
     }
 }

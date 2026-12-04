@@ -1,13 +1,27 @@
-use super::schemas::{UserList, UserReadWithRights};
+use super::schemas::{FileList, UserList, UserReadWithRights};
+use crate::actions::file::FileRead;
 use crate::actions::heatmap::HeatmapList;
+use crate::actions::pagination::{
+    parse_pair_cursor, parse_u64_cursor, take_page_with_has_more, PaginationQuery,
+};
+use crate::domain::comment::CommentService;
+use crate::domain::file::FileService;
 use crate::domain::heatmap::HeatmapService;
 use crate::domain::iam::IamService;
+use crate::domain::journal::JournalService;
 use crate::domain::user::{UserService, UserUpdate};
 use crate::services::app::{RequirePermission, UserManage};
+use crate::services::comment_loader::{CommentList, CommentLoader};
+use crate::services::history_loader::UserHistoryList;
 use crate::services::Injected;
 use crate::types::*;
-use actix_web::{get, put, web::Json, web::Path, HttpResponse};
+use actix_web::{get, put, web::Json, web::Path, web::Query, HttpResponse};
 use serde::Deserialize;
+
+const DEFAULT_PAGE_SIZE: u64 = 50;
+const MAX_PAGE_SIZE: u64 = 50;
+const DEFAULT_HISTORY_PAGE_SIZE: u64 = 100;
+const MAX_HISTORY_PAGE_SIZE: u64 = 100;
 
 #[derive(Debug, Deserialize)]
 pub struct PathInfo {
@@ -52,6 +66,93 @@ pub async fn get_user_heatmap(
     Ok(Json(HeatmapList { heatmap }))
 }
 
+#[get("/{id}/files")]
+pub async fn get_user_files(
+    path: Path<PathInfo>,
+    query: Query<PaginationQuery>,
+    file_service: Injected<FileService>,
+) -> Result<Json<FileList>> {
+    let cursor = parse_pair_cursor(query.cursor.as_deref())?;
+    let limit = query.clamped_limit(DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
+    let mut items = file_service
+        .list_by_user(path.id, cursor, limit + 1)
+        .await?;
+    let has_more = take_page_with_has_more(&mut items, limit);
+    let next_cursor = if has_more {
+        items
+            .last()
+            .map(|details| format!("{}:{}", details.file.created_at, details.file.id))
+    } else {
+        None
+    };
+
+    let base_url = file_service.base_url();
+    let files = items
+        .iter()
+        .map(|details| FileRead::from_file_details(details, base_url))
+        .collect();
+
+    Ok(Json(FileList { files, next_cursor }))
+}
+
+#[get("/{id}/comments")]
+pub async fn get_user_comments(
+    path: Path<PathInfo>,
+    query: Query<PaginationQuery>,
+    comment_service: Injected<CommentService>,
+    loader: Injected<CommentLoader>,
+) -> Result<Json<CommentList>> {
+    let cursor = parse_pair_cursor(query.cursor.as_deref())?;
+    let limit = query.clamped_limit(DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
+    let mut comments = comment_service
+        .get_by_author(path.id, cursor, limit + 1)
+        .await?;
+    let has_more = take_page_with_has_more(&mut comments, limit);
+    let next_cursor = if has_more {
+        comments
+            .last()
+            .map(|comment| format!("{}:{}", comment.added_at, comment.id))
+    } else {
+        None
+    };
+
+    let res = loader.load(&comments).await?.with_next_cursor(next_cursor);
+
+    Ok(Json(res))
+}
+
+#[get("/{id}/history")]
+pub async fn get_user_history(
+    path: Path<PathInfo>,
+    query: Query<PaginationQuery>,
+    service: Injected<JournalService>,
+) -> Result<Json<UserHistoryList>> {
+    let res = load_user_history(path.id, &query, &service).await?;
+
+    Ok(Json(res))
+}
+
+async fn load_user_history(
+    user_id: u64,
+    query: &PaginationQuery,
+    service: &JournalService,
+) -> Result<UserHistoryList> {
+    let offset = parse_u64_cursor(query.cursor.as_deref())?.unwrap_or(0);
+    let limit = query.clamped_limit(DEFAULT_HISTORY_PAGE_SIZE, MAX_HISTORY_PAGE_SIZE);
+
+    let mut changes = service
+        .user_history(user_id, Some(limit + 1), Some(offset))
+        .await?;
+
+    let next_cursor = if take_page_with_has_more(&mut changes, limit) {
+        Some((offset + limit).to_string())
+    } else {
+        None
+    };
+
+    Ok(UserHistoryList::from_changes(&changes).with_next_cursor(next_cursor))
+}
+
 #[put("/{id}")]
 pub async fn update_user_action(
     _user: RequirePermission<UserManage>,
@@ -62,4 +163,85 @@ pub async fn update_user_action(
     user_service.update_user(path.id, body.into_inner()).await?;
 
     Ok(HttpResponse::NoContent().finish())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::journal::{Action, Change, EntityKind};
+    use crate::services::{AppState, ContextExt};
+
+    #[tokio::test]
+    async fn test_get_user_history_defaults_to_100_items_and_paginates() {
+        let state = AppState::new().await.expect("Error creating app state.");
+        let user_id = 999_001;
+
+        let journal = state
+            .build::<JournalService>()
+            .expect("Error building journal service.");
+
+        for idx in 0..105 {
+            journal
+                .record(
+                    EntityKind::Tree,
+                    idx + 1,
+                    Action::Updated,
+                    user_id,
+                    None,
+                    vec![Change::number("height", None, (idx + 1) as f64)],
+                )
+                .await
+                .expect("Error recording journal change.");
+        }
+
+        let first_page = load_user_history(
+            user_id,
+            &PaginationQuery {
+                cursor: None,
+                limit: None,
+            },
+            &journal,
+        )
+        .await
+        .expect("Error fetching first page of user history.");
+
+        assert_eq!(first_page.props.len(), 100);
+        assert_eq!(first_page.next_cursor.as_deref(), Some("100"));
+        assert_eq!(first_page.props[0].entity_type, "tree");
+
+        let first_id: u64 = first_page.props[0]
+            .entity_id
+            .parse()
+            .expect("Expected numeric entity_id.");
+
+        assert!((1..=105).contains(&first_id));
+
+        let json = serde_json::to_value(&first_page).expect("Error serializing user history.");
+
+        let first_json = json
+            .get("props")
+            .and_then(|props| props.get(0))
+            .expect("Expected first user history item.");
+
+        assert_eq!(
+            first_json.get("entity_type"),
+            Some(&serde_json::json!("tree"))
+        );
+        assert!(first_json.get("entity_id").is_some());
+        assert!(first_json.get("added_by").is_none());
+
+        let second_page = load_user_history(
+            user_id,
+            &PaginationQuery {
+                cursor: Some("100".to_string()),
+                limit: None,
+            },
+            &journal,
+        )
+        .await
+        .expect("Error fetching second page of user history.");
+
+        assert_eq!(second_page.props.len(), 5);
+        assert_eq!(second_page.next_cursor, None);
+    }
 }

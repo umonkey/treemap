@@ -67,6 +67,15 @@ impl CommentService {
     pub async fn get_new(&self, limit: u64) -> Result<Vec<Comment>> {
         self.comments.find_recent(limit).await
     }
+
+    pub async fn get_by_author(
+        &self,
+        author_id: u64,
+        cursor: Option<(u64, u64)>,
+        limit: u64,
+    ) -> Result<Vec<Comment>> {
+        self.comments.find_by_author(author_id, cursor, limit).await
+    }
 }
 
 impl Injectable for CommentService {

@@ -79,18 +79,55 @@ impl JournalRepository {
         limit: Option<u64>,
         offset: Option<u64>,
     ) -> Result<Vec<JournalChange>> {
-        let sql = "SELECT id, occurred_at, actor_id, changes FROM journal_entries WHERE entity_kind = ? AND entity_id = ? ORDER BY occurred_at DESC, id DESC";
+        let sql = "SELECT id, entity_kind, entity_id, occurred_at, actor_id, changes FROM journal_entries WHERE entity_kind = ? AND entity_id = ? ORDER BY occurred_at DESC, id DESC";
 
         let params = [
             Value::from(kind.as_str()),
             Value::from(entity_id.to_string()),
         ];
 
-        let rows = self.db.fetch_sql(sql, &params).await?;
+        self.collect_changes(sql, &params, limit, offset).await
+    }
+
+    pub async fn find_changes_by_actor(
+        &self,
+        actor_id: u64,
+        limit: Option<u64>,
+        offset: Option<u64>,
+    ) -> Result<Vec<JournalChange>> {
+        let sql = "SELECT id, entity_kind, entity_id, occurred_at, actor_id, changes FROM journal_entries WHERE actor_id = ? ORDER BY occurred_at DESC, id DESC";
+
+        let params = [Value::from(actor_id)];
+
+        self.collect_changes(sql, &params, limit, offset).await
+    }
+
+    async fn collect_changes(
+        &self,
+        sql: &str,
+        params: &[Value],
+        limit: Option<u64>,
+        offset: Option<u64>,
+    ) -> Result<Vec<JournalChange>> {
+        let rows = self.db.fetch_sql(sql, params).await?;
         let mut changes = Vec::new();
 
         for row in rows.iter() {
             let entry_id = row.require_u64("id")?;
+            let entity_kind_name = row.require_string("entity_kind")?;
+
+            let entity_kind = EntityKind::from_name(&entity_kind_name).ok_or_else(|| {
+                Error::DatabaseStructure(format!("Unknown journal entity kind: {entity_kind_name}"))
+            })?;
+
+            let entity_id_text = row.require_string("entity_id")?;
+
+            let entity_id = entity_id_text.parse::<u64>().map_err(|_| {
+                Error::DatabaseStructure(format!(
+                    "Journal entity_id is not a number: {entity_id_text}"
+                ))
+            })?;
+
             let occurred_at = row.require_u64("occurred_at")?;
             let actor_id = row.require_u64("actor_id")?;
             let encoded = row.require_string("changes")?;
@@ -99,6 +136,8 @@ impl JournalRepository {
             for change in entry_changes.iter() {
                 changes.push(JournalChange {
                     entry_id,
+                    entity_kind,
+                    entity_id,
                     occurred_at,
                     actor_id,
                     field: change.field.clone(),
@@ -328,5 +367,74 @@ mod tests {
         assert_eq!(changes[1].new_value.as_deref(), Some("300948139303637056"));
         assert_eq!(changes[2].field, "height");
         assert_eq!(changes[2].new_value.as_deref(), Some("5.5"));
+    }
+
+    #[tokio::test]
+    async fn test_find_changes_by_actor_paginates_newest_first() {
+        let repo = setup().await;
+
+        repo.append(&JournalEntry {
+            id: 70,
+            entity_kind: EntityKind::Tree,
+            entity_id: 1,
+            action: Action::Created,
+            occurred_at: 100,
+            actor_id: 7,
+            source: Source::Web,
+            correlation_id: None,
+            changes: vec![Change::number("height", None, 4.0)],
+        })
+        .await
+        .unwrap();
+
+        repo.append(&JournalEntry {
+            id: 71,
+            entity_kind: EntityKind::Tree,
+            entity_id: 2,
+            action: Action::Updated,
+            occurred_at: 200,
+            actor_id: 7,
+            source: Source::Web,
+            correlation_id: None,
+            changes: vec![
+                Change::number("height", Some(4.0), 5.0),
+                Change::text("notes", None, "healthy"),
+            ],
+        })
+        .await
+        .unwrap();
+
+        repo.append(&JournalEntry {
+            id: 72,
+            entity_kind: EntityKind::Tree,
+            entity_id: 3,
+            action: Action::Created,
+            occurred_at: 300,
+            actor_id: 8,
+            source: Source::Web,
+            correlation_id: None,
+            changes: vec![Change::number("height", None, 6.0)],
+        })
+        .await
+        .unwrap();
+
+        let first = repo
+            .find_changes_by_actor(7, Some(2), Some(0))
+            .await
+            .unwrap();
+        assert_eq!(first.len(), 2);
+        assert_eq!(first[0].entry_id, 71);
+        assert_eq!(first[0].entity_kind, EntityKind::Tree);
+        assert_eq!(first[0].entity_id, 2);
+        assert_eq!(first[1].entry_id, 71);
+
+        let second = repo
+            .find_changes_by_actor(7, Some(2), Some(2))
+            .await
+            .unwrap();
+        assert_eq!(second.len(), 1);
+        assert_eq!(second[0].entry_id, 70);
+        assert_eq!(second[0].entity_kind, EntityKind::Tree);
+        assert_eq!(second[0].entity_id, 1);
     }
 }

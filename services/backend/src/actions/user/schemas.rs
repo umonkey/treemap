@@ -1,3 +1,4 @@
+use crate::actions::file::FileRead;
 use crate::domain::iam::ActorRights;
 use crate::domain::user::User;
 use serde::{Deserialize, Serialize};
@@ -24,6 +25,13 @@ pub struct UserReadWithRights {
 #[derive(Debug, Default, Serialize)]
 pub struct UserList {
     pub users: Vec<UserReadWithRights>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct FileList {
+    pub files: Vec<FileRead>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_cursor: Option<String>,
 }
 
 impl UserRead {

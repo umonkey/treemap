@@ -15,6 +15,7 @@ export type HistoryLine = {
 
 export type HistoryGroup = {
 	date: string;
+	userId: string;
 	userName: string;
 	lines: HistoryLine[];
 };
@@ -83,6 +84,7 @@ export const format = (changes: IChange[]): HistoryGroup[] => {
 			const user = resolveUser(change.added_by);
 			groups.set(key, {
 				date,
+				userId: change.added_by,
 				userName: user?.name ?? locale.unknownUser(),
 				lines: [line],
 				latestAddedAt: change.added_at
@@ -92,5 +94,5 @@ export const format = (changes: IChange[]): HistoryGroup[] => {
 
 	return Array.from(groups.values())
 		.sort((a, b) => b.latestAddedAt - a.latestAddedAt)
-		.map(({ date, userName, lines }) => ({ date, userName, lines }));
+		.map(({ date, userId, userName, lines }) => ({ date, userId, userName, lines }));
 };

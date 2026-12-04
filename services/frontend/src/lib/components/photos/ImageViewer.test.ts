@@ -42,6 +42,35 @@ describe('ImageViewer', () => {
 
 		expect(onClose).toHaveBeenCalledTimes(1);
 	});
+
+	test('renders plain description when author metadata is absent', () => {
+		const onClose = vi.fn();
+		const { getByText, queryByRole } = render(ImageViewer, { props: { item, onClose } });
+
+		expect(getByText('23.02.25 by Alice')).toBeTruthy();
+		expect(queryByRole('link')).toBeNull();
+	});
+
+	test('renders linked author name and calls onClose when clicked', async () => {
+		const onClose = vi.fn();
+		const attributedItem: IGalleryItem = {
+			...item,
+			authorId: 'user-42',
+			authorName: 'Alice',
+			dateLabel: '23.02.25'
+		};
+
+		const { getByRole, container } = render(ImageViewer, {
+			props: { item: attributedItem, onClose }
+		});
+
+		const link = getByRole('link', { name: 'Alice' });
+		expect(link.getAttribute('href')).toBe('/user/user-42');
+		expect(container.querySelector('.caption')?.textContent?.trim()).toBe('23.02.25 by Alice');
+
+		await fireEvent.click(link);
+		expect(onClose).toHaveBeenCalledTimes(1);
+	});
 });
 
 // jsdom has neither PointerEvent nor setPointerCapture, so pinch/drag/tap
