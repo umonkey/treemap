@@ -6,8 +6,8 @@ describe('treeTabs', () => {
 		expect(treeTabs('1').map((tab) => tab.id)).toEqual([
 			'preview',
 			'photos',
-			'comments',
 			'observations',
+			'comments',
 			'history'
 		]);
 	});
@@ -15,8 +15,8 @@ describe('treeTabs', () => {
 	it('omits the photos tab when the user cannot read photos', () => {
 		expect(treeTabs('1', false).map((tab) => tab.id)).toEqual([
 			'preview',
-			'comments',
 			'observations',
+			'comments',
 			'history'
 		]);
 	});

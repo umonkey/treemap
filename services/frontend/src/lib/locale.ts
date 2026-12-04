@@ -306,6 +306,10 @@ class EnglishLocale {
 		return 'State';
 	}
 
+	public statusLabel(): string {
+		return 'Status';
+	}
+
 	public stateUnknown(): string {
 		return 'unknown';
 	}
@@ -334,12 +338,64 @@ class EnglishLocale {
 		return 'replaced';
 	}
 
+	public treeStateBadgeFair(): string {
+		return 'Fair';
+	}
+
+	public treeStateBadgeDead(): string {
+		return 'Dead';
+	}
+
+	public treeStateBadgeStump(): string {
+		return 'Stump';
+	}
+
+	public treeStateBadgeGone(): string {
+		return 'Gone';
+	}
+
+	public treeStateBadgeReplaced(): string {
+		return 'Replaced';
+	}
+
+	public actionLike(): string {
+		return 'Like';
+	}
+
+	public actionShare(): string {
+		return 'Share';
+	}
+
+	public actionOsm(): string {
+		return 'OSM';
+	}
+
+	public actionEdit(): string {
+		return 'Edit';
+	}
+
+	public actionMove(): string {
+		return 'Move';
+	}
+
+	public actionReplace(): string {
+		return 'Replace';
+	}
+
 	public yearLabel(): string {
 		return 'Year planted';
 	}
 
 	public notesLabel(): string {
 		return 'Description';
+	}
+
+	public objectIdLabel(): string {
+		return 'Object ID';
+	}
+
+	public copiedToClipboard(): string {
+		return 'Copied to clipboard';
 	}
 
 	public notesHint(): string {
@@ -390,6 +446,10 @@ class EnglishLocale {
 		return 'Map';
 	}
 
+	public treeTabsInfo(): string {
+		return 'Info';
+	}
+
 	public treeTabsPreview(): string {
 		return 'Preview';
 	}
@@ -402,8 +462,16 @@ class EnglishLocale {
 		return 'Comments';
 	}
 
+	public treeTabsIssues(): string {
+		return 'Issues';
+	}
+
 	public treeTabsObservations(): string {
 		return 'Observations';
+	}
+
+	public treeTabsChecks(): string {
+		return 'Checks';
 	}
 
 	public observationBarkDamage(): string {
@@ -454,6 +522,10 @@ class EnglishLocale {
 		return 'History';
 	}
 
+	public treeTabsLog(): string {
+		return 'Log';
+	}
+
 	public propHeight(): string {
 		return 'Height';
 	}
@@ -472,6 +544,30 @@ class EnglishLocale {
 
 	public propYear(): string {
 		return 'Year';
+	}
+
+	public propTotalHeight(): string {
+		return 'Total Height';
+	}
+
+	public propCrownBase(): string {
+		return 'Crown Base';
+	}
+
+	public propTrunkGirth(): string {
+		return 'Trunk Girth / Diam';
+	}
+
+	public propCrownWidth(): string {
+		return 'Crown Spread';
+	}
+
+	public unitMeters(): string {
+		return 'm';
+	}
+
+	public unitCentimeters(): string {
+		return 'cm';
 	}
 
 	public noComments(): string {
@@ -1075,6 +1171,10 @@ class RussianLocale extends EnglishLocale {
 		return 'Состояние';
 	}
 
+	public statusLabel(): string {
+		return 'Статус';
+	}
+
 	public stateUnknown(): string {
 		return 'неизвестно';
 	}
@@ -1103,12 +1203,64 @@ class RussianLocale extends EnglishLocale {
 		return 'заменено';
 	}
 
+	public treeStateBadgeFair(): string {
+		return 'Хорошее';
+	}
+
+	public treeStateBadgeDead(): string {
+		return 'Мёртвое';
+	}
+
+	public treeStateBadgeStump(): string {
+		return 'Пень';
+	}
+
+	public treeStateBadgeGone(): string {
+		return 'Удалено';
+	}
+
+	public treeStateBadgeReplaced(): string {
+		return 'Заменено';
+	}
+
+	public actionLike(): string {
+		return 'Нравится';
+	}
+
+	public actionShare(): string {
+		return 'Поделиться';
+	}
+
+	public actionOsm(): string {
+		return 'OSM';
+	}
+
+	public actionEdit(): string {
+		return 'Править';
+	}
+
+	public actionMove(): string {
+		return 'Перенести';
+	}
+
+	public actionReplace(): string {
+		return 'Заменить';
+	}
+
 	public yearLabel(): string {
 		return 'Год посадки';
 	}
 
 	public notesLabel(): string {
 		return 'Заметки';
+	}
+
+	public objectIdLabel(): string {
+		return 'ID объекта';
+	}
+
+	public copiedToClipboard(): string {
+		return 'Скопировано в буфер обмена';
 	}
 
 	public notesHint(): string {
@@ -1155,6 +1307,10 @@ class RussianLocale extends EnglishLocale {
 		return 'Карта';
 	}
 
+	public treeTabsInfo(): string {
+		return 'Инфо';
+	}
+
 	public treeTabsPreview(): string {
 		return 'Обзор';
 	}
@@ -1167,8 +1323,16 @@ class RussianLocale extends EnglishLocale {
 		return 'Комментарии';
 	}
 
+	public treeTabsIssues(): string {
+		return 'Проблемы';
+	}
+
 	public treeTabsObservations(): string {
 		return 'Наблюдения';
+	}
+
+	public treeTabsChecks(): string {
+		return 'Осмотр';
 	}
 
 	public observationBarkDamage(): string {
@@ -1219,6 +1383,10 @@ class RussianLocale extends EnglishLocale {
 		return 'Правки';
 	}
 
+	public treeTabsLog(): string {
+		return 'Журнал';
+	}
+
 	public propHeight(): string {
 		return 'Высота';
 	}
@@ -1237,6 +1405,30 @@ class RussianLocale extends EnglishLocale {
 
 	public propYear(): string {
 		return 'Год';
+	}
+
+	public propTotalHeight(): string {
+		return 'Общая высота';
+	}
+
+	public propCrownBase(): string {
+		return 'Основание кроны';
+	}
+
+	public propTrunkGirth(): string {
+		return 'Обхват / диам.';
+	}
+
+	public propCrownWidth(): string {
+		return 'Размах кроны';
+	}
+
+	public unitMeters(): string {
+		return 'м';
+	}
+
+	public unitCentimeters(): string {
+		return 'см';
 	}
 
 	public noComments(): string {
@@ -1848,6 +2040,10 @@ class ArmenianLocale extends EnglishLocale {
 		return 'Վիճակը';
 	}
 
+	public statusLabel(): string {
+		return 'Կարգավիճակ';
+	}
+
 	public stateUnknown(): string {
 		return 'անհայտ';
 	}
@@ -1876,12 +2072,64 @@ class ArmenianLocale extends EnglishLocale {
 		return 'Փոխարինված';
 	}
 
+	public treeStateBadgeFair(): string {
+		return 'Լավ';
+	}
+
+	public treeStateBadgeDead(): string {
+		return 'Չորացած';
+	}
+
+	public treeStateBadgeStump(): string {
+		return 'Կոճղ';
+	}
+
+	public treeStateBadgeGone(): string {
+		return 'Բացակայում է';
+	}
+
+	public treeStateBadgeReplaced(): string {
+		return 'Փոխարինված';
+	}
+
+	public actionLike(): string {
+		return 'Հավանել';
+	}
+
+	public actionShare(): string {
+		return 'Կիսվել';
+	}
+
+	public actionOsm(): string {
+		return 'OSM';
+	}
+
+	public actionEdit(): string {
+		return 'Խմբագրել';
+	}
+
+	public actionMove(): string {
+		return 'Տեղափոխել';
+	}
+
+	public actionReplace(): string {
+		return 'Փոխարինել';
+	}
+
 	public yearLabel(): string {
 		return 'Տնկման տարի';
 	}
 
 	public notesLabel(): string {
 		return 'Նկարագրություն';
+	}
+
+	public objectIdLabel(): string {
+		return 'Օբյեկտի ID';
+	}
+
+	public copiedToClipboard(): string {
+		return 'Պատճենվել է';
 	}
 
 	public notesHint(): string {
@@ -1928,6 +2176,10 @@ class ArmenianLocale extends EnglishLocale {
 		return 'Քարտեզ';
 	}
 
+	public treeTabsInfo(): string {
+		return 'Տեղեկ.';
+	}
+
 	public treeTabsPreview(): string {
 		return 'Նախադիտում';
 	}
@@ -1940,8 +2192,16 @@ class ArmenianLocale extends EnglishLocale {
 		return 'Մեկնաբանություններ';
 	}
 
+	public treeTabsIssues(): string {
+		return 'Խնդիրներ';
+	}
+
 	public treeTabsObservations(): string {
 		return 'Դիտարկումներ';
+	}
+
+	public treeTabsChecks(): string {
+		return 'Ստուգում';
 	}
 
 	public observationBarkDamage(): string {
@@ -1992,6 +2252,10 @@ class ArmenianLocale extends EnglishLocale {
 		return 'Պատմություն';
 	}
 
+	public treeTabsLog(): string {
+		return 'Մատյան';
+	}
+
 	public propHeight(): string {
 		return 'Բարձրություն';
 	}
@@ -2010,6 +2274,30 @@ class ArmenianLocale extends EnglishLocale {
 
 	public propYear(): string {
 		return 'Տարի';
+	}
+
+	public propTotalHeight(): string {
+		return 'Ընդհանուր բարձրություն';
+	}
+
+	public propCrownBase(): string {
+		return 'Սաղարթի հիմք';
+	}
+
+	public propTrunkGirth(): string {
+		return 'Բնի շրջ. / տրամ.';
+	}
+
+	public propCrownWidth(): string {
+		return 'Սաղարթի բացվածք';
+	}
+
+	public unitMeters(): string {
+		return 'մ';
+	}
+
+	public unitCentimeters(): string {
+		return 'սմ';
 	}
 
 	public noComments(): string {

@@ -62,6 +62,15 @@
 		<p class="empty">{locale.noPhotos()}</p>
 	{/if}
 
+	{#if $hasPermission('photo:create')}
+		<div class="uploaders">
+			<Buttons>
+				<CameraUploader treeId={id} inline />
+				<GalleryUploader treeId={id} inline />
+			</Buttons>
+		</div>
+	{/if}
+
 	<div class="grid">
 		{#each gallery.queue as item (item.id)}
 			<a class="tile queued" class:busy={item.busy} href={routes.uploads()} title="Uploading">
@@ -92,15 +101,6 @@
 			{/each}
 		{/if}
 	</div>
-
-	{#if $hasPermission('photo:create')}
-		<div class="uploaders">
-			<Buttons>
-				<CameraUploader treeId={id} inline />
-				<GalleryUploader treeId={id} inline />
-			</Buttons>
-		</div>
-	{/if}
 
 	{#if gallery.selected}
 		<ImageViewer item={gallery.selected} onClose={gallery.closeViewer} />
@@ -156,33 +156,13 @@
 	}
 
 	.uploaders {
-		margin-top: 8px;
+		margin-bottom: 8px;
 	}
 
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(3, 1fr);
 		gap: 8px;
-	}
-
-	/* Phones: two rows that scroll sideways instead of a long vertical list.
-	   The panel itself keeps its vertical scroll for the rest of the tab. */
-	@media (max-width: 1023px) {
-		.grid {
-			grid-auto-flow: column;
-			grid-template-columns: none;
-			grid-template-rows: repeat(2, auto);
-			grid-auto-columns: calc((100% - 16px) / 3);
-			overflow-x: auto;
-			overflow-y: hidden;
-			overscroll-behavior-x: contain;
-			scroll-snap-type: x proximity;
-			scrollbar-width: thin;
-
-			> .tile {
-				scroll-snap-align: start;
-			}
-		}
 	}
 
 	.tile {

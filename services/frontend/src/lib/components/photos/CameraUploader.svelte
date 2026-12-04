@@ -13,10 +13,13 @@
 	<label
 		class="tile camera"
 		class:inline
-		title={locale.takePhoto()}
-		aria-label={locale.takePhoto()}
+		title={inline ? locale.addPhotos() : locale.takePhoto()}
+		aria-label={inline ? locale.addPhotos() : locale.takePhoto()}
 	>
 		<CameraIcon />
+		{#if inline}
+			<span>{locale.addPhotos()}</span>
+		{/if}
 
 		<input
 			type="file"
@@ -59,8 +62,13 @@
 		width: auto;
 		height: 34px;
 		padding: 6px 12px;
+		gap: 6px;
 		border-radius: 6px;
 		background-color: var(--map-primary-background);
+		color: #fff;
+		font-size: 0.9rem;
+		line-height: 1;
+		white-space: nowrap;
 		box-shadow: none;
 		transition: none;
 		flex-shrink: 0;
@@ -73,9 +81,11 @@
 	.tile.inline :global(svg) {
 		width: 18px;
 		height: 18px;
+		flex-shrink: 0;
 	}
 
 	input {
+		position: absolute;
 		visibility: hidden;
 		width: 0;
 		height: 0;
