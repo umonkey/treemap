@@ -176,7 +176,7 @@ mod tests {
         assert_eq!(first.items[0].tree_id, "1");
         assert_eq!(first.items[0].value, "100");
         assert_eq!(first.items[1].tree_id, "2");
-        assert_eq!(first.next, Some(2));
+        assert_eq!(first.next, Some("2".to_string()));
 
         let second = tag_values(
             "osm:id",

@@ -16,7 +16,7 @@ pub struct UpdateAlertPayload {
 
 #[derive(Debug, Serialize)]
 pub struct AlertRead {
-    pub id: u64,
+    pub id: String,
     pub lat: Option<f64>,
     pub lon: Option<f64>,
     pub created_at: u64,
@@ -28,7 +28,7 @@ pub struct AlertRead {
 impl AlertRead {
     pub fn from_domain(alert: &Alert, editable: bool) -> Self {
         Self {
-            id: alert.id,
+            id: alert.id.to_string(),
             lat: alert.lat,
             lon: alert.lon,
             created_at: alert.created_at,

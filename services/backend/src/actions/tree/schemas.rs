@@ -166,7 +166,7 @@ pub struct TagValueRead {
 #[derive(Debug, Serialize)]
 pub struct TagValueList {
     pub items: Vec<TagValueRead>,
-    pub next: Option<u64>,
+    pub next: Option<String>,
 }
 
 impl TagValueList {
@@ -179,21 +179,27 @@ impl TagValueList {
             })
             .collect();
 
-        Self { items, next }
+        Self {
+            items,
+            next: next.map(|id| id.to_string()),
+        }
     }
 }
 
 #[derive(Debug, Serialize)]
 pub struct TreeIdList {
     pub ids: Vec<String>,
-    pub next: Option<u64>,
+    pub next: Option<String>,
 }
 
 impl TreeIdList {
     pub fn from_ids(ids: &[u64], next: Option<u64>) -> Self {
         let ids = ids.iter().map(u64::to_string).collect();
 
-        Self { ids, next }
+        Self {
+            ids,
+            next: next.map(|id| id.to_string()),
+        }
     }
 }
 

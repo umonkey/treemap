@@ -1,0 +1,4141 @@
+openapi: 3.1.0
+
+info:
+  title: Tree Mapping Application API
+  version: 1.0.0
+  description: |
+    Authoritative HTTP API specification for `services/backend`.
+
+    Public resources live under `/v1`, authentication callbacks under `/v3/login`,
+    operator/admin surfaces under `/api`, and health checks at `/health`.
+    HTML SPA routes (`/tree/{id}`, `/`) and the JSON-RPC MCP endpoint (`/mcp`)
+    are intentionally excluded from this specification.
+
+servers:
+  - url: http://localhost:8000
+    description: Local development server
+  - url: https://treemap.am
+    description: Production server
+
+tags:
+  - name: Health
+    description: Service health and database connectivity checks
+  - name: Auth
+    description: OAuth login callbacks
+  - name: Me
+    description: Authenticated user profile and likes
+  - name: Users
+    description: User profiles, activity heatmaps, and administration
+  - name: Trees
+    description: Tree CRUD, search, GeoJSON/CSV exports, likes, history, observations, and tags
+  - name: Species
+    description: Tree species catalog and suggestions
+  - name: Streets
+    description: Street search and street-level tree reports
+  - name: Water
+    description: Water source management and GeoJSON map data
+  - name: Alerts
+    description: Field alerts, active alert GeoJSON, and alert photos
+  - name: Comments
+    description: Comments on trees and panoramas
+  - name: Heatmap
+    description: Global contribution activity heatmap
+  - name: Duplicates
+    description: Duplicate tree detection and merging
+  - name: Files
+    description: Uploaded file status and deletion
+  - name: Upload
+    description: Presigned upload ticket creation and completion
+  - name: Journal
+    description: Audit journal entries
+  - name: Stats
+    description: Tree, species, street, and contributor statistics
+  - name: Settings
+    description: User and instance settings
+  - name: Panoramas
+    description: 360-degree panorama management, video/track uploads, GeoJSON, and hints
+  - name: Export
+    description: Database and dataset export files
+  - name: Instance
+    description: Multi-tenant instance configuration
+
+# ===========================================================================
+# Paths
+# ===========================================================================
+paths:
+  # -------------------------------------------------------------------------
+  # Health
+  # -------------------------------------------------------------------------
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check
+      description: Checks database connectivity and returns `It Works!`.
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: It Works!
+        "500":
+          $ref: "#/components/responses/InternalError"
+    head:
+      tags: [Health]
+      summary: Health check (HEAD)
+      description: Checks database connectivity without returning a response body.
+      responses:
+        "200":
+          description: Service is healthy
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  # -------------------------------------------------------------------------
+  # Auth
+  # -------------------------------------------------------------------------
+  /v3/login/google:
+    post:
+      tags: [Auth]
+      summary: Google OAuth callback
+      description: Exchanges a Google access token and state for a session redirect.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/GoogleAuthCallbackPayload"
+      responses:
+        "303":
+          description: Redirects to the client callback URL with session credentials
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  # -------------------------------------------------------------------------
+  # Me
+  # -------------------------------------------------------------------------
+  /v1/me:
+    get:
+      tags: [Me]
+      summary: Get current user profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Authenticated user profile, roles, and permissions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserReadWithRights"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/me/likes:
+    get:
+      tags: [Me]
+      summary: Get current user's liked trees
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Liked trees with related users and tree summaries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LikeList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  # -------------------------------------------------------------------------
+  # Users
+  # -------------------------------------------------------------------------
+  /v1/users:
+    get:
+      tags: [Users]
+      summary: List all users
+      description: Requires permission `user:manage`.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of users with roles and permissions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/users/{id}:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Users]
+      summary: Get user by ID
+      responses:
+        "200":
+          description: User profile with roles and permissions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserReadWithRights"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    put:
+      tags: [Users]
+      summary: Update user profile
+      description: Requires permission `user:manage`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "202":
+          description: User update accepted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/users/{id}/heatmap:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Users]
+      summary: Get user contribution heatmap
+      responses:
+        "200":
+          description: Daily contribution counts for the user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HeatmapList"
+
+  # -------------------------------------------------------------------------
+  # Trees
+  # -------------------------------------------------------------------------
+  /v1/trees:
+    get:
+      tags: [Trees]
+      summary: Search trees in bounding box
+      description: Optional authentication (`OptionalUserId`).
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/BboxNorth"
+        - $ref: "#/components/parameters/BboxEast"
+        - $ref: "#/components/parameters/BboxSouth"
+        - $ref: "#/components/parameters/BboxWest"
+        - $ref: "#/components/parameters/SearchParam"
+        - $ref: "#/components/parameters/ZoomParam"
+      responses:
+        "200":
+          description: Matching trees and associated users
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TreeList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+    post:
+      tags: [Trees]
+      summary: Add one or more trees
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddTreePayload"
+      responses:
+        "200":
+          description: Created trees (`users` array is empty)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TreeList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/trees/geo.json:
+    get:
+      tags: [Trees]
+      summary: Get trees as GeoJSON
+      description: Optional authentication (`OptionalUserId`). Includes `genus` property when `zoom >= 18.0`.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/BboxNorth"
+        - $ref: "#/components/parameters/BboxEast"
+        - $ref: "#/components/parameters/BboxSouth"
+        - $ref: "#/components/parameters/BboxWest"
+        - $ref: "#/components/parameters/SearchParam"
+        - $ref: "#/components/parameters/ZoomParam"
+      responses:
+        "200":
+          description: GeoJSON FeatureCollection of tree points
+          content:
+            application/geo+json:
+              schema:
+                $ref: "#/components/schemas/GeoJsonFeatureCollection"
+
+  /v1/trees/search.csv:
+    get:
+      tags: [Trees]
+      summary: Export matching trees as CSV
+      description: Optional authentication (`OptionalUserId`).
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/BboxNorth"
+        - $ref: "#/components/parameters/BboxEast"
+        - $ref: "#/components/parameters/BboxSouth"
+        - $ref: "#/components/parameters/BboxWest"
+        - $ref: "#/components/parameters/SearchParam"
+        - $ref: "#/components/parameters/ZoomParam"
+      responses:
+        "200":
+          description: CSV attachment (`trees.csv`)
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+                example: attachment; filename="trees.csv"
+          content:
+            text/csv:
+              schema:
+                type: string
+
+  /v1/trees/search.json:
+    get:
+      tags: [Trees]
+      summary: Export matching trees as GeoJSON download
+      description: Optional authentication (`OptionalUserId`).
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/BboxNorth"
+        - $ref: "#/components/parameters/BboxEast"
+        - $ref: "#/components/parameters/BboxSouth"
+        - $ref: "#/components/parameters/BboxWest"
+        - $ref: "#/components/parameters/SearchParam"
+        - $ref: "#/components/parameters/ZoomParam"
+      responses:
+        "200":
+          description: GeoJSON attachment (`trees.geojson`)
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+                example: attachment; filename="trees.geojson"
+          content:
+            application/geo+json:
+              schema:
+                $ref: "#/components/schemas/GeoJsonFeatureCollection"
+
+  /v1/trees/new:
+    get:
+      tags: [Trees]
+      summary: List recently added trees
+      parameters:
+        - $ref: "#/components/parameters/CountParam"
+        - $ref: "#/components/parameters/SkipParam"
+      responses:
+        "200":
+          description: Recently added trees and authors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TreeList"
+
+  /v1/trees/updated:
+    get:
+      tags: [Trees]
+      summary: List recently updated trees
+      parameters:
+        - $ref: "#/components/parameters/CountParam"
+        - $ref: "#/components/parameters/SkipParam"
+      responses:
+        "200":
+          description: Recently updated trees and authors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TreeList"
+
+  /v1/trees/liked:
+    get:
+      tags: [Trees]
+      summary: List trees liked by the current user
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CountParam"
+        - $ref: "#/components/parameters/SkipParam"
+      responses:
+        "200":
+          description: Liked trees and authors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TreeList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/trees/defaults:
+    get:
+      tags: [Trees]
+      summary: Get default values for adding a new tree
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Default tree properties based on user's recent activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewTreeDefaultsResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/trees/stats:
+    get:
+      tags: [Trees]
+      summary: Get total tree count
+      responses:
+        "200":
+          description: Total number of active trees
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TreeStats"
+
+  /v1/trees/tags/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Trees]
+      summary: List trees having a specific tag key
+      parameters:
+        - $ref: "#/components/parameters/TagAfterParam"
+        - $ref: "#/components/parameters/TagLimitParam"
+      responses:
+        "200":
+          description: Paginated list of tree IDs and tag values
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TagValueList"
+
+  /v1/trees/without-tag/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Trees]
+      summary: List trees missing a specific tag key
+      parameters:
+        - $ref: "#/components/parameters/TagAfterParam"
+        - $ref: "#/components/parameters/TagLimitParam"
+      responses:
+        "200":
+          description: Paginated list of tree IDs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TreeIdList"
+
+  /v1/trees/{id}:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Trees]
+      summary: Get tree details
+      responses:
+        "200":
+          description: Full tree details including files, users, and tags
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SingleTreeResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [Trees]
+      summary: Update tree properties
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTreeRequestPayload"
+      responses:
+        "200":
+          description: Updated tree details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SingleTreeResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Trees]
+      summary: Partially update tree (species)
+      description: Requires permission `tree:create`. Returns 400 if `species` is omitted.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTreePartialPayload"
+      responses:
+        "200":
+          description: Updated tree details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SingleTreeResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/trees/{id}/history:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Trees]
+      summary: Get tree change history
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        "200":
+          description: Tree change history entries and users
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoryList"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/trees/{id}/observations:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Trees]
+      summary: Get tree observations
+      responses:
+        "200":
+          description: Latest observation flags for the tree
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ObservationRead"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags: [Trees]
+      summary: Submit tree observations
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddObservationRequest"
+      responses:
+        "200":
+          description: Saved observation flags
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ObservationRead"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/trees/{id}/actors:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Trees]
+      summary: Get contributors who edited the tree
+      responses:
+        "200":
+          description: List of users with roles and permissions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserList"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/trees/{id}/photos:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    post:
+      tags: [Trees]
+      summary: Attach uploaded photos to a tree
+      description: Requires permission `photo:create`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePhotos"
+      responses:
+        "202":
+          description: Photos accepted for attachment
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/trees/{id}/thumbnail:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    put:
+      tags: [Trees]
+      summary: Set tree thumbnail file
+      description: Requires permission `photo:manage`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ThumbnailPayload"
+      responses:
+        "202":
+          description: Thumbnail update accepted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/trees/{id}/likes:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    post:
+      tags: [Trees]
+      summary: Like a tree
+      security:
+        - bearerAuth: []
+      responses:
+        "202":
+          description: Like accepted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Trees]
+      summary: Unlike a tree
+      security:
+        - bearerAuth: []
+      responses:
+        "202":
+          description: Unlike accepted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/trees/{id}/position:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    put:
+      tags: [Trees]
+      summary: Move tree position
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LatLon"
+      responses:
+        "202":
+          description: Position update accepted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/trees/{id}/location:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    put:
+      tags: [Trees]
+      summary: Update tree location
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LatLon"
+      responses:
+        "200":
+          description: Updated tree details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SingleTreeResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/trees/{id}/replace:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    put:
+      tags: [Trees]
+      summary: Replace a tree with a new tree
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplaceTreeRequestPayload"
+      responses:
+        "200":
+          description: Resulting trees (`users` array is empty)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TreeList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/trees/{id}/circumference:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    put:
+      tags: [Trees]
+      summary: Update tree trunk circumference
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateNumericValuePayload"
+      responses:
+        "200":
+          description: Updated tree details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SingleTreeResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/trees/{id}/diameter:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    put:
+      tags: [Trees]
+      summary: Update tree crown diameter
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateNumericValuePayload"
+      responses:
+        "200":
+          description: Updated tree details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SingleTreeResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/trees/{id}/height:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    put:
+      tags: [Trees]
+      summary: Update tree height
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateNumericValuePayload"
+      responses:
+        "200":
+          description: Updated tree details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SingleTreeResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/trees/{id}/state:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    put:
+      tags: [Trees]
+      summary: Update tree state
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStatePayload"
+      responses:
+        "200":
+          description: Updated tree details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SingleTreeResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/trees/{id}/tags:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Trees]
+      summary: List tags on a tree
+      responses:
+        "200":
+          description: Tree tags
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TreeTagList"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/trees/{id}/tags/{name}:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      tags: [Trees]
+      summary: Set a tag on a tree
+      description: Requires permission `tree:tag`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetTagPayload"
+      responses:
+        "200":
+          description: Saved tag
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TreeTagRead"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Trees]
+      summary: Delete a tag from a tree
+      description: Requires permission `tree:tag`.
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Tag deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # -------------------------------------------------------------------------
+  # Species
+  # -------------------------------------------------------------------------
+  /v1/species/suggest:
+    get:
+      tags: [Species]
+      summary: Suggest species for the current user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of suggested species names
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/species/search:
+    get:
+      tags: [Species]
+      summary: Search species by query
+      parameters:
+        - $ref: "#/components/parameters/SearchQueryParam"
+      responses:
+        "200":
+          description: Matching species
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SpeciesRead"
+
+  /v1/species/list:
+    get:
+      tags: [Species]
+      summary: List all species with tree counts
+      responses:
+        "200":
+          description: Full species catalog with counts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SpeciesListItem"
+
+  /v1/species:
+    post:
+      tags: [Species]
+      summary: Create a species
+      description: Requires permission `species:manage`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSpeciesPayload"
+      responses:
+        "200":
+          description: Created species details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpeciesDetails"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/species/{name}:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Species]
+      summary: Get species details
+      responses:
+        "200":
+          description: Species details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpeciesDetails"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [Species]
+      summary: Update species details
+      description: Requires permission `species:manage`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSpeciesPayload"
+      responses:
+        "200":
+          description: Updated species details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpeciesDetails"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # -------------------------------------------------------------------------
+  # Streets
+  # -------------------------------------------------------------------------
+  /v1/streets/search:
+    get:
+      tags: [Streets]
+      summary: Search streets by query
+      parameters:
+        - $ref: "#/components/parameters/SearchQueryParam"
+      responses:
+        "200":
+          description: Matching street names
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StreetRead"
+
+  /v1/streets/report:
+    get:
+      tags: [Streets]
+      summary: Get street tree report
+      parameters:
+        - $ref: "#/components/parameters/StreetAddressParam"
+      responses:
+        "200":
+          description: Aggregated tree report for the street
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StreetReport"
+
+  /v1/streets/report.csv:
+    get:
+      tags: [Streets]
+      summary: Export street tree report as CSV
+      parameters:
+        - $ref: "#/components/parameters/StreetAddressParam"
+      responses:
+        "200":
+          description: CSV attachment (`report-{address}.csv`)
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            text/csv:
+              schema:
+                type: string
+
+  # -------------------------------------------------------------------------
+  # Water
+  # -------------------------------------------------------------------------
+  /v1/water:
+    post:
+      tags: [Water]
+      summary: Add a water source
+      description: Requires permission `water:manage`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WaterPayload"
+      responses:
+        "200":
+          description: Created water source
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaterSourceRead"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/water/geo.json:
+    get:
+      tags: [Water]
+      summary: Get water sources as GeoJSON
+      parameters:
+        - $ref: "#/components/parameters/BboxNorth"
+        - $ref: "#/components/parameters/BboxEast"
+        - $ref: "#/components/parameters/BboxSouth"
+        - $ref: "#/components/parameters/BboxWest"
+      responses:
+        "200":
+          description: GeoJSON FeatureCollection of water sources
+          content:
+            application/geo+json:
+              schema:
+                $ref: "#/components/schemas/GeoJsonFeatureCollection"
+
+  /v1/water/{id}:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Water]
+      summary: Get water source by ID
+      responses:
+        "200":
+          description: Water source details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaterSourceRead"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Water]
+      summary: Update a water source
+      description: Requires permission `water:manage`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WaterPayload"
+      responses:
+        "200":
+          description: Updated water source
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaterSourceRead"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # -------------------------------------------------------------------------
+  # Alerts
+  # -------------------------------------------------------------------------
+  /v1/alerts:
+    get:
+      tags: [Alerts]
+      summary: List recent alerts
+      description: Requires permission `alert:manage`. Returns up to 100 recent alerts.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of alerts and associated users
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Alerts]
+      summary: Create an alert
+      description: Requires permission `alert:create`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddAlertPayload"
+      responses:
+        "200":
+          description: Created alert
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertRead"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/alerts/active:
+    get:
+      tags: [Alerts]
+      summary: Get active alerts (last 7 days) as GeoJSON
+      responses:
+        "200":
+          description: GeoJSON FeatureCollection of active alerts
+          content:
+            application/geo+json:
+              schema:
+                $ref: "#/components/schemas/GeoJsonFeatureCollection"
+
+  /v1/alerts/{id}:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Alerts]
+      summary: Get alert by ID
+      description: Optional authentication (`OptionalUserId`) determines `editable`.
+      security:
+        - {}
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Alert summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertRead"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Alerts]
+      summary: Update alert description
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAlertPayload"
+      responses:
+        "200":
+          description: Updated alert
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertRead"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/alerts/{id}/full:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Alerts]
+      summary: Get full alert details
+      description: Requires permission `alert:manage`.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Full alert record and associated users
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertFull"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/alerts/{id}/photos:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Alerts]
+      summary: List alert photo URLs
+      responses:
+        "200":
+          description: Array of photo URLs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                  format: uri
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # -------------------------------------------------------------------------
+  # Comments
+  # -------------------------------------------------------------------------
+  /v1/comments:
+    get:
+      tags: [Comments]
+      summary: List latest comments
+      description: Returns up to 100 most recent comments with related users and trees.
+      responses:
+        "200":
+          description: Comment list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommentList"
+
+  /v1/comments/{entity_type}/{id}:
+    parameters:
+      - name: entity_type
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [tree, panorama]
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Comments]
+      summary: List comments for an entity
+      responses:
+        "200":
+          description: Comments for the target entity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommentList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+    post:
+      tags: [Comments]
+      summary: Add a comment to an entity
+      description: Requires permission `comment:create`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddCommentPayload"
+      responses:
+        "202":
+          description: Comment accepted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  # -------------------------------------------------------------------------
+  # Heatmap
+  # -------------------------------------------------------------------------
+  /v1/heatmap:
+    get:
+      tags: [Heatmap]
+      summary: Get global contribution heatmap
+      responses:
+        "200":
+          description: Daily contribution counts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HeatmapList"
+
+  # -------------------------------------------------------------------------
+  # Duplicates
+  # -------------------------------------------------------------------------
+  /v1/duplicates:
+    get:
+      tags: [Duplicates]
+      summary: List potential duplicate tree pairs
+      description: Requires permission `tree:delete`.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Duplicate tree pairs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DuplicatesResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/duplicates/merge:
+    post:
+      tags: [Duplicates]
+      summary: Merge two duplicate trees
+      description: Requires permission `tree:delete`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MergeDuplicatesPayload"
+      responses:
+        "204":
+          description: Trees merged
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # -------------------------------------------------------------------------
+  # Files
+  # -------------------------------------------------------------------------
+  /v1/files/{id}/status:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Files]
+      summary: Check file processing status
+      responses:
+        "200":
+          description: File readiness flag
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileStatusResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/files/{id}:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    delete:
+      tags: [Files]
+      summary: Delete a file
+      description: Requires permission `photo:manage`.
+      security:
+        - bearerAuth: []
+      responses:
+        "202":
+          description: File deletion accepted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # -------------------------------------------------------------------------
+  # Upload
+  # -------------------------------------------------------------------------
+  /v1/upload:
+    post:
+      tags: [Upload]
+      summary: Create an upload ticket
+      description: Requires authentication, a `User-Agent` header, and a client IP address.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadTicketRequest"
+      responses:
+        "200":
+          description: Upload ticket ID and presigned PUT URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileUploadResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/upload/{id}/finish:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    post:
+      tags: [Upload]
+      summary: Mark an upload as finished
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Upload finalized (`null` JSON body)
+          content:
+            application/json:
+              schema:
+                type: "null"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # -------------------------------------------------------------------------
+  # Journal
+  # -------------------------------------------------------------------------
+  /v1/journal:
+    get:
+      tags: [Journal]
+      summary: List audit journal entries
+      description: Requires permission `journal:read`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: Pagination cursor formatted as `{occurred_at}:{id}`
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: Page size (default 100, clamped to 1..=500)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+        - name: kind
+          in: query
+          required: false
+          description: Entity kind filter (default `tree`)
+          schema:
+            type: string
+            enum: [tree, water_source, panorama, user]
+            default: tree
+      responses:
+        "200":
+          description: Paginated journal entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  # -------------------------------------------------------------------------
+  # Stats
+  # -------------------------------------------------------------------------
+  /v1/stats/height:
+    get:
+      tags: [Stats]
+      summary: Top tallest trees
+      responses:
+        "200":
+          description: Top trees by height
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TreeList"
+
+  /v1/stats/diameter:
+    get:
+      tags: [Stats]
+      summary: Top trees by crown diameter
+      responses:
+        "200":
+          description: Top trees by crown diameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TreeList"
+
+  /v1/stats/circumference:
+    get:
+      tags: [Stats]
+      summary: Top trees by trunk circumference
+      responses:
+        "200":
+          description: Top trees by circumference
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TreeList"
+
+  /v1/stats/state:
+    get:
+      tags: [Stats]
+      summary: Tree counts by state
+      responses:
+        "200":
+          description: Counts grouped by tree state
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StateStatsResponse"
+
+  /v1/stats/species:
+    get:
+      tags: [Stats]
+      summary: Tree counts by species and subspecies
+      responses:
+        "200":
+          description: Species distribution
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SpeciesStats"
+
+  /v1/stats/species/mismatch:
+    get:
+      tags: [Stats]
+      summary: Trees with unrecognized or mismatched species
+      parameters:
+        - name: count
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 100
+        - $ref: "#/components/parameters/SkipParam"
+      responses:
+        "200":
+          description: Mismatched trees and authors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TreeList"
+
+  /v1/stats/streets:
+    get:
+      tags: [Stats]
+      summary: Top streets by tree count
+      responses:
+        "200":
+          description: Streets ordered by tree count
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StreetStatsResponse"
+
+  /v1/stats/top-users:
+    get:
+      tags: [Stats]
+      summary: Top contributors
+      responses:
+        "200":
+          description: Top users by contribution count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TopUserList"
+
+  /v1/stats/diversity:
+    get:
+      tags: [Stats]
+      summary: Species diversity report
+      responses:
+        "200":
+          description: Diversity index and over-represented species/genera
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiversityReport"
+
+  # -------------------------------------------------------------------------
+  # Settings
+  # -------------------------------------------------------------------------
+  /v1/settings:
+    patch:
+      tags: [Settings]
+      summary: Update current user's profile settings
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserSettingsPayload"
+      responses:
+        "202":
+          description: Settings update accepted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/settings:
+    get:
+      tags: [Settings]
+      summary: Get instance public settings
+      description: Resolves the instance from the `Referer` header.
+      responses:
+        "200":
+          description: Instance name, description, and bounding box
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # -------------------------------------------------------------------------
+  # Panoramas
+  # -------------------------------------------------------------------------
+  /api/panoramas:
+    get:
+      tags: [Panoramas]
+      summary: List panoramas
+      description: Requires permission `pano:edit`.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of panoramas (`hints_count` is null)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PanoramaRead"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Panoramas]
+      summary: Create a panorama
+      description: Requires permission `pano:edit`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePanorama"
+      responses:
+        "201":
+          description: Created panorama
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PanoramaRead"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/panoramas/geo.json:
+    get:
+      tags: [Panoramas]
+      summary: Get panoramas in bounding box as GeoJSON
+      parameters:
+        - $ref: "#/components/parameters/BboxNorth"
+        - $ref: "#/components/parameters/BboxEast"
+        - $ref: "#/components/parameters/BboxSouth"
+        - $ref: "#/components/parameters/BboxWest"
+        - name: points
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - name: lines
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: GeoJSON FeatureCollection of panorama images and sequences
+          content:
+            application/geo+json:
+              schema:
+                $ref: "#/components/schemas/GeoJsonFeatureCollection"
+
+  /api/panoramas/hints.json:
+    get:
+      tags: [Panoramas]
+      summary: Get panorama tree hints in bounding box as GeoJSON
+      parameters:
+        - $ref: "#/components/parameters/BboxNorth"
+        - $ref: "#/components/parameters/BboxEast"
+        - $ref: "#/components/parameters/BboxSouth"
+        - $ref: "#/components/parameters/BboxWest"
+      responses:
+        "200":
+          description: GeoJSON FeatureCollection of hint LineStrings
+          content:
+            application/geo+json:
+              schema:
+                $ref: "#/components/schemas/GeoJsonFeatureCollection"
+
+  /api/panoramas/{id}:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Panoramas]
+      summary: Get panorama details
+      description: Requires permission `pano:edit`. Populates `hints_count`.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Panorama details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PanoramaRead"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Panoramas]
+      summary: Update panorama metadata or offsets
+      description: Requires permission `pano:edit`. Populates `hints_count`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePanorama"
+      responses:
+        "200":
+          description: Updated panorama
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PanoramaRead"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/panoramas/{id}/geo.json:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Panoramas]
+      summary: Get single panorama GeoJSON
+      responses:
+        "200":
+          description: GeoJSON FeatureCollection of panorama images and visible sequence runs
+          content:
+            application/geo+json:
+              schema:
+                $ref: "#/components/schemas/GeoJsonFeatureCollection"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/panoramas/{id}/hints.json:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Panoramas]
+      summary: Get hints for a panorama as GeoJSON
+      responses:
+        "200":
+          description: GeoJSON FeatureCollection of hint LineStrings (without offset)
+          content:
+            application/geo+json:
+              schema:
+                $ref: "#/components/schemas/GeoJsonFeatureCollection"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/panoramas/{id}/hints:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    delete:
+      tags: [Panoramas]
+      summary: Delete all hints for a panorama
+      description: Requires permission `pano:edit`.
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Hints deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/panoramas/{id}/files:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Panoramas]
+      summary: List storage files for a panorama
+      description: Requires permission `pano:edit`.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of panorama files
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PanoramaFileRead"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/panoramas/{id}/export:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Panoramas]
+      summary: Export panorama metadata and image poses
+      description: Requires permission `pano:edit`.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Panorama export payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PanoramaExport"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/panoramas/{id}/restart:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    post:
+      tags: [Panoramas]
+      summary: Restart panorama processing
+      description: Requires permission `pano:edit`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RestartPanoramaRequest"
+      responses:
+        "200":
+          description: Panorama queued for restart
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PanoramaRead"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/panoramas/{id}/video:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    post:
+      tags: [Panoramas]
+      summary: Verify uploaded panorama video
+      description: Requires permission `pano:edit`.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Updated panorama
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PanoramaRead"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/panoramas/{id}/video/multipart:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    post:
+      tags: [Panoramas]
+      summary: Start multipart video upload
+      description: Requires permission `pano:edit`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartMultipartRequest"
+      responses:
+        "200":
+          description: Multipart upload ID and presigned part URLs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MultipartUploadResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/panoramas/{id}/video/multipart/complete:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    post:
+      tags: [Panoramas]
+      summary: Complete multipart video upload
+      description: Requires permission `pano:edit`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompleteMultipartRequest"
+      responses:
+        "200":
+          description: Updated panorama
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PanoramaRead"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/panoramas/{id}/track:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Panoramas]
+      summary: Get presigned upload URL for GPX track
+      description: Requires permission `pano:edit`.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Presigned upload URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadUrlResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags: [Panoramas]
+      summary: Verify uploaded GPX track
+      description: Requires permission `pano:edit`.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Updated panorama
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PanoramaRead"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/panoramas/{id}/track.json:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Panoramas]
+      summary: Get parsed GPX track points
+      responses:
+        "200":
+          description: Track points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TrackPoint"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/panoramas/images/{id}:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Panoramas]
+      summary: Get panorama image details
+      responses:
+        "200":
+          description: Panorama image metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PanoramaImageRead"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Panoramas]
+      summary: Update panorama image visibility
+      description: Requires permission `pano:edit`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePanoramaImageRequest"
+      responses:
+        "200":
+          description: Updated panorama image metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PanoramaImageRead"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/panoramas/images/{id}/hints:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Panoramas]
+      summary: Get hints for a panorama image
+      responses:
+        "200":
+          description: List of hints on the image
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PanoramaHintRead"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags: [Panoramas]
+      summary: Add a hint to a panorama image
+      description: Requires permission `pano:edit`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddPanoramaHintRequest"
+      responses:
+        "204":
+          description: Hint added
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Panoramas]
+      summary: Delete all hints on a panorama image
+      description: Requires permission `pano:edit`.
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Hints deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # -------------------------------------------------------------------------
+  # Export
+  # -------------------------------------------------------------------------
+  /api/export/files:
+    get:
+      tags: [Export]
+      summary: List recent export files
+      description: Returns up to 10 recent database/dataset export files.
+      responses:
+        "200":
+          description: Export files
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ExportFile"
+
+  # -------------------------------------------------------------------------
+  # Instance
+  # -------------------------------------------------------------------------
+  /api/instance:
+    get:
+      tags: [Instance]
+      summary: Get instance configuration
+      description: Requires permission `instance:manage`. Resolves instance from `Referer` header.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Instance configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InstanceRead"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Instance]
+      summary: Update instance configuration
+      description: Requires permission `instance:manage`. Resolves instance from `Referer` header.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InstanceUpdate"
+      responses:
+        "202":
+          description: Instance update accepted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+# ===========================================================================
+# Components
+# ===========================================================================
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT or API Token
+      description: User session JWT or long-lived API token passed in the `Authorization` header.
+
+  parameters:
+    NumericId:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/SnowflakeId"
+    BboxNorth:
+      name: n
+      in: query
+      required: true
+      description: Northern latitude bound
+      schema:
+        type: number
+        format: double
+    BboxEast:
+      name: e
+      in: query
+      required: true
+      description: Eastern longitude bound
+      schema:
+        type: number
+        format: double
+    BboxSouth:
+      name: s
+      in: query
+      required: true
+      description: Southern latitude bound
+      schema:
+        type: number
+        format: double
+    BboxWest:
+      name: w
+      in: query
+      required: true
+      description: Western longitude bound
+      schema:
+        type: number
+        format: double
+    CountParam:
+      name: count
+      in: query
+      required: false
+      description: Number of items to return (default 50, capped at 51)
+      schema:
+        type: integer
+        minimum: 1
+        default: 50
+    SkipParam:
+      name: skip
+      in: query
+      required: false
+      description: Offset into results (default 0)
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    TagAfterParam:
+      name: after
+      in: query
+      required: false
+      description: Keyset cursor (tree ID, default 0)
+      schema:
+        $ref: "#/components/schemas/SnowflakeId"
+        default: "0"
+    SearchParam:
+      name: search
+      in: query
+      required: false
+      schema:
+        type: string
+    ZoomParam:
+      name: zoom
+      in: query
+      required: false
+      schema:
+        type: number
+        format: double
+    SearchQueryParam:
+      name: query
+      in: query
+      required: true
+      schema:
+        type: string
+    StreetAddressParam:
+      name: address
+      in: query
+      required: true
+      schema:
+        type: string
+    TagLimitParam:
+      name: limit
+      in: query
+      required: false
+      description: Maximum items to return (default 1000, capped at 5000)
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 5000
+        default: 1000
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Unauthorized:
+      description: Missing or invalid authentication
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Forbidden:
+      description: Insufficient permissions or disabled instance
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFound:
+      description: Requested resource was not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Conflict:
+      description: Duplicate record or conflicting coordinates
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    InternalError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+  schemas:
+    # -----------------------------------------------------------------------
+    # Common & Errors
+    # -----------------------------------------------------------------------
+    SnowflakeId:
+      type: string
+      pattern: "^[0-9]+$"
+      description: Unsigned 64-bit snowflake identifier encoded as a decimal string for JavaScript safety.
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, description]
+          properties:
+            code:
+              type: string
+              description: Machine-readable error variant name
+            description:
+              type: string
+              description: Human-readable error message
+
+    LatLon:
+      type: object
+      required: [lat, lon]
+      properties:
+        lat:
+          type: number
+          format: double
+        lon:
+          type: number
+          format: double
+
+    GeoJsonFeatureCollection:
+      type: object
+      required: [type, features]
+      properties:
+        type:
+          type: string
+          enum: [FeatureCollection]
+        name:
+          type: string
+        crs:
+          type: object
+          additionalProperties: true
+        features:
+          type: array
+          items:
+            type: object
+            required: [type, geometry, properties]
+            properties:
+              type:
+                type: string
+                enum: [Feature]
+              id:
+                type: string
+              geometry:
+                type: object
+                required: [type, coordinates]
+                properties:
+                  type:
+                    type: string
+                    enum: [Point, LineString, MultiLineString]
+                  coordinates:
+                    type: array
+                    items: {}
+              properties:
+                type: object
+                additionalProperties: true
+
+    HeatmapItem:
+      type: object
+      required: [date, value]
+      properties:
+        date:
+          type: string
+        value:
+          type: integer
+
+    # -----------------------------------------------------------------------
+    # Auth & Users
+    # -----------------------------------------------------------------------
+    GoogleAuthCallbackPayload:
+      type: object
+      required: [access_token, state]
+      properties:
+        access_token:
+          type: string
+        state:
+          type: string
+
+    HeatmapList:
+      type: array
+      items:
+        $ref: "#/components/schemas/HeatmapItem"
+
+    UserRead:
+      type: object
+      required:
+        [id, name, picture, email, trees_count, comments_count, updates_count, files_count]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        picture:
+          type: string
+        email:
+          type: string
+        trees_count:
+          type: integer
+        comments_count:
+          type: integer
+        updates_count:
+          type: integer
+        files_count:
+          type: integer
+
+    UserReadWithRights:
+      type: object
+      required: [user, roles, permissions]
+      properties:
+        user:
+          $ref: "#/components/schemas/UserRead"
+        roles:
+          type: array
+          items:
+            type: string
+        permissions:
+          type: array
+          items:
+            type: string
+
+    UserList:
+      type: object
+      required: [users]
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserReadWithRights"
+
+    UserUpdate:
+      type: object
+      required: [name, picture]
+      properties:
+        name:
+          type: string
+        picture:
+          type: string
+
+    LikeRead:
+      type: object
+      required: [tree_id, user_id]
+      properties:
+        tree_id:
+          type: string
+        user_id:
+          type: string
+
+    LikeList:
+      type: object
+      required: [likes, users, trees]
+      properties:
+        likes:
+          type: array
+          items:
+            $ref: "#/components/schemas/LikeRead"
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserRead"
+        trees:
+          type: array
+          items:
+            $ref: "#/components/schemas/TreeRead"
+
+    # -----------------------------------------------------------------------
+    # Files & Uploads
+    # -----------------------------------------------------------------------
+    FileUrls:
+      type: object
+      required: [original, large, small]
+      properties:
+        original:
+          type: [string, "null"]
+        large:
+          type: [string, "null"]
+        small:
+          type: [string, "null"]
+
+    FileRead:
+      type: object
+      required: [id, added_at, added_by, urls, kind, width, height]
+      properties:
+        id:
+          type: string
+        added_at:
+          type: integer
+        added_by:
+          type: string
+        urls:
+          $ref: "#/components/schemas/FileUrls"
+        kind:
+          type: string
+        width:
+          type: [integer, "null"]
+        height:
+          type: [integer, "null"]
+
+    FileStatusResponse:
+      type: object
+      required: [ready]
+      properties:
+        ready:
+          type: boolean
+
+    UploadTicketRequest:
+      type: object
+      required: [size, content_type]
+      properties:
+        size:
+          type: integer
+        content_type:
+          type: string
+        kind:
+          type: [string, "null"]
+
+    FileUploadResponse:
+      type: object
+      required: [id, url]
+      properties:
+        id:
+          type: string
+        url:
+          type: [string, "null"]
+
+    # -----------------------------------------------------------------------
+    # Trees
+    # -----------------------------------------------------------------------
+    TreeState:
+      type: string
+      enum: [alive, dead, stump, gone, replaced, error, placeholder, unknown]
+
+    TreeRead:
+      type: object
+      required:
+        - id
+        - lat
+        - lon
+        - species
+        - notes
+        - height
+        - circumference
+        - diameter
+        - state
+        - added_at
+        - added_by
+        - updated_at
+        - thumbnail_url
+        - year
+        - address
+        - like_count
+        - replaces
+        - replaced_by
+      properties:
+        id:
+          type: string
+        lat:
+          type: number
+          format: double
+        lon:
+          type: number
+          format: double
+        species:
+          type: string
+        notes:
+          type: [string, "null"]
+        height:
+          type: [number, "null"]
+          format: double
+        circumference:
+          type: [number, "null"]
+          format: double
+        diameter:
+          type: [number, "null"]
+          format: double
+        state:
+          type: string
+        added_at:
+          type: integer
+        added_by:
+          type: string
+        updated_at:
+          type: integer
+        thumbnail_url:
+          type: [string, "null"]
+        year:
+          type: [integer, "null"]
+        address:
+          type: [string, "null"]
+        like_count:
+          type: integer
+        replaces:
+          type: [string, "null"]
+        replaced_by:
+          type: [string, "null"]
+
+    TreeList:
+      type: object
+      required: [trees, users]
+      properties:
+        trees:
+          type: array
+          items:
+            $ref: "#/components/schemas/TreeRead"
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserRead"
+
+    TreeTagRead:
+      type: object
+      required: [key, value]
+      properties:
+        key:
+          type: string
+        value:
+          type: string
+
+    TreeTagList:
+      type: object
+      required: [tags]
+      properties:
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/TreeTagRead"
+
+    SetTagPayload:
+      type: object
+      required: [value]
+      properties:
+        value:
+          type: string
+
+    TagValueRead:
+      type: object
+      required: [tree_id, value]
+      properties:
+        tree_id:
+          type: string
+        value:
+          type: string
+
+    TagValueList:
+      type: object
+      required: [items, next]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TagValueRead"
+        next:
+          type: [string, "null"]
+          pattern: "^[0-9]+$"
+
+    TreeIdList:
+      type: object
+      required: [ids, next]
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+        next:
+          type: [string, "null"]
+          pattern: "^[0-9]+$"
+
+    SingleTreeResponse:
+      type: object
+      required:
+        - id
+        - lat
+        - lon
+        - species
+        - notes
+        - height
+        - circumference
+        - diameter
+        - state
+        - added_at
+        - updated_at
+        - added_by
+        - address
+        - thumbnail_url
+        - year
+        - like_count
+        - comment_count
+        - files
+        - users
+        - tags
+        - replaces
+        - replaced_by
+      properties:
+        id:
+          type: string
+        lat:
+          type: number
+          format: double
+        lon:
+          type: number
+          format: double
+        species:
+          type: string
+        notes:
+          type: [string, "null"]
+        height:
+          type: [number, "null"]
+          format: double
+        circumference:
+          type: [number, "null"]
+          format: double
+        diameter:
+          type: [number, "null"]
+          format: double
+        state:
+          type: string
+        added_at:
+          type: integer
+        updated_at:
+          type: integer
+        added_by:
+          type: string
+        address:
+          type: [string, "null"]
+        thumbnail_url:
+          type: [string, "null"]
+        year:
+          type: [integer, "null"]
+        like_count:
+          type: integer
+        comment_count:
+          type: integer
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/FileRead"
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserRead"
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/TreeTagRead"
+        replaces:
+          type: [string, "null"]
+        replaced_by:
+          type: [string, "null"]
+
+    AddTreePayload:
+      type: object
+      required: [points, species]
+      properties:
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/LatLon"
+        species:
+          type: string
+        notes:
+          type: [string, "null"]
+        height:
+          type: [number, "null"]
+          format: double
+        circumference:
+          type: [number, "null"]
+          format: double
+        diameter:
+          type: [number, "null"]
+          format: double
+        state:
+          $ref: "#/components/schemas/TreeState"
+        year:
+          type: [integer, "null"]
+        address:
+          type: [string, "null"]
+        files:
+          type: array
+          items:
+            type: string
+          default: []
+
+    UpdateTreeRequestPayload:
+      type: object
+      properties:
+        lat:
+          type: [number, "null"]
+          format: double
+        lon:
+          type: [number, "null"]
+          format: double
+        species:
+          type: [string, "null"]
+        notes:
+          type: [string, "null"]
+        height:
+          type: [number, "null"]
+          format: double
+        circumference:
+          type: [number, "null"]
+          format: double
+        diameter:
+          type: [number, "null"]
+          format: double
+        state:
+          oneOf:
+            - $ref: "#/components/schemas/TreeState"
+            - type: "null"
+        year:
+          type: [integer, "null"]
+        address:
+          type: [string, "null"]
+
+    UpdateTreePartialPayload:
+      type: object
+      properties:
+        species:
+          type: [string, "null"]
+
+    ReplaceTreeRequestPayload:
+      type: object
+      required: [species, state]
+      properties:
+        species:
+          type: string
+        notes:
+          type: [string, "null"]
+        height:
+          type: [number, "null"]
+          format: double
+        circumference:
+          type: [number, "null"]
+          format: double
+        diameter:
+          type: [number, "null"]
+          format: double
+        state:
+          $ref: "#/components/schemas/TreeState"
+        year:
+          type: [integer, "null"]
+        files:
+          type: array
+          items:
+            type: string
+          default: []
+
+    UpdateNumericValuePayload:
+      type: object
+      required: [value]
+      properties:
+        value:
+          type: number
+          format: double
+
+    UpdateStatePayload:
+      type: object
+      required: [value]
+      properties:
+        value:
+          $ref: "#/components/schemas/TreeState"
+        comment:
+          type: [string, "null"]
+
+    UpdatePhotos:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          items:
+            type: string
+
+    ThumbnailPayload:
+      type: object
+      required: [file]
+      properties:
+        file:
+          type: string
+
+    NewTreeDefaultsResponse:
+      type: object
+      required: [species, notes, height, circumference, diameter, state]
+      properties:
+        species:
+          type: [string, "null"]
+        notes:
+          type: [string, "null"]
+        height:
+          type: [number, "null"]
+          format: double
+        circumference:
+          type: [number, "null"]
+          format: double
+        diameter:
+          type: [number, "null"]
+          format: double
+        state:
+          oneOf:
+            - $ref: "#/components/schemas/TreeState"
+            - type: "null"
+
+    TreeStats:
+      type: object
+      required: [count]
+      properties:
+        count:
+          type: integer
+
+    HistoryChange:
+      type: object
+      required: [id, added_at, added_by, name, value]
+      properties:
+        id:
+          type: string
+        added_at:
+          type: integer
+        added_by:
+          type: string
+        name:
+          type: string
+        value:
+          type: string
+
+    HistoryList:
+      type: object
+      required: [props, users]
+      properties:
+        props:
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoryChange"
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserRead"
+
+    AddObservationRequest:
+      type: object
+      properties:
+        bark_damage:
+          type: boolean
+          default: false
+        dry_branches:
+          type: boolean
+          default: false
+        leaking:
+          type: boolean
+          default: false
+        root_damage:
+          type: boolean
+          default: false
+        open_roots:
+          type: boolean
+          default: false
+        topping:
+          type: boolean
+          default: false
+        fungal_bodies:
+          type: boolean
+          default: false
+        vfork:
+          type: boolean
+          default: false
+        cavities:
+          type: boolean
+          default: false
+        vines:
+          type: boolean
+          default: false
+        nests:
+          type: boolean
+          default: false
+        nesting_boxes:
+          type: boolean
+          default: false
+        bug_holes:
+          type: boolean
+          default: false
+        inclined:
+          type: boolean
+          default: false
+
+    ObservationRead:
+      type: object
+      required:
+        - id
+        - created_at
+        - created_by
+        - bark_damage
+        - dry_branches
+        - leaking
+        - root_damage
+        - open_roots
+        - topping
+        - fungal_bodies
+        - vfork
+        - cavities
+        - vines
+        - nests
+        - nesting_boxes
+        - bug_holes
+        - inclined
+      properties:
+        id:
+          type: string
+        created_at:
+          type: integer
+        created_by:
+          type: string
+        bark_damage:
+          type: boolean
+        dry_branches:
+          type: boolean
+        leaking:
+          type: boolean
+        root_damage:
+          type: boolean
+        open_roots:
+          type: boolean
+        topping:
+          type: boolean
+        fungal_bodies:
+          type: boolean
+        vfork:
+          type: boolean
+        cavities:
+          type: boolean
+        vines:
+          type: boolean
+        nests:
+          type: boolean
+        nesting_boxes:
+          type: boolean
+        bug_holes:
+          type: boolean
+        inclined:
+          type: boolean
+
+    # -----------------------------------------------------------------------
+    # Species & Streets
+    # -----------------------------------------------------------------------
+    SpeciesRead:
+      type: object
+      required: [name, local]
+      properties:
+        name:
+          type: string
+        local:
+          type: string
+
+    SpeciesListItem:
+      type: object
+      required: [name, local, keywords, wikidata_id, count]
+      properties:
+        name:
+          type: string
+        local:
+          type: string
+        keywords:
+          type: array
+          items:
+            type: string
+        wikidata_id:
+          type: string
+        count:
+          type: integer
+
+    SpeciesDetails:
+      type: object
+      required: [name, local, keywords, wikidata_id]
+      properties:
+        name:
+          type: string
+        local:
+          type: string
+        keywords:
+          type: array
+          items:
+            type: string
+        wikidata_id:
+          type: string
+
+    CreateSpeciesPayload:
+      type: object
+      required: [name, local]
+      properties:
+        name:
+          type: string
+        local:
+          type: string
+        keywords:
+          type: array
+          items:
+            type: string
+          default: []
+        wikidata_id:
+          type: string
+          default: ""
+
+    UpdateSpeciesPayload:
+      type: object
+      required: [local]
+      properties:
+        local:
+          type: string
+        keywords:
+          type: array
+          items:
+            type: string
+          default: []
+        wikidata_id:
+          type: string
+          default: ""
+
+    StreetRead:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+
+    StreetReport:
+      type: object
+      required:
+        - street
+        - total
+        - existing
+        - total_shade
+        - average_shade
+        - states
+        - heights
+        - crowns
+        - girths
+        - species
+      properties:
+        street:
+          type: string
+        total:
+          type: integer
+        existing:
+          type: integer
+        total_shade:
+          type: number
+          format: double
+        average_shade:
+          type: number
+          format: double
+        states:
+          type: array
+          items:
+            type: object
+            required: [state, count]
+            properties:
+              state:
+                type: string
+              count:
+                type: integer
+        heights:
+          type: array
+          items:
+            $ref: "#/components/schemas/NumericBucketCount"
+        crowns:
+          type: array
+          items:
+            $ref: "#/components/schemas/NumericBucketCount"
+        girths:
+          type: array
+          items:
+            $ref: "#/components/schemas/NumericBucketCount"
+        species:
+          type: array
+          items:
+            type: object
+            required: [species, count, height, diameter, girth]
+            properties:
+              species:
+                type: string
+              count:
+                type: integer
+              height:
+                type: number
+                format: double
+              diameter:
+                type: number
+                format: double
+              girth:
+                type: number
+                format: double
+
+    NumericBucketCount:
+      type: object
+      required: [value, count]
+      properties:
+        value:
+          type: integer
+        count:
+          type: integer
+
+    # -----------------------------------------------------------------------
+    # Water
+    # -----------------------------------------------------------------------
+    WaterPayload:
+      type: object
+      required: [lat, lon]
+      properties:
+        lat:
+          type: number
+          format: double
+        lon:
+          type: number
+          format: double
+        files:
+          type: array
+          items:
+            type: string
+          default: []
+
+    WaterSourceRead:
+      type: object
+      required: [id, created_at, created_by, updated_at, lat, lon, status]
+      properties:
+        id:
+          type: string
+        created_at:
+          type: integer
+        created_by:
+          type: string
+        updated_at:
+          type: integer
+        lat:
+          type: number
+          format: double
+        lon:
+          type: number
+          format: double
+        status:
+          type: string
+
+    # -----------------------------------------------------------------------
+    # Alerts & Comments
+    # -----------------------------------------------------------------------
+    AddAlertPayload:
+      type: object
+      required: [lat, lon, description, files]
+      properties:
+        lat:
+          type: number
+          format: double
+        lon:
+          type: number
+          format: double
+        description:
+          type: string
+        files:
+          type: array
+          items:
+            type: string
+
+    UpdateAlertPayload:
+      type: object
+      required: [description]
+      properties:
+        description:
+          type: string
+
+    AlertRead:
+      type: object
+      required: [id, lat, lon, created_at, description, source, editable]
+      properties:
+        id:
+          $ref: "#/components/schemas/SnowflakeId"
+        lat:
+          type: [number, "null"]
+          format: double
+        lon:
+          type: [number, "null"]
+          format: double
+        created_at:
+          type: integer
+        description:
+          type: [string, "null"]
+        source:
+          type: string
+          enum: [web, telegram]
+        editable:
+          type: boolean
+
+    AlertRecord:
+      type: object
+      required:
+        - id
+        - created_at
+        - created_by
+        - source
+        - username
+        - language_code
+        - lat
+        - lon
+        - description
+        - status
+        - response_text
+        - responded_at
+        - reported_at
+        - ping_at
+      properties:
+        id:
+          type: string
+        created_at:
+          type: integer
+        created_by:
+          type: string
+        source:
+          type: string
+          enum: [web, telegram]
+        username:
+          type: [string, "null"]
+        language_code:
+          type: [string, "null"]
+        lat:
+          type: [number, "null"]
+          format: double
+        lon:
+          type: [number, "null"]
+          format: double
+        description:
+          type: [string, "null"]
+        status:
+          type: string
+        response_text:
+          type: [string, "null"]
+        responded_at:
+          type: [integer, "null"]
+        reported_at:
+          type: [integer, "null"]
+        ping_at:
+          type: [integer, "null"]
+
+    AlertList:
+      type: object
+      required: [alerts, users]
+      properties:
+        alerts:
+          type: array
+          items:
+            $ref: "#/components/schemas/AlertRecord"
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserRead"
+
+    AlertFull:
+      type: object
+      required: [alert, users]
+      properties:
+        alert:
+          $ref: "#/components/schemas/AlertRecord"
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserRead"
+
+    AddCommentPayload:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    CommentRead:
+      type: object
+      required: [id, entity_type, entity_id, added_at, added_by, message]
+      properties:
+        id:
+          type: string
+        entity_type:
+          type: string
+          enum: [tree, panorama]
+        entity_id:
+          type: string
+        added_at:
+          type: integer
+        added_by:
+          type: [string, "null"]
+        message:
+          type: string
+
+    CommentList:
+      type: object
+      required: [comments, users, trees]
+      properties:
+        comments:
+          type: array
+          items:
+            $ref: "#/components/schemas/CommentRead"
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserRead"
+        trees:
+          type: array
+          items:
+            $ref: "#/components/schemas/TreeRead"
+
+    # -----------------------------------------------------------------------
+    # Duplicates & Journal
+    # -----------------------------------------------------------------------
+    DuplicatePair:
+      type: object
+      required: [from_id, to_id]
+      properties:
+        from_id:
+          type: string
+        to_id:
+          type: string
+
+    DuplicatesResponse:
+      type: object
+      required: [duplicates]
+      properties:
+        duplicates:
+          type: array
+          items:
+            $ref: "#/components/schemas/DuplicatePair"
+
+    MergeDuplicatesPayload:
+      type: object
+      required: [src, dst]
+      properties:
+        src:
+          type: string
+        dst:
+          type: string
+
+    JournalChange:
+      type: object
+      required: [field, old, new]
+      properties:
+        field:
+          type: string
+        old: {}
+        new: {}
+
+    JournalEntryRead:
+      type: object
+      required:
+        - cursor
+        - id
+        - entity_kind
+        - entity_id
+        - action
+        - occurred_at
+        - actor_id
+        - correlation_id
+        - source
+        - changes
+      properties:
+        cursor:
+          type: string
+        id:
+          type: string
+        entity_kind:
+          type: string
+          enum: [tree, water_source, panorama, user]
+        entity_id:
+          type: string
+        action:
+          type: string
+          enum: [created, updated, confirmed, merged, replaced, removed, imported]
+        occurred_at:
+          type: integer
+        actor_id:
+          type: string
+        correlation_id:
+          type: [string, "null"]
+        source:
+          type: string
+          enum: [web, cli, system]
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/JournalChange"
+
+    JournalList:
+      type: object
+      required: [entries, next_cursor]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/JournalEntryRead"
+        next_cursor:
+          type: [string, "null"]
+
+    # -----------------------------------------------------------------------
+    # Stats
+    # -----------------------------------------------------------------------
+    StateStatsResponse:
+      type: object
+      required: [state, count]
+      properties:
+        state:
+          type: string
+        count:
+          type: integer
+
+    SpeciesStatsItem:
+      type: object
+      required: [name, count]
+      properties:
+        name:
+          type: string
+        count:
+          type: integer
+
+    SpeciesStats:
+      type: object
+      required: [name, count, subspecies]
+      properties:
+        name:
+          type: string
+        count:
+          type: integer
+        subspecies:
+          type: array
+          items:
+            $ref: "#/components/schemas/SpeciesStatsItem"
+
+    StreetStatsResponse:
+      type: object
+      required: [address, count]
+      properties:
+        address:
+          type: string
+        count:
+          type: integer
+
+    TopUser:
+      type: object
+      required: [id, name, picture, count]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        picture:
+          type: string
+        count:
+          type: integer
+
+    TopUserList:
+      type: object
+      required: [users]
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopUser"
+
+    DiversityReport:
+      type: object
+      required: [index, excess_species, excess_genera]
+      properties:
+        index:
+          type: number
+          format: double
+        excess_species:
+          type: array
+          items:
+            type: array
+            minItems: 2
+            maxItems: 2
+            prefixItems:
+              - type: string
+              - type: integer
+        excess_genera:
+          type: array
+          items:
+            type: array
+            minItems: 2
+            maxItems: 2
+            prefixItems:
+              - type: string
+              - type: integer
+
+    # -----------------------------------------------------------------------
+    # Settings, Export & Instance
+    # -----------------------------------------------------------------------
+    UpdateUserSettingsPayload:
+      type: object
+      properties:
+        name:
+          type: [string, "null"]
+        picture:
+          type: [string, "null"]
+
+    Settings:
+      type: object
+      required: [name, description, bbox]
+      properties:
+        name:
+          type: string
+        description:
+          type: [string, "null"]
+        bbox:
+          oneOf:
+            - type: array
+              minItems: 4
+              maxItems: 4
+              items:
+                type: number
+                format: double
+            - type: "null"
+
+    ExportFile:
+      type: object
+      required: [name, url, size]
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+          format: uri
+        size:
+          type: integer
+
+    InstanceRead:
+      type: object
+      required: [name, description]
+      properties:
+        name:
+          type: string
+        description:
+          type: [string, "null"]
+
+    InstanceUpdate:
+      type: object
+      properties:
+        name:
+          type: [string, "null"]
+        description:
+          type: [string, "null"]
+
+    # -----------------------------------------------------------------------
+    # Panoramas
+    # -----------------------------------------------------------------------
+    PanoramaStatus:
+      type: string
+      enum:
+        - NEEDS_FILES
+        - NEEDS_PROCESSING
+        - NEEDS_PROCESSING_FINISH
+        - NEEDS_CLEAN_RESTART
+        - SUCCESS
+        - FAILURE
+
+    PanoramaRead:
+      type: object
+      required:
+        - id
+        - created_at
+        - created_by
+        - image_count
+        - file_size
+        - processing_time
+        - status
+        - title
+        - visible
+        - source_video_path
+        - gpx_path
+        - video_timestamp
+        - lat_offset
+        - lon_offset
+        - processing_status
+        - hints_count
+        - distance
+      properties:
+        id:
+          type: string
+        created_at:
+          type: integer
+        created_by:
+          type: string
+        image_count:
+          type: integer
+        file_size:
+          type: [integer, "null"]
+        processing_time:
+          type: [integer, "null"]
+        status:
+          $ref: "#/components/schemas/PanoramaStatus"
+        title:
+          type: string
+        visible:
+          type: boolean
+        source_video_path:
+          type: [string, "null"]
+        gpx_path:
+          type: [string, "null"]
+        video_timestamp:
+          type: [number, "null"]
+          format: double
+        lat_offset:
+          type: number
+          format: double
+        lon_offset:
+          type: number
+          format: double
+        processing_status:
+          type: [string, "null"]
+        hints_count:
+          type: [integer, "null"]
+        distance:
+          type: number
+          format: double
+
+    CreatePanorama:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+
+    UpdatePanorama:
+      type: object
+      properties:
+        title:
+          type: [string, "null"]
+        visible:
+          type: [boolean, "null"]
+        lat_offset:
+          type: [number, "null"]
+          format: double
+        lon_offset:
+          type: [number, "null"]
+          format: double
+
+    RestartPanoramaRequest:
+      type: object
+      properties:
+        delete_temporary_files:
+          type: boolean
+          default: false
+
+    StartMultipartRequest:
+      type: object
+      required: [parts_count]
+      properties:
+        parts_count:
+          type: integer
+
+    MultipartUploadResponse:
+      type: object
+      required: [upload_id, urls]
+      properties:
+        upload_id:
+          type: string
+        urls:
+          type: array
+          items:
+            type: string
+            format: uri
+
+    CompletedPart:
+      type: object
+      required: [part_number, etag]
+      properties:
+        part_number:
+          type: integer
+        etag:
+          type: string
+
+    CompleteMultipartRequest:
+      type: object
+      required: [upload_id, parts]
+      properties:
+        upload_id:
+          type: string
+        parts:
+          type: array
+          items:
+            $ref: "#/components/schemas/CompletedPart"
+
+    UploadUrlResponse:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+
+    TrackPoint:
+      type: object
+      required: [lat, lng, offset, timestamp]
+      properties:
+        lat:
+          type: number
+          format: double
+        lng:
+          type: number
+          format: double
+        offset:
+          type: number
+          format: double
+        timestamp:
+          type: string
+
+    PanoramaFileRead:
+      type: object
+      required: [name, url, size]
+      properties:
+        name:
+          type: string
+        url:
+          type: [string, "null"]
+        size:
+          type: integer
+
+    PanoramaImageRead:
+      type: object
+      required:
+        [id, sequence_id, captured_at, lat, lon, compass_angle, url, hidden]
+      properties:
+        id:
+          type: string
+        sequence_id:
+          type: string
+        captured_at:
+          type: integer
+        lat:
+          type: number
+          format: double
+        lon:
+          type: number
+          format: double
+        compass_angle:
+          type: number
+          format: double
+        url:
+          type: [string, "null"]
+        hidden:
+          type: boolean
+
+    UpdatePanoramaImageRequest:
+      type: object
+      required: [hidden]
+      properties:
+        hidden:
+          type: boolean
+
+    PanoramaHintRead:
+      type: object
+      required: [angle, tree_id, distance, image_id]
+      properties:
+        angle:
+          type: number
+          format: double
+        tree_id:
+          type: [string, "null"]
+        distance:
+          type: [number, "null"]
+          format: double
+        image_id:
+          type: [string, "null"]
+
+    AddPanoramaHintRequest:
+      type: object
+      required: [angle]
+      properties:
+        angle:
+          type: number
+          format: double
+
+    PanoramaExport:
+      type: object
+      required: [meta, images]
+      properties:
+        meta:
+          type: object
+          required: [title, storage_key, created_at, lat_offset, lon_offset]
+          properties:
+            title:
+              type: string
+            storage_key:
+              type: string
+            created_at:
+              type: integer
+            lat_offset:
+              type: number
+              format: double
+            lon_offset:
+              type: number
+              format: double
+        images:
+          type: array
+          items:
+            type: object
+            required: [filename, lat, lon, heading, pitch, roll]
+            properties:
+              filename:
+                type: string
+              lat:
+                type: number
+                format: double
+              lon:
+                type: number
+                format: double
+              heading:
+                type: number
+                format: double
+              pitch:
+                type: number
+                format: double
+              roll:
+                type: number
+                format: double

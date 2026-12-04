@@ -31,6 +31,10 @@ The API follows the Action-Domain-Responder model.
 
 Public API resources live under `/v1` (trees, alerts, files, upload, species, water, users, me, stats, streets, heatmap, comments, settings, duplicates). `/api` is reserved for operator and admin surfaces (panoramas, export, app settings, instance). Do not add a public resource under `/api`; join the existing `/v1` scope and its router.
 
+## API Specification
+
+`docs/specs/OpenAPI.yaml` is the contract for the HTTP API. Update it before changing or adding endpoints, request payloads, query parameters, response shapes, status codes, or error payloads. NEVER change the API implementation to contradict the spec without first getting confirmation from the developer and updating `docs/specs/OpenAPI.yaml` accordingly.
+
 ## Permissions
 
 - Declare a permission as a marker type implementing `Permission` in `src/services/app/require_permission.rs`, then gate the handler with `RequirePermission<P>`.
