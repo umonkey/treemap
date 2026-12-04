@@ -551,11 +551,11 @@ class EnglishLocale {
 	}
 
 	public propTrunkGirth(): string {
-		return 'Trunk Girth';
+		return 'Trunk Girth / Diam';
 	}
 
 	public propCrownWidth(): string {
-		return 'Crown Width';
+		return 'Crown Spread';
 	}
 
 	public unitMeters(): string {
@@ -1408,11 +1408,11 @@ class RussianLocale extends EnglishLocale {
 	}
 
 	public propTrunkGirth(): string {
-		return 'Обхват ствола';
+		return 'Обхват / диам.';
 	}
 
 	public propCrownWidth(): string {
-		return 'Ширина кроны';
+		return 'Размах кроны';
 	}
 
 	public unitMeters(): string {
@@ -2273,11 +2273,11 @@ class ArmenianLocale extends EnglishLocale {
 	}
 
 	public propTrunkGirth(): string {
-		return 'Բնի շրջագիծ';
+		return 'Բնի շրջ. / տրամ.';
 	}
 
 	public propCrownWidth(): string {
-		return 'Սաղարթի լայնություն';
+		return 'Սաղարթի բացվածք';
 	}
 
 	public unitMeters(): string {

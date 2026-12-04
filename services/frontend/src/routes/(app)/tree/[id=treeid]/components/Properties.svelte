@@ -4,9 +4,19 @@
 	import { routes } from '$lib/routes';
 	import type { ITree } from '$lib/types';
 
-	const { tree } = $props<{
-		tree: ITree;
-	}>();
+	const { tree }: { tree: ITree } = $props();
+
+	type MetricPart = {
+		value: string;
+		unit: string | null;
+	};
+
+	type MetricCard = {
+		label: string;
+		parts: MetricPart[] | null;
+		href: string | null;
+		editLabel: string | null;
+	};
 
 	const formatMeterValue = (value: number | null | undefined): string | null => {
 		if (!value) {
@@ -16,47 +26,46 @@
 		return v.endsWith('.0') ? v.slice(0, -2) : v;
 	};
 
-	const formatCentimeterValue = (value: number | null | undefined): string | null => {
+	const formatMeterParts = (value: number | null | undefined): MetricPart[] | null => {
+		const formatted = formatMeterValue(value);
+		return formatted !== null ? [{ value: formatted, unit: locale.unitMeters() }] : null;
+	};
+
+	const formatGirthAndDiameter = (value: number | null | undefined): MetricPart[] | null => {
 		if (!value) {
 			return null;
 		}
-		return Math.round(value * 100).toString();
-	};
-
-	type MetricCard = {
-		label: string;
-		value: string | null;
-		unit: string | null;
-		href: string | null;
-		editLabel: string | null;
+		const girthCm = Math.round(value * 100);
+		const diamCm = Math.floor(girthCm / Math.PI);
+		const unit = locale.unitCentimeters();
+		return [
+			{ value: girthCm.toString(), unit },
+			{ value: diamCm.toString(), unit }
+		];
 	};
 
 	const cards = $derived<MetricCard[]>([
 		{
 			label: locale.propTotalHeight(),
-			value: formatMeterValue(tree.height),
-			unit: locale.unitMeters(),
+			parts: formatMeterParts(tree.height),
 			href: routes.treeHeight(tree.id),
 			editLabel: locale.contextHeight()
 		},
 		{
 			label: locale.propCrownBase(),
-			value: null,
-			unit: null,
+			parts: null,
 			href: null,
 			editLabel: null
 		},
 		{
 			label: locale.propTrunkGirth(),
-			value: formatCentimeterValue(tree.circumference),
-			unit: locale.unitCentimeters(),
+			parts: formatGirthAndDiameter(tree.circumference),
 			href: routes.treeCircumference(tree.id),
 			editLabel: locale.contextCircumference()
 		},
 		{
 			label: locale.propCrownWidth(),
-			value: formatMeterValue(tree.diameter),
-			unit: locale.unitMeters(),
+			parts: formatMeterParts(tree.diameter),
 			href: routes.treeDiameter(tree.id),
 			editLabel: locale.contextDiameter()
 		}
@@ -68,9 +77,11 @@
 		<div class="card">
 			<span class="label">{card.label}</span>
 			<div class="value-row">
-				{#if card.value !== null}
-					<span class="value">{card.value}</span>{#if card.unit}<span class="unit">{card.unit}</span
-						>{/if}
+				{#if card.parts !== null}
+					{#each card.parts as part, idx (idx)}
+						{#if idx > 0}<span class="sep">/</span>{/if}<span class="value">{part.value}</span
+						>{#if part.unit}<span class="unit">{part.unit}</span>{/if}
+					{/each}
 				{:else}
 					<span class="value empty">—</span>
 				{/if}
@@ -138,7 +149,8 @@
 		}
 	}
 
-	.unit {
+	.unit,
+	.sep {
 		font-size: 0.75rem;
 		font-weight: 400;
 		color: var(--text-color-inactive);
