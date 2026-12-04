@@ -124,4 +124,43 @@ describe('change-list/hooks', () => {
 			}
 		]);
 	});
+
+	it('excludes thumbnail_id changes both alongside other changes and when alone in a group', () => {
+		const day1 = Date.UTC(2024, 5, 1, 12, 0, 0) / 1000;
+		const day2 = Date.UTC(2024, 5, 2, 12, 0, 0) / 1000;
+
+		const changes: IChange[] = [
+			makeChange({
+				id: 'c1',
+				name: 'thumbnail_id',
+				value: 'thumb-1',
+				added_at: day1,
+				added_by: 'missing-user'
+			}),
+			makeChange({
+				id: 'c2',
+				name: 'height',
+				value: '10',
+				added_at: day1,
+				added_by: 'missing-user'
+			}),
+			makeChange({
+				id: 'c3',
+				name: 'thumbnail_id',
+				value: 'thumb-2',
+				added_at: day2,
+				added_by: 'missing-user'
+			})
+		];
+
+		const formatted = format(changes);
+
+		expect(formatted).toStrictEqual([
+			{
+				date: '2024-06-01',
+				userName: '(unknown user)',
+				lines: ['Set "height" to "10"']
+			}
+		]);
+	});
 });

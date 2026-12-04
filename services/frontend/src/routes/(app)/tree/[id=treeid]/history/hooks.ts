@@ -30,6 +30,10 @@ export const format = (changes: IChange[]): HistoryGroup[] => {
 	const resolveUser = get(getUser);
 
 	for (const change of changes) {
+		if (change.name === 'thumbnail_id') {
+			continue;
+		}
+
 		const date = toIsoDate(change.added_at);
 		const key = `${date}\0${change.added_by}`;
 		const line = formatChangeLine(change);
