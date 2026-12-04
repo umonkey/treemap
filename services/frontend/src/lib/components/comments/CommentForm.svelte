@@ -80,6 +80,13 @@
 		flex: 1;
 		min-width: 0;
 		margin: 0;
+		padding: 0 0.5rem;
+		border-radius: 0.5rem;
+		outline: none;
+
+		&:focus {
+			outline: none;
+		}
 	}
 
 	.send-button {
@@ -87,9 +94,15 @@
 		width: auto;
 		margin: 0;
 		padding: 0.5rem 0.75rem;
+		border-radius: 0.5rem;
+		cursor: pointer;
 		display: flex;
 		align-items: center;
 		justify-content: center;
+
+		&:disabled {
+			cursor: default;
+		}
 	}
 
 	.icon {

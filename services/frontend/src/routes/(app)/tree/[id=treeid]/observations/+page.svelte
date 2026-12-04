@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { locale } from '$lib/locale';
+	import { locale as appLocale } from '$lib/locale';
 	import { isAuthenticated } from '$lib/stores/authStore';
 	import AuthWrapper from '$lib/ui/auth-wrapper/AuthWrapper.svelte';
 	import CheckInput from '$lib/ui/check-input/CheckInput.svelte';
-	import HelpButton from '$lib/ui/help-button/HelpButton.svelte';
+	import { locale } from './observations.lang';
 	import { ObservationsPage, type ObservationField } from './page.svelte';
 
 	const pageState = new ObservationsPage();
@@ -17,24 +17,24 @@
 		}
 	});
 
-	const fields: { id: ObservationField; label: string }[] = [
-		{ id: 'bark_damage', label: locale.observationBarkDamage() },
-		{ id: 'dry_branches', label: locale.observationDryBranches() },
-		{ id: 'leaking', label: locale.observationLeaking() },
-		{ id: 'root_damage', label: locale.observationRootDamage() },
-		{ id: 'open_roots', label: locale.observationOpenRoots() },
-		{ id: 'bug_holes', label: locale.observationBugHoles() },
-		{ id: 'topping', label: locale.observationTopping() },
-		{ id: 'fungal_bodies', label: locale.observationFungalBodies() },
-		{ id: 'vfork', label: locale.observationVfork() },
-		{ id: 'cavities', label: locale.observationCavities() },
-		{ id: 'vines', label: locale.observationVines() },
-		{ id: 'inclined', label: locale.observationInclined() },
-		{ id: 'nests', label: locale.observationNests() },
-		{ id: 'nesting_boxes', label: locale.observationNestingBoxes() }
-	];
+	type ObservationCategory = 'defect' | 'ecology';
 
-	const HELP_URL = 'https://github.com/umonkey/treemap/wiki/Defects';
+	const fields: { id: ObservationField; label: string; category: ObservationCategory }[] = [
+		{ id: 'bark_damage', label: appLocale.observationBarkDamage(), category: 'defect' },
+		{ id: 'dry_branches', label: appLocale.observationDryBranches(), category: 'defect' },
+		{ id: 'leaking', label: appLocale.observationLeaking(), category: 'defect' },
+		{ id: 'root_damage', label: appLocale.observationRootDamage(), category: 'defect' },
+		{ id: 'open_roots', label: appLocale.observationOpenRoots(), category: 'defect' },
+		{ id: 'bug_holes', label: appLocale.observationBugHoles(), category: 'defect' },
+		{ id: 'topping', label: appLocale.observationTopping(), category: 'defect' },
+		{ id: 'fungal_bodies', label: appLocale.observationFungalBodies(), category: 'defect' },
+		{ id: 'vfork', label: appLocale.observationVfork(), category: 'defect' },
+		{ id: 'cavities', label: appLocale.observationCavities(), category: 'defect' },
+		{ id: 'vines', label: appLocale.observationVines(), category: 'defect' },
+		{ id: 'inclined', label: appLocale.observationInclined(), category: 'defect' },
+		{ id: 'nests', label: appLocale.observationNests(), category: 'ecology' },
+		{ id: 'nesting_boxes', label: appLocale.observationNestingBoxes(), category: 'ecology' }
+	];
 </script>
 
 <AuthWrapper>
@@ -53,8 +53,14 @@
 					<td class="label-cell">
 						<label for={field.id}>{field.label}</label>
 					</td>
-					<td class="help-cell">
-						<HelpButton help={HELP_URL} />
+					<td class="badge-cell">
+						<span
+							class="badge"
+							class:defect={field.category === 'defect'}
+							class:ecology={field.category === 'ecology'}
+						>
+							{field.category === 'defect' ? locale.defect() : locale.ecology()}
+						</span>
 					</td>
 				</tr>
 			{/each}
@@ -89,8 +95,27 @@
 		}
 	}
 
-	.help-cell {
-		width: 40px;
+	.badge-cell {
 		text-align: right;
+		white-space: nowrap;
+	}
+
+	.badge {
+		display: inline-block;
+		border-radius: 999px;
+		font-size: 0.75rem;
+		font-weight: 500;
+		padding: 0.125rem 0.5rem;
+		white-space: nowrap;
+
+		&.defect {
+			background-color: rgba(220, 38, 38, 0.12);
+			color: #dc2626;
+		}
+
+		&.ecology {
+			background-color: rgba(22, 163, 74, 0.12);
+			color: #16a34a;
+		}
 	}
 </style>

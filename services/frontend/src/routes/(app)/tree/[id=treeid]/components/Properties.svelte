@@ -72,31 +72,39 @@
 	]);
 </script>
 
+{#snippet cardContent(card: MetricCard)}
+	<span class="label">{card.label}</span>
+	<div class="value-row">
+		{#if card.parts !== null}
+			{#each card.parts as part, idx (idx)}
+				{#if idx > 0}<span class="sep">/</span>{/if}<span class="value">{part.value}</span
+				>{#if part.unit}<span class="unit">{part.unit}</span>{/if}
+			{/each}
+		{:else}
+			<span class="value empty">—</span>
+		{/if}
+	</div>
+{/snippet}
+
 <div class="properties-grid">
 	{#each cards as card (card.label)}
-		<div class="card">
-			<span class="label">{card.label}</span>
-			<div class="value-row">
-				{#if card.parts !== null}
-					{#each card.parts as part, idx (idx)}
-						{#if idx > 0}<span class="sep">/</span>{/if}<span class="value">{part.value}</span
-						>{#if part.unit}<span class="unit">{part.unit}</span>{/if}
-					{/each}
-				{:else}
-					<span class="value empty">—</span>
-				{/if}
-			</div>
-			{#if card.href}
-				<a
-					class="edit-btn"
-					href={card.href}
-					title={card.editLabel ?? locale.actionEdit()}
-					aria-label={card.editLabel ?? locale.actionEdit()}
-				>
+		{#if card.href}
+			<a
+				class="card card-link"
+				href={card.href}
+				title={card.editLabel ?? locale.actionEdit()}
+				aria-label={card.editLabel ?? locale.actionEdit()}
+			>
+				{@render cardContent(card)}
+				<span class="edit-icon" aria-hidden="true">
 					<EditIcon />
-				</a>
-			{/if}
-		</div>
+				</span>
+			</a>
+		{:else}
+			<div class="card">
+				{@render cardContent(card)}
+			</div>
+		{/if}
 	{/each}
 </div>
 
@@ -119,6 +127,17 @@
 		border-radius: 0.5rem;
 		background-color: transparent;
 		min-width: 0;
+	}
+
+	a.card-link {
+		text-decoration: none;
+		color: inherit;
+		cursor: pointer;
+
+		&:hover .edit-icon,
+		&:focus-visible .edit-icon {
+			color: var(--text-color);
+		}
 	}
 
 	.label {
@@ -156,7 +175,7 @@
 		color: var(--text-color-inactive);
 	}
 
-	.edit-btn {
+	.edit-icon {
 		position: absolute;
 		top: 8px;
 		right: 8px;
@@ -166,16 +185,10 @@
 		align-items: center;
 		justify-content: center;
 		color: var(--text-color-inactive);
-		text-decoration: none;
 
 		:global(svg) {
 			width: 14px;
 			height: 14px;
-		}
-
-		&:hover,
-		&:focus-visible {
-			color: var(--text-color);
 		}
 	}
 </style>
