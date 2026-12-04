@@ -28,7 +28,7 @@
 			onLoadMore={() => pageState.loadMore(id)}
 			enabled={!pageState.loading && pageState.hasMore}
 		>
-			{#each groups as group, i (`${group.date}-${group.treeId}`)}
+			{#each groups as group, i (`${group.date}-${group.entityType}-${group.entityId}`)}
 				<div class="commit-item">
 					<div class="timeline" aria-hidden="true">
 						<div class="marker"></div>
@@ -53,8 +53,12 @@
 							{/each}
 						</div>
 						<div class="attribution">
-							<a href={routes.treeDetails(group.treeId)}>{locale.treeNumber(group.treeId)}</a> ·
-							{group.date}
+							{#if group.entityType === 'tree'}
+								<a href={routes.treeDetails(group.entityId)}>{locale.treeNumber(group.entityId)}</a>
+								· {group.date}
+							{:else}
+								{`${group.entityType} #${group.entityId} · ${group.date}`}
+							{/if}
 						</div>
 					</div>
 				</div>
@@ -119,5 +123,10 @@
 		font-size: 0.85em;
 		opacity: 0.7;
 		margin-top: 0.25rem;
+	}
+
+	.attribution a {
+		color: inherit;
+		text-decoration: none;
 	}
 </style>

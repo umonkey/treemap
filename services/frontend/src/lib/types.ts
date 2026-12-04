@@ -213,6 +213,20 @@ export interface IChangeList {
 	next_cursor?: string | null;
 }
 
+export interface IUserHistoryChange {
+	id: string;
+	entity_type: string;
+	entity_id: string;
+	added_at: number;
+	name: string;
+	value: string;
+}
+
+export interface IUserHistoryList {
+	props: IUserHistoryChange[];
+	next_cursor?: string | null;
+}
+
 export interface ILatLon {
 	lat: number;
 	lon: number;

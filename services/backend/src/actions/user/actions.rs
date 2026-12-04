@@ -12,7 +12,7 @@ use crate::domain::journal::JournalService;
 use crate::domain::user::{UserService, UserUpdate};
 use crate::services::app::{RequirePermission, UserManage};
 use crate::services::comment_loader::{CommentList, CommentLoader};
-use crate::services::history_loader::{HistoryList, HistoryLoader};
+use crate::services::history_loader::UserHistoryList;
 use crate::services::Injected;
 use crate::types::*;
 use actix_web::{get, put, web::Json, web::Path, web::Query, HttpResponse};
@@ -126,9 +126,8 @@ pub async fn get_user_history(
     path: Path<PathInfo>,
     query: Query<PaginationQuery>,
     service: Injected<JournalService>,
-    loader: Injected<HistoryLoader>,
-) -> Result<Json<HistoryList>> {
-    let res = load_user_history(path.id, &query, &service, &loader).await?;
+) -> Result<Json<UserHistoryList>> {
+    let res = load_user_history(path.id, &query, &service).await?;
 
     Ok(Json(res))
 }
@@ -137,8 +136,7 @@ async fn load_user_history(
     user_id: u64,
     query: &PaginationQuery,
     service: &JournalService,
-    loader: &HistoryLoader,
-) -> Result<HistoryList> {
+) -> Result<UserHistoryList> {
     let offset = parse_u64_cursor(query.cursor.as_deref())?.unwrap_or(0);
     let limit = query.clamped_limit(DEFAULT_HISTORY_PAGE_SIZE, MAX_HISTORY_PAGE_SIZE);
 
@@ -152,10 +150,7 @@ async fn load_user_history(
         None
     };
 
-    Ok(loader
-        .load_list(&changes)
-        .await?
-        .with_next_cursor(next_cursor))
+    Ok(UserHistoryList::from_changes(&changes).with_next_cursor(next_cursor))
 }
 
 #[put("/{id}")]
@@ -199,10 +194,6 @@ mod tests {
                 .expect("Error recording journal change.");
         }
 
-        let history_loader = state
-            .build::<HistoryLoader>()
-            .expect("Error building history loader.");
-
         let first_page = load_user_history(
             user_id,
             &PaginationQuery {
@@ -210,13 +201,34 @@ mod tests {
                 limit: None,
             },
             &journal,
-            &history_loader,
         )
         .await
         .expect("Error fetching first page of user history.");
 
         assert_eq!(first_page.props.len(), 100);
         assert_eq!(first_page.next_cursor.as_deref(), Some("100"));
+        assert_eq!(first_page.props[0].entity_type, "tree");
+
+        let first_id: u64 = first_page.props[0]
+            .entity_id
+            .parse()
+            .expect("Expected numeric entity_id.");
+
+        assert!((1..=105).contains(&first_id));
+
+        let json = serde_json::to_value(&first_page).expect("Error serializing user history.");
+
+        let first_json = json
+            .get("props")
+            .and_then(|props| props.get(0))
+            .expect("Expected first user history item.");
+
+        assert_eq!(
+            first_json.get("entity_type"),
+            Some(&serde_json::json!("tree"))
+        );
+        assert!(first_json.get("entity_id").is_some());
+        assert!(first_json.get("added_by").is_none());
 
         let second_page = load_user_history(
             user_id,
@@ -225,7 +237,6 @@ mod tests {
                 limit: None,
             },
             &journal,
-            &history_loader,
         )
         .await
         .expect("Error fetching second page of user history.");

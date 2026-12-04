@@ -57,10 +57,10 @@
 	<button class="close" aria-label="Close" onclick={onClose}><CloseIcon /></button>
 	{#if item.authorId && item.authorName}
 		<p class="caption">
-			{#if item.dateLabel}{`${item.dateLabel} by `} {/if} <a
-				class="author-link"
-				href={routes.userDetails(item.authorId)}
-				onclick={onClose}>{item.authorName}</a
+			{#if item.dateLabel}{`${item.dateLabel} by`}
+			{/if}
+			<a class="author-link" href={routes.userDetails(item.authorId)} onclick={onClose}
+				>{item.authorName}</a
 			>
 		</p>
 	{:else if item.description}

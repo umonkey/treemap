@@ -214,6 +214,8 @@ impl JournalEntry {
 #[derive(Clone, Debug)]
 pub struct JournalChange {
     pub entry_id: u64,
+    pub entity_kind: EntityKind,
+    pub entity_id: u64,
     pub occurred_at: u64,
     pub actor_id: u64,
     pub field: String,

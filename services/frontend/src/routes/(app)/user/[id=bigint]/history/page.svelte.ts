@@ -1,11 +1,10 @@
 import { getUserHistory } from '$lib/api/users';
-import { addUsers } from '$lib/stores/userStore';
-import type { IChange, IError } from '$lib/types';
+import type { IError, IUserHistoryChange } from '$lib/types';
 
 export class UserHistoryPageState {
 	loading = $state<boolean>(false);
 	error = $state<IError | undefined>(undefined);
-	changes = $state<IChange[]>([]);
+	changes = $state<IUserHistoryChange[]>([]);
 	cursor = $state<string | null>(null);
 	hasMore = $state<boolean>(false);
 
@@ -42,9 +41,7 @@ export class UserHistoryPageState {
 			}
 
 			if (res.status === 200 && res.data) {
-				addUsers(res.data.users);
-
-				const added: IChange[] = [];
+				const added: IUserHistoryChange[] = [];
 				for (const change of res.data.props) {
 					if (this.#seenIds.has(change.id)) {
 						continue;

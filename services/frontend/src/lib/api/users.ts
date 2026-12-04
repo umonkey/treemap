@@ -1,5 +1,4 @@
 import type {
-	IChangeList,
 	ICommentList,
 	IHeatMapList,
 	ILikeList,
@@ -7,6 +6,7 @@ import type {
 	IResponse,
 	IUser,
 	IUserFileList,
+	IUserHistoryList,
 	IUserList,
 	IUserWithRights
 } from '$lib/types';
@@ -188,6 +188,6 @@ export async function getUserHistory(
 	id: string,
 	cursor?: string | null,
 	limit?: number
-): Promise<IResponse<IChangeList>> {
+): Promise<IResponse<IUserHistoryList>> {
 	return await getUserFeed(`v1/users/${id}/history`, cursor, limit);
 }

@@ -1,5 +1,5 @@
 import { routes } from '$lib/routes';
-import type { IChange } from '$lib/types';
+import type { IUserHistoryChange } from '$lib/types';
 import { locale } from './lang';
 
 export type HistoryLine = {
@@ -13,7 +13,8 @@ export type HistoryLine = {
 
 export type UserHistoryGroup = {
 	date: string;
-	treeId: string;
+	entityType: string;
+	entityId: string;
 	lines: HistoryLine[];
 };
 
@@ -25,7 +26,7 @@ const toIsoDate = (timestampSeconds: number): string => {
 	return new Date(timestampSeconds * 1000).toISOString().slice(0, 10);
 };
 
-const formatChangeLine = (change: IChange): HistoryLine => {
+const formatChangeLine = (change: IUserHistoryChange): HistoryLine => {
 	if (change.name === 'lat') {
 		return { text: locale.setNewCoordinates() };
 	}
@@ -58,7 +59,7 @@ const formatChangeLine = (change: IChange): HistoryLine => {
 	return { text: locale.setField(change.name, change.value) };
 };
 
-export const format = (changes: IChange[]): UserHistoryGroup[] => {
+export const format = (changes: IUserHistoryChange[]): UserHistoryGroup[] => {
 	const groups = new Map<string, MutableGroup>();
 
 	for (const change of changes) {
@@ -67,7 +68,7 @@ export const format = (changes: IChange[]): UserHistoryGroup[] => {
 		}
 
 		const date = toIsoDate(change.added_at);
-		const key = `${date}\0${change.tree_id}`;
+		const key = `${date}\0${change.entity_type}\0${change.entity_id}`;
 		const line = formatChangeLine(change);
 		const existing = groups.get(key);
 
@@ -79,7 +80,8 @@ export const format = (changes: IChange[]): UserHistoryGroup[] => {
 		} else {
 			groups.set(key, {
 				date,
-				treeId: change.tree_id,
+				entityType: change.entity_type,
+				entityId: change.entity_id,
 				lines: [line],
 				latestAddedAt: change.added_at
 			});
@@ -88,5 +90,5 @@ export const format = (changes: IChange[]): UserHistoryGroup[] => {
 
 	return Array.from(groups.values())
 		.sort((a, b) => b.latestAddedAt - a.latestAddedAt)
-		.map(({ date, treeId, lines }) => ({ date, treeId, lines }));
+		.map(({ date, entityType, entityId, lines }) => ({ date, entityType, entityId, lines }));
 };
