@@ -75,6 +75,7 @@
 		padding: 8px;
 		border: 1px solid var(--input-border);
 		border-radius: 4px;
+		box-sizing: border-box;
 	}
 
 	.user-edit-form input:disabled {
