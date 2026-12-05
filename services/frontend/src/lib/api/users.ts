@@ -14,7 +14,7 @@ import { authStore } from '$lib/stores/authStore';
 import { getAuthHeaders, request } from './client';
 
 export async function getMe(): Promise<IResponse<IMeResponse>> {
-	const res = await request<IMeResponse>('GET', 'v1/me', {
+	const res = await request<IMeResponse>('GET', 'api/me', {
 		headers: {
 			'Content-Type': 'application/json',
 			...getAuthHeaders()
@@ -40,7 +40,7 @@ export async function getMe(): Promise<IResponse<IMeResponse>> {
 }
 
 export async function verifyToken(token: string): Promise<IResponse<IMeResponse>> {
-	const res = await request<IMeResponse>('GET', 'v1/me', {
+	const res = await request<IMeResponse>('GET', 'api/me', {
 		headers: {
 			'Content-Type': 'application/json',
 			Authorization: `Bearer ${token}`
@@ -77,7 +77,7 @@ export async function updateSettings({
 	if (name !== null) body.name = name;
 	if (picture !== null) body.picture = picture;
 
-	const res = await request<void>('PATCH', 'v1/settings', {
+	const res = await request<void>('PATCH', 'api/settings', {
 		body: JSON.stringify(body),
 		headers: {
 			'Content-Type': 'application/json',
@@ -105,7 +105,7 @@ export async function updateSettings({
 }
 
 export async function getMeLikes(): Promise<IResponse<ILikeList>> {
-	return await request('GET', 'v1/me/likes', {
+	return await request('GET', 'api/me/likes', {
 		headers: {
 			'Content-Type': 'application/json',
 			...getAuthHeaders()
@@ -114,7 +114,7 @@ export async function getMeLikes(): Promise<IResponse<ILikeList>> {
 }
 
 export async function getUsers(): Promise<IResponse<IUserList>> {
-	return await request('GET', 'v1/users', {
+	return await request('GET', 'api/users', {
 		headers: {
 			'Content-Type': 'application/json',
 			...getAuthHeaders()
@@ -123,7 +123,7 @@ export async function getUsers(): Promise<IResponse<IUserList>> {
 }
 
 export async function getUser(id: string): Promise<IResponse<IUserWithRights>> {
-	return await request('GET', `v1/users/${id}`, {
+	return await request('GET', `api/users/${id}`, {
 		headers: {
 			'Content-Type': 'application/json',
 			...getAuthHeaders()
@@ -132,7 +132,7 @@ export async function getUser(id: string): Promise<IResponse<IUserWithRights>> {
 }
 
 export async function updateUser(id: string, props: Partial<IUser>): Promise<IResponse<void>> {
-	return await request('PUT', `v1/users/${id}`, {
+	return await request('PUT', `api/users/${id}`, {
 		body: JSON.stringify(props),
 		headers: {
 			'Content-Type': 'application/json',
@@ -142,7 +142,7 @@ export async function updateUser(id: string, props: Partial<IUser>): Promise<IRe
 }
 
 export async function getUserHeatMap(id: string): Promise<IResponse<IHeatMapList>> {
-	return await request('GET', `v1/users/${id}/heatmap`);
+	return await request('GET', `api/users/${id}/heatmap`);
 }
 
 const getUserFeed = async <T>(
@@ -173,7 +173,7 @@ export async function getUserFiles(
 	cursor?: string | null,
 	limit?: number
 ): Promise<IResponse<IUserFileList>> {
-	return await getUserFeed(`v1/users/${id}/files`, cursor, limit);
+	return await getUserFeed(`api/users/${id}/files`, cursor, limit);
 }
 
 export async function getUserComments(
@@ -181,7 +181,7 @@ export async function getUserComments(
 	cursor?: string | null,
 	limit?: number
 ): Promise<IResponse<ICommentList>> {
-	return await getUserFeed(`v1/users/${id}/comments`, cursor, limit);
+	return await getUserFeed(`api/users/${id}/comments`, cursor, limit);
 }
 
 export async function getUserHistory(
@@ -189,5 +189,5 @@ export async function getUserHistory(
 	cursor?: string | null,
 	limit?: number
 ): Promise<IResponse<IUserHistoryList>> {
-	return await getUserFeed(`v1/users/${id}/history`, cursor, limit);
+	return await getUserFeed(`api/users/${id}/history`, cursor, limit);
 }

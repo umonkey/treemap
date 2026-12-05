@@ -11,7 +11,7 @@ pub struct JournalList {
     pub entries: Vec<JournalEntry>,
 }
 
-/// The fields of a `GET /v1/journal` entry the bot acts on. Unknown fields are
+/// The fields of a `GET /api/journal` entry the bot acts on. Unknown fields are
 /// ignored by serde; the cursor carries `occurred_at:id`.
 #[derive(Clone, Debug, Deserialize)]
 pub struct JournalEntry {
@@ -161,7 +161,7 @@ pub struct LatLon {
     pub lon: f64,
 }
 
-/// The body accepted by `POST /v1/trees`.
+/// The body accepted by `POST /api/trees`.
 #[derive(Clone, Debug, Serialize)]
 pub struct AddTreePayload {
     pub points: Vec<LatLon>,
@@ -176,7 +176,7 @@ pub struct AddTreePayload {
     pub files: Vec<String>,
 }
 
-/// The body accepted by `PUT /v1/trees/{id}`. Missing fields mean "no change".
+/// The body accepted by `PUT /api/trees/{id}`. Missing fields mean "no change".
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct UpdateTreePayload {
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -13,7 +13,7 @@ export const config = {
 	apiRoot: PUBLIC_API_ROOT,
 	fileBaseUrl: PUBLIC_FILE_BASE_URL,
 	authClientId: PUBLIC_AUTH_CLIENT_ID,
-	authCallback: `${PUBLIC_API_ROOT}v3/login/google`,
+	authCallback: `${PUBLIC_API_ROOT}api/login/google`,
 	gaMeasurementId: PUBLIC_GA_MEASUREMENT_ID,
 	gaStreamId: PUBLIC_GA_STREAM_ID,
 	environment: PUBLIC_ENVIRONMENT,

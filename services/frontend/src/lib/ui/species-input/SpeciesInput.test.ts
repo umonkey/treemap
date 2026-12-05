@@ -8,7 +8,7 @@ beforeEach(() => {
 
 	mockFetch.mockImplementation(async (req) => {
 		// Simulate history.
-		if (req.url === 'https://api.treemaps.app/v1/species/suggest') {
+		if (req.url === 'https://api.treemaps.app/api/species/suggest') {
 			return {
 				ok: true,
 				status: 200,
@@ -17,7 +17,7 @@ beforeEach(() => {
 		}
 
 		// Simulate search suggestions.
-		if (req.url.startsWith('https://api.treemaps.app/v1/species/search?')) {
+		if (req.url.startsWith('https://api.treemaps.app/api/species/search?')) {
 			return {
 				ok: true,
 				status: 200,

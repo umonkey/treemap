@@ -8,7 +8,7 @@ export async function addPhotos(tree_id: string, files: string[]): Promise<IResp
 		...getAuthHeaders()
 	};
 
-	return await request('POST', `v1/trees/${tree_id}/photos`, {
+	return await request('POST', `api/trees/${tree_id}/photos`, {
 		body: JSON.stringify({ files }),
 		headers
 	});
@@ -21,7 +21,7 @@ export async function createUploadTicket(
 	size: number,
 	contentType: string
 ): Promise<IResponse<IUploadTicket>> {
-	return await request<IUploadTicket>('POST', 'v1/upload', {
+	return await request<IUploadTicket>('POST', 'api/upload', {
 		body: JSON.stringify({
 			size,
 			content_type: contentType
@@ -111,7 +111,7 @@ export async function putFileToStorage(
  * Finalize an uploaded file so the backend starts processing it.
  */
 export async function finishUpload(id: string): Promise<IResponse<void>> {
-	return await request<void>('POST', `v1/upload/${id}/finish`, {
+	return await request<void>('POST', `api/upload/${id}/finish`, {
 		headers: {
 			'Content-Type': 'application/json',
 			...getAuthHeaders()
@@ -167,7 +167,7 @@ export async function uploadSingleFile(
 }
 
 export async function deleteFile(id: string): Promise<IResponse<void>> {
-	return await request('DELETE', `v1/files/${id}`, {
+	return await request('DELETE', `api/files/${id}`, {
 		headers: {
 			'Content-Type': 'application/json',
 			...getAuthHeaders()

@@ -129,7 +129,7 @@ describe('add alert page', () => {
 		expect(mapBus.emit).toHaveBeenCalledWith('reload');
 	});
 
-	test('posts alerts to v1/alerts', async () => {
+	test('posts alerts to api/alerts', async () => {
 		const actual = await vi.importActual<typeof import('$lib/api/alerts')>('$lib/api/alerts');
 		const fetchMock = vi.fn().mockResolvedValue({
 			status: 200,
@@ -151,7 +151,7 @@ describe('add alert page', () => {
 
 		const sent = fetchMock.mock.calls[0][0] as Request;
 		expect(sent.method).toBe('POST');
-		expect(sent.url).toBe('https://api.treemaps.app/v1/alerts');
+		expect(sent.url).toBe('https://api.treemaps.app/api/alerts');
 		expect(await sent.text()).toBe(JSON.stringify(payload));
 	});
 });

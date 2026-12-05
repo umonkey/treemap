@@ -12,7 +12,7 @@ describe('getSearchTreesGeoJSON', () => {
 	it('builds a search.geojson URL with the given bounds and query', () => {
 		const url = getSearchTreesGeoJSON('liriodendron', 16, { n: 41, e: 45, s: 40, w: 44 });
 
-		expect(url.startsWith(`${config.apiRoot}v1/trees/search.geojson?`)).toBe(true);
+		expect(url.startsWith(`${config.apiRoot}api/trees/search.geojson?`)).toBe(true);
 
 		const params = new URLSearchParams(url.split('?')[1]);
 
@@ -28,7 +28,7 @@ describe('getSearchTreesGeoJSON', () => {
 		const url = getSearchTreesGeoJSON('');
 		const params = new URLSearchParams(url.split('?')[1]);
 
-		expect(url).toContain('v1/trees/search.geojson');
+		expect(url).toContain('api/trees/search.geojson');
 		expect(params.get('n')).toBe('90');
 		expect(params.get('e')).toBe('180');
 		expect(params.get('s')).toBe('-90');
@@ -49,7 +49,7 @@ describe('getUpdatedTrees', () => {
 
 		const res = await getUpdatedTrees();
 
-		expect(client.request).toHaveBeenCalledWith('GET', 'v1/trees/updated?limit=10');
+		expect(client.request).toHaveBeenCalledWith('GET', 'api/trees/updated?limit=10');
 		expect(res).toBe(mockResponse);
 	});
 
@@ -59,17 +59,17 @@ describe('getUpdatedTrees', () => {
 
 		await getUpdatedTrees({ limit: 24, cursor: '100:1' });
 
-		expect(client.request).toHaveBeenCalledWith('GET', 'v1/trees/updated?limit=24&cursor=100%3A1');
+		expect(client.request).toHaveBeenCalledWith('GET', 'api/trees/updated?limit=24&cursor=100%3A1');
 	});
 
 	it('omits cursor when null or empty string', async () => {
 		vi.mocked(client.request).mockResolvedValue({ status: 200, data: { trees: [], users: [] } });
 
 		await getUpdatedTrees({ limit: 5, cursor: null });
-		expect(client.request).toHaveBeenCalledWith('GET', 'v1/trees/updated?limit=5');
+		expect(client.request).toHaveBeenCalledWith('GET', 'api/trees/updated?limit=5');
 
 		await getUpdatedTrees({ limit: 5, cursor: '' });
-		expect(client.request).toHaveBeenCalledWith('GET', 'v1/trees/updated?limit=5');
+		expect(client.request).toHaveBeenCalledWith('GET', 'api/trees/updated?limit=5');
 	});
 });
 
@@ -84,7 +84,7 @@ describe('getLikedTrees', () => {
 
 		const res = await getLikedTrees();
 
-		expect(client.request).toHaveBeenCalledWith('GET', 'v1/trees/liked?limit=10', {
+		expect(client.request).toHaveBeenCalledWith('GET', 'api/trees/liked?limit=10', {
 			headers: { Authorization: 'Bearer test-token' }
 		});
 		expect(res).toBe(mockResponse);
@@ -96,7 +96,7 @@ describe('getLikedTrees', () => {
 
 		await getLikedTrees({ limit: 24, cursor: '150:4' });
 
-		expect(client.request).toHaveBeenCalledWith('GET', 'v1/trees/liked?limit=24&cursor=150%3A4', {
+		expect(client.request).toHaveBeenCalledWith('GET', 'api/trees/liked?limit=24&cursor=150%3A4', {
 			headers: { Authorization: 'Bearer test-token' }
 		});
 	});

@@ -52,7 +52,7 @@ SELECT t2.id, t2.name, COUNT(1) AS c FROM journal_entries t1 INNER JOIN users t2
 
 ## Most active users last 30 days
 
-This is the query used by `GET /v1/stats/top-users` to build the top contributors leaderboard.
+This is the query used by `GET /api/stats/top-users` to build the top contributors leaderboard.
 
 ```sql
 SELECT t2.id, t2.name, COUNT(1) AS c FROM journal_entries t1 INNER JOIN users t2 ON t2.id = t1.actor_id WHERE t1.entity_kind = 'tree' AND t1.occurred_at >= strftime('%s', 'now') - 86400 * 30 GROUP BY t1.actor_id ORDER BY c DESC LIMIT 5;

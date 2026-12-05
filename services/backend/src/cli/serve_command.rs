@@ -20,7 +20,7 @@ use crate::actions::mcp::mcp_router;
 use crate::actions::me::me_router;
 use crate::actions::meta::meta_router;
 use crate::actions::panorama::{get_panoramas_geo_json_action, panorama_router};
-use crate::actions::settings::{app_settings_router, settings_router};
+use crate::actions::settings::settings_router;
 use crate::actions::species::species_router;
 use crate::actions::stats::stats_router;
 use crate::actions::street::street_router;
@@ -138,20 +138,6 @@ pub async fn serve_command() -> Result<()> {
                     .wrap(sentry_actix::Sentry::with_transaction())
                     .configure(configure_api),
             )
-            .service(
-                web::scope("/v1")
-                    .wrap(DefaultHeaders::new().add(("Cache-Control", "no-store")))
-                    .wrap(Transaction)
-                    .wrap(sentry_actix::Sentry::with_transaction())
-                    .configure(configure_v1),
-            )
-            .service(
-                web::scope("/v3")
-                    .wrap(DefaultHeaders::new().add(("Cache-Control", "no-store")))
-                    .wrap(Transaction)
-                    .wrap(sentry_actix::Sentry::with_transaction())
-                    .service(web::scope("/login").configure(login_router)),
-            )
             .service(manifest_action)
             .service(assetlinks_action)
             // The shell at "/" must always be revalidated, otherwise a client can boot a stale
@@ -178,20 +164,16 @@ pub async fn serve_command() -> Result<()> {
 
 fn configure_api(cfg: &mut web::ServiceConfig) {
     cfg.service(get_panoramas_geo_json_action)
+        .service(get_trees_json_action)
+        .service(get_water_json_action)
         .service(web::scope("/panoramas").configure(panorama_router))
         .service(web::scope("/export").configure(export_router))
-        .service(web::scope("/settings").configure(app_settings_router))
-        .service(web::scope("/instance").configure(instance_router));
-}
-
-fn configure_v1(cfg: &mut web::ServiceConfig) {
-    cfg.service(get_trees_json_action)
-        .service(get_water_json_action)
+        .service(web::scope("/settings").configure(settings_router))
+        .service(web::scope("/instance").configure(instance_router))
         .service(web::scope("/comments").configure(comment_router))
         .service(web::scope("/likes").configure(like_router))
         .service(web::scope("/journal").configure(journal_router))
         .service(web::scope("/upload").configure(upload_router))
-        .service(web::scope("/settings").configure(settings_router))
         .service(web::scope("/duplicates").configure(duplicate_router))
         .service(web::scope("/files").configure(file_router))
         .service(web::scope("/heatmap").configure(heatmap_router))
@@ -202,7 +184,8 @@ fn configure_v1(cfg: &mut web::ServiceConfig) {
         .service(web::scope("/streets").configure(street_router))
         .service(web::scope("/trees").configure(tree_router))
         .service(web::scope("/water").configure(water_router))
-        .service(web::scope("/users").configure(user_router));
+        .service(web::scope("/users").configure(user_router))
+        .service(web::scope("/login").configure(login_router));
 }
 
 #[cfg(test)]
@@ -218,8 +201,7 @@ mod tests {
         let app = test::init_service(
             App::new()
                 .app_data(web::Data::from(state))
-                .service(web::scope("/api").configure(configure_api))
-                .service(web::scope("/v1").configure(configure_v1)),
+                .service(web::scope("/api").configure(configure_api)),
         )
         .await;
 
@@ -227,10 +209,10 @@ mod tests {
             "/api/panoramas.geojson?n=0&e=0&s=0&w=0&points=false&lines=false",
             "/api/panoramas/hints.geojson?n=0&e=0&s=0&w=0",
             "/api/panoramas/123/hints.geojson",
-            "/v1/trees.geojson?n=1&e=1&s=0&w=0&zoom=10",
-            "/v1/trees/search.geojson?n=1&e=1&s=0&w=0",
-            "/v1/water.geojson?n=1&e=1&s=0&w=0",
-            "/v1/alerts/active.geojson",
+            "/api/trees.geojson?n=1&e=1&s=0&w=0&zoom=10",
+            "/api/trees/search.geojson?n=1&e=1&s=0&w=0",
+            "/api/water.geojson?n=1&e=1&s=0&w=0",
+            "/api/alerts/active.geojson",
         ];
 
         for uri in ok_routes {
@@ -261,10 +243,10 @@ mod tests {
         let removed_routes = [
             "/api/panoramas/123/geo.json",
             "/api/panoramas/123/hints.json",
-            "/v1/trees/geo.json",
-            "/v1/trees/search.json",
-            "/v1/water/geo.json",
-            "/v1/alerts/active",
+            "/api/trees/geo.json",
+            "/api/trees/search.json",
+            "/api/water/geo.json",
+            "/api/alerts/active",
         ];
 
         for uri in removed_routes {
@@ -276,5 +258,26 @@ mod tests {
                 "expected 404 for removed route {uri}"
             );
         }
+    }
+
+    #[actix_web::test]
+    async fn test_settings_routes_reachable() {
+        let state = Arc::new(AppState::new().await.expect("Error creating app state."));
+
+        let app = test::init_service(
+            App::new()
+                .app_data(web::Data::from(state))
+                .service(web::scope("/api").configure(configure_api)),
+        )
+        .await;
+
+        let get_req = test::TestRequest::get().uri("/api/settings").to_request();
+        let get_resp = test::call_service(&app, get_req).await;
+        assert_ne!(get_resp.status(), StatusCode::NOT_FOUND);
+        assert_ne!(get_resp.status(), StatusCode::METHOD_NOT_ALLOWED);
+
+        let patch_req = test::TestRequest::patch().uri("/api/settings").to_request();
+        let patch_resp = test::call_service(&app, patch_req).await;
+        assert_eq!(patch_resp.status(), StatusCode::UNAUTHORIZED);
     }
 }

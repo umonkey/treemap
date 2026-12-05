@@ -4,8 +4,8 @@
 # deployment. OSM_BOT_CONFIG selects a different path. A missing file is a fatal
 # startup error; only the keys marked optional have defaults.
 
-# Base URL of the application API. The bot calls /v1/journal, /v1/trees and
-# /v1/me on this host.
+# Base URL of the application API. The bot calls /api/journal, /api/trees and
+# /api/me on this host.
 api_url: http://backend:8000
 
 # Area to synchronise, as [west, south, east, north] in degrees.

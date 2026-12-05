@@ -23,7 +23,7 @@ pub struct LoginService {
 
 impl LoginService {
     pub async fn login_google(&self, req: GoogleAuthCallbackPayload) -> Result<String> {
-        debug!("Authenticating a Google user (v3).");
+        debug!("Authenticating a Google user.");
 
         let url = Url::parse(&req.state).map_err(|_| Error::BadCallback)?;
         let domain = url.host_str().ok_or(Error::BadCallback)?;

@@ -5,7 +5,7 @@ We use the Gini-Simpson index to calculate the tree species diversity. It produc
 ## Getting the data
 
 ```
-GET /v1/stats/diversity
+GET /api/stats/diversity
 ```
 
 ## Interpreting the data

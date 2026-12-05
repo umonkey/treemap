@@ -36,7 +36,7 @@ impl AppClient {
     }
 
     pub async fn list_journal(&self, cursor: &str, limit: u64) -> anyhow::Result<JournalList> {
-        let request = self.client.get(self.url("/v1/journal")).query(&[
+        let request = self.client.get(self.url("/api/journal")).query(&[
             ("kind", "tree".to_string()),
             ("cursor", cursor.to_string()),
             ("limit", limit.to_string()),
@@ -54,7 +54,7 @@ impl AppClient {
     ) -> anyhow::Result<TagValueList> {
         let request = self
             .client
-            .get(self.url(&format!("/v1/trees/tags/{}", encode_segment(key))))
+            .get(self.url(&format!("/api/trees/tags/{}", encode_segment(key))))
             .query(&pagination_query(cursor));
 
         let (status, body) = self.send(request).await?;
@@ -69,7 +69,7 @@ impl AppClient {
     ) -> anyhow::Result<TreeIdList> {
         let request = self
             .client
-            .get(self.url(&format!("/v1/trees/without-tag/{}", encode_segment(key))))
+            .get(self.url(&format!("/api/trees/without-tag/{}", encode_segment(key))))
             .query(&pagination_query(cursor));
 
         let (status, body) = self.send(request).await?;
@@ -79,7 +79,7 @@ impl AppClient {
 
     /// Returns `None` when the tree has been deleted.
     pub async fn get_tree(&self, id: u64) -> anyhow::Result<Option<TreeRecord>> {
-        let request = self.client.get(self.url(&format!("/v1/trees/{id}")));
+        let request = self.client.get(self.url(&format!("/api/trees/{id}")));
         let (status, body) = self.send(request).await?;
 
         if status == StatusCode::NOT_FOUND {
@@ -90,7 +90,7 @@ impl AppClient {
     }
 
     pub async fn create_tree(&self, payload: &AddTreePayload) -> anyhow::Result<TreeList> {
-        let request = self.client.post(self.url("/v1/trees")).json(payload);
+        let request = self.client.post(self.url("/api/trees")).json(payload);
 
         let (status, body) = self.send(request).await?;
 
@@ -104,7 +104,7 @@ impl AppClient {
     ) -> anyhow::Result<TreeRecord> {
         let request = self
             .client
-            .put(self.url(&format!("/v1/trees/{id}")))
+            .put(self.url(&format!("/api/trees/{id}")))
             .json(payload);
 
         let (status, body) = self.send(request).await?;
@@ -115,7 +115,10 @@ impl AppClient {
     pub async fn set_tag(&self, tree_id: u64, key: &str, value: &str) -> anyhow::Result<()> {
         let request = self
             .client
-            .put(self.url(&format!("/v1/trees/{tree_id}/tags/{}", encode_segment(key))))
+            .put(self.url(&format!(
+                "/api/trees/{tree_id}/tags/{}",
+                encode_segment(key)
+            )))
             .json(&SetTagPayload { value });
 
         let (status, body) = self.send(request).await?;
@@ -128,9 +131,10 @@ impl AppClient {
     /// Deletes a tag. A `404 Not Found` is treated as success so a retry after a
     /// partial merge repair is idempotent.
     pub async fn delete_tag(&self, tree_id: u64, key: &str) -> anyhow::Result<()> {
-        let request = self
-            .client
-            .delete(self.url(&format!("/v1/trees/{tree_id}/tags/{}", encode_segment(key))));
+        let request = self.client.delete(self.url(&format!(
+            "/api/trees/{tree_id}/tags/{}",
+            encode_segment(key)
+        )));
 
         let (status, body) = self.send(request).await?;
 
@@ -144,7 +148,7 @@ impl AppClient {
     pub async fn set_state(&self, tree_id: u64, state: &str) -> anyhow::Result<TreeRecord> {
         let request = self
             .client
-            .put(self.url(&format!("/v1/trees/{tree_id}/state")))
+            .put(self.url(&format!("/api/trees/{tree_id}/state")))
             .json(&SetStatePayload { value: state });
 
         let (status, body) = self.send(request).await?;
@@ -153,7 +157,7 @@ impl AppClient {
     }
 
     pub async fn get_me(&self) -> anyhow::Result<MeResponse> {
-        let request = self.client.get(self.url("/v1/me"));
+        let request = self.client.get(self.url("/api/me"));
         let (status, body) = self.send(request).await?;
 
         Self::decode(status, body)
@@ -226,7 +230,7 @@ mod tests {
     fn builds_urls_without_a_double_slash() {
         let client = AppClient::new("http://backend:8080/", "token");
 
-        assert_eq!(client.url("/v1/me"), "http://backend:8080/v1/me");
+        assert_eq!(client.url("/api/me"), "http://backend:8080/api/me");
     }
 
     #[test]

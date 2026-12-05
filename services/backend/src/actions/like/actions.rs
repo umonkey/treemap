@@ -116,12 +116,12 @@ mod tests {
         let app = test::init_service(
             App::new()
                 .app_data(web::Data::from(state.clone()))
-                .service(web::scope("/v1/likes").configure(like_router)),
+                .service(web::scope("/api/likes").configure(like_router)),
         )
         .await;
 
         for (entity_type, expected_tree_likes) in [("tree", 1), ("user", 0)] {
-            let uri = format!("/v1/likes/{entity_type}/42");
+            let uri = format!("/api/likes/{entity_type}/42");
 
             let req = test::TestRequest::default()
                 .method(actix_web::http::Method::HEAD)
@@ -184,19 +184,19 @@ mod tests {
         let app = test::init_service(
             App::new()
                 .app_data(web::Data::from(state))
-                .service(web::scope("/v1/likes").configure(like_router)),
+                .service(web::scope("/api/likes").configure(like_router)),
         )
         .await;
 
         let unauth_req = test::TestRequest::default()
             .method(actix_web::http::Method::HEAD)
-            .uri("/v1/likes/tree/42")
+            .uri("/api/likes/tree/42")
             .to_request();
         let unauth_resp = test::call_service(&app, unauth_req).await;
         assert_eq!(unauth_resp.status(), StatusCode::UNAUTHORIZED);
 
         let bad_req = test::TestRequest::post()
-            .uri("/v1/likes/invalid/42")
+            .uri("/api/likes/invalid/42")
             .insert_header(("Authorization", auth.as_str()))
             .to_request();
         let bad_resp = test::call_service(&app, bad_req).await;

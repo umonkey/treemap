@@ -6,8 +6,8 @@ info:
   description: |
     Authoritative HTTP API specification for `services/backend`.
 
-    Public resources live under `/v1`, authentication callbacks under `/v3/login`,
-    operator/admin surfaces under `/api`, and health checks at `/health`.
+    Public resources, authentication callbacks, and operator/admin surfaces all
+    live under `/api`, and health checks at `/health`.
     HTML SPA routes (`/tree/{id}`, `/`) and the JSON-RPC MCP endpoint (`/mcp`)
     are intentionally excluded from this specification.
 
@@ -96,7 +96,7 @@ paths:
   # -------------------------------------------------------------------------
   # Auth
   # -------------------------------------------------------------------------
-  /v3/login/google:
+  /api/login/google:
     post:
       tags: [Auth]
       summary: Google OAuth callback
@@ -123,7 +123,7 @@ paths:
   # -------------------------------------------------------------------------
   # Me
   # -------------------------------------------------------------------------
-  /v1/me:
+  /api/me:
     get:
       tags: [Me]
       summary: Get current user profile
@@ -139,7 +139,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
-  /v1/me/likes:
+  /api/me/likes:
     get:
       tags: [Me]
       summary: Get current user's liked trees
@@ -158,7 +158,7 @@ paths:
   # -------------------------------------------------------------------------
   # Users
   # -------------------------------------------------------------------------
-  /v1/users:
+  /api/users:
     get:
       tags: [Users]
       summary: List all users
@@ -177,7 +177,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
 
-  /v1/users/{id}:
+  /api/users/{id}:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     get:
@@ -214,7 +214,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
 
-  /v1/users/{id}/heatmap:
+  /api/users/{id}/heatmap:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     get:
@@ -231,7 +231,7 @@ paths:
   # -------------------------------------------------------------------------
   # Trees
   # -------------------------------------------------------------------------
-  /v1/trees:
+  /api/trees:
     get:
       tags: [Trees]
       summary: Search trees in bounding box
@@ -280,7 +280,7 @@ paths:
         "409":
           $ref: "#/components/responses/Conflict"
 
-  /v1/trees.geojson:
+  /api/trees.geojson:
     get:
       tags: [Trees]
       summary: Get trees as GeoJSON
@@ -303,7 +303,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/GeoJsonFeatureCollection"
 
-  /v1/trees/search.csv:
+  /api/trees/search.csv:
     get:
       tags: [Trees]
       summary: Export matching trees as CSV
@@ -331,7 +331,7 @@ paths:
               schema:
                 type: string
 
-  /v1/trees/search.geojson:
+  /api/trees/search.geojson:
     get:
       tags: [Trees]
       summary: Export matching trees as GeoJSON download
@@ -359,7 +359,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/GeoJsonFeatureCollection"
 
-  /v1/trees/new:
+  /api/trees/new:
     get:
       tags: [Trees]
       summary: List recently added trees
@@ -376,7 +376,7 @@ paths:
         "400":
           $ref: "#/components/responses/BadRequest"
 
-  /v1/trees/updated:
+  /api/trees/updated:
     get:
       tags: [Trees]
       summary: List recently updated trees
@@ -393,7 +393,7 @@ paths:
         "400":
           $ref: "#/components/responses/BadRequest"
 
-  /v1/trees/liked:
+  /api/trees/liked:
     get:
       tags: [Trees]
       summary: List trees liked by the current user
@@ -414,7 +414,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
-  /v1/trees/defaults:
+  /api/trees/defaults:
     get:
       tags: [Trees]
       summary: Get default values for adding a new tree
@@ -430,7 +430,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
-  /v1/trees/stats:
+  /api/trees/stats:
     get:
       tags: [Trees]
       summary: Get total tree count
@@ -442,7 +442,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TreeStats"
 
-  /v1/trees/tags/{key}:
+  /api/trees/tags/{key}:
     parameters:
       - name: key
         in: path
@@ -465,7 +465,7 @@ paths:
         "400":
           $ref: "#/components/responses/BadRequest"
 
-  /v1/trees/without-tag/{key}:
+  /api/trees/without-tag/{key}:
     parameters:
       - name: key
         in: path
@@ -488,7 +488,7 @@ paths:
         "400":
           $ref: "#/components/responses/BadRequest"
 
-  /v1/trees/{id}:
+  /api/trees/{id}:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     get:
@@ -555,7 +555,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /v1/trees/{id}/history:
+  /api/trees/{id}/history:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     get:
@@ -582,7 +582,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /v1/trees/{id}/observations:
+  /api/trees/{id}/observations:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     get:
@@ -620,7 +620,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /v1/trees/{id}/actors:
+  /api/trees/{id}/actors:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     get:
@@ -636,7 +636,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /v1/trees/{id}/photos:
+  /api/trees/{id}/photos:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     post:
@@ -663,7 +663,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /v1/trees/{id}/thumbnail:
+  /api/trees/{id}/thumbnail:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     put:
@@ -694,7 +694,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /v1/trees/{id}/position:
+  /api/trees/{id}/position:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     put:
@@ -722,7 +722,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /v1/trees/{id}/location:
+  /api/trees/{id}/location:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     put:
@@ -750,7 +750,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /v1/trees/{id}/replace:
+  /api/trees/{id}/replace:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     put:
@@ -778,7 +778,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /v1/trees/{id}/circumference:
+  /api/trees/{id}/circumference:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     put:
@@ -804,7 +804,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /v1/trees/{id}/diameter:
+  /api/trees/{id}/diameter:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     put:
@@ -830,7 +830,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /v1/trees/{id}/height:
+  /api/trees/{id}/height:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     put:
@@ -856,7 +856,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /v1/trees/{id}/state:
+  /api/trees/{id}/state:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     put:
@@ -882,7 +882,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /v1/trees/{id}/tags:
+  /api/trees/{id}/tags:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     get:
@@ -898,7 +898,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /v1/trees/{id}/tags/{name}:
+  /api/trees/{id}/tags/{name}:
     parameters:
       - $ref: "#/components/parameters/NumericId"
       - name: name
@@ -950,7 +950,7 @@ paths:
   # -------------------------------------------------------------------------
   # Species
   # -------------------------------------------------------------------------
-  /v1/species/suggest:
+  /api/species/suggest:
     get:
       tags: [Species]
       summary: Suggest species for the current user
@@ -972,7 +972,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
-  /v1/species/search:
+  /api/species/search:
     get:
       tags: [Species]
       summary: Search species by query
@@ -992,7 +992,7 @@ paths:
                     items:
                       $ref: "#/components/schemas/SpeciesRead"
 
-  /v1/species/list:
+  /api/species/list:
     get:
       tags: [Species]
       summary: List all species with tree counts
@@ -1010,7 +1010,7 @@ paths:
                     items:
                       $ref: "#/components/schemas/SpeciesListItem"
 
-  /v1/species:
+  /api/species:
     post:
       tags: [Species]
       summary: Create a species
@@ -1039,7 +1039,7 @@ paths:
         "409":
           $ref: "#/components/responses/Conflict"
 
-  /v1/species/{name}:
+  /api/species/{name}:
     parameters:
       - name: name
         in: path
@@ -1087,7 +1087,7 @@ paths:
   # -------------------------------------------------------------------------
   # Streets
   # -------------------------------------------------------------------------
-  /v1/streets/search:
+  /api/streets/search:
     get:
       tags: [Streets]
       summary: Search streets by query
@@ -1107,7 +1107,7 @@ paths:
                     items:
                       $ref: "#/components/schemas/StreetRead"
 
-  /v1/streets/report:
+  /api/streets/report:
     get:
       tags: [Streets]
       summary: Get street tree report
@@ -1121,7 +1121,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/StreetReport"
 
-  /v1/streets/report.csv:
+  /api/streets/report.csv:
     get:
       tags: [Streets]
       summary: Export street tree report as CSV
@@ -1142,7 +1142,7 @@ paths:
   # -------------------------------------------------------------------------
   # Water
   # -------------------------------------------------------------------------
-  /v1/water:
+  /api/water:
     post:
       tags: [Water]
       summary: Add a water source
@@ -1169,7 +1169,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
 
-  /v1/water.geojson:
+  /api/water.geojson:
     get:
       tags: [Water]
       summary: Get water sources as GeoJSON
@@ -1186,7 +1186,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/GeoJsonFeatureCollection"
 
-  /v1/water/{id}:
+  /api/water/{id}:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     get:
@@ -1232,7 +1232,7 @@ paths:
   # -------------------------------------------------------------------------
   # Alerts
   # -------------------------------------------------------------------------
-  /v1/alerts:
+  /api/alerts:
     get:
       tags: [Alerts]
       summary: List recent alerts
@@ -1276,7 +1276,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
 
-  /v1/alerts/active.geojson:
+  /api/alerts/active.geojson:
     get:
       tags: [Alerts]
       summary: Get active alerts (last 7 days) as GeoJSON
@@ -1288,7 +1288,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/GeoJsonFeatureCollection"
 
-  /v1/alerts/{id}:
+  /api/alerts/{id}:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     get:
@@ -1332,7 +1332,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /v1/alerts/{id}/full:
+  /api/alerts/{id}/full:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     get:
@@ -1355,7 +1355,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /v1/alerts/{id}/photos:
+  /api/alerts/{id}/photos:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     get:
@@ -1381,7 +1381,7 @@ paths:
   # -------------------------------------------------------------------------
   # Comments
   # -------------------------------------------------------------------------
-  /v1/comments:
+  /api/comments:
     get:
       tags: [Comments]
       summary: List latest comments
@@ -1394,7 +1394,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/CommentList"
 
-  /v1/comments/{entity_type}/{id}:
+  /api/comments/{entity_type}/{id}:
     parameters:
       - name: entity_type
         in: path
@@ -1440,7 +1440,7 @@ paths:
   # -------------------------------------------------------------------------
   # Likes
   # -------------------------------------------------------------------------
-  /v1/likes/{entity_type}/{id}:
+  /api/likes/{entity_type}/{id}:
     parameters:
       - name: entity_type
         in: path
@@ -1495,7 +1495,7 @@ paths:
   # -------------------------------------------------------------------------
   # Heatmap
   # -------------------------------------------------------------------------
-  /v1/heatmap:
+  /api/heatmap:
     get:
       tags: [Heatmap]
       summary: Get global contribution heatmap
@@ -1510,7 +1510,7 @@ paths:
   # -------------------------------------------------------------------------
   # Duplicates
   # -------------------------------------------------------------------------
-  /v1/duplicates:
+  /api/duplicates:
     get:
       tags: [Duplicates]
       summary: List potential duplicate tree pairs
@@ -1529,7 +1529,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
 
-  /v1/duplicates/merge:
+  /api/duplicates/merge:
     post:
       tags: [Duplicates]
       summary: Merge two duplicate trees
@@ -1557,7 +1557,7 @@ paths:
   # -------------------------------------------------------------------------
   # Files
   # -------------------------------------------------------------------------
-  /v1/files/{id}/status:
+  /api/files/{id}/status:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     get:
@@ -1573,7 +1573,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /v1/files/{id}:
+  /api/files/{id}:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     delete:
@@ -1595,7 +1595,7 @@ paths:
   # -------------------------------------------------------------------------
   # Upload
   # -------------------------------------------------------------------------
-  /v1/upload:
+  /api/upload:
     post:
       tags: [Upload]
       summary: Create an upload ticket
@@ -1622,7 +1622,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
 
-  /v1/upload/{id}/finish:
+  /api/upload/{id}/finish:
     parameters:
       - $ref: "#/components/parameters/NumericId"
     post:
@@ -1641,7 +1641,7 @@ paths:
   # -------------------------------------------------------------------------
   # Journal
   # -------------------------------------------------------------------------
-  /v1/journal:
+  /api/journal:
     get:
       tags: [Journal]
       summary: List audit journal entries
@@ -1689,7 +1689,7 @@ paths:
   # -------------------------------------------------------------------------
   # Stats
   # -------------------------------------------------------------------------
-  /v1/stats/height:
+  /api/stats/height:
     get:
       tags: [Stats]
       summary: Top tallest trees
@@ -1701,7 +1701,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TreeList"
 
-  /v1/stats/diameter:
+  /api/stats/diameter:
     get:
       tags: [Stats]
       summary: Top trees by crown diameter
@@ -1713,7 +1713,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TreeList"
 
-  /v1/stats/circumference:
+  /api/stats/circumference:
     get:
       tags: [Stats]
       summary: Top trees by trunk circumference
@@ -1725,7 +1725,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TreeList"
 
-  /v1/stats/state:
+  /api/stats/state:
     get:
       tags: [Stats]
       summary: Tree counts by state
@@ -1743,7 +1743,7 @@ paths:
                     items:
                       $ref: "#/components/schemas/StateStatsResponse"
 
-  /v1/stats/species:
+  /api/stats/species:
     get:
       tags: [Stats]
       summary: Tree counts by species and subspecies
@@ -1761,7 +1761,7 @@ paths:
                     items:
                       $ref: "#/components/schemas/SpeciesStats"
 
-  /v1/stats/species/mismatch:
+  /api/stats/species/mismatch:
     get:
       tags: [Stats]
       summary: Trees with unrecognized or mismatched species
@@ -1786,7 +1786,7 @@ paths:
         "400":
           $ref: "#/components/responses/BadRequest"
 
-  /v1/stats/streets:
+  /api/stats/streets:
     get:
       tags: [Stats]
       summary: Top streets by tree count
@@ -1804,7 +1804,7 @@ paths:
                     items:
                       $ref: "#/components/schemas/StreetStatsResponse"
 
-  /v1/stats/top-users:
+  /api/stats/top-users:
     get:
       tags: [Stats]
       summary: Top contributors
@@ -1816,7 +1816,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TopUserList"
 
-  /v1/stats/diversity:
+  /api/stats/diversity:
     get:
       tags: [Stats]
       summary: Species diversity report
@@ -1831,7 +1831,20 @@ paths:
   # -------------------------------------------------------------------------
   # Settings
   # -------------------------------------------------------------------------
-  /v1/settings:
+  /api/settings:
+    get:
+      tags: [Settings]
+      summary: Get instance public settings
+      description: Resolves the instance from the `Referer` header.
+      responses:
+        "200":
+          description: Instance name, description, and bounding box
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+        "404":
+          $ref: "#/components/responses/NotFound"
     patch:
       tags: [Settings]
       summary: Update current user's profile settings
@@ -1848,21 +1861,6 @@ paths:
           description: Settings updated
         "401":
           $ref: "#/components/responses/Unauthorized"
-
-  /api/settings:
-    get:
-      tags: [Settings]
-      summary: Get instance public settings
-      description: Resolves the instance from the `Referer` header.
-      responses:
-        "200":
-          description: Instance name, description, and bounding box
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Settings"
-        "404":
-          $ref: "#/components/responses/NotFound"
 
   # -------------------------------------------------------------------------
   # Panoramas

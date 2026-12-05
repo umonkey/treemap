@@ -95,5 +95,5 @@ Error reporting and tracing are optional and are configured with plain environme
 
 Metrics are sent for every request and every processed queue message, without sampling.
 Each request reports `http.server.request.duration` with the route pattern, the method and the status code, and requests that take 5 seconds or longer also increment `http.server.request.slow`.
-A route pattern is the registered one, such as `/v1/trees/{id}/photos`, never the raw URL, so the number of series stays bounded.
+A route pattern is the registered one, such as `/api/trees/{id}/photos`, never the raw URL, so the number of series stays bounded.
 The queue consumer reports `queue.message.processed`, `queue.message.duration`, `queue.message.wait` and `queue.message.retried`, tagged with the command name.

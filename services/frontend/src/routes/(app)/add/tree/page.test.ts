@@ -37,7 +37,7 @@ beforeEach(() => {
 	const mockFetch = vi.fn();
 
 	mockFetch.mockImplementation(async (req) => {
-		if (req.method === 'POST' && req.url === 'https://api.treemaps.app/v1/trees') {
+		if (req.method === 'POST' && req.url === 'https://api.treemaps.app/api/trees') {
 			return {
 				ok: true,
 				status: 201,

@@ -34,7 +34,7 @@ fn enabled() -> bool {
 /// Rewrites a route pattern to a stable, low-cardinality form.
 ///
 /// The regex of a capturing segment is dropped, so
-/// `/v1/trees/{id:\\d+}/photos` becomes `/v1/trees/{id}/photos`. Segments
+/// `/api/trees/{id:\\d+}/photos` becomes `/api/trees/{id}/photos`. Segments
 /// without a regex are kept as they are.
 pub fn normalize_route(pattern: &str) -> String {
     let mut normalized = String::with_capacity(pattern.len());
@@ -187,44 +187,44 @@ mod tests {
     #[test]
     fn normalizes_single_capture() {
         assert_eq!(
-            normalize_route("/v1/trees/{id:\\d+}/photos"),
-            "/v1/trees/{id}/photos"
+            normalize_route("/api/trees/{id:\\d+}/photos"),
+            "/api/trees/{id}/photos"
         );
     }
 
     #[test]
     fn normalizes_several_captures() {
         assert_eq!(
-            normalize_route("/v1/comments/{entity_type}/{id:\\d+}"),
-            "/v1/comments/{entity_type}/{id}"
+            normalize_route("/api/comments/{entity_type}/{id:\\d+}"),
+            "/api/comments/{entity_type}/{id}"
         );
         assert_eq!(
-            normalize_route("/v1/{first:\\w+}/{second:\\d+}"),
-            "/v1/{first}/{second}"
+            normalize_route("/api/{first:\\w+}/{second:\\d+}"),
+            "/api/{first}/{second}"
         );
     }
 
     #[test]
     fn keeps_captures_without_regex() {
         assert_eq!(
-            normalize_route("/v1/trees/{id}/photos"),
-            "/v1/trees/{id}/photos"
+            normalize_route("/api/trees/{id}/photos"),
+            "/api/trees/{id}/photos"
         );
     }
 
     #[test]
     fn keeps_regex_with_braces() {
-        assert_eq!(normalize_route("/v1/trees/{id:\\d{2}}"), "/v1/trees/{id}");
+        assert_eq!(normalize_route("/api/trees/{id:\\d{2}}"), "/api/trees/{id}");
     }
 
     #[test]
     fn normalizes_path_without_captures() {
-        assert_eq!(normalize_route("/v1/trees"), "/v1/trees");
+        assert_eq!(normalize_route("/api/trees"), "/api/trees");
         assert_eq!(normalize_route(""), "");
     }
 
     #[test]
     fn keeps_unbalanced_braces() {
-        assert_eq!(normalize_route("/v1/trees/{id"), "/v1/trees/{id");
+        assert_eq!(normalize_route("/api/trees/{id"), "/api/trees/{id");
     }
 }

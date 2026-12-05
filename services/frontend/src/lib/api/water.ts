@@ -34,17 +34,17 @@ export async function getWaterGeoJSON(
 		w: w.toString()
 	});
 
-	return await request<IWaterCollection>('GET', `v1/water.geojson?${params.toString()}`);
+	return await request<IWaterCollection>('GET', `api/water.geojson?${params.toString()}`);
 }
 
 // Return a single water source.
 export async function getWater(id: string): Promise<IResponse<IWaterSource>> {
-	return await request<IWaterSource>('GET', `v1/water/${id}`);
+	return await request<IWaterSource>('GET', `api/water/${id}`);
 }
 
 // Add a new water source.
 export async function addWater(lat: number, lon: number): Promise<IResponse<IWaterSource>> {
-	return await request('POST', 'v1/water', {
+	return await request('POST', 'api/water', {
 		body: JSON.stringify({ lat, lon }),
 		headers: {
 			'Content-Type': 'application/json',
@@ -59,7 +59,7 @@ export async function updateWaterLocation(
 	lat: number,
 	lon: number
 ): Promise<IResponse<IWaterSource>> {
-	return await request('PATCH', `v1/water/${id}`, {
+	return await request('PATCH', `api/water/${id}`, {
 		body: JSON.stringify({ lat, lon }),
 		headers: {
 			'Content-Type': 'application/json',

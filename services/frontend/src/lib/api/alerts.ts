@@ -73,11 +73,11 @@ export interface IUpdateAlertRequest {
 }
 
 export async function getActiveAlertsGeoJSON(): Promise<IResponse<IAlertCollection>> {
-	return await request<IAlertCollection>('GET', 'v1/alerts/active.geojson');
+	return await request<IAlertCollection>('GET', 'api/alerts/active.geojson');
 }
 
 export async function addAlert(req: IAddAlertRequest): Promise<IResponse<IAlert>> {
-	return await request<IAlert>('POST', 'v1/alerts', {
+	return await request<IAlert>('POST', 'api/alerts', {
 		body: JSON.stringify(req),
 		headers: {
 			'Content-Type': 'application/json',
@@ -87,7 +87,7 @@ export async function addAlert(req: IAddAlertRequest): Promise<IResponse<IAlert>
 }
 
 export async function getAlert(id: string): Promise<IResponse<IAlert>> {
-	return await request<IAlert>('GET', `v1/alerts/${id}`, {
+	return await request<IAlert>('GET', `api/alerts/${id}`, {
 		headers: getAuthHeaders()
 	});
 }
@@ -96,7 +96,7 @@ export async function updateAlert(
 	id: string,
 	req: IUpdateAlertRequest
 ): Promise<IResponse<IAlert>> {
-	return await request<IAlert>('PATCH', `v1/alerts/${id}`, {
+	return await request<IAlert>('PATCH', `api/alerts/${id}`, {
 		body: JSON.stringify(req),
 		headers: {
 			'Content-Type': 'application/json',
@@ -110,17 +110,17 @@ export interface IAlertPhotoList {
 }
 
 export async function getAlertPhotos(id: string): Promise<IResponse<IAlertPhotoList>> {
-	return await request<IAlertPhotoList>('GET', `v1/alerts/${id}/photos`);
+	return await request<IAlertPhotoList>('GET', `api/alerts/${id}/photos`);
 }
 
 export async function getAlertList(): Promise<IResponse<IAlertList>> {
-	return await request<IAlertList>('GET', 'v1/alerts', {
+	return await request<IAlertList>('GET', 'api/alerts', {
 		headers: getAuthHeaders()
 	});
 }
 
 export async function getAlertFull(id: string): Promise<IResponse<IAlertFull>> {
-	return await request<IAlertFull>('GET', `v1/alerts/${id}/full`, {
+	return await request<IAlertFull>('GET', `api/alerts/${id}/full`, {
 		headers: getAuthHeaders()
 	});
 }

@@ -65,7 +65,7 @@ vi.mock('$lib/api/trees', () => ({
 			zoom: (zoom ?? 10).toString(),
 			search: query
 		});
-		return `http://localhost/v1/trees/search.csv?${params.toString()}`;
+		return `http://localhost/api/trees/search.csv?${params.toString()}`;
 	})
 }));
 
@@ -364,7 +364,7 @@ describe('Search Results Page', () => {
 		await waitFor(() => {
 			const downloadBtn = screen.getByRole('link', { name: /Download CSV/i });
 			expect(downloadBtn).toBeTruthy();
-			expect(downloadBtn.getAttribute('href')).toContain('v1/trees/search.csv');
+			expect(downloadBtn.getAttribute('href')).toContain('api/trees/search.csv');
 		});
 
 		cleanup();
@@ -755,7 +755,7 @@ describe('Search Results Page', () => {
 			logic.query = 'oak';
 			logic.bounds = { n: 41, e: 45, s: 40, w: 44 };
 			const url = logic.getDownloadUrl();
-			expect(url).toContain('v1/trees/search.csv');
+			expect(url).toContain('api/trees/search.csv');
 			expect(url).toContain('search=oak');
 			expect(url).toContain('n=41');
 		});

@@ -72,7 +72,7 @@ pub async fn my_action(state: Data<AppState>) -> Result<Json<...>> {
 
 ## Routing
 
-Public API resources live under `/v1` (trees, alerts, files, upload, species, water, users, me, stats, streets, heatmap, comments, settings, duplicates). `/api` is reserved for operator and admin surfaces (panoramas, export, app settings, instance). Do not add a public resource under `/api`; join the existing `/v1` scope and its router.
+All API resources live under `/api` (trees, alerts, files, upload, species, water, users, me, stats, streets, heatmap, comments, settings, duplicates, login, panoramas, export, app settings, instance). Join the existing `/api` scope and its router.
 
 ## API Specification
 
@@ -82,7 +82,7 @@ Public API resources live under `/v1` (trees, alerts, files, upload, species, wa
 
 - Declare a permission as a marker type implementing `Permission` in `src/services/app/require_permission.rs`, then gate the handler with `RequirePermission<P>`.
 - A new permission needs a migration that inserts it into `permissions` and grants it in `role_permissions`, plus a matching `dev/seed-sqlite.sql` update.
-- `admin` bypasses checks at runtime, but `/v1/me` only reports explicitly granted permissions. Persist the `admin` grant too, or the UI will hide the feature from admins.
+- `admin` bypasses checks at runtime, but `/api/me` only reports explicitly granted permissions. Persist the `admin` grant too, or the UI will hide the feature from admins.
 
 ## Queue Commands
 

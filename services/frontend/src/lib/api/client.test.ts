@@ -29,7 +29,7 @@ describe('API Client request', () => {
 		};
 		vi.mocked(fetch).mockResolvedValueOnce(mockResponse as unknown as Response);
 
-		const res = await request<{ message: string }>('GET', 'v1/test');
+		const res = await request<{ message: string }>('GET', 'api/test');
 
 		expect(res.status).toBe(200);
 		expect(res.data).toEqual({ message: 'success' });
@@ -44,7 +44,7 @@ describe('API Client request', () => {
 		};
 		vi.mocked(fetch).mockResolvedValueOnce(mockResponse as unknown as Response);
 
-		const res = await request<void>('DELETE', 'v1/test/1');
+		const res = await request<void>('DELETE', 'api/test/1');
 
 		expect(res.status).toBe(204);
 		expect(res.data).toBeUndefined();
@@ -64,7 +64,7 @@ describe('API Client request', () => {
 		};
 		vi.mocked(fetch).mockResolvedValueOnce(mockResponse as unknown as Response);
 
-		const res = await request<void>('POST', 'v1/test');
+		const res = await request<void>('POST', 'api/test');
 
 		expect(res.status).toBe(400);
 		expect(res.data).toBeUndefined();
@@ -85,7 +85,7 @@ describe('API Client request', () => {
 		};
 		vi.mocked(fetch).mockResolvedValueOnce(mockResponse as unknown as Response);
 
-		const res = await request<void>('GET', 'v1/test');
+		const res = await request<void>('GET', 'api/test');
 
 		expect(res.status).toBe(502);
 		expect(res.data).toBeUndefined();
@@ -98,7 +98,7 @@ describe('API Client request', () => {
 	it('should handle network fetch errors and log via console.warn', async () => {
 		vi.mocked(fetch).mockRejectedValueOnce(new TypeError('Load failed'));
 
-		const res = await request<void>('GET', 'v1/test');
+		const res = await request<void>('GET', 'api/test');
 
 		expect(res.status).toBe(500);
 		expect(res.data).toBeUndefined();

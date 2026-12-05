@@ -11,7 +11,7 @@ export async function addComment(
 		...getAuthHeaders()
 	};
 
-	return await request('POST', `v1/comments/${entityType}/${entityId}`, {
+	return await request('POST', `api/comments/${entityType}/${entityId}`, {
 		body: JSON.stringify({ message }),
 		headers
 	});
@@ -21,9 +21,9 @@ export async function getComments(
 	entityType: CommentEntityType,
 	entityId: string
 ): Promise<IResponse<ICommentList>> {
-	return await request('GET', `v1/comments/${entityType}/${entityId}`);
+	return await request('GET', `api/comments/${entityType}/${entityId}`);
 }
 
 export async function getRecentComments(): Promise<IResponse<ICommentList>> {
-	return await request('GET', 'v1/comments');
+	return await request('GET', 'api/comments');
 }

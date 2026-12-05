@@ -37,7 +37,7 @@ export async function getTree(id: string, nocache?: boolean): Promise<IResponse<
 		};
 	}
 
-	const res = await request<ISingleTree>('GET', `v1/trees/${id}`);
+	const res = await request<ISingleTree>('GET', `api/trees/${id}`);
 
 	if (res.status === 200 && res.data) {
 		addTrees([res.data]);
@@ -66,7 +66,7 @@ export async function getTreeFiles(id: string): Promise<IResponse<ITreeFile[]>> 
 }
 
 export async function getTreeDefaults(): Promise<IResponse<ITreeDefaults>> {
-	return await request<ITreeDefaults>('GET', 'v1/trees/defaults');
+	return await request<ITreeDefaults>('GET', 'api/trees/defaults');
 }
 
 export async function getMarkers(
@@ -87,7 +87,7 @@ export async function getMarkers(
 		params.set('search', search);
 	}
 
-	const res = await request<IMarkers>('GET', `v1/trees?${params.toString()}`);
+	const res = await request<IMarkers>('GET', `api/trees?${params.toString()}`);
 
 	if (res.status === 200 && res.data) {
 		addTrees(res.data.trees);
@@ -119,11 +119,11 @@ export async function getGeoJSON(
 		params.set('zoom', zoom.toString());
 	}
 
-	return await request<IMarkers>('GET', `v1/trees.geojson?${params.toString()}`);
+	return await request<IMarkers>('GET', `api/trees.geojson?${params.toString()}`);
 }
 
 export async function addTree(props: IAddTreesRequest): Promise<IResponse<ITreeList>> {
-	const res = await request<ITreeList>('POST', 'v1/trees', {
+	const res = await request<ITreeList>('POST', 'api/trees', {
 		body: JSON.stringify(props),
 		headers: {
 			'Content-Type': 'application/json',
@@ -142,7 +142,7 @@ export async function replaceTree(
 	id: string,
 	props: IReplaceTreeRequest
 ): Promise<IResponse<ITreeList>> {
-	const res = await request<ITreeList>('PUT', `v1/trees/${id}/replace`, {
+	const res = await request<ITreeList>('PUT', `api/trees/${id}/replace`, {
 		body: JSON.stringify(props),
 		headers: {
 			'Content-Type': 'application/json',
@@ -158,7 +158,7 @@ export async function replaceTree(
 }
 
 export async function updateTree(id: string, props: ITreeUpdatePayload): Promise<IResponse<ITree>> {
-	const res = await request<ITree>('PUT', `v1/trees/${id}`, {
+	const res = await request<ITree>('PUT', `api/trees/${id}`, {
 		body: JSON.stringify(props),
 		headers: {
 			'Content-Type': 'application/json',
@@ -175,7 +175,7 @@ export async function updateTree(id: string, props: ITreeUpdatePayload): Promise
 }
 
 export async function updateTreeHeight(id: string, value: number): Promise<IResponse<ITree>> {
-	const res = await request<ITree>('PUT', `v1/trees/${id}/height`, {
+	const res = await request<ITree>('PUT', `api/trees/${id}/height`, {
 		body: JSON.stringify({ value }),
 		headers: {
 			'Content-Type': 'application/json',
@@ -191,7 +191,7 @@ export async function updateTreeHeight(id: string, value: number): Promise<IResp
 }
 
 export async function updateTreeSpecies(id: string, species: string): Promise<IResponse<ITree>> {
-	const res = await request<ITree>('PATCH', `v1/trees/${id}`, {
+	const res = await request<ITree>('PATCH', `api/trees/${id}`, {
 		body: JSON.stringify({ species }),
 		headers: {
 			'Content-Type': 'application/json',
@@ -211,7 +211,7 @@ export async function updateTreeLocation(
 	lat: number,
 	lon: number
 ): Promise<IResponse<ITree>> {
-	const res = await request<ITree>('PUT', `v1/trees/${id}/location`, {
+	const res = await request<ITree>('PUT', `api/trees/${id}/location`, {
 		body: JSON.stringify({ lat, lon }),
 		headers: {
 			'Content-Type': 'application/json',
@@ -227,7 +227,7 @@ export async function updateTreeLocation(
 }
 
 export async function updateTreeDiameter(id: string, value: number): Promise<IResponse<ITree>> {
-	const res = await request<ITree>('PUT', `v1/trees/${id}/diameter`, {
+	const res = await request<ITree>('PUT', `api/trees/${id}/diameter`, {
 		body: JSON.stringify({ value }),
 		headers: {
 			'Content-Type': 'application/json',
@@ -246,7 +246,7 @@ export async function updateTreeCircumference(
 	id: string,
 	value: number
 ): Promise<IResponse<ITree>> {
-	const res = await request<ITree>('PUT', `v1/trees/${id}/circumference`, {
+	const res = await request<ITree>('PUT', `api/trees/${id}/circumference`, {
 		body: JSON.stringify({ value }),
 		headers: {
 			'Content-Type': 'application/json',
@@ -271,7 +271,7 @@ export async function updateTreeState(
 		payload.comment = comment.trim();
 	}
 
-	const res = await request<ITree>('PUT', `v1/trees/${id}/state`, {
+	const res = await request<ITree>('PUT', `api/trees/${id}/state`, {
 		body: JSON.stringify(payload),
 		headers: {
 			'Content-Type': 'application/json',
@@ -287,15 +287,15 @@ export async function updateTreeState(
 }
 
 export async function getTreeActors(id: string): Promise<IResponse<IUserList>> {
-	return await request('GET', `v1/trees/${id}/actors`);
+	return await request('GET', `api/trees/${id}/actors`);
 }
 
 export async function getTreeHistory(id: string): Promise<IResponse<IChangeList>> {
-	return await request('GET', `v1/trees/${id}/history`);
+	return await request('GET', `api/trees/${id}/history`);
 }
 
 export async function getNewTrees(): Promise<IResponse<ITreeList>> {
-	return await request('GET', 'v1/trees/new');
+	return await request('GET', 'api/trees/new');
 }
 
 export async function getUpdatedTrees({
@@ -313,7 +313,7 @@ export async function getUpdatedTrees({
 		params.set('cursor', cursor);
 	}
 
-	return await request('GET', `v1/trees/updated?${params.toString()}`);
+	return await request('GET', `api/trees/updated?${params.toString()}`);
 }
 
 export async function getLikedTrees({
@@ -331,7 +331,7 @@ export async function getLikedTrees({
 		params.set('cursor', cursor);
 	}
 
-	return await request('GET', `v1/trees/liked?${params.toString()}`, {
+	return await request('GET', `api/trees/liked?${params.toString()}`, {
 		headers: getAuthHeaders()
 	});
 }
@@ -340,7 +340,7 @@ export async function changeTreeThumbnail(
 	tree: string,
 	file: string
 ): Promise<IResponse<ISingleTree>> {
-	const res = await request<ISingleTree>('PUT', `v1/trees/${tree}/thumbnail`, {
+	const res = await request<ISingleTree>('PUT', `api/trees/${tree}/thumbnail`, {
 		body: JSON.stringify({ file }),
 		headers: {
 			'Content-Type': 'application/json',
@@ -356,13 +356,13 @@ export async function changeTreeThumbnail(
 }
 
 export async function getDuplicates(): Promise<IResponse<DuplicateList>> {
-	return await request<DuplicateList>('GET', 'v1/duplicates', {
+	return await request<DuplicateList>('GET', 'api/duplicates', {
 		headers: getAuthHeaders()
 	});
 }
 
 export async function mergeDuplicates(src: string, dst: string): Promise<IResponse<void>> {
-	return await request<void>('POST', 'v1/duplicates/merge', {
+	return await request<void>('POST', 'api/duplicates/merge', {
 		body: JSON.stringify({ src, dst }),
 		headers: {
 			'Content-Type': 'application/json',
@@ -385,7 +385,7 @@ export async function searchTrees(
 		search: query
 	});
 
-	const res = await request<ITreeList>('GET', `v1/trees?${params.toString()}`);
+	const res = await request<ITreeList>('GET', `api/trees?${params.toString()}`);
 
 	if (res.status === 200 && res.data) {
 		addTrees(res.data.trees);
@@ -404,7 +404,7 @@ export function getSearchTreesCSV(query: string, zoom?: number, bounds?: IBounds
 		search: query
 	});
 
-	return `${config.apiRoot}v1/trees/search.csv?${params.toString()}`;
+	return `${config.apiRoot}api/trees/search.csv?${params.toString()}`;
 }
 
 export function getSearchTreesGeoJSON(query: string, zoom?: number, bounds?: IBounds): string {
@@ -417,5 +417,5 @@ export function getSearchTreesGeoJSON(query: string, zoom?: number, bounds?: IBo
 		search: query
 	});
 
-	return `${config.apiRoot}v1/trees/search.geojson?${params.toString()}`;
+	return `${config.apiRoot}api/trees/search.geojson?${params.toString()}`;
 }

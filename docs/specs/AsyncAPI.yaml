@@ -113,7 +113,7 @@ operations:
     summary: Enqueue file processing
     description: |
       Sent after the client finishes an upload
-      (`POST /v1/upload/{id}/finish`). The file is marked `processing` before
+      (`POST /api/upload/{id}/finish`). The file is marked `processing` before
       the message is sent.
     tags:
       - name: Files
@@ -141,8 +141,8 @@ operations:
       - $ref: "#/channels/treesUpdates/messages/UpdateTreeAddress"
     summary: Enqueue tree address resolution
     description: |
-      Sent on tree creation (`POST /v1/trees`) and on a tree update that
-      clears the address (`PUT /v1/trees/{id}`). The tree row is written
+      Sent on tree creation (`POST /api/trees`) and on a tree update that
+      clears the address (`PUT /api/trees/{id}`). The tree row is written
       before the message is sent.
     tags:
       - name: Trees
@@ -168,9 +168,9 @@ operations:
       - $ref: "#/channels/treesUpdates/messages/AddPhoto"
     summary: Enqueue a tree photo attachment
     description: |
-      Sent when photos are added to a tree (`POST /v1/trees/{id}/photos`),
+      Sent when photos are added to a tree (`POST /api/trees/{id}/photos`),
       when a tree is created with files, and when a tree is replaced with
-      files (`PUT /v1/trees/{id}/replace`).
+      files (`PUT /api/trees/{id}/replace`).
     tags:
       - name: Trees
 
@@ -195,7 +195,7 @@ operations:
       - $ref: "#/channels/treesUpdates/messages/UpdateUserpic"
     summary: Enqueue a profile picture update
     description: |
-      Sent by `PATCH /v1/settings` when the request includes a picture file
+      Sent by `PATCH /api/settings` when the request includes a picture file
       id.
     tags:
       - name: Users
@@ -353,7 +353,7 @@ components:
       title: Update a profile picture
       summary: Set a user's picture from an uploaded file.
       description: |
-        Enqueued by `PATCH /v1/settings` when the request includes a picture
+        Enqueued by `PATCH /api/settings` when the request includes a picture
         file id. The handler uses the file's small variant.
       contentType: application/json
       bindings:
