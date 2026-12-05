@@ -24,6 +24,9 @@
 						{#each group.lines as line}
 							<div class="line-text">
 								{line.text}
+								{#if line.emphasis}
+									<em>{line.emphasis}</em>
+								{/if}
 								{#if line.link}
 									<a
 										href={line.link.href}

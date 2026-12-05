@@ -1,3 +1,4 @@
+import { locale as appLocale } from '$lib/locale';
 import { routes } from '$lib/routes';
 import { getUser } from '$lib/stores/userStore';
 import type { IChange } from '$lib/types';
@@ -6,6 +7,7 @@ import { locale } from './lang';
 
 export type HistoryLine = {
 	text: string;
+	emphasis?: string;
 	link?: {
 		label: string;
 		href: string;
@@ -26,6 +28,17 @@ type MutableGroup = HistoryGroup & {
 
 const toIsoDate = (timestampSeconds: number): string => {
 	return new Date(timestampSeconds * 1000).toISOString().slice(0, 10);
+};
+
+const HIDDEN_FIELDS = new Set(['thumbnail_id', 'thumbnail_file_id', 'lon']);
+
+const formatGirth = (value: string): string => {
+	const meters = Number(value);
+	if (!Number.isFinite(meters)) {
+		return value;
+	}
+
+	return appLocale.centimeters(Math.round(meters * 100).toString());
 };
 
 const formatChangeLine = (change: IChange): HistoryLine => {
@@ -58,6 +71,43 @@ const formatChangeLine = (change: IChange): HistoryLine => {
 		};
 	}
 
+	if (change.name === 'replaces') {
+		return {
+			text: locale.replacesTree(),
+			link: {
+				label: change.value,
+				href: routes.treeDetails(change.value)
+			}
+		};
+	}
+
+	if (change.name === 'species') {
+		return {
+			text: locale.identifiedAs(),
+			emphasis: change.value
+		};
+	}
+
+	if (change.name === 'height') {
+		return { text: locale.heightSetTo(appLocale.meters(change.value)) };
+	}
+
+	if (change.name === 'circumference') {
+		return { text: locale.girthSetTo(formatGirth(change.value)) };
+	}
+
+	if (change.name === 'diameter') {
+		return { text: locale.crownSpreadSetTo(appLocale.meters(change.value)) };
+	}
+
+	if (change.name === 'address') {
+		return { text: locale.addressSetTo(change.value) };
+	}
+
+	if (change.name === 'year') {
+		return { text: locale.plantingDateSetTo(change.value) };
+	}
+
 	return { text: locale.setField(change.name, change.value) };
 };
 
@@ -66,7 +116,7 @@ export const format = (changes: IChange[]): HistoryGroup[] => {
 	const resolveUser = get(getUser);
 
 	for (const change of changes) {
-		if (change.name === 'thumbnail_id' || change.name === 'lon') {
+		if (HIDDEN_FIELDS.has(change.name)) {
 			continue;
 		}
 

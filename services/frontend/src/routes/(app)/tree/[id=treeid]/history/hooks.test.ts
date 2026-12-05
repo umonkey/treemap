@@ -82,7 +82,7 @@ describe('change-list/hooks', () => {
 				date: '2024-06-02',
 				userId: 'user-1',
 				userName: 'John Doe',
-				lines: [{ text: 'Set "species" to "Quercus robur"' }]
+				lines: [{ text: 'Identified as', emphasis: 'Quercus robur' }]
 			},
 			{
 				date: '2024-06-01',
@@ -94,7 +94,7 @@ describe('change-list/hooks', () => {
 				date: '2024-06-01',
 				userId: 'user-2',
 				userName: 'Jane Smith',
-				lines: [{ text: 'Set "height" to "12"' }]
+				lines: [{ text: 'Height set to 12 m' }]
 			}
 		]);
 	});
@@ -129,7 +129,7 @@ describe('change-list/hooks', () => {
 		]);
 	});
 
-	it('excludes thumbnail_id changes both alongside other changes and when alone in a group', () => {
+	it('excludes thumbnail_id and thumbnail_file_id changes both alongside other changes and when alone', () => {
 		const day1 = Date.UTC(2024, 5, 1, 12, 0, 0) / 1000;
 		const day2 = Date.UTC(2024, 5, 2, 12, 0, 0) / 1000;
 
@@ -154,6 +154,13 @@ describe('change-list/hooks', () => {
 				value: 'thumb-2',
 				added_at: day2,
 				added_by: 'missing-user'
+			}),
+			makeChange({
+				id: 'c4',
+				name: 'thumbnail_file_id',
+				value: 'file-1',
+				added_at: day2,
+				added_by: 'missing-user'
 			})
 		];
 
@@ -164,7 +171,7 @@ describe('change-list/hooks', () => {
 				date: '2024-06-01',
 				userId: 'missing-user',
 				userName: '(unknown user)',
-				lines: [{ text: 'Set "height" to "10"' }]
+				lines: [{ text: 'Height set to 10 m' }]
 			}
 		]);
 	});
@@ -211,7 +218,7 @@ describe('change-list/hooks', () => {
 				date: '2024-06-01',
 				userId: 'missing-user',
 				userName: '(unknown user)',
-				lines: [{ text: 'Set new coordinates' }, { text: 'Set "height" to "10"' }]
+				lines: [{ text: 'Set new coordinates' }, { text: 'Height set to 10 m' }]
 			}
 		]);
 	});
@@ -294,6 +301,45 @@ describe('change-list/hooks', () => {
 						}
 					},
 					{ text: 'Removed "replaced_by"' }
+				]
+			}
+		]);
+	});
+
+	it('formats species, dimensions, address, replaces, and year', () => {
+		const day1 = Date.UTC(2024, 5, 1, 12, 0, 0) / 1000;
+
+		const changes: IChange[] = [
+			makeChange({ id: 'c1', name: 'species', value: 'Liquidambar', added_at: day1 }),
+			makeChange({ id: 'c2', name: 'height', value: '1.0', added_at: day1 }),
+			makeChange({ id: 'c3', name: 'circumference', value: '1.0', added_at: day1 }),
+			makeChange({ id: 'c4', name: 'diameter', value: '2.5', added_at: day1 }),
+			makeChange({ id: 'c5', name: 'address', value: 'Teryan street', added_at: day1 }),
+			makeChange({ id: 'c6', name: 'replaces', value: '12345', added_at: day1 }),
+			makeChange({ id: 'c7', name: 'year', value: '2026', added_at: day1 })
+		];
+
+		const formatted = format(changes);
+
+		expect(formatted).toStrictEqual([
+			{
+				date: '2024-06-01',
+				userId: 'user-1',
+				userName: 'John Doe',
+				lines: [
+					{ text: 'Identified as', emphasis: 'Liquidambar' },
+					{ text: 'Height set to 1.0 m' },
+					{ text: 'Girth set to 100 cm' },
+					{ text: 'Crown spread set to 2.5 m' },
+					{ text: 'Address set to Teryan street' },
+					{
+						text: 'Replaces tree',
+						link: {
+							label: '12345',
+							href: '/tree/12345'
+						}
+					},
+					{ text: 'Planting date set to 2026' }
 				]
 			}
 		]);

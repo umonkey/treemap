@@ -65,7 +65,8 @@ describe('ChangeList', () => {
 		expect(items[1]?.querySelector('.timeline .line')).toBeNull();
 
 		// Newest group first
-		expect(items[0]?.textContent).toContain('Set "species" to "Acer"');
+		expect(items[0]?.textContent?.replace(/\s+/g, ' ').trim()).toContain('Identified as Acer');
+		expect(items[0]?.querySelector('em')?.textContent).toBe('Acer');
 		expect(items[0]?.querySelector('.attribution')?.textContent?.trim()).toBe(
 			'(unknown user) · 2024-06-02'
 		);
@@ -139,5 +140,30 @@ describe('ChangeList', () => {
 		expect(link?.getAttribute('target')).toBeNull();
 		expect(link?.getAttribute('rel')).toBeNull();
 		expect(link?.textContent).toBe('another tree');
+	});
+
+	it('renders replaces changes as an internal link to the replaced tree', () => {
+		const changes: IChange[] = [
+			{
+				id: 'c1',
+				tree_id: 'tree-1',
+				name: 'replaces',
+				value: '12345',
+				added_at: Date.UTC(2024, 5, 1, 10, 0, 0) / 1000,
+				added_by: 'missing-user'
+			}
+		];
+
+		const { container } = render(ChangeList, {
+			props: { changes }
+		});
+
+		const line = container.querySelector('.line-text');
+		expect(line?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Replaces tree 12345');
+
+		const link = line?.querySelector('a');
+		expect(link).not.toBeNull();
+		expect(link?.getAttribute('href')).toBe('/tree/12345');
+		expect(link?.textContent).toBe('12345');
 	});
 });
