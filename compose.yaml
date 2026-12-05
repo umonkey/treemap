@@ -23,14 +23,6 @@ services:
       - var:/app/var
     env_file:
       - secrets/chatbot.env
-    environment:
-      - CHATBOT_DATABASE=/app/var/database.sqlite
-      - FILES_BUCKET=${FILES_BUCKET:-treemap}
-      - FILES_REGION=${FILES_REGION:-fra1}
-      - FILES_ENDPOINT=${FILES_ENDPOINT:-https://fra1.digitaloceanspaces.com}
-      - FILES_BASE_URL=${FILES_BASE_URL:-https://treemap.fra1.cdn.digitaloceanspaces.com/}
-      - WEBSITE_URL=http://localhost:5173
-      - RUST_LOG=info,chatbot=debug
     depends_on:
       - backend
 
@@ -50,8 +42,6 @@ services:
       - osm-bot-var:/app/var
     env_file:
       - secrets/osm-bot.env
-    environment:
-      - RUST_LOG=info
     depends_on:
       - backend
     healthcheck:
@@ -76,8 +66,6 @@ services:
       - var:/app/var
     env_file:
       - secrets/backend.env
-    environment:
-      - RUST_LOG=info,treemap=debug,treemap::infra::database::sqlite_database=info
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
       interval: 30s

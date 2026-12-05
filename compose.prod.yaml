@@ -1,6 +1,4 @@
 # This file runs the production environment on a virtual server.
-
-
 name: trees
 
 services:
@@ -14,10 +12,6 @@ services:
       - var:/app/var
     env_file:
       - secrets/backend.env
-    environment:
-      - RUST_LOG=info
-      - SENTRY_DSN=${SENTRY_DSN:-}
-      - SENTRY_TRACES_SAMPLE_RATE=${SENTRY_TRACES_SAMPLE_RATE:-0.1}
     ulimits:
       nofile:
         soft: 65535
@@ -43,8 +37,6 @@ services:
       - osm-bot-var:/app/var
     env_file:
       - secrets/osm-bot.env
-    environment:
-      - RUST_LOG=info
     depends_on:
       - backend
     healthcheck:
@@ -62,14 +54,6 @@ services:
       - var:/app/var
     env_file:
       - secrets/chatbot.env
-    environment:
-      - CHATBOT_DATABASE=/app/var/database.sqlite
-      - FILES_BUCKET=${FILES_BUCKET}
-      - FILES_REGION=${FILES_REGION}
-      - FILES_ENDPOINT=${FILES_ENDPOINT}
-      - FILES_BASE_URL=${FILES_BASE_URL}
-      - WEBSITE_URL=https://yerevan.treemaps.app
-      - RUST_LOG=info
     depends_on:
       - backend
 
@@ -84,8 +68,8 @@ services:
     volumes:
       - caddy_data:/data
       - caddy_config:/config
-    environment:
-      - CLOUDFLARE_API_TOKEN=${CLOUDFLARE_API_TOKEN}
+    env_file:
+      - secrets/caddy.env
     depends_on:
       - backend
     ulimits:
