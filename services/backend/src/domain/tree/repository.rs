@@ -364,7 +364,7 @@ impl TreeRepository {
 
         let query = UpdateQuery::new(TABLE)
             .with_condition("id", Value::from(old_id as i64))
-            .with_value("state", Value::from("gone".to_string()))
+            .with_value("state", Value::from("replaced".to_string()))
             .with_value("replaced_by", Value::from(new_id as i64))
             .with_value("updated_at", Value::from(get_timestamp() as i64))
             .with_value("updated_by", Value::from(user_id as i64));
@@ -379,7 +379,7 @@ impl TreeRepository {
                 user_id,
                 correlation,
                 vec![
-                    Change::text("state", Some(old.state.as_str()), "gone"),
+                    Change::text("state", Some(old.state.as_str()), "replaced"),
                     Change::id("replaced_by", old.replaced_by, new_id),
                 ],
             )
@@ -946,6 +946,14 @@ mod tests {
 
         assert_eq!(old_replaced.1.as_deref(), Some(correlation));
         assert_eq!(new_created.1.as_deref(), Some(correlation));
+
+        let old_tree = repo
+            .get(20)
+            .await
+            .expect("Error fetching old tree.")
+            .expect("Old tree not found.");
+        assert_eq!(old_tree.state, TreeState::Replaced);
+        assert_eq!(old_tree.replaced_by, Some(21));
     }
 
     #[tokio::test]
