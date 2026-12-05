@@ -9,6 +9,7 @@ pub mod export;
 pub mod google_auth;
 pub mod logs;
 pub mod nominatim;
+pub mod openrouter;
 pub mod photon;
 pub mod queue;
 pub mod secrets;

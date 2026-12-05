@@ -32,7 +32,9 @@ The backend automatically initializes an empty database and applies any pending 
 
 ## Secrets
 
-API keys and tokens cannot be stored in the config file. Instead, they are read from the environment variables or files under `/run/secrets` with the same name. The backend supports the following secrets: FILES_KEY, FILES_SECRET, TURSO_TOKEN, JWT_SECRET, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_SECRET, FROM_EMAIL.
+API keys and tokens cannot be stored in the config file. Instead, they are read from the environment variables or files under `/run/secrets` with the same name. The backend supports the following secrets: FILES_KEY, FILES_SECRET, TURSO_TOKEN, JWT_SECRET, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_SECRET, FROM_EMAIL, OPENROUTER_API_KEY.
+
+`OPENROUTER_API_KEY` is optional and enables automated AI photo classification via OpenRouter. When unset, photo classification is skipped. The model can be overridden with `openrouter_model` in `config.toml` (defaults to `google/gemini-2.5-flash-lite`).
 
 The OpenStreetMap sync service has its own two secrets; see [OpenStreetMap sync](#openstreetmap-sync) below.
 

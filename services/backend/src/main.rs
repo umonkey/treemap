@@ -26,6 +26,7 @@ fn usage() {
     println!("  scan-panoramas          -- scan and calculate file sizes for panoramas");
     println!("  serve                   -- run the web server");
     println!("  storage-sync            -- snapshot object storage inventory");
+    println!("  tag-images N            -- classify up to N untagged photos via OpenRouter");
     println!("  update-tree-address N   -- update street address for a single tree");
     println!("  update-tree-addresses   -- update street address for all trees");
     println!("  upload-files            -- move local files to S3");
@@ -67,6 +68,7 @@ async fn run(command: &str) -> crate::types::Result<()> {
     match command {
         "serve" => serve_command().await,
         "storage-sync" => storage_sync_command().await,
+        "tag-images" => tag_images_command().await,
         "backup-database" => backup_database_command().await,
         "create-api-token" => create_api_token_command().await,
         "revoke-api-token" => revoke_api_token_command().await,

@@ -80,6 +80,8 @@ services:
       - "8000:8000"
     volumes:
       - var:/app/var
+    env_file:
+      - secrets/backend.env
     environment:
       - RUST_LOG=info,treemap=debug,treemap::infra::database::sqlite_database=info
       - TREEMAP_CONFIG=/app/config.toml.dev

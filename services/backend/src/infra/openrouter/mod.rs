@@ -1,0 +1,465 @@
+//! OpenRouter vision API client for automated tree photo classification.
+
+use crate::services::{Context, Injectable};
+use crate::types::{Error, Result};
+use reqwest::header::{AUTHORIZATION, CONTENT_TYPE};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::time::Duration;
+
+const OPENROUTER_API_URL: &str = "https://openrouter.ai/api/v1/chat/completions";
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+
+const SYSTEM_PROMPT: &str = "\
+You classify photos uploaded to a community tree-mapping platform.
+Choose exactly one primary category:
+- whole_tree: full tree or most of the crown and trunk visible
+- bark: close-up of trunk bark or stem surface
+- leaf: close-up of leaves, foliage, or needles
+- flower: close-up of blossoms or inflorescences
+- fruit: close-up of fruits, nuts, cones, or seeds
+- tree_pit: soil, sidewalk cutout, grate, mulching, or root flare around the base
+- damage: visible injury, disease, pests, fungal fruiting bodies, broken branches, or vandalism
+- stump: cut or dead tree stump
+- irrelevant: non-tree/non-plant subject (selfies, cars, buildings, screenshots) or unusable/blurry/dark photo
+- other: valid tree-related photo that does not fit any named category above
+
+Tie-breaking rules:
+- If damage or disease is a prominent subject of the photo, prefer damage over other categories.
+- Use irrelevant for photos that are not about trees/plants or are too blurry or dark to interpret.
+- Use other only for valid tree-related photos that do not fit the named categories.
+
+Also return:
+- tags: short lowercase snake_case secondary tags for notable attributes (e.g. street_tree, young_tree, autumn_foliage, pruning, dry_soil).
+- description: a concise 1-2 sentence description in English of what is visible in the photo.";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ImageCategory {
+    WholeTree,
+    Bark,
+    Leaf,
+    Flower,
+    Fruit,
+    TreePit,
+    Damage,
+    Stump,
+    Irrelevant,
+    Other,
+}
+
+impl ImageCategory {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::WholeTree => "whole_tree",
+            Self::Bark => "bark",
+            Self::Leaf => "leaf",
+            Self::Flower => "flower",
+            Self::Fruit => "fruit",
+            Self::TreePit => "tree_pit",
+            Self::Damage => "damage",
+            Self::Stump => "stump",
+            Self::Irrelevant => "irrelevant",
+            Self::Other => "other",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImageClassification {
+    pub category: ImageCategory,
+    pub tags: Vec<String>,
+    pub description: String,
+    pub model: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct ChatCompletionResponse {
+    choices: Vec<ChatChoice>,
+    model: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ChatChoice {
+    message: ChatMessage,
+}
+
+#[derive(Debug, Deserialize)]
+struct ChatMessage {
+    content: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawClassification {
+    category: ImageCategory,
+    tags: Vec<String>,
+    description: String,
+}
+
+pub struct OpenRouterClient {
+    http: reqwest::Client,
+    api_key: Option<String>,
+    model: String,
+}
+
+impl OpenRouterClient {
+    pub fn new(api_key: Option<String>, model: String) -> Self {
+        let http = reqwest::Client::builder()
+            .timeout(REQUEST_TIMEOUT)
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
+
+        let api_key = api_key.and_then(|key| {
+            let trimmed = key.trim();
+
+            if trimmed.is_empty() {
+                None
+            } else {
+                Some(trimmed.to_string())
+            }
+        });
+
+        Self {
+            http,
+            api_key,
+            model,
+        }
+    }
+
+    pub fn is_configured(&self) -> bool {
+        self.api_key.is_some()
+    }
+
+    pub fn model(&self) -> &str {
+        &self.model
+    }
+
+    pub async fn classify_image(&self, jpeg_bytes: &[u8]) -> Result<ImageClassification> {
+        let api_key = self
+            .api_key
+            .as_deref()
+            .ok_or_else(|| Error::Config("OPENROUTER_API_KEY is not configured".to_string()))?;
+
+        let payload = build_request_payload(&self.model, jpeg_bytes);
+
+        let response = self
+            .http
+            .post(OPENROUTER_API_URL)
+            .header(AUTHORIZATION, format!("Bearer {api_key}"))
+            .header(CONTENT_TYPE, "application/json")
+            .json(&payload)
+            .send()
+            .await
+            .map_err(|e| Error::Io(format!("OpenRouter request failed: {e}")))?;
+
+        let status = response.status();
+
+        let body = response
+            .text()
+            .await
+            .map_err(|e| Error::Io(format!("Failed to read OpenRouter response body: {e}")))?;
+
+        if !status.is_success() {
+            return Err(Error::Io(format!(
+                "OpenRouter returned HTTP {status}: {body}"
+            )));
+        }
+
+        parse_classification_response(&body, &self.model)
+    }
+}
+
+impl Injectable for OpenRouterClient {
+    fn inject(ctx: &dyn Context) -> Result<Self> {
+        let config = ctx.config();
+        let secrets = ctx.secrets();
+
+        Ok(Self::new(
+            secrets.openrouter_api_key.clone(),
+            config.openrouter_model.clone(),
+        ))
+    }
+}
+
+fn build_request_payload(model: &str, jpeg_bytes: &[u8]) -> Value {
+    let encoded = encode_base64(jpeg_bytes);
+    let data_url = format!("data:image/jpeg;base64,{encoded}");
+
+    json!({
+        "model": model,
+        "reasoning": {
+            "effort": "none"
+        },
+        "messages": [
+            {
+                "role": "system",
+                "content": SYSTEM_PROMPT
+            },
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": "Classify this uploaded tree-mapping photo."
+                    },
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": data_url
+                        }
+                    }
+                ]
+            }
+        ],
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+                "name": "image_classification",
+                "strict": true,
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "category": {
+                            "type": "string",
+                            "enum": [
+                                "whole_tree",
+                                "bark",
+                                "leaf",
+                                "flower",
+                                "fruit",
+                                "tree_pit",
+                                "damage",
+                                "stump",
+                                "irrelevant",
+                                "other"
+                            ]
+                        },
+                        "tags": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "description": {
+                            "type": "string"
+                        }
+                    },
+                    "required": ["category", "tags", "description"],
+                    "additionalProperties": false
+                }
+            }
+        }
+    })
+}
+
+fn parse_classification_response(body: &str, default_model: &str) -> Result<ImageClassification> {
+    let completion: ChatCompletionResponse = serde_json::from_str(body)
+        .map_err(|e| Error::Io(format!("Failed to parse OpenRouter completion JSON: {e}")))?;
+
+    let choice = completion
+        .choices
+        .into_iter()
+        .next()
+        .ok_or_else(|| Error::Io("OpenRouter response contained no choices".to_string()))?;
+
+    let raw_content = choice
+        .message
+        .content
+        .ok_or_else(|| Error::Io("OpenRouter response choice had empty content".to_string()))?;
+
+    let cleaned_content = strip_markdown_fence(&raw_content);
+
+    let parsed: RawClassification = serde_json::from_str(cleaned_content).map_err(|e| {
+        Error::Io(format!(
+            "Failed to parse OpenRouter classification payload: {e}"
+        ))
+    })?;
+
+    let tags = parsed
+        .tags
+        .into_iter()
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty())
+        .collect();
+
+    let model = completion
+        .model
+        .filter(|m| !m.trim().is_empty())
+        .unwrap_or_else(|| default_model.to_string());
+
+    Ok(ImageClassification {
+        category: parsed.category,
+        tags,
+        description: parsed.description.trim().to_string(),
+        model,
+    })
+}
+
+fn strip_markdown_fence(content: &str) -> &str {
+    let trimmed = content.trim();
+
+    let Some(without_prefix) = trimmed.strip_prefix("```") else {
+        return trimmed;
+    };
+
+    let after_lang = match without_prefix.find('\n') {
+        Some(idx) => &without_prefix[idx + 1..],
+        None => without_prefix,
+    };
+
+    after_lang
+        .strip_suffix("```")
+        .unwrap_or(after_lang)
+        .trim()
+}
+
+fn encode_base64(input: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+    let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
+
+    for chunk in input.chunks(3) {
+        let b0 = chunk[0] as usize;
+        let b1 = chunk.get(1).copied().unwrap_or(0) as usize;
+        let b2 = chunk.get(2).copied().unwrap_or(0) as usize;
+        let triple = (b0 << 16) | (b1 << 8) | b2;
+
+        out.push(TABLE[(triple >> 18) & 0x3f] as char);
+        out.push(TABLE[(triple >> 12) & 0x3f] as char);
+
+        if chunk.len() > 1 {
+            out.push(TABLE[(triple >> 6) & 0x3f] as char);
+        } else {
+            out.push('=');
+        }
+
+        if chunk.len() > 2 {
+            out.push(TABLE[triple & 0x3f] as char);
+        } else {
+            out.push('=');
+        }
+    }
+
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_image_category_serialization() {
+        let cases = [
+            (ImageCategory::WholeTree, "whole_tree"),
+            (ImageCategory::Bark, "bark"),
+            (ImageCategory::Leaf, "leaf"),
+            (ImageCategory::Flower, "flower"),
+            (ImageCategory::Fruit, "fruit"),
+            (ImageCategory::TreePit, "tree_pit"),
+            (ImageCategory::Damage, "damage"),
+            (ImageCategory::Stump, "stump"),
+            (ImageCategory::Irrelevant, "irrelevant"),
+            (ImageCategory::Other, "other"),
+        ];
+
+        for (variant, expected) in cases {
+            assert_eq!(variant.as_str(), expected);
+
+            let serialized = serde_json::to_string(&variant).unwrap();
+            assert_eq!(serialized, format!("\"{expected}\""));
+
+            let deserialized: ImageCategory = serde_json::from_str(&serialized).unwrap();
+            assert_eq!(deserialized, variant);
+        }
+    }
+
+    #[test]
+    fn test_is_configured() {
+        let unconfigured = OpenRouterClient::new(None, "google/gemini-2.5-flash-lite".to_string());
+        assert!(!unconfigured.is_configured());
+        assert_eq!(unconfigured.model(), "google/gemini-2.5-flash-lite");
+
+        let blank = OpenRouterClient::new(
+            Some("   ".to_string()),
+            "google/gemini-2.5-flash-lite".to_string(),
+        );
+        assert!(!blank.is_configured());
+
+        let configured = OpenRouterClient::new(
+            Some("sk-or-test".to_string()),
+            "google/gemini-2.5-flash-lite".to_string(),
+        );
+        assert!(configured.is_configured());
+    }
+
+    #[test]
+    fn test_parse_structured_json_response() {
+        let body = r#"{
+            "model": "google/gemini-2.5-flash-lite",
+            "choices": [
+                {
+                    "message": {
+                        "content": "{\"category\":\"whole_tree\",\"tags\":[\"street_tree\",\"summer_foliage\",\"\"],\"description\":\"A mature deciduous tree growing along a city sidewalk.\"}"
+                    }
+                }
+            ]
+        }"#;
+
+        let parsed =
+            parse_classification_response(body, "google/gemini-2.5-flash-lite").unwrap();
+
+        assert_eq!(parsed.category, ImageCategory::WholeTree);
+        assert_eq!(parsed.tags, vec!["street_tree", "summer_foliage"]);
+        assert_eq!(
+            parsed.description,
+            "A mature deciduous tree growing along a city sidewalk."
+        );
+        assert_eq!(parsed.model, "google/gemini-2.5-flash-lite");
+    }
+
+    #[test]
+    fn test_parse_markdown_fenced_response() {
+        let body = r#"{
+            "choices": [
+                {
+                    "message": {
+                        "content": "```json\n{\"category\":\"damage\",\"tags\":[\"bark_wound\"],\"description\":\"Deep vertical crack on the lower trunk.\"}\n```"
+                    }
+                }
+            ]
+        }"#;
+
+        let parsed =
+            parse_classification_response(body, "google/gemini-2.5-flash-lite").unwrap();
+
+        assert_eq!(parsed.category, ImageCategory::Damage);
+        assert_eq!(parsed.tags, vec!["bark_wound"]);
+        assert_eq!(
+            parsed.description,
+            "Deep vertical crack on the lower trunk."
+        );
+        assert_eq!(parsed.model, "google/gemini-2.5-flash-lite");
+    }
+
+    #[test]
+    fn test_build_request_payload_disables_reasoning_and_sets_schema() {
+        let payload = build_request_payload("google/gemini-2.5-flash-lite", b"abc");
+
+        assert_eq!(payload["model"], "google/gemini-2.5-flash-lite");
+        assert_eq!(payload["reasoning"]["effort"], "none");
+        assert_eq!(payload["response_format"]["type"], "json_schema");
+        assert_eq!(
+            payload["messages"][1]["content"][1]["image_url"]["url"],
+            "data:image/jpeg;base64,YWJj"
+        );
+    }
+
+    #[test]
+    fn test_encode_base64() {
+        assert_eq!(encode_base64(b""), "");
+        assert_eq!(encode_base64(b"f"), "Zg==");
+        assert_eq!(encode_base64(b"fo"), "Zm8=");
+        assert_eq!(encode_base64(b"foo"), "Zm9v");
+        assert_eq!(encode_base64(b"foobar"), "Zm9vYmFy");
+    }
+}

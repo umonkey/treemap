@@ -3,9 +3,10 @@
 use super::models::{File, FileDetails, FileKind, FileStatus, FileVariant};
 use super::repository::FileRepository;
 use crate::infra::config::Config;
+use crate::infra::openrouter::OpenRouterClient;
 use crate::infra::queue::Queue;
 use crate::infra::storage::FileBucket;
-use crate::services::queue_consumer::ProcessFileMessage;
+use crate::services::queue_consumer::{ProcessFileMessage, TagImageMessage};
 use crate::services::{Context, Injectable, ThumbnailerService};
 use crate::types::{Error, Result};
 use crate::utils::{get_timestamp, get_unique_id};
@@ -20,6 +21,7 @@ pub struct FileService {
     storage: Arc<FileBucket>,
     queue: Arc<Queue>,
     thumbnailer: Arc<ThumbnailerService>,
+    openrouter: Arc<OpenRouterClient>,
     config: Arc<Config>,
 }
 
@@ -176,6 +178,11 @@ impl FileService {
 
                 info!("File {id} processed and ready.");
 
+                if file.kind == FileKind::Photo && self.openrouter.is_configured() {
+                    let message = TagImageMessage { id };
+                    self.queue.push(&message.encode()).await?;
+                }
+
                 Ok(())
             }
 
@@ -238,6 +245,57 @@ impl FileService {
 
         Ok(())
     }
+
+    /// Classify a ready photo via OpenRouter and persist its AI metadata.
+    pub async fn tag_image(&self, id: u64) -> Result<()> {
+        if !self.openrouter.is_configured() {
+            return Ok(());
+        }
+
+        let file = match self.files.get(id).await? {
+            Some(file) => file,
+            None => return Ok(()),
+        };
+
+        if file.is_deleted()
+            || file.kind != FileKind::Photo
+            || file.status != FileStatus::Ready
+            || file.ai_category.is_some()
+        {
+            return Ok(());
+        }
+
+        let small = match self.files.get_variant(id, "small").await? {
+            Some(variant) => variant,
+            None => return Ok(()),
+        };
+
+        let bytes = self.storage.read_file_at(&small.key).await?;
+        let classification = self.openrouter.classify_image(&bytes).await?;
+
+        let tags_json = serde_json::to_string(&classification.tags).map_err(|e| {
+            Error::Io(format!("Failed to serialize AI tags for file {id}: {e}"))
+        })?;
+
+        self.files
+            .update_ai_tags(
+                id,
+                classification.category.as_str(),
+                &tags_json,
+                &classification.description,
+                &classification.model,
+                get_timestamp(),
+            )
+            .await?;
+
+        info!(
+            "File {id} tagged as {} (model={}).",
+            classification.category.as_str(),
+            classification.model
+        );
+
+        Ok(())
+    }
 }
 
 impl Injectable for FileService {
@@ -247,6 +305,7 @@ impl Injectable for FileService {
             storage: ctx.storage(),
             queue: ctx.queue(),
             thumbnailer: Arc::new(ctx.build::<ThumbnailerService>()?),
+            openrouter: Arc::new(ctx.build::<OpenRouterClient>()?),
             config: ctx.config(),
         })
     }

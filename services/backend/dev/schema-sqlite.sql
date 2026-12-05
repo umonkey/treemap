@@ -373,8 +373,15 @@ CREATE TABLE IF NOT EXISTS `files` (
     `created_by` INTEGER NOT NULL,
     `ready_at` INTEGER,
     `deleted_at` INTEGER,
-    `deleted_by` INTEGER
+    `deleted_by` INTEGER,
+    `ai_category` TEXT,
+    `ai_tags` TEXT,
+    `ai_description` TEXT,
+    `ai_model` TEXT,
+    `ai_tagged_at` INTEGER
 );
+
+CREATE INDEX IF NOT EXISTS `idx_files_ai_category` ON `files` (`ai_category`);
 
 CREATE TABLE IF NOT EXISTS `files_variants` (
     `file_id` INTEGER NOT NULL,

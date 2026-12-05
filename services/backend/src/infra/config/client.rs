@@ -75,6 +75,10 @@ pub struct Config {
     pub sqs_url: Option<String>,
     pub batch_job_queue: Option<String>,
     pub batch_log_group: Option<String>,
+
+    // OpenRouter AI vision classification.
+    #[serde(default = "default_openrouter_model")]
+    pub openrouter_model: String,
 }
 
 impl Config {
@@ -190,6 +194,10 @@ fn default_sqlite_path() -> String {
 
 fn default_secrets_path() -> String {
     "/run/secrets".to_string()
+}
+
+fn default_openrouter_model() -> String {
+    "google/gemini-2.5-flash-lite".to_string()
 }
 
 #[cfg(test)]

@@ -325,6 +325,15 @@ Table files {
   ready_at int
   deleted_at int
   deleted_by int
+  ai_category text [note: 'whole_tree | bark | leaf | flower | fruit | tree_pit | damage | stump | irrelevant | other']
+  ai_tags text [note: 'JSON array of secondary labels']
+  ai_description text
+  ai_model text
+  ai_tagged_at int
+
+  Indexes {
+    ai_category
+  }
 }
 
 Table files_variants {

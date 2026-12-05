@@ -123,6 +123,15 @@ impl QueueCommand {
                 )))
             }
 
+            "TagImage" => {
+                let id = params["id"].as_u64().ok_or("missing id").map_err(|e| {
+                    error!("Error extracting file id: {e}, payload={json}");
+                    Error::Queue
+                })?;
+
+                Ok(Some(QueueCommand::TagImage(TagImageMessage { id })))
+            }
+
             _ => {
                 error!("Could not parse message: {json}");
                 Ok(None)
@@ -223,6 +232,33 @@ mod tests {
     }
 
     #[test]
+    fn test_decode_tag_image() {
+        let json = r#"{"command":"TagImage","params":{"id":12345}}"#;
+
+        let command = QueueCommand::decode(json)
+            .expect("Error parsing command.")
+            .expect("No command found.");
+
+        match command {
+            QueueCommand::TagImage(message) => {
+                assert_eq!(message.id, 12345);
+            }
+
+            _ => panic!("Expected TagImage, got {command:?}"),
+        }
+    }
+
+    #[test]
+    fn test_encode_tag_image() {
+        let message = TagImageMessage { id: 12345 };
+
+        assert_eq!(
+            message.encode(),
+            r#"{"command":"TagImage","params":{"id":12345}}"#
+        );
+    }
+
+    #[test]
     fn test_every_command_decodes() {
         let messages = [
             (ProcessFileMessage { id: 12345 }.encode(), "process_file"),
@@ -258,6 +294,7 @@ mod tests {
                 .encode(),
                 "download_panorama_logs",
             ),
+            (TagImageMessage { id: 12345 }.encode(), "tag_image"),
         ];
 
         for (json, expected_name) in messages {
@@ -294,6 +331,7 @@ mod tests {
                 log_stream: "extract-1".to_string(),
             }
             .encode(),
+            TagImageMessage { id: 1 }.encode(),
         ];
 
         let mut distinct = std::collections::HashSet::new();

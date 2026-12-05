@@ -40,6 +40,12 @@ pub struct DownloadPanoramaLogsMessage {
     pub log_stream: String,
 }
 
+// Classify a ready photo via OpenRouter and store AI tags.
+#[derive(Debug, Deserialize, Serialize)]
+pub struct TagImageMessage {
+    pub id: u64,
+}
+
 #[allow(dead_code)]
 #[derive(Debug, Serialize)]
 pub enum QueueCommand {
@@ -49,6 +55,7 @@ pub enum QueueCommand {
     UpdateUserpic(UpdateUserpicMessage),
     UpdatePanoramaStats(UpdatePanoramaStatsMessage),
     DownloadPanoramaLogs(DownloadPanoramaLogsMessage),
+    TagImage(TagImageMessage),
 }
 
 impl QueueCommand {
@@ -61,6 +68,7 @@ impl QueueCommand {
             QueueCommand::UpdateUserpic(_) => "update_userpic",
             QueueCommand::UpdatePanoramaStats(_) => "update_panorama_stats",
             QueueCommand::DownloadPanoramaLogs(_) => "download_panorama_logs",
+            QueueCommand::TagImage(_) => "tag_image",
         }
     }
 }
@@ -134,6 +142,18 @@ impl DownloadPanoramaLogsMessage {
             "params": {
                 "id": self.id,
                 "log_stream": self.log_stream,
+            },
+        })
+        .to_string()
+    }
+}
+
+impl TagImageMessage {
+    pub fn encode(&self) -> String {
+        json!({
+            "command": "TagImage",
+            "params": {
+                "id": self.id,
             },
         })
         .to_string()

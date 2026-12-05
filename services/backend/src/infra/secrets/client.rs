@@ -37,6 +37,9 @@ pub struct Secrets {
     pub smtp_user: Option<String>,
     pub smtp_secret: Option<String>,
     pub from_email: Option<String>,
+
+    // OpenRouter AI vision classification.
+    pub openrouter_api_key: Option<String>,
 }
 
 impl Secrets {
@@ -64,6 +67,7 @@ impl Secrets {
                 .or_else(|| Self::get(path, "SECRET"))
                 .or_else(|| Self::get(path, "SMTP_PASSWORD")),
             from_email: Self::get(path, "FROM_EMAIL").or_else(|| Self::get(path, "SMTP_FROM")),
+            openrouter_api_key: Self::get(path, "OPENROUTER_API_KEY"),
         })
     }
 

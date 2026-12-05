@@ -168,6 +168,10 @@ impl QueueConsumer {
                     .download(message.id, &message.log_stream)
                     .await?;
             }
+
+            QueueCommand::TagImage(message) => {
+                self.files.tag_image(message.id).await?;
+            }
         }
 
         Ok(())

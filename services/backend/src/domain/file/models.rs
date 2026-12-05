@@ -70,6 +70,11 @@ pub struct File {
     pub ready_at: Option<u64>,
     pub deleted_at: Option<u64>,
     pub deleted_by: Option<u64>,
+    pub ai_category: Option<String>,
+    pub ai_tags: Option<String>,
+    pub ai_description: Option<String>,
+    pub ai_model: Option<String>,
+    pub ai_tagged_at: Option<u64>,
 }
 
 impl File {
@@ -84,6 +89,11 @@ impl File {
             ready_at: attributes.get_u64("ready_at")?,
             deleted_at: attributes.get_u64("deleted_at")?,
             deleted_by: attributes.get_u64("deleted_by")?,
+            ai_category: attributes.get_string("ai_category")?,
+            ai_tags: attributes.get_string("ai_tags")?,
+            ai_description: attributes.get_string("ai_description")?,
+            ai_model: attributes.get_string("ai_model")?,
+            ai_tagged_at: attributes.get_u64("ai_tagged_at")?,
         })
     }
 
@@ -107,6 +117,17 @@ impl File {
             ("ready_at".to_string(), Value::from(self.ready_at)),
             ("deleted_at".to_string(), Value::from(self.deleted_at)),
             ("deleted_by".to_string(), Value::from(self.deleted_by)),
+            (
+                "ai_category".to_string(),
+                Value::from(self.ai_category.clone()),
+            ),
+            ("ai_tags".to_string(), Value::from(self.ai_tags.clone())),
+            (
+                "ai_description".to_string(),
+                Value::from(self.ai_description.clone()),
+            ),
+            ("ai_model".to_string(), Value::from(self.ai_model.clone())),
+            ("ai_tagged_at".to_string(), Value::from(self.ai_tagged_at)),
         ])
     }
 

@@ -1,6 +1,6 @@
 //! Access to the `files` and `files_variants` tables.
 
-use super::models::{File, FileDetails, FileStatus, FileVariant};
+use super::models::{File, FileDetails, FileKind, FileStatus, FileVariant};
 use crate::infra::database::{Database, InsertQuery, SelectQuery, UpdateQuery, Value};
 use crate::services::{Context, Injectable};
 use crate::types::*;
@@ -96,6 +96,44 @@ impl FileRepository {
         self.db.update(query).await?;
 
         Ok(())
+    }
+
+    pub async fn update_ai_tags(
+        &self,
+        id: u64,
+        category: &str,
+        tags_json: &str,
+        description: &str,
+        model: &str,
+        tagged_at: u64,
+    ) -> Result<()> {
+        let query = UpdateQuery::new(FILES)
+            .with_condition("id", Value::from(id as i64))
+            .with_value("ai_category", Value::from(category))
+            .with_value("ai_tags", Value::from(tags_json))
+            .with_value("ai_description", Value::from(description))
+            .with_value("ai_model", Value::from(model))
+            .with_value("ai_tagged_at", Value::from(tagged_at as i64));
+
+        self.db.update(query).await?;
+
+        Ok(())
+    }
+
+    pub async fn find_untagged_photos(&self, limit: u64) -> Result<Vec<u64>> {
+        let sql = format!(
+            "SELECT id FROM `{FILES}` WHERE kind = ?1 AND status = ?2 AND deleted_at IS NULL AND ai_category IS NULL ORDER BY id DESC LIMIT ?3"
+        );
+
+        let params = [
+            Value::from(FileKind::Photo.as_str()),
+            Value::from(FileStatus::Ready.as_str()),
+            Value::from(limit as i64),
+        ];
+
+        let rows = self.db.fetch_sql(&sql, &params).await?;
+
+        rows.iter().map(|row| row.require_u64("id")).collect()
     }
 
     pub async fn mark_deleted(&self, id: u64, user_id: u64, timestamp: u64) -> Result<()> {
@@ -304,5 +342,78 @@ mod tests {
             .unwrap();
         let second_ids: Vec<u64> = second.iter().map(|f| f.id).collect();
         assert_eq!(second_ids, vec![1]);
+    }
+
+    #[tokio::test]
+    async fn test_update_ai_tags() {
+        let repo = setup().await;
+
+        repo.add(&file(1)).await.expect("Error adding file.");
+
+        repo.update_ai_tags(
+            1,
+            "whole_tree",
+            r#"["street_tree","summer"]"#,
+            "A mature street tree.",
+            "google/gemini-2.5-flash-lite",
+            300,
+        )
+        .await
+        .expect("Error updating AI tags.");
+
+        let res = repo.get(1).await.expect("Error getting file.").unwrap();
+        assert_eq!(res.ai_category.as_deref(), Some("whole_tree"));
+        assert_eq!(
+            res.ai_tags.as_deref(),
+            Some(r#"["street_tree","summer"]"#)
+        );
+        assert_eq!(
+            res.ai_description.as_deref(),
+            Some("A mature street tree.")
+        );
+        assert_eq!(
+            res.ai_model.as_deref(),
+            Some("google/gemini-2.5-flash-lite")
+        );
+        assert_eq!(res.ai_tagged_at, Some(300));
+    }
+
+    #[tokio::test]
+    async fn test_find_untagged_photos() {
+        let repo = setup().await;
+
+        let ready_photo = |id: u64| File {
+            id,
+            kind: FileKind::Photo,
+            status: FileStatus::Ready,
+            is_visible: true,
+            created_at: 100,
+            created_by: 7,
+            ..Default::default()
+        };
+
+        repo.add(&ready_photo(1)).await.unwrap();
+        repo.add(&ready_photo(2)).await.unwrap();
+        repo.add(&ready_photo(3)).await.unwrap();
+
+        let mut tagged = ready_photo(4);
+        tagged.ai_category = Some("bark".to_string());
+        repo.add(&tagged).await.unwrap();
+
+        repo.add(&file(5)).await.unwrap();
+
+        let mut deleted = ready_photo(6);
+        deleted.deleted_at = Some(200);
+        repo.add(&deleted).await.unwrap();
+
+        let mut video = ready_photo(7);
+        video.kind = FileKind::Video;
+        repo.add(&video).await.unwrap();
+
+        let ids = repo.find_untagged_photos(2).await.unwrap();
+        assert_eq!(ids, vec![3, 2]);
+
+        let all_ids = repo.find_untagged_photos(10).await.unwrap();
+        assert_eq!(all_ids, vec![3, 2, 1]);
     }
 }
