@@ -60,24 +60,55 @@
 
 <div class="viewer" role="dialog" aria-modal="true">
 	<button class="backdrop" aria-label="Close" onclick={onClose}></button>
-	<img
-		class="image"
-		class:pannable={viewer.canPan}
-		class:dragging={viewer.dragging}
-		class:snapping={!viewer.dragging && viewer.swipeOffsetX === 0 && viewer.scale === 1}
-		src={item.large}
-		alt={item.label || 'Tree'}
-		draggable="false"
-		style="transform: translate({viewer.offsetX +
-			viewer.swipeOffsetX}px, {viewer.offsetY}px) scale({viewer.scale})"
-		bind:this={imageEl}
-		onwheel={viewer.handleWheel}
-		ondblclick={viewer.handleDblClick}
-		onpointerdown={viewer.handlePointerDown}
-		onpointermove={viewer.handlePointerMove}
-		onpointerup={viewer.handlePointerUp}
-		onpointercancel={viewer.handlePointerUp}
-	/>
+	<div
+		class="track"
+		class:transitioning={viewer.swipeTransitioning}
+		style="transform: translateX({viewer.swipeOffsetX}px)"
+		ontransitionend={(e) => {
+			if (e.target === e.currentTarget && e.propertyName === 'transform') {
+				viewer.finishSwipeTransition();
+			}
+		}}
+	>
+		{#if viewer.prevItem}
+			<div class="slide prev">
+				<img
+					class="image"
+					src={viewer.prevItem.large}
+					alt={viewer.prevItem.label || 'Tree'}
+					draggable="false"
+				/>
+			</div>
+		{/if}
+		<div class="slide current">
+			<img
+				class="image"
+				class:pannable={viewer.canPan}
+				class:dragging={viewer.dragging}
+				src={item.large}
+				alt={item.label || 'Tree'}
+				draggable="false"
+				style="transform: translate({viewer.offsetX}px, {viewer.offsetY}px) scale({viewer.scale})"
+				bind:this={imageEl}
+				onwheel={viewer.handleWheel}
+				ondblclick={viewer.handleDblClick}
+				onpointerdown={viewer.handlePointerDown}
+				onpointermove={viewer.handlePointerMove}
+				onpointerup={viewer.handlePointerUp}
+				onpointercancel={viewer.handlePointerUp}
+			/>
+		</div>
+		{#if viewer.nextItem}
+			<div class="slide next">
+				<img
+					class="image"
+					src={viewer.nextItem.large}
+					alt={viewer.nextItem.label || 'Tree'}
+					draggable="false"
+				/>
+			</div>
+		{/if}
+	</div>
 	<button class="close" aria-label="Close" onclick={onClose}><CloseIcon /></button>
 	{#if item.authorId && item.authorName}
 		<p class="caption">
@@ -114,9 +145,47 @@
 		cursor: pointer;
 	}
 
-	.image {
+	.track {
 		position: relative;
 		z-index: 1;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+		will-change: transform;
+	}
+
+	.track.transitioning {
+		transition: transform 0.2s ease-out;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.track.transitioning {
+			transition: none;
+		}
+	}
+
+	.slide {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		pointer-events: none;
+	}
+
+	.slide.prev {
+		transform: translateX(-100%);
+	}
+
+	.slide.current {
+		transform: translateX(0);
+	}
+
+	.slide.next {
+		transform: translateX(100%);
+	}
+
+	.image {
 		max-width: 100%;
 		max-height: 100%;
 		object-fit: contain;
@@ -128,12 +197,12 @@
 		cursor: default;
 	}
 
-	.image.pannable {
-		cursor: grab;
+	.slide.current .image {
+		pointer-events: auto;
 	}
 
-	.image.snapping {
-		transition: transform 0.2s ease-out;
+	.image.pannable {
+		cursor: grab;
 	}
 
 	.image.pannable.dragging {

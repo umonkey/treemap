@@ -99,6 +99,25 @@ describe('ImageViewer', () => {
 		expect(onSelect).toHaveBeenCalledWith(slides[2]);
 		expect(onSelect).toHaveBeenCalledTimes(2);
 	});
+
+	test('renders prev and next slide images in the track when slides has multiple items', () => {
+		const slides: IGalleryItem[] = [
+			{ ...item, id: '1', large: 'large-1.jpg', label: 'Prev Tree' },
+			{ ...item, id: '2', large: 'large-2.jpg', label: 'Current Tree' },
+			{ ...item, id: '3', large: 'large-3.jpg', label: 'Next Tree' }
+		];
+		const { container } = render(ImageViewer, {
+			props: { item: slides[1], slides, onClose: vi.fn() }
+		});
+
+		const prevImg = container.querySelector('.slide.prev img') as HTMLImageElement | null;
+		const currentImg = container.querySelector('.slide.current img') as HTMLImageElement | null;
+		const nextImg = container.querySelector('.slide.next img') as HTMLImageElement | null;
+
+		expect(prevImg?.getAttribute('src')).toBe('large-1.jpg');
+		expect(currentImg?.getAttribute('src')).toBe('large-2.jpg');
+		expect(nextImg?.getAttribute('src')).toBe('large-3.jpg');
+	});
 });
 
 // jsdom has neither PointerEvent nor setPointerCapture, so pinch/drag/tap
@@ -263,7 +282,8 @@ describe('ImageViewerLogic', () => {
 		expect(viewer.dragging).toBe(false);
 	});
 
-	test('horizontal swipe at 1x selects next and previous slides', () => {
+	test('horizontal swipe at 1x animates and selects next and previous slides', () => {
+		vi.useFakeTimers();
 		setViewport(1024, 768);
 		const slides: IGalleryItem[] = [
 			{ ...item, id: '1', large: 'large-1.jpg' },
@@ -275,21 +295,62 @@ describe('ImageViewerLogic', () => {
 		viewer.bindImage(fakeImage());
 		viewer.bind(vi.fn(), slides, '2', onSelect);
 
-		// Swipe left -> next slide
+		// Swipe left -> animates to -innerWidth, then selects next slide on finish
 		viewer.handlePointerDown(pointer(1, 500, 300, 'touch'));
 		viewer.handlePointerMove(pointer(1, 380, 305, 'touch'));
 		expect(viewer.swipeOffsetX).toBe(-120);
 		viewer.handlePointerUp(pointer(1, 380, 305, 'touch'));
+		expect(viewer.swipeTransitioning).toBe(true);
+		expect(viewer.swipeOffsetX).toBe(-1024);
+		expect(onSelect).not.toHaveBeenCalled();
+
+		viewer.finishSwipeTransition();
 		expect(onSelect).toHaveBeenCalledWith(slides[2]);
+		expect(viewer.swipeTransitioning).toBe(false);
 		expect(viewer.swipeOffsetX).toBe(0);
 
-		// Swipe right -> previous slide
+		// Swipe right -> animates to +innerWidth, then selects previous slide via timer
 		viewer.handlePointerDown(pointer(1, 300, 300, 'touch'));
 		viewer.handlePointerMove(pointer(1, 420, 305, 'touch'));
 		expect(viewer.swipeOffsetX).toBe(120);
 		viewer.handlePointerUp(pointer(1, 420, 305, 'touch'));
+		expect(viewer.swipeTransitioning).toBe(true);
+		expect(viewer.swipeOffsetX).toBe(1024);
+		expect(onSelect).toHaveBeenCalledTimes(1);
+
+		vi.advanceTimersByTime(220);
 		expect(onSelect).toHaveBeenCalledWith(slides[0]);
+		expect(viewer.swipeTransitioning).toBe(false);
 		expect(viewer.swipeOffsetX).toBe(0);
+		vi.useRealTimers();
+	});
+
+	test('short horizontal swipe snaps back without selecting a slide', () => {
+		vi.useFakeTimers();
+		setViewport(1024, 768);
+		const slides: IGalleryItem[] = [
+			{ ...item, id: '1', large: 'large-1.jpg' },
+			{ ...item, id: '2', large: 'large-2.jpg' },
+			{ ...item, id: '3', large: 'large-3.jpg' }
+		];
+		const onSelect = vi.fn();
+		const viewer = new ImageViewerLogic();
+		viewer.bindImage(fakeImage());
+		viewer.bind(vi.fn(), slides, '2', onSelect);
+
+		let now = 1000;
+		vi.spyOn(performance, 'now').mockImplementation(() => now);
+		viewer.handlePointerDown(pointer(1, 500, 300, 'touch'));
+		now += 500;
+		viewer.handlePointerMove(pointer(1, 485, 300, 'touch'));
+		viewer.handlePointerUp(pointer(1, 485, 300, 'touch'));
+
+		expect(viewer.swipeTransitioning).toBe(true);
+		expect(viewer.swipeOffsetX).toBe(0);
+		vi.advanceTimersByTime(220);
+		expect(viewer.swipeTransitioning).toBe(false);
+		expect(onSelect).not.toHaveBeenCalled();
+		vi.useRealTimers();
 	});
 
 	test('horizontal swipe does not switch slides when zoomed', () => {

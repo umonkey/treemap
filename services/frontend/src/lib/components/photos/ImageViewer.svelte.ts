@@ -23,11 +23,14 @@ export class ImageViewerLogic {
 	offsetX = $state(0);
 	offsetY = $state(0);
 	swipeOffsetX = $state(0);
+	swipeTransitioning = $state(false);
 	dragging = $state(false);
 	canPan = $derived(this.scale > 1);
 	currentIndex = $derived(this.slides.findIndex((s) => s.id === this.currentId));
 	hasPrev = $derived(this.currentIndex > 0);
 	hasNext = $derived(this.currentIndex >= 0 && this.currentIndex < this.slides.length - 1);
+	prevItem = $derived(this.hasPrev ? this.slides[this.currentIndex - 1] : null);
+	nextItem = $derived(this.hasNext ? this.slides[this.currentIndex + 1] : null);
 
 	private imageEl: HTMLImageElement | null = null;
 	private pointers = new Map<number, { x: number; y: number }>();
@@ -45,6 +48,8 @@ export class ImageViewerLogic {
 	private swipeStartY = 0;
 	private swipeStartTime = 0;
 	private swipeMode: SwipeMode = null;
+	private pendingDirection: 'prev' | 'next' | null = null;
+	private swipeTimer: ReturnType<typeof setTimeout> | undefined;
 
 	bind = (
 		onClose: () => void,
@@ -79,15 +84,29 @@ export class ImageViewerLogic {
 	};
 
 	reset = () => {
+		this.clearSwipeTimer();
 		this.scale = 1;
 		this.offsetX = 0;
 		this.offsetY = 0;
 		this.swipeOffsetX = 0;
+		this.swipeTransitioning = false;
+		this.pendingDirection = null;
 		this.swipeMode = null;
 		this.dragging = false;
 		this.pointers.clear();
 		this.moved = 0;
 		this.lastTapTime = 0;
+	};
+
+	finishSwipeTransition = () => {
+		this.clearSwipeTimer();
+		if (!this.swipeTransitioning && !this.pendingDirection) return;
+		const dir = this.pendingDirection;
+		this.pendingDirection = null;
+		this.swipeTransitioning = false;
+		this.swipeOffsetX = 0;
+		if (dir === 'next') this.next();
+		else if (dir === 'prev') this.prev();
 	};
 
 	handleResize = () => this.clampOffsets();
@@ -103,6 +122,11 @@ export class ImageViewerLogic {
 	};
 
 	handlePointerDown = (event: PointerEvent) => {
+		if (this.swipeTransitioning) {
+			this.clearSwipeTimer();
+			this.swipeTransitioning = false;
+			this.pendingDirection = null;
+		}
 		(event.currentTarget as HTMLElement | null)?.setPointerCapture?.(event.pointerId);
 		this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 		this.moved = 0;
@@ -179,22 +203,35 @@ export class ImageViewerLogic {
 
 		this.dragging = false;
 
-		if (event.type !== 'pointercancel' && this.swipeMode === 'horizontal') {
+		if (this.swipeMode === 'horizontal') {
+			const dx = this.swipeOffsetX;
 			const elapsedMs = Math.max(1, performance.now() - this.swipeStartTime);
-			const distance = Math.abs(this.swipeOffsetX);
+			const distance = Math.abs(dx);
 			const threshold = Math.min(window.innerWidth * SWIPE_VIEWPORT_RATIO, SWIPE_MAX_THRESHOLD_PX);
 			const velocity = distance / elapsedMs;
 			const shouldSwitch =
-				distance >= threshold ||
-				(velocity >= SWIPE_VELOCITY_THRESHOLD && distance > SWIPE_MIN_FLICK_PX);
+				event.type !== 'pointercancel' &&
+				(distance >= threshold ||
+					(velocity >= SWIPE_VELOCITY_THRESHOLD && distance > SWIPE_MIN_FLICK_PX));
 
-			if (shouldSwitch) {
-				if (this.swipeOffsetX < 0 && this.hasNext) this.next();
-				else if (this.swipeOffsetX > 0 && this.hasPrev) this.prev();
+			if (shouldSwitch && dx < 0 && this.hasNext) {
+				this.swipeTransitioning = true;
+				this.pendingDirection = 'next';
+				this.swipeOffsetX = -window.innerWidth;
+				this.scheduleSwipeFinish();
+			} else if (shouldSwitch && dx > 0 && this.hasPrev) {
+				this.swipeTransitioning = true;
+				this.pendingDirection = 'prev';
+				this.swipeOffsetX = window.innerWidth;
+				this.scheduleSwipeFinish();
+			} else if (this.swipeOffsetX !== 0) {
+				this.swipeTransitioning = true;
+				this.pendingDirection = null;
+				this.swipeOffsetX = 0;
+				this.scheduleSwipeFinish();
 			}
 		}
 
-		this.swipeOffsetX = 0;
 		this.swipeMode = null;
 
 		if (event.pointerType === 'touch' && wasSingle && this.moved < TAP_MOVE_THRESHOLD) {
@@ -206,6 +243,18 @@ export class ImageViewerLogic {
 				this.lastTapTime = now;
 			}
 		}
+	};
+
+	private clearSwipeTimer = () => {
+		if (this.swipeTimer !== undefined) {
+			clearTimeout(this.swipeTimer);
+			this.swipeTimer = undefined;
+		}
+	};
+
+	private scheduleSwipeFinish = () => {
+		this.clearSwipeTimer();
+		this.swipeTimer = setTimeout(this.finishSwipeTransition, 220);
 	};
 
 	private clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
