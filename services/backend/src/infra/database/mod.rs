@@ -4,6 +4,7 @@
 mod attributes;
 mod base;
 mod interface;
+mod migrations;
 mod queries;
 mod sqlite_database;
 mod value;

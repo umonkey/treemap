@@ -28,13 +28,7 @@ docker run --detach -p 8002:8000 \
 The database is read from an SQLite file `var/database.sqlite`.
 (The name of this file can be changed in the config file.)
 
-To initialize the file when creating a new server, run the following script:
-
-```sh
-sqlite3 var/database.sqlite < dev/schema-sqlite.sql
-```
-
-This will create an empty database with the correct schema.
+The backend automatically initializes an empty database and applies any pending schema migrations on startup using SQLite's `PRAGMA user_version`. You do not need to run `schema-sqlite.sql` or migration files manually.
 
 ## Secrets
 

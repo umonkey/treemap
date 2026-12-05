@@ -364,13 +364,6 @@ CREATE INDEX IF NOT EXISTS `idx_water_source_lat` ON `water_source` (`lat`);
 CREATE INDEX IF NOT EXISTS `idx_water_source_lon` ON `water_source` (`lon`);
 CREATE INDEX IF NOT EXISTS `idx_water_source_status` ON `water_source` (`status`);
 
--- Applied database migrations.
-CREATE TABLE IF NOT EXISTS `schema_migrations` (
-    `id` TEXT NOT NULL,
-    `applied_at` INT NOT NULL,
-    PRIMARY KEY(`id`)
-);
-
 -- Universal file storage.
 CREATE TABLE IF NOT EXISTS `files` (
     `id` INTEGER PRIMARY KEY,

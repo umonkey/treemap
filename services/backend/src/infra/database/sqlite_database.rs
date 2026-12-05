@@ -3,6 +3,7 @@
 //! @docs https://docs.turso.tech/sdk/rust/quickstart
 
 use super::base::DatabaseInterface;
+use super::migrations::run_migrations;
 use super::queries::*;
 use crate::infra::database::{Attributes, Value};
 use crate::types::*;
@@ -202,7 +203,7 @@ impl SqliteDatabase {
         })
     }
 
-    fn get_temporary_path() -> Result<String> {
+    pub(crate) fn get_temporary_path() -> Result<String> {
         if !std::path::Path::new(TEMP_DB_DIR).is_dir() {
             std::fs::create_dir_all(TEMP_DB_DIR).map_err(|e| {
                 Error::DatabaseConnect(format!(
@@ -233,10 +234,7 @@ impl SqliteDatabase {
 
         Self::enable_wal(&conn).await?;
 
-        if cfg!(test) {
-            let schema = include_str!("../../../dev/schema-sqlite.sql");
-            conn.execute_batch(schema).await?;
-        }
+        run_migrations(&conn).await?;
 
         Ok(())
     }

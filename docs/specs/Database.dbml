@@ -315,13 +315,6 @@ Table emails {
   }
 }
 
-Table schema_migrations {
-  id text [pk]
-  applied_at int [not null]
-
-  Note: 'Legacy table in the schema snapshot; no migration runner reads it.'
-}
-
 // Universal file storage.
 Table files {
   id int [pk]

@@ -1,0 +1,222 @@
+use crate::types::{Error, Result};
+use libsql::{params_from_iter, Connection, Transaction, TransactionBehavior, Value};
+use log::info;
+
+pub struct Migration {
+    pub version: u32,
+    pub name: &'static str,
+    pub sql: &'static str,
+}
+
+pub const MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 1,
+        name: "001-initial.sql",
+        sql: include_str!("../../../dev/migrations/001-initial.sql"),
+    },
+    Migration {
+        version: 2,
+        name: "002-drop-schema-migrations.sql",
+        sql: include_str!("../../../dev/migrations/002-drop-schema-migrations.sql"),
+    },
+];
+
+/// Runs any pending SQLite migrations using `PRAGMA user_version`.
+pub async fn run_migrations(conn: &Connection) -> Result<()> {
+    apply_migrations(conn, MIGRATIONS).await
+}
+
+async fn apply_migrations(conn: &Connection, migrations: &[Migration]) -> Result<()> {
+    let current = read_user_version(conn).await?;
+
+    if current > 0 && migrations.iter().all(|m| m.version <= current) {
+        return Ok(());
+    }
+
+    let tx = conn
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .await
+        .map_err(|e| Error::DatabaseQuery(format!("Error starting migration transaction: {e}")))?;
+
+    let mut current = read_user_version_tx(&tx).await?;
+
+    if current == 0 && has_existing_schema(&tx).await? {
+        set_user_version(&tx, 1).await?;
+        current = 1;
+        info!("Stamped pre-versioned database at schema version 1.");
+    }
+
+    for migration in migrations {
+        if migration.version <= current {
+            continue;
+        }
+
+        tx.execute_batch(migration.sql).await.map_err(|e| {
+            Error::DatabaseQuery(format!(
+                "Error applying migration {} (version {}): {e}",
+                migration.name, migration.version
+            ))
+        })?;
+
+        set_user_version(&tx, migration.version).await?;
+        current = migration.version;
+
+        info!(
+            "Applied database migration {} (version {}).",
+            migration.name, migration.version
+        );
+    }
+
+    tx.commit()
+        .await
+        .map_err(|e| Error::DatabaseQuery(format!("Error committing database migrations: {e}")))?;
+
+    Ok(())
+}
+
+async fn read_user_version(conn: &Connection) -> Result<u32> {
+    let mut rows = conn
+        .query(
+            "PRAGMA user_version;",
+            params_from_iter(std::iter::empty::<Value>()),
+        )
+        .await
+        .map_err(|e| Error::DatabaseQuery(format!("Error reading PRAGMA user_version: {e}")))?;
+
+    extract_user_version(rows.next().await?).await
+}
+
+async fn read_user_version_tx(tx: &Transaction) -> Result<u32> {
+    let mut rows = tx
+        .query(
+            "PRAGMA user_version;",
+            params_from_iter(std::iter::empty::<Value>()),
+        )
+        .await
+        .map_err(|e| Error::DatabaseQuery(format!("Error reading PRAGMA user_version: {e}")))?;
+
+    extract_user_version(rows.next().await?).await
+}
+
+async fn extract_user_version(row: Option<libsql::Row>) -> Result<u32> {
+    let row = row
+        .ok_or_else(|| Error::DatabaseQuery("PRAGMA user_version returned no rows".to_string()))?;
+
+    let version: i64 = row
+        .get(0)
+        .map_err(|e| Error::DatabaseQuery(format!("Error decoding PRAGMA user_version: {e}")))?;
+
+    u32::try_from(version)
+        .map_err(|_| Error::DatabaseQuery(format!("Invalid PRAGMA user_version: {version}")))
+}
+
+async fn has_existing_schema(tx: &Transaction) -> Result<bool> {
+    let mut rows = tx
+        .query(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'trees';",
+            params_from_iter(std::iter::empty::<Value>()),
+        )
+        .await
+        .map_err(|e| Error::DatabaseQuery(format!("Error checking existing schema: {e}")))?;
+
+    Ok(rows.next().await?.is_some())
+}
+
+async fn set_user_version(tx: &Transaction, version: u32) -> Result<()> {
+    tx.execute_batch(&format!("PRAGMA user_version = {version};"))
+        .await
+        .map_err(|e| {
+            Error::DatabaseQuery(format!(
+                "Error setting PRAGMA user_version = {version}: {e}"
+            ))
+        })?;
+
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::infra::database::sqlite_database::SqliteDatabase;
+    use libsql::Builder;
+
+    #[test]
+    fn test_migrations_are_sequential() {
+        for (idx, migration) in MIGRATIONS.iter().enumerate() {
+            assert_eq!(migration.version, (idx + 1) as u32);
+            assert!(!migration.sql.trim().is_empty());
+        }
+    }
+
+    #[tokio::test]
+    async fn test_run_migrations_initializes_fresh_database_and_is_idempotent() {
+        let path = SqliteDatabase::get_temporary_path().expect("temporary database path");
+        let db = Builder::new_local(&path).build().await.expect("db");
+        let conn = db.connect().expect("conn");
+
+        assert_eq!(read_user_version(&conn).await.expect("initial version"), 0);
+
+        run_migrations(&conn).await.expect("first migration run");
+        assert_eq!(
+            read_user_version(&conn).await.expect("migrated version"),
+            MIGRATIONS.len() as u32
+        );
+
+        // Second run must be a no-op.
+        run_migrations(&conn).await.expect("second migration run");
+        assert_eq!(
+            read_user_version(&conn).await.expect("version after noop"),
+            MIGRATIONS.len() as u32
+        );
+    }
+
+    #[tokio::test]
+    async fn test_pre_versioned_database_stamps_v1_and_runs_newer_migrations() {
+        let path = SqliteDatabase::get_temporary_path().expect("temporary database path");
+        let db = Builder::new_local(&path).build().await.expect("db");
+        let conn = db.connect().expect("conn");
+
+        // Simulate a legacy database created before PRAGMA user_version tracking.
+        conn.execute_batch(
+            "CREATE TABLE trees (id INT PRIMARY KEY);
+             CREATE TABLE schema_migrations (id TEXT PRIMARY KEY, applied_at INT NOT NULL);",
+        )
+        .await
+        .expect("legacy schema");
+
+        assert_eq!(read_user_version(&conn).await.expect("legacy version"), 0);
+
+        let extra = [
+            Migration {
+                version: 1,
+                name: "001-initial.sql",
+                sql: "SELECT 1;",
+            },
+            Migration {
+                version: 2,
+                name: "002-drop-schema-migrations.sql",
+                sql: "DROP TABLE IF EXISTS schema_migrations;",
+            },
+            Migration {
+                version: 3,
+                name: "003-test-col.sql",
+                sql: "ALTER TABLE trees ADD COLUMN note TEXT;",
+            },
+        ];
+
+        apply_migrations(&conn, &extra)
+            .await
+            .expect("upgrade legacy db");
+
+        assert_eq!(read_user_version(&conn).await.expect("upgraded version"), 3);
+
+        let mut rows = conn
+            .query(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations';",
+                params_from_iter(std::iter::empty::<Value>()),
+            )
+            .await
+            .expect("check dropped table");
+        assert!(rows.next().await.expect("row").is_none());
+    }
+}

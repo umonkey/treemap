@@ -7,16 +7,16 @@ description: Checklist for changing the SQLite schema, adding migrations, permis
 
 ## Contract
 
-- Schema changes are raw, forward-only SQL files in `services/backend/dev/migrations/NNN-name.sql`, applied manually with the existing database tooling.
-- Do not add a general migration runner or a `schema_migrations` table. Feature-specific backfills are separate, idempotent CLI commands such as `migrate-files`.
+- Schema changes are raw, forward-only SQL files in `services/backend/dev/migrations/NNN-name.sql`, registered in `MIGRATIONS` in `services/backend/src/infra/database/migrations.rs` and applied automatically on startup via SQLite `PRAGMA user_version`.
+- Do not put `BEGIN;` or `COMMIT;` inside migration `.sql` files; the runner executes each migration and updates `PRAGMA user_version` inside an `IMMEDIATE` transaction. Feature-specific backfills remain separate, idempotent CLI commands such as `migrate-files`.
 - The backend and chatbot share one SQLite database. If a table is read by both (`chatbot_alerts`, `chatbot_alerts_photos`, `trees`, `instances`), update both services' models and repositories in the same change.
 
 ## SQLite constraints
 
-- SQLite cannot change a column's nullability in place. Rebuild the table in the `006`/`024` style: create the new table, copy the rows, drop the old table, rename the new one, and recreate every index.
+- SQLite cannot change a column's nullability in place. Rebuild the table (create the new table, copy the rows, drop the old table, rename the new one, and recreate every index).
 - The application never enables `PRAGMA foreign_keys`, so `DROP TABLE` does not cascade to child tables. Do not enable it in a migration. `PRAGMA defer_foreign_keys` does not suppress `ON DELETE CASCADE`.
-- Keep `services/backend/dev/schema-sqlite.sql` in sync with the migrations; it is the snapshot used by tests and local setup.
-- Tests execute dev/schema-sqlite.sql in memory; they do not run the migration file. Keep the snapshot and the migration identical by hand, because no check diffs them.
+- Keep `services/backend/dev/schema-sqlite.sql` in sync with the migrations as a readable snapshot.
+- Tests execute the `MIGRATIONS` chain via `run_migrations` on a temporary SQLite database.
 - `docs/specs/Database.dbml` is the contract. Update it first; then the migration, the schema snapshot, and the service code. Never let code diverge from the spec. The file documents the application database and the separate osm-bot database.
 
 ## Permissions

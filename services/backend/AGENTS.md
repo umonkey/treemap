@@ -107,9 +107,9 @@ A missing decoder arm compiles cleanly. `QueueCommand::decode` returns `Ok(None)
 
 ## Database Migrations
 
-Schema changes are raw forward-only SQL files in `dev/migrations/`, applied manually with the existing database tooling. Do not add a general migration runner or a `schema_migrations` workflow. Feature-specific backfills are separate, idempotent CLI commands such as `migrate-files`.
+Schema changes are raw forward-only SQL files in `dev/migrations/` (for example `003-add-column.sql`), registered in `MIGRATIONS` in `src/infra/database/migrations.rs` and applied automatically on startup via SQLite `PRAGMA user_version` before the server or workers run. Do not put `BEGIN;` or `COMMIT;` inside migration files; the runner wraps each migration in an `IMMEDIATE` transaction. Feature-specific backfills remain separate, idempotent CLI commands such as `migrate-files`.
 
-SQLite cannot change a column's nullability in place; rebuild the table in the `006`/`024` style (create new, copy, drop, rename, recreate indexes). The application never enables `PRAGMA foreign_keys`, so `DROP TABLE` does not cascade to child tables; do not enable it in a migration. `PRAGMA defer_foreign_keys` does not suppress `ON DELETE CASCADE`. Follow the `database-migrations` skill for the cross-service checklist.
+SQLite cannot change a column's nullability in place; rebuild the table (create new, copy, drop, rename, recreate indexes). The application never enables `PRAGMA foreign_keys`, so `DROP TABLE` does not cascade to child tables; do not enable it in a migration. `PRAGMA defer_foreign_keys` does not suppress `ON DELETE CASCADE`. Follow the `database-migrations` skill for the cross-service checklist.
 
 `docs/specs/Database.dbml` is the contract. Update it before writing the migration; the migration, `dev/schema-sqlite.sql`, and the spec land together. NEVER make a schema change that conflicts with the spec.
 
