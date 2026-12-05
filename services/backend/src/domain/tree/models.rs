@@ -111,6 +111,7 @@ pub struct TreeLocation {
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Tree {
     pub id: u64,
+    pub instance_id: u64,
     pub lat: f64,
     pub lon: f64,
     pub species: String,
@@ -148,6 +149,7 @@ impl Tree {
     pub fn from_attributes(attributes: &Attributes) -> Result<Self> {
         Ok(Self {
             id: attributes.require_u64("id")?,
+            instance_id: attributes.require_u64("instance_id")?,
             lat: attributes.require_f64("lat")?,
             lon: attributes.require_f64("lon")?,
             species: attributes.require_string("species")?,
@@ -180,6 +182,10 @@ impl Tree {
     pub fn to_attributes(&self) -> Attributes {
         Attributes::from(&[
             ("id".to_string(), Value::from(self.id as i64)),
+            (
+                "instance_id".to_string(),
+                Value::from(self.instance_id as i64),
+            ),
             ("lat".to_string(), Value::from(self.lat)),
             ("lon".to_string(), Value::from(self.lon)),
             ("species".to_string(), Value::from(self.species.clone())),

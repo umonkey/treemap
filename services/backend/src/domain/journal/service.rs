@@ -67,8 +67,15 @@ impl JournalService {
             registry::validate(kind, &change.field)?;
         }
 
+        let instance_id = self
+            .entries
+            .resolve_instance_id(kind, entity_id)
+            .await?
+            .unwrap_or(1);
+
         let entry = JournalEntry {
             id: 0,
+            instance_id,
             entity_kind: kind,
             entity_id,
             action,
@@ -84,6 +91,7 @@ impl JournalService {
 
     pub async fn feed(
         &self,
+        instance_id: u64,
         cursor: Option<&str>,
         kind: EntityKind,
         limit: u64,
@@ -94,7 +102,7 @@ impl JournalService {
         };
 
         self.entries
-            .list_since(Some(kind), cursor.occurred_at, cursor.id, limit)
+            .list_since(instance_id, Some(kind), cursor.occurred_at, cursor.id, limit)
             .await
     }
 
@@ -162,6 +170,7 @@ mod tests {
     fn test_cursor_from_entry_uses_recorded_position() {
         let entry = JournalEntry {
             id: 7,
+            instance_id: 1,
             entity_kind: EntityKind::Tree,
             entity_id: 1,
             action: Action::Updated,

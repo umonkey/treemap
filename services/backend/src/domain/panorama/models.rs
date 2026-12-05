@@ -47,6 +47,7 @@ impl FromStr for PanoramaStatus {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Panorama {
     pub id: u64,
+    pub instance_id: u64,
     pub storage_key: String,
     pub created_at: i64,
     pub created_by: u64,
@@ -76,6 +77,7 @@ impl Panorama {
         let id = attrs.require_u64("id")?;
         Ok(Self {
             id,
+            instance_id: attrs.require_u64("instance_id")?,
             storage_key: attrs
                 .get_string("storage_key")?
                 .unwrap_or_else(|| id.to_string()),
@@ -109,6 +111,7 @@ impl Panorama {
     pub fn to_attributes(&self) -> Attributes {
         let mut attrs = Attributes::default();
         attrs.insert("id", Value::from(self.id as i64));
+        attrs.insert("instance_id", Value::from(self.instance_id as i64));
         attrs.insert("storage_key", Value::from(self.storage_key.clone()));
         attrs.insert("created_at", Value::from(self.created_at));
         attrs.insert("created_by", Value::from(self.created_by as i64));

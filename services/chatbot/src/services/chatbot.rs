@@ -30,6 +30,7 @@ enum Command {
 
 /// Dependencies needed to construct the interactive bot.
 pub struct ChatbotDeps {
+    pub instance_id: i64,
     pub token: String,
     pub bot_id: UserId,
     pub bot_username: String,
@@ -41,6 +42,7 @@ pub struct ChatbotDeps {
 }
 
 pub struct Chatbot {
+    instance_id: i64,
     bot: Bot,
     bot_id: UserId,
     bot_username: String,
@@ -54,6 +56,7 @@ pub struct Chatbot {
 impl Chatbot {
     pub fn new(deps: ChatbotDeps) -> Self {
         let ChatbotDeps {
+            instance_id,
             token,
             bot_id,
             bot_username,
@@ -65,6 +68,7 @@ impl Chatbot {
         } = deps;
 
         Self {
+            instance_id,
             bot: Bot::new(token),
             bot_id,
             bot_username,
@@ -251,7 +255,10 @@ impl Chatbot {
         // 4. Process text (description)
         if !text_content.is_empty() {
             if alert_id.is_none() {
-                alert_id = self.alerts.get_active_id_by_user_id(user_id).await?;
+                alert_id = self
+                    .alerts
+                    .get_active_id_by_user_id(self.instance_id, user_id)
+                    .await?;
             }
 
             if let Some(rid) = alert_id {
@@ -378,6 +385,7 @@ impl Chatbot {
         let lon = location.map(|l| l.longitude);
 
         let new_alert = NewAlert {
+            instance_id: self.instance_id,
             user_id,
             chat_id,
             message_id: Some(msg.id.0),
@@ -417,7 +425,7 @@ impl Chatbot {
             InlineKeyboardMarkup::new(vec![vec![InlineKeyboardButton::url(button_label, url)]]);
 
         let mut args = FluentArgs::new();
-        let count = self.trees.count().await.unwrap_or(0);
+        let count = self.trees.count(self.instance_id).await.unwrap_or(0);
         args.set("count", count);
 
         self.bot
@@ -431,6 +439,7 @@ impl Chatbot {
 }
 
 pub async fn run(
+    instance_id: i64,
     token: String,
     i18n: Arc<I18n>,
     alerts: Arc<AlertRepository>,
@@ -448,6 +457,7 @@ pub async fn run(
     };
 
     let chatbot = Arc::new(Chatbot::new(ChatbotDeps {
+        instance_id,
         token,
         bot_id: me.id,
         bot_username: me.username().to_string(),

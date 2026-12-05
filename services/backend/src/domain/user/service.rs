@@ -22,15 +22,15 @@ impl UserService {
         self.users.get(user_id).await?.ok_or(Error::UserNotFound)
     }
 
-    pub async fn get_user_by_email(&self, email: &str) -> Result<User> {
+    pub async fn get_user_by_email(&self, instance_id: u64, email: &str) -> Result<User> {
         self.users
-            .get_by_email(email)
+            .get_by_email(instance_id, email)
             .await?
             .ok_or(Error::UserNotFound)
     }
 
-    pub async fn list(&self) -> Result<Vec<User>> {
-        self.users.all().await
+    pub async fn list(&self, instance_id: u64) -> Result<Vec<User>> {
+        self.users.all(instance_id).await
     }
 
     pub async fn get_top_users(&self) -> Result<Vec<UserActivity>> {

@@ -59,9 +59,10 @@ impl FileStatus {
     }
 }
 
-#[derive(Clone, Debug, Default, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub struct File {
     pub id: u64,
+    pub instance_id: u64,
     pub kind: FileKind,
     pub status: FileStatus,
     pub is_visible: bool,
@@ -77,10 +78,33 @@ pub struct File {
     pub ai_tagged_at: Option<u64>,
 }
 
+impl Default for File {
+    fn default() -> Self {
+        Self {
+            id: 0,
+            instance_id: 1,
+            kind: FileKind::default(),
+            status: FileStatus::default(),
+            is_visible: false,
+            created_at: 0,
+            created_by: 0,
+            ready_at: None,
+            deleted_at: None,
+            deleted_by: None,
+            ai_category: None,
+            ai_tags: None,
+            ai_description: None,
+            ai_model: None,
+            ai_tagged_at: None,
+        }
+    }
+}
+
 impl File {
     pub fn from_attributes(attributes: &Attributes) -> Result<Self> {
         Ok(Self {
             id: attributes.require_u64("id")?,
+            instance_id: attributes.require_u64("instance_id")?,
             kind: FileKind::from_str(&attributes.require_string("kind")?),
             status: FileStatus::from_str(&attributes.require_string("status")?),
             is_visible: attributes.get_bool("is_visible")?.unwrap_or(true),
@@ -100,6 +124,10 @@ impl File {
     pub fn to_attributes(&self) -> Attributes {
         Attributes::from(&[
             ("id".to_string(), Value::from(self.id as i64)),
+            (
+                "instance_id".to_string(),
+                Value::from(self.instance_id as i64),
+            ),
             ("kind".to_string(), Value::from(self.kind.as_str())),
             ("status".to_string(), Value::from(self.status.as_str())),
             (

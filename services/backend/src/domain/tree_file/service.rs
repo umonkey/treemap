@@ -21,6 +21,8 @@ pub struct TreeFileService {
 impl TreeFileService {
     /// Attach files to a tree. Files may still be pending or processing.
     pub async fn attach(&self, tree_id: u64, user_id: u64, file_ids: Vec<u64>) -> Result<()> {
+        let user = self.users.get(user_id).await?.ok_or(Error::UserNotFound)?;
+
         self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
 
         let mut first_file_id: Option<u64> = None;
@@ -28,7 +30,7 @@ impl TreeFileService {
         for (index, file_id) in file_ids.iter().enumerate() {
             let file = self.files.get(*file_id).await?.ok_or(Error::FileNotFound)?;
 
-            if file.is_deleted() {
+            if file.is_deleted() || file.instance_id != user.instance_id {
                 return Err(Error::FileNotFound);
             }
 
@@ -75,11 +77,13 @@ impl TreeFileService {
 
     /// Set the tree thumbnail to a file owned by the caller.
     pub async fn set_thumbnail(&self, tree_id: u64, file_id: u64, user_id: u64) -> Result<Tree> {
+        let user = self.users.get(user_id).await?.ok_or(Error::UserNotFound)?;
+
         self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
 
         let file = self.files.get(file_id).await?.ok_or(Error::FileNotFound)?;
 
-        if file.is_deleted() {
+        if file.is_deleted() || file.instance_id != user.instance_id {
             return Err(Error::FileNotFound);
         }
 

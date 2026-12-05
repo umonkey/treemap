@@ -14,6 +14,7 @@ impl WaterService {
     pub async fn add_source(&self, req: AddWaterRequest) -> Result<WaterSource> {
         let source = WaterSource {
             id: get_unique_id()?,
+            instance_id: req.instance_id,
             created_at: get_timestamp(),
             created_by: req.user_id,
             updated_at: get_timestamp(),
@@ -34,8 +35,13 @@ impl WaterService {
             .await?
             .ok_or(Error::WaterNotFound)?;
 
+        if old.instance_id != req.instance_id {
+            return Err(Error::WaterNotFound);
+        }
+
         let source = WaterSource {
             id: old.id,
+            instance_id: old.instance_id,
             created_at: old.created_at,
             created_by: old.created_by,
             updated_at: get_timestamp(),
@@ -49,12 +55,25 @@ impl WaterService {
         Ok(source)
     }
 
-    pub async fn get_source(&self, id: u64) -> Result<WaterSource> {
-        self.sources.get(id).await?.ok_or(Error::WaterNotFound)
+    pub async fn get_source(&self, instance_id: u64, id: u64) -> Result<WaterSource> {
+        let source = self.sources.get(id).await?.ok_or(Error::WaterNotFound)?;
+
+        if source.instance_id != instance_id {
+            return Err(Error::WaterNotFound);
+        }
+
+        Ok(source)
     }
 
-    pub async fn get_sources(&self, request: &GetWaterRequest) -> Result<Vec<WaterSource>> {
-        let mut sources = self.sources.get_by_bounds(request.into()).await?;
+    pub async fn get_sources(
+        &self,
+        instance_id: u64,
+        request: &GetWaterRequest,
+    ) -> Result<Vec<WaterSource>> {
+        let mut sources = self
+            .sources
+            .get_by_bounds(instance_id, request.into())
+            .await?;
 
         sources.retain(|s| s.status != WaterStatus::Gone);
 
@@ -97,6 +116,7 @@ mod tests {
 
         service
             .add_source(AddWaterRequest {
+                instance_id: 1,
                 lat: 40.0,
                 lon: 44.0,
                 user_id: 1,
@@ -105,12 +125,15 @@ mod tests {
             .expect("Error adding water source.");
 
         let sources = service
-            .get_sources(&GetWaterRequest {
-                n: 45.0,
-                e: 45.0,
-                s: 35.0,
-                w: 35.0,
-            })
+            .get_sources(
+                1,
+                &GetWaterRequest {
+                    n: 45.0,
+                    e: 45.0,
+                    s: 35.0,
+                    w: 35.0,
+                },
+            )
             .await
             .expect("Error getting water sources.");
 
@@ -124,6 +147,7 @@ mod tests {
 
         service
             .add_source(AddWaterRequest {
+                instance_id: 1,
                 lat: 40.0,
                 lon: 44.0,
                 user_id: 1,
@@ -135,6 +159,7 @@ mod tests {
             .sources
             .add(&WaterSource {
                 id: get_unique_id().expect("Error generating id."),
+                instance_id: 1,
                 created_at: get_timestamp(),
                 created_by: 1,
                 updated_at: get_timestamp(),
@@ -146,12 +171,15 @@ mod tests {
             .expect("Error adding gone water source.");
 
         let sources = service
-            .get_sources(&GetWaterRequest {
-                n: 45.0,
-                e: 45.0,
-                s: 35.0,
-                w: 35.0,
-            })
+            .get_sources(
+                1,
+                &GetWaterRequest {
+                    n: 45.0,
+                    e: 45.0,
+                    s: 35.0,
+                    w: 35.0,
+                },
+            )
             .await
             .expect("Error getting water sources.");
 

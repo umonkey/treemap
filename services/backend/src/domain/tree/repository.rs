@@ -23,9 +23,38 @@ impl TreeRepository {
         self.query_multiple(SelectQuery::new(TABLE)).await
     }
 
+    pub async fn all_by_instance(&self, instance_id: u64) -> Result<Vec<Tree>> {
+        let query = SelectQuery::new(TABLE).with_condition("instance_id", Value::from(instance_id as i64));
+        self.query_multiple(query).await
+    }
+
     pub async fn get_lightweight_locations(&self) -> Result<Vec<TreeLocation>> {
-        let sql = format!("SELECT id, lat, lon, state FROM `{TABLE}`");
-        let rows = self.db.fetch_sql(&sql, &[]).await?;
+        self.fetch_lightweight_locations(None).await
+    }
+
+    pub async fn get_lightweight_locations_by_instance(
+        &self,
+        instance_id: u64,
+    ) -> Result<Vec<TreeLocation>> {
+        self.fetch_lightweight_locations(Some(instance_id)).await
+    }
+
+    async fn fetch_lightweight_locations(
+        &self,
+        instance_id: Option<u64>,
+    ) -> Result<Vec<TreeLocation>> {
+        let (sql, params) = match instance_id {
+            Some(id) => (
+                format!("SELECT id, lat, lon, state FROM `{TABLE}` WHERE instance_id = ?1"),
+                vec![Value::from(id as i64)],
+            ),
+            None => (
+                format!("SELECT id, lat, lon, state FROM `{TABLE}`"),
+                Vec::new(),
+            ),
+        };
+
+        let rows = self.db.fetch_sql(&sql, &params).await?;
         let mut locations = Vec::with_capacity(rows.len());
 
         for row in rows {
@@ -40,9 +69,14 @@ impl TreeRepository {
         Ok(locations)
     }
 
-    pub async fn count(&self) -> Result<u64> {
-        let sql = format!("SELECT COUNT(1) AS count FROM `{TABLE}` WHERE state <> 'gone' AND state <> 'replaced' AND state <> 'stump'");
-        let rows = self.db.fetch_sql(&sql, &[]).await?;
+    pub async fn count(&self, instance_id: u64) -> Result<u64> {
+        let sql = format!(
+            "SELECT COUNT(1) AS count FROM `{TABLE}` WHERE instance_id = ?1 AND state <> 'gone' AND state <> 'replaced' AND state <> 'stump'"
+        );
+        let rows = self
+            .db
+            .fetch_sql(&sql, &[Value::from(instance_id as i64)])
+            .await?;
         if let Some(row) = rows.first() {
             row.require_u64("count")
         } else {
@@ -73,8 +107,9 @@ impl TreeRepository {
         self.fetch(&query, &params).await
     }
 
-    pub async fn get_last_by_user(&self, user_id: u64) -> Result<Option<Tree>> {
+    pub async fn get_last_by_user(&self, instance_id: u64, user_id: u64) -> Result<Option<Tree>> {
         let query = SelectQuery::new(TABLE)
+            .with_condition("instance_id", Value::from(instance_id as i64))
             .with_condition("added_by", Value::from(user_id as i64))
             .with_order_desc("added_at")
             .with_limit(1);
@@ -82,10 +117,11 @@ impl TreeRepository {
         self.query_single(query).await
     }
 
-    pub async fn get_by_bounds(&self, bounds: Bounds) -> Result<Vec<Tree>> {
-        let query = "SELECT * FROM `trees` WHERE `lat` <= ? AND lat >= ? AND lon <= ? AND lon >= ?";
+    pub async fn get_by_bounds(&self, instance_id: u64, bounds: Bounds) -> Result<Vec<Tree>> {
+        let query = "SELECT * FROM `trees` WHERE instance_id = ?1 AND `lat` <= ?2 AND lat >= ?3 AND lon <= ?4 AND lon >= ?5";
 
         let params = &[
+            Value::from(instance_id as i64),
             Value::from(bounds.n),
             Value::from(bounds.s),
             Value::from(bounds.e),
@@ -97,22 +133,27 @@ impl TreeRepository {
 
     pub async fn get_recently_created(
         &self,
+        instance_id: u64,
         cursor: Option<(u64, u64)>,
         limit: u64,
     ) -> Result<Vec<Tree>> {
-        self.get_recent_by_column("added_at", cursor, limit).await
+        self.get_recent_by_column(instance_id, "added_at", cursor, limit)
+            .await
     }
 
     pub async fn get_recently_updated(
         &self,
+        instance_id: u64,
         cursor: Option<(u64, u64)>,
         limit: u64,
     ) -> Result<Vec<Tree>> {
-        self.get_recent_by_column("updated_at", cursor, limit).await
+        self.get_recent_by_column(instance_id, "updated_at", cursor, limit)
+            .await
     }
 
     async fn get_recent_by_column(
         &self,
+        instance_id: u64,
         column: &str,
         cursor: Option<(u64, u64)>,
         limit: u64,
@@ -120,9 +161,10 @@ impl TreeRepository {
         match cursor {
             Some((timestamp, id)) => {
                 let sql = format!(
-                    "SELECT * FROM `{TABLE}` WHERE ({column} < ?1 OR ({column} = ?1 AND id < ?2)) ORDER BY {column} DESC, id DESC LIMIT ?3"
+                    "SELECT * FROM `{TABLE}` WHERE instance_id = ?1 AND ({column} < ?2 OR ({column} = ?2 AND id < ?3)) ORDER BY {column} DESC, id DESC LIMIT ?4"
                 );
                 let params = [
+                    Value::from(instance_id as i64),
                     Value::from(timestamp as i64),
                     Value::from(id as i64),
                     Value::from(limit as i64),
@@ -131,9 +173,10 @@ impl TreeRepository {
                 self.fetch(&sql, &params).await
             }
             None => {
-                let sql =
-                    format!("SELECT * FROM `{TABLE}` ORDER BY {column} DESC, id DESC LIMIT ?1");
-                let params = [Value::from(limit as i64)];
+                let sql = format!(
+                    "SELECT * FROM `{TABLE}` WHERE instance_id = ?1 ORDER BY {column} DESC, id DESC LIMIT ?2"
+                );
+                let params = [Value::from(instance_id as i64), Value::from(limit as i64)];
 
                 self.fetch(&sql, &params).await
             }
@@ -142,6 +185,7 @@ impl TreeRepository {
 
     pub async fn get_liked_by_user(
         &self,
+        instance_id: u64,
         user_id: u64,
         cursor: Option<(u64, u64)>,
         limit: u64,
@@ -149,9 +193,10 @@ impl TreeRepository {
         let rows = match cursor {
             Some((updated_at, tree_id)) => {
                 let sql = format!(
-                    "SELECT t.*, l.updated_at AS like_updated_at FROM `{TABLE}` t JOIN likes l ON t.id = l.entity_id WHERE l.entity_type = ?1 AND l.user_id = ?2 AND l.state = 1 AND (l.updated_at < ?3 OR (l.updated_at = ?3 AND l.entity_id < ?4)) ORDER BY l.updated_at DESC, l.entity_id DESC LIMIT ?5"
+                    "SELECT t.*, l.updated_at AS like_updated_at FROM `{TABLE}` t JOIN likes l ON t.id = l.entity_id WHERE t.instance_id = ?1 AND l.entity_type = ?2 AND l.user_id = ?3 AND l.state = 1 AND (l.updated_at < ?4 OR (l.updated_at = ?4 AND l.entity_id < ?5)) ORDER BY l.updated_at DESC, l.entity_id DESC LIMIT ?6"
                 );
                 let params = [
+                    Value::from(instance_id as i64),
                     Value::from(LikeEntity::Tree.as_str()),
                     Value::from(user_id as i64),
                     Value::from(updated_at as i64),
@@ -163,9 +208,10 @@ impl TreeRepository {
             }
             None => {
                 let sql = format!(
-                    "SELECT t.*, l.updated_at AS like_updated_at FROM `{TABLE}` t JOIN likes l ON t.id = l.entity_id WHERE l.entity_type = ?1 AND l.user_id = ?2 AND l.state = 1 ORDER BY l.updated_at DESC, l.entity_id DESC LIMIT ?3"
+                    "SELECT t.*, l.updated_at AS like_updated_at FROM `{TABLE}` t JOIN likes l ON t.id = l.entity_id WHERE t.instance_id = ?1 AND l.entity_type = ?2 AND l.user_id = ?3 AND l.state = 1 ORDER BY l.updated_at DESC, l.entity_id DESC LIMIT ?4"
                 );
                 let params = [
+                    Value::from(instance_id as i64),
                     Value::from(LikeEntity::Tree.as_str()),
                     Value::from(user_id as i64),
                     Value::from(limit as i64),
@@ -184,7 +230,13 @@ impl TreeRepository {
             .collect()
     }
 
-    pub async fn get_close(&self, lat: f64, lon: f64, distance: f64) -> Result<Vec<Tree>> {
+    pub async fn get_close(
+        &self,
+        instance_id: u64,
+        lat: f64,
+        lon: f64,
+        distance: f64,
+    ) -> Result<Vec<Tree>> {
         let delta = distance / 111_111.0; // meters per degree
 
         let bounds = Bounds {
@@ -194,7 +246,7 @@ impl TreeRepository {
             w: lon - delta,
         };
 
-        self.get_by_bounds(bounds).await
+        self.get_by_bounds(instance_id, bounds).await
     }
 
     pub async fn get_with_no_address(&self) -> Result<Vec<Tree>> {
@@ -213,17 +265,48 @@ impl TreeRepository {
         self.query_multiple(query).await
     }
 
-    pub async fn get_top_circumference(&self, count: u64) -> Result<Vec<Tree>> {
-        let query = SelectQuery::new(TABLE)
-            .with_order_desc("circumference")
-            .with_limit(count);
+    pub async fn get_top_height_by_instance(
+        &self,
+        instance_id: u64,
+        count: u64,
+    ) -> Result<Vec<Tree>> {
+        self.get_top_by_column(instance_id, "height", count).await
+    }
 
-        self.query_multiple(query).await
+    pub async fn get_top_circumference_by_instance(
+        &self,
+        instance_id: u64,
+        count: u64,
+    ) -> Result<Vec<Tree>> {
+        self.get_top_by_column(instance_id, "circumference", count)
+            .await
     }
 
     pub async fn get_top_diameter(&self, count: u64) -> Result<Vec<Tree>> {
         let query = SelectQuery::new(TABLE)
             .with_order_desc("diameter")
+            .with_limit(count);
+
+        self.query_multiple(query).await
+    }
+
+    pub async fn get_top_diameter_by_instance(
+        &self,
+        instance_id: u64,
+        count: u64,
+    ) -> Result<Vec<Tree>> {
+        self.get_top_by_column(instance_id, "diameter", count).await
+    }
+
+    async fn get_top_by_column(
+        &self,
+        instance_id: u64,
+        column: &str,
+        count: u64,
+    ) -> Result<Vec<Tree>> {
+        let query = SelectQuery::new(TABLE)
+            .with_condition("instance_id", Value::from(instance_id as i64))
+            .with_order_desc(column)
             .with_limit(count);
 
         self.query_multiple(query).await
@@ -649,6 +732,7 @@ mod tests {
 
         repo.add(&Tree {
             id: 1,
+            instance_id: 1,
             lat: 20.0,
             lon: 20.0,
             ..Default::default()
@@ -658,12 +742,15 @@ mod tests {
 
         // (1) The tree is within bounds and should be returned.
         let res = repo
-            .get_by_bounds(Bounds {
-                n: 40.0,
-                e: 40.0,
-                s: 0.0,
-                w: 0.0,
-            })
+            .get_by_bounds(
+                1,
+                Bounds {
+                    n: 40.0,
+                    e: 40.0,
+                    s: 0.0,
+                    w: 0.0,
+                },
+            )
             .await
             .expect("Error getting trees.");
 
@@ -671,12 +758,15 @@ mod tests {
 
         // (2) The tree is outside bounds and the result should be empty.
         let res = repo
-            .get_by_bounds(Bounds {
-                n: 40.0,
-                e: 40.0,
-                s: 30.0,
-                w: 30.0,
-            })
+            .get_by_bounds(
+                1,
+                Bounds {
+                    n: 40.0,
+                    e: 40.0,
+                    s: 30.0,
+                    w: 30.0,
+                },
+            )
             .await
             .expect("Error getting trees.");
 
@@ -722,6 +812,7 @@ mod tests {
 
         repo.add(&Tree {
             id: 1,
+            instance_id: 1,
             state: TreeState::Alive,
             ..Default::default()
         })
@@ -729,6 +820,7 @@ mod tests {
         .unwrap();
         repo.add(&Tree {
             id: 2,
+            instance_id: 1,
             state: TreeState::Alive,
             ..Default::default()
         })
@@ -736,6 +828,7 @@ mod tests {
         .unwrap();
         repo.add(&Tree {
             id: 3,
+            instance_id: 1,
             state: TreeState::Gone,
             ..Default::default()
         })
@@ -743,6 +836,7 @@ mod tests {
         .unwrap();
         repo.add(&Tree {
             id: 4,
+            instance_id: 1,
             state: TreeState::Replaced,
             ..Default::default()
         })
@@ -750,13 +844,14 @@ mod tests {
         .unwrap();
         repo.add(&Tree {
             id: 5,
+            instance_id: 1,
             state: TreeState::Stump,
             ..Default::default()
         })
         .await
         .unwrap();
 
-        let count = repo.count().await.unwrap();
+        let count = repo.count(1).await.unwrap();
         assert_eq!(count, 2);
     }
 
@@ -1201,6 +1296,7 @@ mod tests {
         for (id, added_at, updated_at) in [(1, 100, 300), (2, 100, 200), (3, 200, 200)] {
             repo.add(&Tree {
                 id,
+                instance_id: 1,
                 added_at,
                 updated_at,
                 ..Default::default()
@@ -1210,7 +1306,7 @@ mod tests {
         }
 
         let created_first = repo
-            .get_recently_created(None, 2)
+            .get_recently_created(1, None, 2)
             .await
             .expect("Error fetching created page 1.");
         assert_eq!(
@@ -1219,7 +1315,7 @@ mod tests {
         );
 
         let created_second = repo
-            .get_recently_created(Some((100, 2)), 2)
+            .get_recently_created(1, Some((100, 2)), 2)
             .await
             .expect("Error fetching created page 2.");
         assert_eq!(
@@ -1228,7 +1324,7 @@ mod tests {
         );
 
         let updated_first = repo
-            .get_recently_updated(None, 2)
+            .get_recently_updated(1, None, 2)
             .await
             .expect("Error fetching updated page 1.");
         assert_eq!(
@@ -1237,7 +1333,7 @@ mod tests {
         );
 
         let updated_second = repo
-            .get_recently_updated(Some((200, 3)), 2)
+            .get_recently_updated(1, Some((200, 3)), 2)
             .await
             .expect("Error fetching updated page 2.");
         assert_eq!(
@@ -1262,6 +1358,7 @@ mod tests {
         for (id, tree_updated_at) in [(1, 900), (2, 100), (3, 500)] {
             repo.add(&Tree {
                 id,
+                instance_id: 1,
                 updated_at: tree_updated_at,
                 ..Default::default()
             })
@@ -1292,7 +1389,7 @@ mod tests {
             .expect("Error inserting user like.");
 
         let first = repo
-            .get_liked_by_user(7, None, 2)
+            .get_liked_by_user(1, 7, None, 2)
             .await
             .expect("Error fetching liked page 1.");
         assert_eq!(
@@ -1304,7 +1401,7 @@ mod tests {
         );
 
         let second = repo
-            .get_liked_by_user(7, Some((20, 2)), 2)
+            .get_liked_by_user(1, 7, Some((20, 2)), 2)
             .await
             .expect("Error fetching liked page 2.");
         assert_eq!(

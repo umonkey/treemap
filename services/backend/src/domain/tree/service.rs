@@ -42,12 +42,23 @@ impl TreeService {
         Ok(trees)
     }
 
-    pub async fn get_new_trees(&self, cursor: Option<(u64, u64)>, limit: u64) -> Result<Vec<Tree>> {
-        self.trees.get_recently_created(cursor, limit).await
+    pub async fn get_new_trees(
+        &self,
+        instance_id: u64,
+        cursor: Option<(u64, u64)>,
+        limit: u64,
+    ) -> Result<Vec<Tree>> {
+        self.trees
+            .get_recently_created(instance_id, cursor, limit)
+            .await
     }
 
-    pub async fn get_defaults(&self, user_id: u64) -> Result<NewTreeDefaultsResponse> {
-        match self.trees.get_last_by_user(user_id).await? {
+    pub async fn get_defaults(
+        &self,
+        instance_id: u64,
+        user_id: u64,
+    ) -> Result<NewTreeDefaultsResponse> {
+        match self.trees.get_last_by_user(instance_id, user_id).await? {
             Some(tree) => Ok(tree.into()),
 
             None => Ok(NewTreeDefaultsResponse {
@@ -65,10 +76,25 @@ impl TreeService {
         self.trees.get(id).await?.ok_or(Error::TreeNotFound)
     }
 
-    pub async fn get_trees(&self, request: &GetTreesRequest, user_id: u64) -> Result<Vec<Tree>> {
+    pub async fn get_tree_for_instance(&self, id: u64, instance_id: u64) -> Result<Tree> {
+        let tree = self.get_tree(id).await?;
+
+        if tree.instance_id != instance_id {
+            return Err(Error::TreeNotFound);
+        }
+
+        Ok(tree)
+    }
+
+    pub async fn get_trees(
+        &self,
+        instance_id: u64,
+        request: &GetTreesRequest,
+        user_id: u64,
+    ) -> Result<Vec<Tree>> {
         debug!("Going to find trees.");
 
-        let mut trees = self.trees.get_by_bounds(request.into()).await?;
+        let mut trees = self.trees.get_by_bounds(instance_id, request.into()).await?;
 
         debug!("Found {} trees.", trees.len());
 
@@ -99,8 +125,8 @@ impl TreeService {
         Ok(trees)
     }
 
-    pub async fn get_stats(&self) -> Result<TreeStats> {
-        let count = self.trees.count().await?;
+    pub async fn get_stats(&self, instance_id: u64) -> Result<TreeStats> {
+        let count = self.trees.count(instance_id).await?;
 
         info!("Serving tree stats (health check ok).");
 
@@ -109,23 +135,36 @@ impl TreeService {
 
     pub async fn get_recently_updated(
         &self,
+        instance_id: u64,
         cursor: Option<(u64, u64)>,
         limit: u64,
     ) -> Result<Vec<Tree>> {
-        self.trees.get_recently_updated(cursor, limit).await
+        self.trees
+            .get_recently_updated(instance_id, cursor, limit)
+            .await
     }
 
     pub async fn get_liked_trees(
         &self,
+        instance_id: u64,
         user_id: u64,
         cursor: Option<(u64, u64)>,
         limit: u64,
     ) -> Result<Vec<(Tree, u64)>> {
-        self.trees.get_liked_by_user(user_id, cursor, limit).await
+        self.trees
+            .get_liked_by_user(instance_id, user_id, cursor, limit)
+            .await
     }
 
-    pub async fn move_tree(&self, tree_id: u64, user_id: u64, lat: f64, lon: f64) -> Result<Tree> {
-        let tree = self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
+    pub async fn move_tree(
+        &self,
+        instance_id: u64,
+        tree_id: u64,
+        user_id: u64,
+        lat: f64,
+        lon: f64,
+    ) -> Result<Tree> {
+        let tree = self.get_tree_for_instance(tree_id, instance_id).await?;
 
         self.trees.r#move(&tree, lat, lon, user_id).await?;
 
@@ -139,10 +178,11 @@ impl TreeService {
     pub async fn replace_tree(&self, req: ReplaceTreeRequest) -> Result<Vec<Tree>> {
         let now = get_timestamp();
 
-        let old = self.trees.get(req.id).await?.ok_or(Error::TreeNotFound)?;
+        let old = self.get_tree_for_instance(req.id, req.instance_id).await?;
 
         let new = Tree {
             id: get_unique_id()?,
+            instance_id: req.instance_id,
             lat: old.lat,
             lon: old.lon,
             species: req.species.clone(),
@@ -195,11 +235,12 @@ impl TreeService {
 
     pub async fn update_circumference(
         &self,
+        instance_id: u64,
         tree_id: u64,
         value: f64,
         user_id: u64,
     ) -> Result<Tree> {
-        let tree = self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
+        let tree = self.get_tree_for_instance(tree_id, instance_id).await?;
         let mut new_tree = tree.clone();
         new_tree.circumference = Some(value);
         new_tree.circumference_updated_at = get_timestamp();
@@ -213,9 +254,15 @@ impl TreeService {
         Ok(updated)
     }
 
-    pub async fn update_diameter(&self, tree_id: u64, value: f64, user_id: u64) -> Result<Tree> {
+    pub async fn update_diameter(
+        &self,
+        instance_id: u64,
+        tree_id: u64,
+        value: f64,
+        user_id: u64,
+    ) -> Result<Tree> {
         // Validate that tree exists.
-        let tree = self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
+        let tree = self.get_tree_for_instance(tree_id, instance_id).await?;
 
         let is_confirmation = tree.diameter == Some(value);
 
@@ -245,9 +292,15 @@ impl TreeService {
         Ok(updated)
     }
 
-    pub async fn update_height(&self, tree_id: u64, value: f64, user_id: u64) -> Result<Tree> {
+    pub async fn update_height(
+        &self,
+        instance_id: u64,
+        tree_id: u64,
+        value: f64,
+        user_id: u64,
+    ) -> Result<Tree> {
         // Make sure the tree exists.
-        let tree = self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
+        let tree = self.get_tree_for_instance(tree_id, instance_id).await?;
 
         let is_confirmation = tree.height == Some(value);
 
@@ -279,12 +332,13 @@ impl TreeService {
 
     pub async fn update_species(
         &self,
+        instance_id: u64,
         tree_id: u64,
         species: String,
         user_id: u64,
     ) -> Result<Tree> {
         // Make sure the tree exists.
-        let tree = self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
+        let tree = self.get_tree_for_instance(tree_id, instance_id).await?;
 
         let is_confirmation = tree.species == species;
 
@@ -321,13 +375,14 @@ impl TreeService {
 
     pub async fn update_location(
         &self,
+        instance_id: u64,
         tree_id: u64,
         lat: f64,
         lon: f64,
         user_id: u64,
     ) -> Result<Tree> {
         // Make sure the tree exists.
-        let tree = self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
+        let tree = self.get_tree_for_instance(tree_id, instance_id).await?;
 
         let is_confirmation = tree.lat == lat && tree.lon == lon;
 
@@ -366,9 +421,15 @@ impl TreeService {
         Ok(updated)
     }
 
-    pub async fn update_state(&self, tree_id: u64, value: TreeState, user_id: u64) -> Result<Tree> {
+    pub async fn update_state(
+        &self,
+        instance_id: u64,
+        tree_id: u64,
+        value: TreeState,
+        user_id: u64,
+    ) -> Result<Tree> {
         // Validate that tree exists.
-        let tree = self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
+        let tree = self.get_tree_for_instance(tree_id, instance_id).await?;
 
         // The update method only logs changes, but for this explicit handler
         // we need to save all data, even if no changes were made (confirm the value).
@@ -408,13 +469,10 @@ impl TreeService {
         Ok(updated)
     }
 
-    pub async fn update_tree(&self, req: UpdateTreeRequest) -> Result<Tree> {
+    pub async fn update_tree(&self, instance_id: u64, req: UpdateTreeRequest) -> Result<Tree> {
         let now = get_timestamp();
 
-        let old = match self.trees.get(req.id).await? {
-            Some(tree) => tree,
-            None => return Err(Error::TreeNotFound),
-        };
+        let old = self.get_tree_for_instance(req.id, instance_id).await?;
 
         let new = Tree {
             id: req.id,
@@ -484,16 +542,20 @@ impl TreeService {
         Ok(updated)
     }
 
-    pub async fn get_top_by_height(&self) -> Result<Vec<Tree>> {
-        self.trees.get_top_height(100).await
+    pub async fn get_top_by_height(&self, instance_id: u64) -> Result<Vec<Tree>> {
+        self.trees.get_top_height_by_instance(instance_id, 100).await
     }
 
-    pub async fn get_top_by_diameter(&self) -> Result<Vec<Tree>> {
-        self.trees.get_top_diameter(100).await
+    pub async fn get_top_by_diameter(&self, instance_id: u64) -> Result<Vec<Tree>> {
+        self.trees
+            .get_top_diameter_by_instance(instance_id, 100)
+            .await
     }
 
-    pub async fn get_top_by_circumference(&self) -> Result<Vec<Tree>> {
-        self.trees.get_top_circumference(100).await
+    pub async fn get_top_by_circumference(&self, instance_id: u64) -> Result<Vec<Tree>> {
+        self.trees
+            .get_top_circumference_by_instance(instance_id, 100)
+            .await
     }
 
     // Add photos to an existing tree.
@@ -529,6 +591,7 @@ impl TreeService {
 
     pub async fn get_mismatching_species(
         &self,
+        instance_id: u64,
         cursor: Option<u64>,
         limit: u64,
     ) -> Result<Vec<Tree>> {
@@ -536,16 +599,20 @@ impl TreeService {
             Some(id) => {
                 self.db
                     .fetch_sql(
-                        "SELECT * FROM trees WHERE state <> 'gone' AND species <> 'Unknown species' AND species <> 'Unknown' AND species NOT IN (SELECT name FROM species) AND id > ?1 ORDER BY id ASC LIMIT ?2",
-                        &[Value::from(id as i64), Value::from(limit as i64)],
+                        "SELECT * FROM trees WHERE instance_id = ?1 AND state <> 'gone' AND species <> 'Unknown species' AND species <> 'Unknown' AND species NOT IN (SELECT name FROM species) AND id > ?2 ORDER BY id ASC LIMIT ?3",
+                        &[
+                            Value::from(instance_id as i64),
+                            Value::from(id as i64),
+                            Value::from(limit as i64),
+                        ],
                     )
                     .await?
             }
             None => {
                 self.db
                     .fetch_sql(
-                        "SELECT * FROM trees WHERE state <> 'gone' AND species <> 'Unknown species' AND species <> 'Unknown' AND species NOT IN (SELECT name FROM species) ORDER BY id ASC LIMIT ?1",
-                        &[Value::from(limit as i64)],
+                        "SELECT * FROM trees WHERE instance_id = ?1 AND state <> 'gone' AND species <> 'Unknown species' AND species <> 'Unknown' AND species NOT IN (SELECT name FROM species) ORDER BY id ASC LIMIT ?2",
+                        &[Value::from(instance_id as i64), Value::from(limit as i64)],
                     )
                     .await?
             }
@@ -667,6 +734,7 @@ impl TreeService {
     async fn add_tree(&self, lat: f64, lon: f64, req: &AddTreeRequest, now: u64) -> Result<Tree> {
         let tree = Tree {
             id: get_unique_id()?,
+            instance_id: req.instance_id,
             lat,
             lon,
             species: req.species.clone(),
@@ -689,7 +757,10 @@ impl TreeService {
             lat, lon, tree.species
         );
 
-        if self.exists_with_coordinates(tree.lat, tree.lon).await? {
+        if self
+            .exists_with_coordinates(req.instance_id, tree.lat, tree.lon)
+            .await?
+        {
             return Err(Error::DuplicateTree);
         }
 
@@ -702,8 +773,12 @@ impl TreeService {
         Ok(tree)
     }
 
-    async fn exists_with_coordinates(&self, lat: f64, lon: f64) -> Result<bool> {
-        for tree in self.trees.get_close(lat, lon, DISTANCE).await? {
+    async fn exists_with_coordinates(&self, instance_id: u64, lat: f64, lon: f64) -> Result<bool> {
+        for tree in self
+            .trees
+            .get_close(instance_id, lat, lon, DISTANCE)
+            .await?
+        {
             if tree.state != TreeState::Gone {
                 debug!(
                     "Tree {} already exists at coordinates ({}, {})",
@@ -806,7 +881,7 @@ mod tests {
         };
 
         trees
-            .get_trees(&request, 0)
+            .get_trees(1, &request, 0)
             .await
             .expect("Error getting trees.");
     }
@@ -840,7 +915,7 @@ mod tests {
             .expect("Error adding tree.");
 
         let first = service
-            .get_mismatching_species(None, 1)
+            .get_mismatching_species(1, None, 1)
             .await
             .expect("Error getting mismatch.");
 
@@ -849,7 +924,7 @@ mod tests {
         assert_eq!(first[0].species, "Fake Species");
 
         let second = service
-            .get_mismatching_species(Some(1), 10)
+            .get_mismatching_species(1, Some(1), 10)
             .await
             .expect("Error getting mismatch.");
 
@@ -869,7 +944,7 @@ mod tests {
             .expect("Error adding tree.");
 
         let tree = service
-            .update_species(296296, "New Species".to_string(), 1)
+            .update_species(1, 296296, "New Species".to_string(), 1)
             .await
             .expect("Error updating species.");
 
@@ -907,6 +982,7 @@ mod tests {
         let trees = service
             .replace_tree(ReplaceTreeRequest {
                 id: 4711,
+                instance_id: 1,
                 user_id: 1,
                 circumference: None,
                 diameter: None,
@@ -1045,7 +1121,7 @@ mod tests {
             .expect("Error adding tree.");
 
         let tree = service
-            .update_state(296297, TreeState::Dead, 1)
+            .update_state(1, 296297, TreeState::Dead, 1)
             .await
             .expect("Error updating state.");
 

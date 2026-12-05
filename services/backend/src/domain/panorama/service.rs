@@ -141,19 +141,35 @@ impl PanoramaService {
         self.repo.all().await
     }
 
-    pub async fn get_panoramas_by_bounds(&self, bounds: Bounds) -> Result<Vec<Panorama>> {
-        self.repo.find_by_bounds(bounds).await
+    pub async fn get_panoramas_for_instance(&self, instance_id: u64) -> Result<Vec<Panorama>> {
+        self.repo.all_for_instance(instance_id).await
+    }
+
+    pub async fn get_panoramas_by_bounds(
+        &self,
+        instance_id: u64,
+        bounds: Bounds,
+    ) -> Result<Vec<Panorama>> {
+        self.repo.find_by_bounds(instance_id, bounds).await
     }
 
     pub async fn get_images_by_bounds(
         &self,
+        instance_id: u64,
         bounds: Bounds,
     ) -> Result<Vec<(PanoramaImage, i64, f64, f64)>> {
-        self.repo.find_images_by_bounds(bounds).await
+        self.repo.find_images_by_bounds(instance_id, bounds).await
     }
 
-    pub async fn get_tree_hints_geojson(&self, bounds: Bounds) -> Result<serde_json::Value> {
-        let hints = self.repo.find_hints_with_location_by_bounds(bounds).await?;
+    pub async fn get_tree_hints_geojson(
+        &self,
+        instance_id: u64,
+        bounds: Bounds,
+    ) -> Result<serde_json::Value> {
+        let hints = self
+            .repo
+            .find_hints_with_location_by_bounds(instance_id, bounds)
+            .await?;
         let mut features = Vec::new();
 
         for (hint, lat, lon, compass_angle, lat_offset, lon_offset) in hints {
@@ -207,7 +223,13 @@ impl PanoramaService {
     ///
     /// NOTE: This does NOT apply the stored offset (`lat_offset`, `lon_offset`),
     /// since it is only used for alignment and the offset needs to be applied client-side.
-    pub async fn get_panorama_hints_geojson(&self, panorama_id: u64) -> Result<serde_json::Value> {
+    pub async fn get_panorama_hints_geojson(
+        &self,
+        instance_id: u64,
+        panorama_id: u64,
+    ) -> Result<serde_json::Value> {
+        self.get_panorama_in_instance(instance_id, panorama_id)
+            .await?;
         let hints = self.repo.find_hints_by_panorama(panorama_id).await?;
         let mut features = Vec::new();
 
@@ -260,6 +282,16 @@ impl PanoramaService {
         self.repo.get(id).await?.ok_or(Error::PanoramaNotFound)
     }
 
+    pub async fn get_panorama_in_instance(&self, instance_id: u64, id: u64) -> Result<Panorama> {
+        let panorama = self.get_panorama(id).await?;
+
+        if panorama.instance_id != instance_id {
+            return Err(Error::PanoramaNotFound);
+        }
+
+        Ok(panorama)
+    }
+
     pub async fn get_panorama_images(&self, id: u64) -> Result<Vec<PanoramaImage>> {
         self.repo.get_images(id).await
     }
@@ -268,8 +300,12 @@ impl PanoramaService {
     ///
     /// `url` is `None` when the storage driver cannot presign (the local
     /// driver), so the caller still gets the names and sizes.
-    pub async fn get_panorama_files(&self, id: u64) -> Result<Vec<PanoramaFileRead>> {
-        let panorama = self.get_panorama(id).await?;
+    pub async fn get_panorama_files(
+        &self,
+        instance_id: u64,
+        id: u64,
+    ) -> Result<Vec<PanoramaFileRead>> {
+        let panorama = self.get_panorama_in_instance(instance_id, id).await?;
         let prefix = format!("{}/", panorama.storage_key);
 
         let mut files = self.panoramas.list_files(&prefix).await?;
@@ -295,13 +331,22 @@ impl PanoramaService {
         Ok(result)
     }
 
-    pub async fn get_image_metadata(&self, id: u64) -> Result<PanoramaImageRead> {
+    pub async fn get_image_metadata(
+        &self,
+        instance_id: u64,
+        id: u64,
+    ) -> Result<PanoramaImageRead> {
         let image = self.repo.get_image(id).await?.ok_or(Error::FileNotFound)?;
-        self.build_image_read(image).await
+        let panorama = self
+            .get_panorama_in_instance(instance_id, image.panorama_id)
+            .await
+            .map_err(|_| Error::FileNotFound)?;
+        self.build_image_read(image, panorama).await
     }
 
     pub async fn update_image_hidden(
         &self,
+        instance_id: u64,
         image_id: u64,
         hidden: bool,
     ) -> Result<PanoramaImageRead> {
@@ -311,6 +356,11 @@ impl PanoramaService {
             .await?
             .ok_or(Error::FileNotFound)?;
 
+        let panorama = self
+            .get_panorama_in_instance(instance_id, image.panorama_id)
+            .await
+            .map_err(|_| Error::FileNotFound)?;
+
         image.hidden = hidden;
         self.repo.update_image(&image).await?;
         info!(
@@ -318,11 +368,14 @@ impl PanoramaService {
             image.panorama_id
         );
         self.schedule_stats_refresh(image.panorama_id).await?;
-        self.build_image_read(image).await
+        self.build_image_read(image, panorama).await
     }
 
-    async fn build_image_read(&self, image: PanoramaImage) -> Result<PanoramaImageRead> {
-        let panorama = self.get_panorama(image.panorama_id).await?;
+    async fn build_image_read(
+        &self,
+        image: PanoramaImage,
+        panorama: Panorama,
+    ) -> Result<PanoramaImageRead> {
         let url = self
             .panoramas
             .create_read_url(&format!("{}/{}", panorama.storage_key, image.filename))
@@ -341,10 +394,16 @@ impl PanoramaService {
         })
     }
 
-    pub async fn create_panorama(&self, data: CreatePanorama, user_id: u64) -> Result<Panorama> {
+    pub async fn create_panorama(
+        &self,
+        instance_id: u64,
+        data: CreatePanorama,
+        user_id: u64,
+    ) -> Result<Panorama> {
         let id = get_unique_id()?;
         let panorama = Panorama {
             id,
+            instance_id,
             storage_key: id.to_string(),
             created_at: get_timestamp() as i64,
             created_by: user_id,
@@ -375,10 +434,11 @@ impl PanoramaService {
 
     pub async fn restart_panorama(
         &self,
+        instance_id: u64,
         id: u64,
         delete_temporary_files: bool,
     ) -> Result<Panorama> {
-        let mut panorama = self.get_panorama(id).await?;
+        let mut panorama = self.get_panorama_in_instance(instance_id, id).await?;
 
         panorama.processing_arn = None;
         panorama.processing_status = None;
@@ -404,8 +464,13 @@ impl PanoramaService {
         Ok(panorama)
     }
 
-    pub async fn update_panorama(&self, id: u64, data: UpdatePanorama) -> Result<Panorama> {
-        let mut panorama = self.get_panorama(id).await?;
+    pub async fn update_panorama(
+        &self,
+        instance_id: u64,
+        id: u64,
+        data: UpdatePanorama,
+    ) -> Result<Panorama> {
+        let mut panorama = self.get_panorama_in_instance(instance_id, id).await?;
 
         if let Some(title) = data.title {
             panorama.title = title;
@@ -461,8 +526,8 @@ impl PanoramaService {
         Ok(())
     }
 
-    pub async fn verify_video_upload(&self, id: u64) -> Result<Panorama> {
-        let mut panorama = self.get_panorama(id).await?;
+    pub async fn verify_video_upload(&self, instance_id: u64, id: u64) -> Result<Panorama> {
+        let mut panorama = self.get_panorama_in_instance(instance_id, id).await?;
 
         self.check_and_update_files_status(&mut panorama).await?;
 
@@ -475,20 +540,20 @@ impl PanoramaService {
         Ok(panorama)
     }
 
-    pub async fn get_track_upload_url(&self, id: u64) -> Result<String> {
-        let _panorama = self.get_panorama(id).await?;
+    pub async fn get_track_upload_url(&self, instance_id: u64, id: u64) -> Result<String> {
+        let _panorama = self.get_panorama_in_instance(instance_id, id).await?;
         let key = format!("{id}/track.gpx");
         self.storage.create_upload_url(&key).await
     }
 
-    pub async fn get_track_data(&self, id: u64) -> Result<Vec<u8>> {
-        let panorama = self.get_panorama(id).await?;
+    pub async fn get_track_data(&self, instance_id: u64, id: u64) -> Result<Vec<u8>> {
+        let panorama = self.get_panorama_in_instance(instance_id, id).await?;
         let path = panorama.gpx_path.ok_or(Error::FileNotFound)?;
         self.storage.read_file(&path).await
     }
 
-    pub async fn verify_track_upload(&self, id: u64) -> Result<Panorama> {
-        let mut panorama = self.get_panorama(id).await?;
+    pub async fn verify_track_upload(&self, instance_id: u64, id: u64) -> Result<Panorama> {
+        let mut panorama = self.get_panorama_in_instance(instance_id, id).await?;
 
         self.check_and_update_files_status(&mut panorama).await?;
 
@@ -503,10 +568,11 @@ impl PanoramaService {
 
     pub async fn start_video_multipart(
         &self,
+        instance_id: u64,
         id: u64,
         parts_count: i32,
     ) -> Result<(String, Vec<String>)> {
-        self.get_panorama(id).await?;
+        self.get_panorama_in_instance(instance_id, id).await?;
 
         let key = format!("{id}/video.mp4");
         let upload_id = self.storage.start_multipart_upload(&key).await?;
@@ -525,22 +591,29 @@ impl PanoramaService {
 
     pub async fn complete_video_multipart(
         &self,
+        instance_id: u64,
         id: u64,
         upload_id: &str,
         parts: Vec<CompletedPart>,
     ) -> Result<Panorama> {
+        self.get_panorama_in_instance(instance_id, id).await?;
+
         let key = format!("{id}/video.mp4");
         self.storage
             .complete_multipart_upload(&key, upload_id, parts)
             .await?;
 
-        let panorama = self.verify_video_upload(id).await?;
+        let panorama = self.verify_video_upload(instance_id, id).await?;
 
         Ok(panorama)
     }
 
-    pub async fn export_panorama(&self, id: u64) -> Result<(Panorama, Vec<PanoramaImage>)> {
-        let panorama = self.get_panorama(id).await?;
+    pub async fn export_panorama(
+        &self,
+        instance_id: u64,
+        id: u64,
+    ) -> Result<(Panorama, Vec<PanoramaImage>)> {
+        let panorama = self.get_panorama_in_instance(instance_id, id).await?;
         let images = self.repo.get_images(id).await?;
         Ok((panorama, images))
     }
@@ -549,18 +622,26 @@ impl PanoramaService {
         self.repo.count_hints_by_panorama_id(panorama_id).await
     }
 
-    pub async fn delete_panorama_hints(&self, panorama_id: u64) -> Result<u64> {
-        self.get_panorama(panorama_id).await?;
+    pub async fn delete_panorama_hints(&self, instance_id: u64, panorama_id: u64) -> Result<u64> {
+        self.get_panorama_in_instance(instance_id, panorama_id)
+            .await?;
         self.repo.delete_hints_by_panorama_id(panorama_id).await
     }
 
-    pub async fn get_image_hints(&self, image_id: u64) -> Result<Vec<PanoramaHintRead>> {
+    pub async fn get_image_hints(
+        &self,
+        instance_id: u64,
+        image_id: u64,
+    ) -> Result<Vec<PanoramaHintRead>> {
         let image = self
             .repo
             .get_image(image_id)
             .await?
             .ok_or(Error::FileNotFound)?;
-        let panorama = self.get_panorama(image.panorama_id).await?;
+        let panorama = self
+            .get_panorama_in_instance(instance_id, image.panorama_id)
+            .await
+            .map_err(|_| Error::FileNotFound)?;
 
         let mut hints: Vec<PanoramaHintRead> = self
             .repo
@@ -575,10 +656,10 @@ impl PanoramaService {
 
         let mut pointers: Vec<(f64, PanoramaHintRead)> = Vec::new();
 
-        // Other images within range, across any visible, successful panorama.
+        // Other images within range, across any visible, successful panorama in this instance.
         let image_candidates: Vec<HintCandidate> = self
             .repo
-            .find_images_by_bounds(bounds_around(lat, lon, IMAGE_HINT_RADIUS_M))
+            .find_images_by_bounds(instance_id, bounds_around(lat, lon, IMAGE_HINT_RADIUS_M))
             .await?
             .into_iter()
             .filter_map(|(sibling, _, lat_offset, lon_offset)| {
@@ -620,7 +701,7 @@ impl PanoramaService {
         // Nearby existing trees, deduplicated by bearing (closest wins).
         let tree_candidates: Vec<HintCandidate> = self
             .trees
-            .get_by_bounds(bounds_around(lat, lon, TREE_HINT_RADIUS_M))
+            .get_by_bounds(instance_id, bounds_around(lat, lon, TREE_HINT_RADIUS_M))
             .await?
             .into_iter()
             .filter(|tree| tree.is_existing())
@@ -661,11 +742,27 @@ impl PanoramaService {
         Ok(hints)
     }
 
-    pub async fn add_image_hint(&self, hint: PanoramaHint) -> Result<()> {
+    pub async fn add_image_hint(&self, instance_id: u64, hint: PanoramaHint) -> Result<()> {
+        let image = self
+            .repo
+            .get_image(hint.image_id)
+            .await?
+            .ok_or(Error::FileNotFound)?;
+        self.get_panorama_in_instance(instance_id, image.panorama_id)
+            .await
+            .map_err(|_| Error::FileNotFound)?;
         self.repo.add_hint(&hint).await
     }
 
-    pub async fn delete_image_hints(&self, image_id: u64) -> Result<()> {
+    pub async fn delete_image_hints(&self, instance_id: u64, image_id: u64) -> Result<()> {
+        let image = self
+            .repo
+            .get_image(image_id)
+            .await?
+            .ok_or(Error::FileNotFound)?;
+        self.get_panorama_in_instance(instance_id, image.panorama_id)
+            .await
+            .map_err(|_| Error::FileNotFound)?;
         self.repo.delete_hints_by_image_id(image_id).await
     }
 

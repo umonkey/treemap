@@ -33,6 +33,7 @@ impl JournalRepository {
 
         let query = InsertQuery::new(TABLE)
             .with_value("id", Value::from(id))
+            .with_value("instance_id", Value::from(entry.instance_id))
             .with_value("entity_kind", Value::from(entry.entity_kind.as_str()))
             .with_value("entity_id", Value::from(entry.entity_id.to_string()))
             .with_value("action", Value::from(entry.action.as_str()))
@@ -47,20 +48,42 @@ impl JournalRepository {
         Ok(())
     }
 
+    pub async fn resolve_instance_id(&self, kind: EntityKind, entity_id: u64) -> Result<Option<u64>> {
+        let table = match kind {
+            EntityKind::Tree => "trees",
+            EntityKind::WaterSource => "water_source",
+            EntityKind::Panorama => "panoramas",
+            EntityKind::User => "users",
+        };
+
+        let sql = format!("SELECT instance_id FROM `{table}` WHERE id = ?");
+        let rows = self
+            .db
+            .fetch_sql(&sql, &[Value::from(entity_id as i64)])
+            .await?;
+
+        match rows.first() {
+            Some(row) => Ok(Some(row.require_u64("instance_id")?)),
+            None => Ok(None),
+        }
+    }
+
     pub async fn list_since(
         &self,
+        instance_id: u64,
         kind: Option<EntityKind>,
         occurred_at: u64,
         id: u64,
         limit: u64,
     ) -> Result<Vec<JournalEntry>> {
-        let sql = "SELECT * FROM journal_entries WHERE (occurred_at > ?1 OR (occurred_at = ?1 AND id > ?2)) AND (?3 IS NULL OR entity_kind = ?3) ORDER BY occurred_at, id LIMIT ?4";
+        let sql = "SELECT * FROM journal_entries WHERE instance_id = ?1 AND (occurred_at > ?2 OR (occurred_at = ?2 AND id > ?3)) AND (?4 IS NULL OR entity_kind = ?4) ORDER BY occurred_at, id LIMIT ?5";
 
         let kind = kind
             .map(|kind| Value::from(kind.as_str()))
             .unwrap_or(Value::Null);
 
         let params = [
+            Value::from(instance_id),
             Value::from(occurred_at),
             Value::from(id),
             kind,
@@ -199,6 +222,7 @@ mod tests {
     fn entry(id: u64, occurred_at: u64, kind: EntityKind, action: Action) -> JournalEntry {
         JournalEntry {
             id,
+            instance_id: 1,
             entity_kind: kind,
             entity_id: 42,
             action,
@@ -211,7 +235,7 @@ mod tests {
     }
 
     async fn entry_ids(repo: &JournalRepository, kind: Option<EntityKind>, limit: u64) -> Vec<u64> {
-        repo.list_since(kind, 0, 0, limit)
+        repo.list_since(1, kind, 0, 0, limit)
             .await
             .expect("Error reading journal.")
             .iter()
@@ -239,13 +263,13 @@ mod tests {
         assert_eq!(all, vec![10, 11, 12, 13]);
 
         let first = repo
-            .list_since(None, 0, 0, 2)
+            .list_since(1, None, 0, 0, 2)
             .await
             .expect("Error reading journal.");
 
         let last = first.last().expect("Expected a first page.");
         let second = repo
-            .list_since(None, last.occurred_at, last.id, 2)
+            .list_since(1, None, last.occurred_at, last.id, 2)
             .await
             .expect("Error reading journal.");
         let ids: Vec<u64> = second.iter().map(|entry| entry.id).collect();
@@ -263,6 +287,7 @@ mod tests {
 
         repo.append(&JournalEntry {
             id: 50,
+            instance_id: 1,
             entity_kind: EntityKind::Tree,
             entity_id: 10,
             action: Action::Merged,
@@ -279,7 +304,7 @@ mod tests {
         .expect("Error appending entry.");
 
         let entries = repo
-            .list_since(Some(EntityKind::Tree), 0, 0, 10)
+            .list_since(1, Some(EntityKind::Tree), 0, 0, 10)
             .await
             .expect("Error reading journal.");
         let entry = entries.first().expect("Expected an entry.");
@@ -339,6 +364,7 @@ mod tests {
 
         repo.append(&JournalEntry {
             id: 60,
+            instance_id: 1,
             entity_kind: EntityKind::Tree,
             entity_id: 99,
             action: Action::Updated,
@@ -375,6 +401,7 @@ mod tests {
 
         repo.append(&JournalEntry {
             id: 70,
+            instance_id: 1,
             entity_kind: EntityKind::Tree,
             entity_id: 1,
             action: Action::Created,
@@ -389,6 +416,7 @@ mod tests {
 
         repo.append(&JournalEntry {
             id: 71,
+            instance_id: 1,
             entity_kind: EntityKind::Tree,
             entity_id: 2,
             action: Action::Updated,
@@ -406,6 +434,7 @@ mod tests {
 
         repo.append(&JournalEntry {
             id: 72,
+            instance_id: 1,
             entity_kind: EntityKind::Tree,
             entity_id: 3,
             action: Action::Created,
@@ -436,5 +465,31 @@ mod tests {
         assert_eq!(second[0].entry_id, 70);
         assert_eq!(second[0].entity_kind, EntityKind::Tree);
         assert_eq!(second[0].entity_id, 1);
+    }
+
+    #[tokio::test]
+    async fn test_list_since_filters_by_instance_id() {
+        let repo = setup().await;
+
+        let mut e1 = entry(80, 1000, EntityKind::Tree, Action::Created);
+        e1.instance_id = 1;
+
+        let mut e2 = entry(81, 2000, EntityKind::Tree, Action::Created);
+        e2.instance_id = 2;
+
+        repo.append(&e1).await.expect("Error appending entry 1.");
+        repo.append(&e2).await.expect("Error appending entry 2.");
+
+        let inst1 = repo
+            .list_since(1, Some(EntityKind::Tree), 0, 0, 10)
+            .await
+            .expect("Error listing instance 1.");
+        assert_eq!(inst1.iter().map(|e| e.id).collect::<Vec<_>>(), vec![80]);
+
+        let inst2 = repo
+            .list_since(2, Some(EntityKind::Tree), 0, 0, 10)
+            .await
+            .expect("Error listing instance 2.");
+        assert_eq!(inst2.iter().map(|e| e.id).collect::<Vec<_>>(), vec![81]);
     }
 }

@@ -11,6 +11,7 @@
 
 Table trees {
   id int [pk]
+  instance_id int [not null, default: 1]
   lat real [not null]
   lon real [not null]
   species text [not null, note: 'Latin name']
@@ -37,6 +38,7 @@ Table trees {
   replaced_by int
 
   Indexes {
+    instance_id
     lat
     lon
     state
@@ -69,6 +71,7 @@ Table trees_tags {
 // UPDATE and DELETE are rejected by triggers. The actor_id ref below is logical only.
 Table journal_entries {
   id int [pk, note: 'Snowflake id; ties are ordered after occurred_at']
+  instance_id int [not null, default: 1]
   entity_kind text [not null, note: 'tree | water_source | panorama | user']
   entity_id text [not null, note: 'Text, polymorphic reference to entity_kind; no foreign key']
   action text [not null, note: 'created | updated | confirmed | merged | replaced | removed | imported']
@@ -79,6 +82,7 @@ Table journal_entries {
   changes text [not null, note: 'JSON array of {field, old, new}']
 
   Indexes {
+    (instance_id, occurred_at, id)
     (entity_kind, entity_id, occurred_at, id)
     (occurred_at, id)
     (actor_id, occurred_at)
@@ -89,7 +93,8 @@ Table journal_entries {
 // User accounts.
 Table users {
   id int [pk]
-  email text [unique, not null]
+  instance_id int [not null, default: 1]
+  email text [not null]
   name text [not null]
   picture text [not null]
   role text [not null, default: 'user', note: 'Legacy; RBAC uses user_roles']
@@ -97,6 +102,11 @@ Table users {
   comments_count int [not null, default: 0]
   files_count int [not null, default: 0]
   last_active_at int [not null, default: 0]
+
+  Indexes {
+    (instance_id, email) [unique]
+    instance_id
+  }
 }
 
 Table roles {
@@ -214,6 +224,7 @@ Table observations {
 
 Table panoramas {
   id int [pk]
+  instance_id int [not null, default: 1]
   storage_key text
   created_at int [not null]
   created_by int [not null]
@@ -238,6 +249,7 @@ Table panoramas {
   distance real [not null, default: 0.0]
 
   Indexes {
+    instance_id
     created_at
   }
 }
@@ -271,6 +283,7 @@ Table panoramas_hints {
 
 Table water_source {
   id int [pk]
+  instance_id int [not null, default: 1]
   created_at int [not null]
   created_by int [not null]
   updated_at int [not null]
@@ -279,6 +292,7 @@ Table water_source {
   status text [not null, default: 'operational']
 
   Indexes {
+    instance_id
     lat
     lon
     status
@@ -317,6 +331,7 @@ Table emails {
 // Universal file storage.
 Table files {
   id int [pk]
+  instance_id int [not null, default: 1]
   kind text [not null, note: 'photo | video | other']
   status text [not null, note: 'pending | processing | ready | failed']
   is_visible int [not null, default: 1]
@@ -332,6 +347,7 @@ Table files {
   ai_tagged_at int
 
   Indexes {
+    instance_id
     ai_category
   }
 }
@@ -369,6 +385,7 @@ Table trees_files {
 
 Table chatbot_alerts {
   id int [pk, increment]
+  instance_id int [not null, default: 1]
   created_at int [not null]
   created_by int [not null, note: 'Application user id; logical ref only']
   chat_id int [note: 'Telegram chat id']
@@ -385,6 +402,7 @@ Table chatbot_alerts {
   ping_at int
 
   Indexes {
+    instance_id
     created_at
     created_by
     reported_at
@@ -508,3 +526,10 @@ Ref: chatbot_alerts_files.added_by > users.id
 Ref: water_source_files.water_source_id > water_source.id
 Ref: water_source_files.file_id > files.id
 Ref: water_source_files.added_by > users.id
+Ref: trees.instance_id > instances.id
+Ref: users.instance_id > instances.id
+Ref: water_source.instance_id > instances.id
+Ref: files.instance_id > instances.id
+Ref: panoramas.instance_id > instances.id
+Ref: journal_entries.instance_id > instances.id [note: 'Logical only; no SQL FK']
+Ref: chatbot_alerts.instance_id > instances.id [note: 'Logical only; no SQL FK']

@@ -21,11 +21,22 @@ impl CommentRepository {
         Ok(())
     }
 
-    pub async fn find_recent(&self, count: u64) -> Result<Vec<Comment>> {
-        let query = SelectQuery::new(TABLE)
-            .with_order_desc("added_at")
-            .with_limit(count);
-        self.query_multiple(query).await
+    pub async fn find_recent(&self, instance_id: u64, count: u64) -> Result<Vec<Comment>> {
+        let sql = format!(
+            "SELECT c.* FROM `{TABLE}` c \
+             WHERE (c.entity_type = 'tree' AND EXISTS (SELECT 1 FROM trees t WHERE t.id = c.entity_id AND t.instance_id = ?1)) \
+                OR (c.entity_type = 'panorama' AND EXISTS (SELECT 1 FROM panoramas p WHERE p.id = c.entity_id AND p.instance_id = ?1)) \
+             ORDER BY c.added_at DESC LIMIT ?2"
+        );
+        let rows = self
+            .db
+            .fetch_sql(
+                &sql,
+                &[Value::from(instance_id as i64), Value::from(count as i64)],
+            )
+            .await?;
+
+        rows.iter().map(Comment::from_attributes).collect()
     }
 
     pub async fn find_by_entity(

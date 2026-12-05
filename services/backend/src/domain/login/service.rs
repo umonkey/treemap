@@ -27,23 +27,27 @@ impl LoginService {
 
         let url = Url::parse(&req.state).map_err(|_| Error::BadCallback)?;
         let domain = url.host_str().ok_or(Error::BadCallback)?;
-        self.instance_service.validate_instance(domain).await?;
+        let instance = self.instance_service.validate_instance(domain).await?;
 
         let userinfo = self.auth.verify_token(&req.access_token).await?;
-        let user = self.get_user(&userinfo).await?;
+        let user = self.get_user(instance.id, &userinfo).await?;
 
         let token = self.tokens.encode(&TokenClaims {
             exp: get_timestamp() + TOKEN_TTL,
             sub: user.id.to_string(),
-            instance: Some(domain.to_string()),
+            instance_id: Some(instance.id),
         })?;
 
         let redirect = self.get_redirect_url(&req.state, &token)?;
         Ok(redirect)
     }
 
-    async fn get_user(&self, userinfo: &AuthResponse) -> Result<User> {
-        if let Ok(user) = self.user_service.get_user_by_email(&userinfo.email).await {
+    async fn get_user(&self, instance_id: u64, userinfo: &AuthResponse) -> Result<User> {
+        if let Ok(user) = self
+            .user_service
+            .get_user_by_email(instance_id, &userinfo.email)
+            .await
+        {
             debug!("Found a user with email {}.", userinfo.email);
             return Ok(user);
         }
@@ -52,6 +56,7 @@ impl LoginService {
 
         let user = User {
             id: get_unique_id()?,
+            instance_id,
             email: userinfo.email.clone(),
             name: userinfo.name.clone(),
             picture: userinfo.picture.clone(),

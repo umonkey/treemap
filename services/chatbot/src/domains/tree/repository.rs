@@ -11,10 +11,15 @@ impl TreeRepository {
         Self { db }
     }
 
-    pub async fn count(&self) -> anyhow::Result<i64> {
+    pub async fn count(&self, instance_id: i64) -> anyhow::Result<i64> {
         let conn = self.db.connect().await?;
-        let mut stmt = conn.prepare("SELECT COUNT(*) FROM trees").await?;
-        let mut rows = stmt.query(params_from_iter(Vec::<Value>::new())).await?;
+        let mut stmt = conn
+            .prepare("SELECT COUNT(*) FROM trees WHERE instance_id = ?")
+            .await?;
+
+        let mut rows = stmt
+            .query(params_from_iter(vec![Value::Integer(instance_id)]))
+            .await?;
 
         if let Some(row) = rows.next().await? {
             let count: i64 = row.get(0)?;

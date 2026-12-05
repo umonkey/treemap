@@ -6,6 +6,7 @@ BEGIN;
 
 CREATE TABLE IF NOT EXISTS trees (
     `id` INT NOT NULL,
+    `instance_id` INT NOT NULL DEFAULT 1,
     `lat` REAL NOT NULL,
     `lon` REAL NOT NULL,
     `species` TEXT NOT NULL, -- latin name
@@ -33,6 +34,7 @@ CREATE TABLE IF NOT EXISTS trees (
     PRIMARY KEY(`id`)
 );
 
+CREATE INDEX IF NOT EXISTS trees_instance_id ON trees (instance_id);
 CREATE INDEX IF NOT EXISTS trees_lat ON trees (lat);
 CREATE INDEX IF NOT EXISTS trees_lon ON trees (lon);
 CREATE INDEX IF NOT EXISTS trees_state ON trees (state);
@@ -62,6 +64,7 @@ CREATE INDEX IF NOT EXISTS `trees_tags_lookup` ON `trees_tags` (`key`, `value`);
 -- reject every update and delete, so the table is append-only.
 CREATE TABLE IF NOT EXISTS `journal_entries` (
     `id` INT NOT NULL,
+    `instance_id` INT NOT NULL DEFAULT 1,
     `entity_kind` TEXT NOT NULL,
     `entity_id` TEXT NOT NULL,
     `action` TEXT NOT NULL,
@@ -73,6 +76,8 @@ CREATE TABLE IF NOT EXISTS `journal_entries` (
     PRIMARY KEY(`id`)
 );
 
+CREATE INDEX IF NOT EXISTS `journal_entries_instance_occurred_at`
+    ON `journal_entries` (`instance_id`, `occurred_at`, `id`);
 CREATE INDEX IF NOT EXISTS `journal_entries_entity`
     ON `journal_entries` (`entity_kind`, `entity_id`, `occurred_at`, `id`);
 CREATE INDEX IF NOT EXISTS `journal_entries_occurred_at`
@@ -98,6 +103,7 @@ END;
 -- User accounts.
 CREATE TABLE IF NOT EXISTS users (
     `id` INT NOT NULL,
+    `instance_id` INT NOT NULL DEFAULT 1,
     `email` TEXT NOT NULL,
     `name` TEXT NOT NULL,
     `picture` TEXT NOT NULL,
@@ -108,7 +114,8 @@ CREATE TABLE IF NOT EXISTS users (
     `last_active_at` INT NOT NULL DEFAULT '0',
     PRIMARY KEY(`id`)
 );
-CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users (email);
+CREATE UNIQUE INDEX IF NOT EXISTS users_instance_email ON users (instance_id, email);
+CREATE INDEX IF NOT EXISTS users_instance_id ON users (instance_id);
 
 
 CREATE TABLE IF NOT EXISTS roles (
@@ -224,6 +231,7 @@ CREATE INDEX IF NOT EXISTS observations_tree_id ON observations (tree_id);
 
 CREATE TABLE IF NOT EXISTS panoramas (
     `id` INT NOT NULL,
+    `instance_id` INT NOT NULL DEFAULT 1,
     `storage_key` TEXT,
     `created_at` INT NOT NULL,
     `created_by` INT NOT NULL,
@@ -249,6 +257,7 @@ CREATE TABLE IF NOT EXISTS panoramas (
     PRIMARY KEY(`id`)
 );
 
+CREATE INDEX IF NOT EXISTS panoramas_instance_id ON panoramas (instance_id);
 CREATE INDEX IF NOT EXISTS panoramas_created_at ON panoramas (created_at);
 
 CREATE TABLE IF NOT EXISTS panoramas_images (
@@ -303,6 +312,7 @@ CREATE INDEX IF NOT EXISTS emails_status ON emails (status);
 
 CREATE TABLE IF NOT EXISTS `chatbot_alerts` (
     `id` INTEGER PRIMARY KEY AUTOINCREMENT,
+    `instance_id` INTEGER NOT NULL DEFAULT 1,
     `created_at` INTEGER NOT NULL,
     `created_by` INTEGER NOT NULL,
     `chat_id` INTEGER,
@@ -319,6 +329,7 @@ CREATE TABLE IF NOT EXISTS `chatbot_alerts` (
     `ping_at` INTEGER
 );
 
+CREATE INDEX IF NOT EXISTS `idx_chatbot_alerts_instance_id` ON `chatbot_alerts` (`instance_id`);
 CREATE INDEX IF NOT EXISTS `idx_chatbot_alerts_created_at` ON `chatbot_alerts` (`created_at`);
 CREATE INDEX IF NOT EXISTS `idx_chatbot_alerts_created_by` ON `chatbot_alerts` (`created_by`);
 CREATE INDEX IF NOT EXISTS `idx_chatbot_alerts_reported_at` ON `chatbot_alerts` (`reported_at`);
@@ -351,6 +362,7 @@ CREATE INDEX IF NOT EXISTS `idx_chatbot_outbox_status_retry` ON `chatbot_outbox`
 
 CREATE TABLE IF NOT EXISTS `water_source` (
     `id` INT NOT NULL PRIMARY KEY,
+    `instance_id` INT NOT NULL DEFAULT 1,
     `created_at` INT NOT NULL,
     `created_by` INT NOT NULL,
     `updated_at` INT NOT NULL,
@@ -359,6 +371,7 @@ CREATE TABLE IF NOT EXISTS `water_source` (
     `status` TEXT NOT NULL DEFAULT 'operational'
 );
 
+CREATE INDEX IF NOT EXISTS `idx_water_source_instance_id` ON `water_source` (`instance_id`);
 CREATE INDEX IF NOT EXISTS `idx_water_source_lat` ON `water_source` (`lat`);
 CREATE INDEX IF NOT EXISTS `idx_water_source_lon` ON `water_source` (`lon`);
 CREATE INDEX IF NOT EXISTS `idx_water_source_status` ON `water_source` (`status`);
@@ -366,6 +379,7 @@ CREATE INDEX IF NOT EXISTS `idx_water_source_status` ON `water_source` (`status`
 -- Universal file storage.
 CREATE TABLE IF NOT EXISTS `files` (
     `id` INTEGER PRIMARY KEY,
+    `instance_id` INTEGER NOT NULL DEFAULT 1,
     `kind` TEXT NOT NULL,
     `status` TEXT NOT NULL,
     `is_visible` INTEGER NOT NULL DEFAULT 1,
@@ -381,6 +395,7 @@ CREATE TABLE IF NOT EXISTS `files` (
     `ai_tagged_at` INTEGER
 );
 
+CREATE INDEX IF NOT EXISTS `idx_files_instance_id` ON `files` (`instance_id`);
 CREATE INDEX IF NOT EXISTS `idx_files_ai_category` ON `files` (`ai_category`);
 
 CREATE TABLE IF NOT EXISTS `files_variants` (

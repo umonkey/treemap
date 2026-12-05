@@ -3,7 +3,7 @@
 use super::schemas::*;
 use crate::actions::tree::FileUploadResponse;
 use crate::domain::upload::UploadService;
-use crate::services::app::UserId;
+use crate::services::app::{CurrentInstance, UserId};
 use crate::services::Injected;
 use crate::types::*;
 use crate::utils::*;
@@ -13,6 +13,7 @@ use actix_web::{post, HttpRequest, HttpResponse};
 #[post("")]
 pub async fn upload_action(
     upload_service: Injected<UploadService>,
+    instance: CurrentInstance,
     user_id: UserId,
     req: HttpRequest,
     payload: Json<UploadTicketRequest>,
@@ -22,6 +23,7 @@ pub async fn upload_action(
 
     let rec = upload_service
         .create_upload_ticket(
+            instance.id,
             *user_id,
             payload.size,
             payload.content_type.clone(),
@@ -37,10 +39,13 @@ pub async fn upload_action(
 #[post("/{id}/finish")]
 pub async fn finish_upload_action(
     upload_service: Injected<UploadService>,
+    instance: CurrentInstance,
     user_id: UserId,
     path: Path<u64>,
 ) -> Result<HttpResponse> {
     let id = path.into_inner();
-    upload_service.finish_upload(*user_id, id).await?;
+    upload_service
+        .finish_upload(instance.id, *user_id, id)
+        .await?;
     Ok(HttpResponse::NoContent().finish())
 }

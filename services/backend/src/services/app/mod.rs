@@ -1,6 +1,8 @@
 use crate::domain::api_token::ApiTokenService;
 use crate::domain::email::{EmailRepository, EmailService};
+use crate::domain::instance::InstanceService;
 use crate::domain::journal::Source;
+use crate::domain::user::UserService;
 use crate::infra::batch::BatchClient;
 use crate::infra::database::Database;
 use crate::infra::queue::Queue;
@@ -10,6 +12,7 @@ use crate::infra::storage::{
 };
 use crate::infra::tokens::TokenService;
 use crate::types::*;
+use crate::utils::get_request_domain;
 use actix_web::HttpRequest;
 use std::sync::Arc;
 
@@ -61,6 +64,9 @@ pub use middleware::Transaction;
 
 mod request_metrics;
 pub use request_metrics::RequestMetrics;
+
+mod instance_id;
+pub use instance_id::CurrentInstance;
 
 mod user_id;
 pub use user_id::{OptionalUserId, UserId};
@@ -170,16 +176,44 @@ impl AppState {
             None => return Err(Error::BadAuthorizationHeader),
         };
 
+        let instance_id =
+            if req.headers().contains_key("origin") || req.headers().contains_key("host") {
+                let domain = get_request_domain(req)?;
+                let instances = self.build::<InstanceService>()?;
+                Some(instances.validate_instance(&domain).await?.id)
+            } else {
+                None
+            };
+
         if payload.starts_with("tm_") {
             let tokens = self.build::<ApiTokenService>()?;
+            let user_id = tokens.authenticate(payload).await?;
 
-            return tokens.authenticate(payload).await;
+            if let Some(expected_instance_id) = instance_id {
+                let users = self.build::<UserService>()?;
+                let user = users
+                    .get_user(user_id)
+                    .await
+                    .map_err(|_| Error::BadAuthToken)?;
+
+                if user.instance_id != expected_instance_id {
+                    return Err(Error::BadAuthToken);
+                }
+            }
+
+            return Ok(user_id);
         }
 
         let token = match self.tokens.decode(payload) {
             Ok(t) => t,
             Err(_) => return Err(Error::BadAuthToken),
         };
+
+        if let Some(expected_instance_id) = instance_id {
+            if token.instance_id != Some(expected_instance_id) {
+                return Err(Error::BadAuthToken);
+            }
+        }
 
         let user_id: u64 = match token.sub.parse() {
             Ok(id) => id,
