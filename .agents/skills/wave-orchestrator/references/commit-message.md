@@ -15,7 +15,7 @@ Format: `type(scope): imperative summary`.
 ## Body
 
 - Leave one blank line after the subject.
-- Use `- ` bullets; each item must be a single short line (at most 72 characters, never wrapped across lines).
+- Use `- ` bullets; keep each item telegraphic and concise (aim for 40-60 characters, at most 72, never wrapped across lines).
 - List only the user-visible changes, not files or symbols.
 - Do not quote or backtick symbol names.
 - Do not add process meta such as “updated docs”, “added tests”, or “updated plan” unless that is the sole purpose of the change.

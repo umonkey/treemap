@@ -3,7 +3,8 @@
 
 	const {
 		active,
-		tabs
+		tabs,
+		replaceState = false
 	}: {
 		active?: string;
 		tabs: {
@@ -13,6 +14,7 @@
 			icon: Component;
 			badge?: string | number;
 		}[];
+		replaceState?: boolean;
 	} = $props();
 </script>
 
@@ -21,7 +23,11 @@
 		{#each tabs as tab (tab.id)}
 			{@const Icon = tab.icon}
 			<li class:active={tab.id === active}>
-				<a href={tab.url} title={tab.title}>
+				<a
+					href={tab.url}
+					title={tab.title}
+					data-sveltekit-replacestate={replaceState ? '' : undefined}
+				>
 					<span class="icon">
 						<Icon />
 						{#if tab.badge}

@@ -34,4 +34,4 @@
 	const active = $derived(activeTreeTab(page.url.pathname, id, $hasPermission('photo:read'))?.id);
 </script>
 
-<TabRenderer {active} {tabs} />
+<TabRenderer {active} {tabs} replaceState />
