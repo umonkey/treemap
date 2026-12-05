@@ -30,9 +30,9 @@ const makeObservation = (overrides: Partial<IObservation> = {}): IObservation =>
 });
 
 describe('observations utils', () => {
-	test('field lists cover all 12 defect fields and 2 ecology fields', () => {
-		expect(OBSERVATION_DEFECT_FIELDS).toHaveLength(12);
-		expect(OBSERVATION_ECOLOGY_FIELDS).toHaveLength(2);
+	test('field lists cover all 11 defect fields and 3 ecology fields', () => {
+		expect(OBSERVATION_DEFECT_FIELDS).toHaveLength(11);
+		expect(OBSERVATION_ECOLOGY_FIELDS).toHaveLength(3);
 	});
 
 	test('countObservations returns 0 for null, undefined, or all-false observation', () => {
@@ -56,9 +56,9 @@ describe('observations utils', () => {
 		expect(hasObservationDefects(null)).toBe(false);
 		expect(hasObservationDefects(undefined)).toBe(false);
 		expect(hasObservationDefects(makeObservation())).toBe(false);
-		expect(hasObservationDefects(makeObservation({ nests: true, nesting_boxes: true }))).toBe(
-			false
-		);
+		expect(
+			hasObservationDefects(makeObservation({ vines: true, nests: true, nesting_boxes: true }))
+		).toBe(false);
 	});
 
 	test('hasObservationDefects returns true when any defect field is true', () => {

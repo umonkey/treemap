@@ -11,11 +11,11 @@ export const OBSERVATION_DEFECT_FIELDS = [
 	'fungal_bodies',
 	'vfork',
 	'cavities',
-	'vines',
 	'inclined'
 ] as const satisfies readonly (keyof IObservation)[];
 
 export const OBSERVATION_ECOLOGY_FIELDS = [
+	'vines',
 	'nests',
 	'nesting_boxes'
 ] as const satisfies readonly (keyof IObservation)[];

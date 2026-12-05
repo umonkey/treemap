@@ -33,8 +33,8 @@
 		{ id: 'fungal_bodies', label: appLocale.observationFungalBodies(), category: 'defect' },
 		{ id: 'vfork', label: appLocale.observationVfork(), category: 'defect' },
 		{ id: 'cavities', label: appLocale.observationCavities(), category: 'defect' },
-		{ id: 'vines', label: appLocale.observationVines(), category: 'defect' },
 		{ id: 'inclined', label: appLocale.observationInclined(), category: 'defect' },
+		{ id: 'vines', label: appLocale.observationVines(), category: 'ecology' },
 		{ id: 'nests', label: appLocale.observationNests(), category: 'ecology' },
 		{ id: 'nesting_boxes', label: appLocale.observationNestingBoxes(), category: 'ecology' }
 	];
