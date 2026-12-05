@@ -132,7 +132,7 @@ impl TreeService {
 
         info!("Tree {tree_id} moved to ({lat},{lon})");
 
-        self.users.increment_update_count(user_id).await?;
+        self.users.touch_last_active(user_id).await?;
 
         self.get_tree(tree_id).await
     }
@@ -207,7 +207,7 @@ impl TreeService {
 
         let updated = self.trees.update(&new_tree, user_id).await?;
 
-        self.users.increment_update_count(user_id).await?;
+        self.users.touch_last_active(user_id).await?;
 
         info!("Circumference for tree {tree_id} changed to {value} by {user_id}.");
 
@@ -239,7 +239,7 @@ impl TreeService {
                 .await?;
         }
 
-        self.users.increment_update_count(user_id).await?;
+        self.users.touch_last_active(user_id).await?;
 
         info!("Diameter for tree {tree_id} changed to {value} by {user_id}.");
 
@@ -271,7 +271,7 @@ impl TreeService {
                 .await?;
         }
 
-        self.users.increment_update_count(user_id).await?;
+        self.users.touch_last_active(user_id).await?;
 
         info!("Height for tree {tree_id} changed to {value} by {user_id}.");
 
@@ -313,7 +313,7 @@ impl TreeService {
                 .await?;
         }
 
-        self.users.increment_update_count(user_id).await?;
+        self.users.touch_last_active(user_id).await?;
 
         info!("Species for tree {tree_id} changed by {user_id}.");
 
@@ -360,7 +360,7 @@ impl TreeService {
                 .await?;
         }
 
-        self.users.increment_update_count(user_id).await?;
+        self.users.touch_last_active(user_id).await?;
 
         info!("Location for tree {tree_id} changed to {lat},{lon} by {user_id}.");
 
@@ -405,7 +405,7 @@ impl TreeService {
                 .await?;
         }
 
-        self.users.increment_update_count(user_id).await?;
+        self.users.touch_last_active(user_id).await?;
 
         // Add comment if provided
         if let Some(comment_text) = comment {
@@ -495,7 +495,7 @@ impl TreeService {
             self.schedule_address_update(new.id).await?;
         }
 
-        self.users.increment_update_count(req.user_id).await?;
+        self.users.touch_last_active(req.user_id).await?;
 
         Ok(updated)
     }

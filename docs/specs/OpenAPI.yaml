@@ -2702,7 +2702,7 @@ components:
     UserRead:
       type: object
       required:
-        [id, name, picture, email, trees_count, comments_count, updates_count, files_count]
+        [id, name, picture, email, trees_count, comments_count, files_count]
       properties:
         id:
           type: string
@@ -2715,8 +2715,6 @@ components:
         trees_count:
           type: integer
         comments_count:
-          type: integer
-        updates_count:
           type: integer
         files_count:
           type: integer

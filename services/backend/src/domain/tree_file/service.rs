@@ -89,7 +89,7 @@ impl TreeFileService {
 
         self.trees.set_thumbnail(tree_id, file_id, user_id).await?;
 
-        self.users.increment_update_count(user_id).await?;
+        self.users.touch_last_active(user_id).await?;
 
         info!("Thumbnail for tree {tree_id} changed to file {file_id} by {user_id}.");
 

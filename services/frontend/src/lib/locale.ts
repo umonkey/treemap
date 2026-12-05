@@ -145,10 +145,6 @@ class EnglishLocale {
 		return `${count} trees`;
 	}
 
-	public profileUpdates(count: number): string {
-		return `${count} edits`;
-	}
-
 	public profilePhotos(count: number): string {
 		return `${count} photos`;
 	}
@@ -1070,10 +1066,6 @@ class RussianLocale extends EnglishLocale {
 		return `${count} деревьев`;
 	}
 
-	public profileUpdates(count: number): string {
-		return `${count} исправлений`;
-	}
-
 	public profilePhotos(count: number): string {
 		return `${count} фотографий`;
 	}
@@ -1977,10 +1969,6 @@ class ArmenianLocale extends EnglishLocale {
 
 	public profileTrees(count: number): string {
 		return `${count} ծառ`;
-	}
-
-	public profileUpdates(count: number): string {
-		return `${count} խմբագրում`;
 	}
 
 	public profilePhotos(count: number): string {

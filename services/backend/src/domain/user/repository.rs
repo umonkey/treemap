@@ -105,16 +105,25 @@ impl UserRepository {
         self.increment(user_id, "trees_count", 1).await
     }
 
-    pub async fn increment_update_count(&self, user_id: u64) -> Result<()> {
-        self.increment(user_id, "updates_count", 1).await
-    }
-
     pub async fn increment_files_count(&self, user_id: u64, value: i64) -> Result<()> {
         self.increment(user_id, "files_count", value).await
     }
 
     pub async fn increment_comment_count(&self, user_id: u64) -> Result<()> {
         self.increment(user_id, "comments_count", 1).await
+    }
+
+    pub async fn touch_last_active(&self, user_id: u64) -> Result<()> {
+        let query = UpdateQuery::new(TABLE)
+            .with_condition("id", Value::from(user_id as i64))
+            .with_value("last_active_at", Value::from(get_timestamp() as i64));
+
+        self.db.update(query).await.map_err(|e| {
+            error!("Error updating last_active_at for user {user_id}: {e}");
+            e
+        })?;
+
+        Ok(())
     }
 
     async fn increment(&self, user_id: u64, key: &str, value: i64) -> Result<()> {
@@ -128,14 +137,7 @@ impl UserRepository {
             e
         })?;
 
-        let query = UpdateQuery::new(TABLE)
-            .with_condition("id", Value::from(user_id as i64))
-            .with_value("last_active_at", Value::from(get_timestamp() as i64));
-
-        self.db.update(query).await.map_err(|e| {
-            error!("Error updating last_active_at for user {user_id}: {e}");
-            e
-        })?;
+        self.touch_last_active(user_id).await?;
 
         Ok(())
     }

@@ -12,7 +12,6 @@ pub struct User {
     pub picture: String,
     pub trees_count: i64,
     pub comments_count: i64,
-    pub updates_count: i64,
     pub files_count: i64,
     pub last_active_at: u64,
 }
@@ -33,7 +32,6 @@ impl User {
             picture: attributes.require_string("picture")?,
             trees_count: attributes.require_i64("trees_count")?,
             comments_count: attributes.require_i64("comments_count")?,
-            updates_count: attributes.require_i64("updates_count")?,
             files_count: attributes.require_i64("files_count")?,
             last_active_at: attributes.get_u64("last_active_at")?.unwrap_or(0),
         })
@@ -50,7 +48,6 @@ impl User {
                 "comments_count".to_string(),
                 Value::from(self.comments_count),
             ),
-            ("updates_count".to_string(), Value::from(self.updates_count)),
             ("files_count".to_string(), Value::from(self.files_count)),
             (
                 "last_active_at".to_string(),

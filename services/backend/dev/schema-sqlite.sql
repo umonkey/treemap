@@ -104,7 +104,6 @@ CREATE TABLE IF NOT EXISTS users (
     `role` TEXT NOT NULL DEFAULT 'user',
     `trees_count` INT NOT NULL DEFAULT '0',
     `comments_count` INT NOT NULL DEFAULT '0',
-    `updates_count` INT NOT NULL DEFAULT '0',
     `files_count` INT NOT NULL DEFAULT '0',
     `last_active_at` INT NOT NULL DEFAULT '0',
     PRIMARY KEY(`id`)

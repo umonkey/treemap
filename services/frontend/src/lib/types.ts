@@ -42,7 +42,6 @@ export interface IUser {
 	picture: string;
 	trees_count: number;
 	comments_count: number;
-	updates_count: number;
 	files_count: number;
 	last_active_at: number;
 }

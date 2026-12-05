@@ -19,6 +19,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "002-drop-schema-migrations.sql",
         sql: include_str!("../../../dev/migrations/002-drop-schema-migrations.sql"),
     },
+    Migration {
+        version: 3,
+        name: "003-drop-users-updates-count.sql",
+        sql: include_str!("../../../dev/migrations/003-drop-users-updates-count.sql"),
+    },
 ];
 
 /// Runs any pending SQLite migrations using `PRAGMA user_version`.

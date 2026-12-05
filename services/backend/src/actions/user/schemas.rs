@@ -11,7 +11,6 @@ pub struct UserRead {
     pub email: String,
     pub trees_count: i64,
     pub comments_count: i64,
-    pub updates_count: i64,
     pub files_count: i64,
 }
 
@@ -43,7 +42,6 @@ impl UserRead {
             email: user.email.clone(),
             trees_count: user.trees_count,
             comments_count: user.comments_count,
-            updates_count: user.updates_count,
             files_count: user.files_count,
         }
     }
