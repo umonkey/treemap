@@ -58,10 +58,6 @@
 		<p>{gallery.error}</p>
 	{/if}
 
-	{#if isEmpty}
-		<p class="empty">{locale.noPhotos()}</p>
-	{/if}
-
 	{#if $hasPermission('photo:create')}
 		<div class="uploaders">
 			<Buttons>
@@ -69,6 +65,10 @@
 				<GalleryUploader treeId={id} inline />
 			</Buttons>
 		</div>
+	{/if}
+
+	{#if isEmpty}
+		<p class="empty">{locale.noPhotos()}</p>
 	{/if}
 
 	<div class="grid">
