@@ -101,4 +101,44 @@ describe('DetailsTable', () => {
 
 		expect(queryByText('Added by')).toBeNull();
 	});
+
+	it('renders Replaces tree row linking to replaced tree when replaces is set', () => {
+		const { getByText } = render(DetailsTable, {
+			props: { tree: makeTree({ replaces: '12345' }) }
+		});
+
+		const row = getByText('Replaces tree').closest('tr');
+		const link = row?.querySelector('td a');
+		expect(link).not.toBeNull();
+		expect(link?.textContent?.trim()).toBe('12345');
+		expect(link?.getAttribute('href')).toBe('/tree/12345');
+	});
+
+	it('omits Replaces tree row when replaces is null', () => {
+		const { queryByText } = render(DetailsTable, {
+			props: { tree: makeTree({ replaces: null }) }
+		});
+
+		expect(queryByText('Replaces tree')).toBeNull();
+	});
+
+	it('renders Replaced by tree row linking to replacement tree when replaced_by is set', () => {
+		const { getByText } = render(DetailsTable, {
+			props: { tree: makeTree({ replaced_by: '67890' }) }
+		});
+
+		const row = getByText('Replaced by tree').closest('tr');
+		const link = row?.querySelector('td a');
+		expect(link).not.toBeNull();
+		expect(link?.textContent?.trim()).toBe('67890');
+		expect(link?.getAttribute('href')).toBe('/tree/67890');
+	});
+
+	it('omits Replaced by tree row when replaced_by is null', () => {
+		const { queryByText } = render(DetailsTable, {
+			props: { tree: makeTree({ replaced_by: null }) }
+		});
+
+		expect(queryByText('Replaced by tree')).toBeNull();
+	});
 });

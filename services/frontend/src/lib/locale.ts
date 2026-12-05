@@ -910,6 +910,14 @@ class EnglishLocale {
 		return 'Added by';
 	}
 
+	public replacesTreeLabel(): string {
+		return 'Replaces tree';
+	}
+
+	public replacedByTreeLabel(): string {
+		return 'Replaced by tree';
+	}
+
 	public userNotFound(): string {
 		return 'User not found.';
 	}
@@ -1819,6 +1827,14 @@ class RussianLocale extends EnglishLocale {
 		return 'Добавлено';
 	}
 
+	public replacesTreeLabel(): string {
+		return 'Заменяет дерево';
+	}
+
+	public replacedByTreeLabel(): string {
+		return 'Заменено деревом';
+	}
+
 	public userNotFound(): string {
 		return 'Пользователь не найден.';
 	}
@@ -2610,6 +2626,14 @@ class ArmenianLocale extends EnglishLocale {
 
 	public addedByLabel(): string {
 		return 'Ավելացրել է';
+	}
+
+	public replacesTreeLabel(): string {
+		return 'Փոխարինում է ծառը';
+	}
+
+	public replacedByTreeLabel(): string {
+		return 'Փոխարինվել է ծառով';
 	}
 
 	public userNotFound(): string {

@@ -17,6 +17,8 @@
 	const hasId = $derived(Boolean(tree.id));
 	const addedByUser = $derived(tree.added_by ? $getUser(tree.added_by) : undefined);
 	const hasAddedBy = $derived(Boolean(tree.added_by));
+	const hasReplaces = $derived(Boolean(tree.replaces));
+	const hasReplacedBy = $derived(Boolean(tree.replaced_by));
 	const notes = $derived(tree.notes?.trim() ?? '');
 
 	const copyText = async (text: string) => {
@@ -31,7 +33,7 @@
 	};
 </script>
 
-{#if hasYear || hasStatus || hasLocation || hasId || hasAddedBy || notes}
+{#if hasYear || hasStatus || hasLocation || hasId || hasAddedBy || hasReplaces || hasReplacedBy || notes}
 	<table class="details-table">
 		<tbody>
 			{#if hasYear}
@@ -83,6 +85,22 @@
 						<a href={routes.userDetails(tree.added_by)}>
 							{addedByUser ? addedByUser.name : locale.userUnknown()}
 						</a>
+					</td>
+				</tr>
+			{/if}
+			{#if hasReplaces && tree.replaces}
+				<tr>
+					<th>{locale.replacesTreeLabel()}</th>
+					<td>
+						<a href={routes.treeDetails(tree.replaces)}>{tree.replaces}</a>
+					</td>
+				</tr>
+			{/if}
+			{#if hasReplacedBy && tree.replaced_by}
+				<tr>
+					<th>{locale.replacedByTreeLabel()}</th>
+					<td>
+						<a href={routes.treeDetails(tree.replaced_by)}>{tree.replaced_by}</a>
 					</td>
 				</tr>
 			{/if}
