@@ -50,30 +50,13 @@ describe('TreeLayoutState', () => {
 		mockedGetObservations.mockReset();
 	});
 
-	test('handleClose(true) navigates home from the tree root', async () => {
+	test('handleClose navigates to the home page', async () => {
 		const logic = new TreeLayoutState();
-		logic.id = '123';
 
-		await logic.handleClose(true);
+		await logic.handleClose();
 
+		expect(mockedGoto).toHaveBeenCalledOnce();
 		expect(mockedGoto).toHaveBeenCalledWith(routes.home());
-	});
-
-	test('handleClose(false) navigates to the tree root from another tab', async () => {
-		const logic = new TreeLayoutState();
-		logic.id = '123';
-
-		await logic.handleClose(false);
-
-		expect(mockedGoto).toHaveBeenCalledWith(routes.treeDetails('123'));
-	});
-
-	test('handleClose does nothing without an id', async () => {
-		const logic = new TreeLayoutState();
-
-		await logic.handleClose(false);
-
-		expect(mockedGoto).not.toHaveBeenCalled();
 	});
 
 	test('handleSearch navigates to the search results', async () => {

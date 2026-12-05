@@ -91,12 +91,8 @@ export class TreeLayoutState {
 		await goto(routes.searchQuery(value));
 	};
 
-	public handleClose = async (isRoot: boolean) => {
-		if (!this.id) {
-			return;
-		}
-
-		await goto(isRoot ? routes.home() : routes.treeDetails(this.id));
+	public handleClose = async () => {
+		await goto(routes.home());
 	};
 
 	/** Cleanup leaves the map pin behind. */

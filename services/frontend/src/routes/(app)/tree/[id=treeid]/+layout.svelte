@@ -76,10 +76,6 @@
 
 	const isFullscreenForm = $derived(fullscreenPaths.includes(page.url.pathname));
 
-	// The sidebar close button returns to the map from the tree root, and to the
-	// tree root from any other tree tab.
-	const isRoot = $derived(page.url.pathname === routes.treeDetails(id));
-
 	$effect(() => {
 		return state.init();
 	});
@@ -137,7 +133,7 @@
 				value={state.query}
 				onInput={state.handleInput}
 				onSearch={state.handleSearch}
-				onClose={() => state.handleClose(isRoot)}
+				onClose={state.handleClose}
 			/>
 		</div>
 
@@ -150,10 +146,8 @@
 					<span class="state-badge" data-state={badgeState}>{badge}</span>
 				{/if}
 			</div>
-			<button
-				class="close"
-				aria-label={locale.editCancel()}
-				onclick={() => state.handleClose(isRoot)}><CloseIcon /></button
+			<button class="close" aria-label={locale.editCancel()} onclick={state.handleClose}
+				><CloseIcon /></button
 			>
 		</div>
 
