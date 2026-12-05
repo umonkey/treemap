@@ -148,8 +148,8 @@ impl AppClient {
     pub async fn set_state(&self, tree_id: u64, state: &str) -> anyhow::Result<TreeRecord> {
         let request = self
             .client
-            .put(self.url(&format!("/api/trees/{tree_id}/state")))
-            .json(&SetStatePayload { value: state });
+            .patch(self.url(&format!("/api/trees/{tree_id}")))
+            .json(&SetStatePayload { state });
 
         let (status, body) = self.send(request).await?;
 

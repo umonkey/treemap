@@ -200,7 +200,7 @@ pub struct SetTagPayload<'a> {
 
 #[derive(Clone, Debug, Serialize)]
 pub struct SetStatePayload<'a> {
-    pub value: &'a str,
+    pub state: &'a str,
 }
 
 #[cfg(test)]
@@ -302,5 +302,13 @@ mod tests {
 
         assert_eq!(list.ids, vec!["10", "20"]);
         assert_eq!(list.next_cursor.as_deref(), Some("20"));
+    }
+
+    #[test]
+    fn set_state_payload_serializes_state_field() {
+        let payload = SetStatePayload { state: "gone" };
+        let json = serde_json::to_string(&payload).expect("Cannot serialize.");
+
+        assert_eq!(json, r#"{"state":"gone"}"#);
     }
 }

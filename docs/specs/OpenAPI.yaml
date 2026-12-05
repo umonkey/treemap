@@ -529,8 +529,8 @@ paths:
           $ref: "#/components/responses/NotFound"
     patch:
       tags: [Trees]
-      summary: Partially update tree (species)
-      description: Requires permission `tree:create`. Returns 400 if `species` is omitted.
+      summary: Partially update tree (species, state)
+      description: Updates `state` (authenticated user) and/or `species` (requires permission `tree:create`). Returns 400 if neither is provided.
       security:
         - bearerAuth: []
       requestBody:
@@ -828,32 +828,6 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/UpdateNumericValuePayload"
-      responses:
-        "200":
-          description: Updated tree details
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SingleTreeResponse"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/trees/{id}/state:
-    parameters:
-      - $ref: "#/components/parameters/NumericId"
-    put:
-      tags: [Trees]
-      summary: Update tree state
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateStatePayload"
       responses:
         "200":
           description: Updated tree details
@@ -3120,6 +3094,8 @@ components:
       properties:
         species:
           type: [string, "null"]
+        state:
+          $ref: "#/components/schemas/TreeState"
 
     ReplaceTreeRequestPayload:
       type: object
@@ -3155,15 +3131,6 @@ components:
         value:
           type: number
           format: double
-
-    UpdateStatePayload:
-      type: object
-      required: [value]
-      properties:
-        value:
-          $ref: "#/components/schemas/TreeState"
-        comment:
-          type: [string, "null"]
 
     UpdatePhotos:
       type: object

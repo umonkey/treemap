@@ -5,14 +5,13 @@ import { goto, routes } from '$lib/routes';
 import { addTrees } from '$lib/stores/treeStore';
 import { addUsers } from '$lib/stores/userStore';
 import type { ITree } from '$lib/types';
-import { get, writable } from 'svelte/store';
+import { writable } from 'svelte/store';
 
 export const stateUpdater = (tree_id: string, state: string) => {
 	const loading = writable<boolean>(true);
 	const error = writable<string | undefined>(undefined);
 	const busy = writable<boolean>(false);
 	const tree = writable<ITree | undefined>(undefined);
-	const comment = writable<string | undefined>(undefined);
 
 	const reload = async (tree_id: string) => {
 		console.debug(`[height editor] Reloading tree ${tree_id}`);
@@ -35,14 +34,10 @@ export const stateUpdater = (tree_id: string, state: string) => {
 		});
 	};
 
-	const handleCommentChange = (value: string) => {
-		comment.set(value);
-	};
-
 	const save = async () => {
 		busy.set(true);
 
-		await updateTreeState(tree_id, state, get(comment)?.trim() || undefined)
+		await updateTreeState(tree_id, state)
 			.then((res) => {
 				if (res.status === 200 && res.data) {
 					addTrees([res.data]);
@@ -70,7 +65,6 @@ export const stateUpdater = (tree_id: string, state: string) => {
 		tree,
 		reload,
 		save,
-		close,
-		handleCommentChange
+		close
 	};
 };

@@ -22,11 +22,10 @@ vi.mock('$lib/api/trees', () => ({
 const mockedGoto = vi.mocked(goto);
 
 describe('DeleteTreeForm', async () => {
-	test('handle form without comment', async () => {
+	test('handle form', async () => {
 		const user = userEvent.setup();
 
 		let saved = false;
-		let capturedComment: string | undefined;
 
 		vi.mocked(getTree).mockResolvedValue({
 			status: 200,
@@ -36,20 +35,17 @@ describe('DeleteTreeForm', async () => {
 			}
 		});
 
-		vi.mocked(updateTreeState).mockImplementation(
-			async (id: string, value: string | null, comment?: string) => {
-				expect(id).toBe('tree1');
-				expect(value).toBe('gone');
-				capturedComment = comment;
+		vi.mocked(updateTreeState).mockImplementation(async (id: string, state: string) => {
+			expect(id).toBe('tree1');
+			expect(state).toBe('gone');
 
-				saved = true;
+			saved = true;
 
-				return {
-					status: 200,
-					data: DEFAULT_TREE
-				};
-			}
-		);
+			return {
+				status: 200,
+				data: DEFAULT_TREE
+			};
+		});
 
 		authStore.set({
 			token: 'secret',
@@ -88,81 +84,6 @@ describe('DeleteTreeForm', async () => {
 		await user.click(confirm);
 
 		expect(saved).toBe(true);
-		expect(capturedComment).toBeUndefined();
-		expect(mockedGoto).toHaveBeenCalledWith('/tree/tree1/photos');
-	});
-
-	test('handle form with comment', async () => {
-		const user = userEvent.setup();
-
-		let saved = false;
-		let capturedComment: string | undefined;
-
-		vi.mocked(getTree).mockResolvedValue({
-			status: 200,
-			data: {
-				...DEFAULT_TREE,
-				users: []
-			}
-		});
-
-		vi.mocked(updateTreeState).mockImplementation(
-			async (id: string, value: string | null, comment?: string) => {
-				expect(id).toBe('tree1');
-				expect(value).toBe('gone');
-				capturedComment = comment;
-
-				saved = true;
-
-				return {
-					status: 200,
-					data: DEFAULT_TREE
-				};
-			}
-		);
-
-		authStore.set({
-			token: 'secret',
-			user: {
-				id: 'user1',
-				name: 'John Doe',
-				picture: 'https://example.com/picture.jpg',
-				email: 'john@example.com',
-				trees_count: 0,
-				comments_count: 0,
-				files_count: 0,
-				last_active_at: 0
-			},
-			roles: [],
-			permissions: []
-		});
-
-		vi.mocked(getTreeHistory).mockResolvedValue({
-			status: 200,
-			data: {
-				props: [],
-				users: []
-			}
-		});
-
-		render(DeleteTreeForm, {
-			id: 'tree1'
-		});
-
-		const confirm = (
-			await screen.findAllByRole('button', {
-				name: /save/i
-			})
-		)[0];
-
-		// Find the comment input and type a comment
-		const commentInput = await screen.findByRole('textbox');
-		await user.type(commentInput, 'duplicate of tree123');
-
-		await user.click(confirm);
-
-		expect(saved).toBe(true);
-		expect(capturedComment).toBe('duplicate of tree123');
 		expect(mockedGoto).toHaveBeenCalledWith('/tree/tree1/photos');
 	});
 });

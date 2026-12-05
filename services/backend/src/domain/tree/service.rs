@@ -1,5 +1,4 @@
 use super::schemas::*;
-use crate::domain::comment::{CommentEntity, CommentService};
 use crate::domain::journal::{Action, Change, EntityKind, JournalService};
 use crate::domain::tag::{TagRepository, TreeTag};
 use crate::domain::tree::{Tree, TreeRepository, TreeState};
@@ -20,7 +19,6 @@ const DISTANCE: f64 = 0.1; // 10 cm
 
 pub struct TreeService {
     db: Arc<Database>,
-    comments: Arc<CommentService>,
     trees: Arc<TreeRepository>,
     tags: Arc<TagRepository>,
     users: Arc<UserRepository>,
@@ -368,13 +366,7 @@ impl TreeService {
         Ok(updated)
     }
 
-    pub async fn update_state(
-        &self,
-        tree_id: u64,
-        value: TreeState,
-        user_id: u64,
-        comment: Option<String>,
-    ) -> Result<Tree> {
+    pub async fn update_state(&self, tree_id: u64, value: TreeState, user_id: u64) -> Result<Tree> {
         // Validate that tree exists.
         let tree = self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
 
@@ -407,15 +399,6 @@ impl TreeService {
         }
 
         self.users.touch_last_active(user_id).await?;
-
-        // Add comment if provided
-        if let Some(comment_text) = comment {
-            if !comment_text.trim().is_empty() {
-                self.comments
-                    .add_comment(CommentEntity::Tree, tree_id, Some(user_id), &comment_text)
-                    .await?;
-            }
-        }
 
         info!(
             "State for tree {tree_id} changed to {} by {user_id}.",
@@ -773,7 +756,6 @@ impl Injectable for TreeService {
     fn inject(ctx: &dyn Context) -> Result<Self> {
         Ok(Self {
             db: ctx.database(),
-            comments: Arc::new(ctx.build::<CommentService>()?),
             trees: Arc::new(ctx.build::<TreeRepository>()?),
             tags: Arc::new(ctx.build::<TagRepository>()?),
             users: Arc::new(ctx.build::<UserRepository>()?),
@@ -1050,5 +1032,23 @@ mod tests {
         let ids: Vec<u64> = trees.iter().map(|tree| tree.id).collect();
 
         assert_eq!(ids, vec![6, 5]);
+    }
+
+    #[tokio::test]
+    async fn test_update_state() {
+        let service = setup().await;
+
+        service
+            .db
+            .execute_sql("INSERT INTO trees (id, lat, lon, species, state, added_at, updated_at, updated_by, added_by) VALUES (296297, 40.1, 44.1, 'Oak', 'alive', 0, 0, 1, 1)", &[])
+            .await
+            .expect("Error adding tree.");
+
+        let tree = service
+            .update_state(296297, TreeState::Dead, 1)
+            .await
+            .expect("Error updating state.");
+
+        assert_eq!(tree.state, TreeState::Dead);
     }
 }

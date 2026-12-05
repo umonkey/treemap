@@ -3,14 +3,11 @@
 	import TreeForm from '$lib/components/forms/TreeForm.svelte';
 	import { locale } from '$lib/locale';
 	import ChangeHistory from '../components/ChangeHistory.svelte';
-	import CommentInput from '$lib/components/comments/CommentInput.svelte';
 	import TreeSheet from '../components/TreeSheet.svelte';
 
 	const { id }: { id: string } = $props();
 
-	const { loading, busy, error, tree, save, close, handleCommentChange } = $derived(
-		stateUpdater(id, 'gone')
-	);
+	const { loading, busy, error, tree, save, close } = $derived(stateUpdater(id, 'gone'));
 </script>
 
 {#if $error}
@@ -24,8 +21,6 @@
 		<TreeSheet tree={$tree} />
 
 		<p>{locale.deleteUploadHint()}</p>
-
-		<CommentInput value={''} hint={locale.deleteCommentHint()} onChange={handleCommentChange} />
 
 		<ChangeHistory {id} name="state" />
 	</TreeForm>

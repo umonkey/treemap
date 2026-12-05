@@ -60,6 +60,7 @@ pub struct UpdateTreeRequestPayload {
 #[derive(Debug, Deserialize)]
 pub struct UpdateTreePartialPayload {
     pub species: Option<String>,
+    pub state: Option<TreeState>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -81,12 +82,6 @@ pub struct UpdateHeightPayload {
 pub struct UpdateLocationPayload {
     pub lat: f64,
     pub lon: f64,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct UpdateStatePayload {
-    pub value: TreeState,
-    pub comment: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]

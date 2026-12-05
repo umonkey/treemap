@@ -43,9 +43,9 @@ describe('TreeDeadForm', async () => {
 		});
 
 		vi.mocked(updateTreeState).mockImplementation(
-			async (id: string, value: string | null): Promise<IResponse<ITree>> => {
+			async (id: string, state: string): Promise<IResponse<ITree>> => {
 				expect(id).toBe('tree1');
-				expect(value).toBe('dead');
+				expect(state).toBe('dead');
 
 				saved = true;
 

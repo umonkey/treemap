@@ -5,6 +5,7 @@ use crate::actions::pagination::{
 };
 use crate::actions::tree::schemas::ObservationRead;
 use crate::domain::file::parse_file_ids;
+use crate::domain::iam::IamService;
 use crate::domain::journal::JournalService;
 use crate::domain::observation::ObservationService;
 use crate::domain::panorama::PanoramaService;
@@ -15,7 +16,7 @@ use crate::domain::tree::{
 };
 use crate::domain::tree_file::TreeFileService;
 use crate::services::app::{
-    OptionalUserId, PhotoCreate, PhotoManage, RequirePermission, TreeCreate, UserId,
+    OptionalUserId, Permission, PhotoCreate, PhotoManage, RequirePermission, TreeCreate, UserId,
 };
 use crate::services::history_loader::{HistoryList, HistoryLoader};
 use crate::services::tree_loader::SingleTreeResponse;
@@ -377,19 +378,50 @@ pub async fn update_tree_action(
 
 #[patch("/{id:\\d+}")]
 pub async fn update_tree_partial_action(
-    user_id: RequirePermission<TreeCreate>,
+    user_id: UserId,
     path: Path<PathInfo>,
     payload: Json<UpdateTreePartialPayload>,
     service: Injected<TreeService>,
+    iam: Injected<IamService>,
     loader: Injected<TreeLoader>,
 ) -> Result<Json<SingleTreeResponse>> {
-    let species = payload.species.clone().ok_or(Error::BadRequest)?;
-
-    let tree = service.update_species(path.id, species, *user_id).await?;
-
-    let res = loader.load_single(&tree).await?;
+    let res = update_tree_partial(
+        path.id,
+        *user_id,
+        payload.into_inner(),
+        &service,
+        &iam,
+        &loader,
+    )
+    .await?;
 
     Ok(Json(res))
+}
+
+async fn update_tree_partial(
+    tree_id: u64,
+    user_id: u64,
+    payload: UpdateTreePartialPayload,
+    service: &TreeService,
+    iam: &IamService,
+    loader: &TreeLoader,
+) -> Result<SingleTreeResponse> {
+    let tree = match (payload.species, payload.state) {
+        (None, None) => return Err(Error::BadRequest),
+        (Some(species), state) => {
+            iam.require_permission(user_id, TreeCreate::NAME).await?;
+
+            let updated = service.update_species(tree_id, species, user_id).await?;
+
+            match state {
+                Some(state) => service.update_state(tree_id, state, user_id).await?,
+                None => updated,
+            }
+        }
+        (None, Some(state)) => service.update_state(tree_id, state, user_id).await?,
+    };
+
+    loader.load_single(&tree).await
 }
 
 #[put("/{id:\\d+}/circumference")]
@@ -460,23 +492,6 @@ pub async fn update_tree_location_action(
     Ok(Json(res))
 }
 
-#[put("/{id:\\d+}/state")]
-pub async fn update_tree_state_action(
-    user_id: UserId,
-    path: Path<PathInfo>,
-    payload: Json<UpdateStatePayload>,
-    service: Injected<TreeService>,
-    loader: Injected<TreeLoader>,
-) -> Result<Json<SingleTreeResponse>> {
-    let tree = service
-        .update_state(path.id, payload.value, *user_id, payload.comment.clone())
-        .await?;
-
-    let res = loader.load_single(&tree).await?;
-
-    Ok(Json(res))
-}
-
 #[put("/{id:\\d+}/thumbnail")]
 pub async fn update_tree_thumbnail_action(
     user_id: RequirePermission<PhotoManage>,
@@ -492,4 +507,149 @@ pub async fn update_tree_thumbnail_action(
     let res = loader.load_single(&tree).await?;
 
     Ok(Json(res))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::tree::TreeState;
+    use crate::infra::database::Value;
+    use crate::services::{AppState, ContextExt};
+
+    async fn setup() -> (AppState, TreeService, IamService, TreeLoader) {
+        let state = AppState::new()
+            .await
+            .expect("Error creating app state.")
+            .session()
+            .await
+            .expect("Error creating session state.");
+
+        let service = state
+            .build::<TreeService>()
+            .expect("Error creating TreeService");
+        let iam = state
+            .build::<IamService>()
+            .expect("Error creating IamService");
+        let loader = state
+            .build::<TreeLoader>()
+            .expect("Error creating TreeLoader");
+
+        (state, service, iam, loader)
+    }
+
+    async fn seed_tree_and_user(state: &AppState, tree_id: u64, user_id: u64) {
+        state
+            .database
+            .execute_sql(
+                "INSERT INTO users (id, email, name, picture, role) VALUES (?, 'u@example.com', 'User', '', 'user')",
+                &[Value::from(user_id)],
+            )
+            .await
+            .expect("Error inserting user.");
+
+        state
+            .database
+            .execute_sql(
+                "INSERT INTO trees (id, lat, lon, species, state, added_at, updated_at, updated_by, added_by) VALUES (?, 40.0, 44.0, 'Birch', 'alive', 0, 0, ?, ?)",
+                &[Value::from(tree_id), Value::from(user_id), Value::from(user_id)],
+            )
+            .await
+            .expect("Error inserting tree.");
+    }
+
+    #[tokio::test]
+    async fn test_update_tree_partial_rejects_empty_payload() {
+        let (_state, service, iam, loader) = setup().await;
+
+        let err = update_tree_partial(
+            1,
+            1,
+            UpdateTreePartialPayload {
+                species: None,
+                state: None,
+            },
+            &service,
+            &iam,
+            &loader,
+        )
+        .await
+        .expect_err("Empty payload should fail.");
+
+        assert!(matches!(err, Error::BadRequest));
+    }
+
+    #[tokio::test]
+    async fn test_update_tree_partial_updates_state_without_tree_create() {
+        let (state, service, iam, loader) = setup().await;
+        seed_tree_and_user(&state, 1001, 42).await;
+
+        let res = update_tree_partial(
+            1001,
+            42,
+            UpdateTreePartialPayload {
+                species: None,
+                state: Some(TreeState::Dead),
+            },
+            &service,
+            &iam,
+            &loader,
+        )
+        .await
+        .expect("State update should succeed for any authenticated user.");
+
+        assert_eq!(res.state, "dead");
+    }
+
+    #[tokio::test]
+    async fn test_update_tree_partial_rejects_species_without_permission() {
+        let (state, service, iam, loader) = setup().await;
+        seed_tree_and_user(&state, 1002, 43).await;
+
+        let err = update_tree_partial(
+            1002,
+            43,
+            UpdateTreePartialPayload {
+                species: Some("Oak".to_string()),
+                state: Some(TreeState::Dead),
+            },
+            &service,
+            &iam,
+            &loader,
+        )
+        .await
+        .expect_err("Species update without tree:create should fail.");
+
+        assert!(matches!(err, Error::AccessDenied));
+
+        let tree = service.get_tree(1002).await.expect("Tree should exist.");
+
+        assert_eq!(tree.state, TreeState::Alive);
+        assert_eq!(tree.species, "Birch");
+    }
+
+    #[tokio::test]
+    async fn test_update_tree_partial_updates_species_and_state_with_permission() {
+        let (state, service, iam, loader) = setup().await;
+        seed_tree_and_user(&state, 1003, 44).await;
+        iam.assign_role(44, "admin")
+            .await
+            .expect("Error assigning role.");
+
+        let res = update_tree_partial(
+            1003,
+            44,
+            UpdateTreePartialPayload {
+                species: Some("Oak".to_string()),
+                state: Some(TreeState::Stump),
+            },
+            &service,
+            &iam,
+            &loader,
+        )
+        .await
+        .expect("Species and state update should succeed with tree:create.");
+
+        assert_eq!(res.species, "Oak");
+        assert_eq!(res.state, "stump");
+    }
 }

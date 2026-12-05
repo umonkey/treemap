@@ -260,18 +260,9 @@ export async function updateTreeCircumference(
 	return res;
 }
 
-export async function updateTreeState(
-	id: string,
-	value: string | null,
-	comment?: string
-): Promise<IResponse<ITree>> {
-	const payload: { value: string | null; comment?: string } = { value };
-	if (comment?.trim()) {
-		payload.comment = comment.trim();
-	}
-
-	const res = await request<ITree>('PUT', `api/trees/${id}/state`, {
-		body: JSON.stringify(payload),
+export async function updateTreeState(id: string, state: string): Promise<IResponse<ITree>> {
+	const res = await request<ITree>('PATCH', `api/trees/${id}`, {
+		body: JSON.stringify({ state }),
 		headers: {
 			'Content-Type': 'application/json',
 			...getAuthHeaders()
