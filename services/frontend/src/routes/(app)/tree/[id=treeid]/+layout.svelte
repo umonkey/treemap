@@ -65,6 +65,17 @@
 		};
 	});
 
+	const fullscreenPaths = $derived([
+		routes.treeHeight(id),
+		routes.treeDiameter(id),
+		routes.treeCircumference(id),
+		routes.treeEditSpecies(id),
+		routes.treeDead(id),
+		routes.treeEdit(id)
+	]);
+
+	const isFullscreenForm = $derived(fullscreenPaths.includes(page.url.pathname));
+
 	// The sidebar close button returns to the map from the tree root, and to the
 	// tree root from any other tree tab.
 	const isRoot = $derived(page.url.pathname === routes.treeDetails(id));
@@ -108,7 +119,13 @@
 	<title>{title}</title>
 </svelte:head>
 
-<div class="tree" class:wide={sidebarState.wide} class:loading={state.loading} use:mapBottomPadding>
+<div
+	class="tree"
+	class:wide={sidebarState.wide}
+	class:loading={state.loading}
+	class:fullscreen={isFullscreenForm}
+	use:mapBottomPadding
+>
 	{#if state.tree}
 		{@const tree = state.tree}
 		{@const badge = stateBadge(tree.state, hasDefects)}
@@ -145,7 +162,9 @@
 			<div class="addr">{tree.address ?? 'Address unknown'}</div>
 		</div>
 
-		<TreeTabs {tree} observations={state.observations} />
+		<div class="tabs">
+			<TreeTabs {tree} observations={state.observations} />
+		</div>
 
 		<ClipboardUploader treeId={id} />
 	{:else if state.loading}
@@ -372,6 +391,21 @@
 				flex: 1 1 auto;
 				min-height: 0;
 				overflow-y: auto;
+			}
+		}
+
+		.tree.fullscreen {
+			top: 0;
+			bottom: 0;
+			left: 0;
+			width: 100%;
+			height: 100dvh;
+			border-radius: 0;
+			z-index: calc(var(--z-mobile-nav) + 1);
+
+			.subtitle,
+			.tabs {
+				display: none;
 			}
 		}
 	}

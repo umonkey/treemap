@@ -21,5 +21,6 @@
 	saving={speciesState.saving}
 >
 	<SpeciesInput value={null} onChange={speciesState.handleChange} />
-	<ChangeHistory {id} name="species" />
 </TreeForm>
+
+<ChangeHistory {id} name="species" />

@@ -21,5 +21,6 @@
 	saving={girthState.saving}
 >
 	<CircumferenceInput value={null} autofocus onChange={girthState.handleChange} />
-	<ChangeHistory {id} name="circumference" />
 </TreeForm>
+
+<ChangeHistory {id} name="circumference" />

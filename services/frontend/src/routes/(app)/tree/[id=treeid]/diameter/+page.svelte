@@ -21,5 +21,6 @@
 	saving={crownState.saving}
 >
 	<CanopyInput value={null} autofocus showDivider onChange={crownState.handleChange} />
-	<ChangeHistory {id} name="diameter" />
 </TreeForm>
+
+<ChangeHistory {id} name="diameter" />

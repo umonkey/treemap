@@ -21,5 +21,6 @@
 	saving={heightState.saving}
 >
 	<HeightInput value={null} autofocus onChange={heightState.handleChange} />
-	<ChangeHistory {id} name="height" />
 </TreeForm>
+
+<ChangeHistory {id} name="height" />
