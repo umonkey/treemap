@@ -1,8 +1,9 @@
 build:
 	npm run build
 
-check:
+check: lint
 	npm run check
+	$(MAKE) test
 
 deploy:
 	npm run build

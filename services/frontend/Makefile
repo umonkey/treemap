@@ -19,8 +19,9 @@ deploy:
 format:
 	npm run format
 
-check:
+check: lint
 	npm run check
+	$(MAKE) test
 
 icons:
 	convert -resize 192x192 -strip -colorspace sRGB static/icons/tree-512x512.png static/icons/tree-192x192.png

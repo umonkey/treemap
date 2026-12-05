@@ -18,7 +18,6 @@ const makeUserWithRights = (id = '42'): IUserWithRights => ({
 		picture: '',
 		trees_count: 15,
 		comments_count: 7,
-		updates_count: 22,
 		files_count: 9,
 		last_active_at: 1700000000
 	},

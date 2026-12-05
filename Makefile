@@ -1,14 +1,17 @@
 CR_USER = umonkey
+SERVICES = services/backend services/chatbot services/osm-bot services/frontend services/learn services/extractor
 CHANGED_SERVICES = $(shell git status --porcelain | grep "^.. services/" | cut -c 4- | cut -d/ -f1,2 | sort -u | tr '\n' ' ')
 CTAGS ?= ctags
 TAG_DIRS = services/backend services/chatbot
 
-.PHONY: tags
+.PHONY: check check-all tags
 
 help:
 	@echo "Development steps:"
 	@echo ""
 	@echo "make build                 -- compile backend and frontend"
+	@echo "make check                 -- run checks for changed services"
+	@echo "make check-all             -- run checks for all services"
 	@echo "make tags                  -- generate ctags index for Rust symbols"
 	@echo "make start                 -- run the development version"
 	@echo "make sql                   -- run sqlite3 in backend container"
@@ -20,7 +23,20 @@ build-combined:
 	docker build -t treemap:latest -f Dockerfile .
 
 check:
-	for service in $(CHANGED_SERVICES); do make -C $$service check; done
+	@if [ -z "$(strip $(CHANGED_SERVICES))" ]; then \
+		echo "No changed services; run 'make check-all' to check all services."; \
+	else \
+		set -e; for service in $(CHANGED_SERVICES); do \
+			if [ -f $$service/Makefile ]; then \
+				$(MAKE) -C $$service check; \
+			fi; \
+		done; \
+	fi
+
+check-all:
+	@set -e; for service in $(SERVICES); do \
+		$(MAKE) -C $$service check; \
+	done
 
 tags:
 	@command -v $(CTAGS) >/dev/null 2>&1 || { \

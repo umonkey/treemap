@@ -45,7 +45,6 @@ const makeActor = (id: string, name: string, picture: string): IUserWithRights =
 		picture,
 		trees_count: 1,
 		comments_count: 0,
-		updates_count: 1,
 		files_count: 0,
 		last_active_at: 1700000000
 	},

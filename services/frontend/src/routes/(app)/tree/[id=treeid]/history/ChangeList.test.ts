@@ -18,7 +18,6 @@ describe('ChangeList', () => {
 				picture: 'https://example.com/john.jpg',
 				trees_count: 1,
 				comments_count: 0,
-				updates_count: 1,
 				files_count: 0,
 				last_active_at: 0
 			}

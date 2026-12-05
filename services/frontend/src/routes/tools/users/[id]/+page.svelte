@@ -49,9 +49,6 @@
 				<dt>Comments Count</dt>
 				<dd>{user.user.comments_count}</dd>
 
-				<dt>Updates Count</dt>
-				<dd>{user.user.updates_count}</dd>
-
 				<dt>Files Count</dt>
 				<dd>{user.user.files_count}</dd>
 

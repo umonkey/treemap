@@ -96,7 +96,6 @@ COPY services/backend/docker/rootfs/ /
 COPY container/rootfs/ /
 RUN if [ -f /etc/crontabs/root ]; then mkdir -p /var/spool/cron/crontabs && cp /etc/crontabs/root /var/spool/cron/crontabs/root && chmod 600 /var/spool/cron/crontabs/root; fi
 COPY services/backend/dev/schema-sqlite.sql /app
-COPY services/backend/config.toml.dev /app
 COPY services/backend/templates /app/templates
 COPY --from=frontend-builder /app/build /app/static
 

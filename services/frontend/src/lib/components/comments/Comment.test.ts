@@ -23,7 +23,6 @@ const user = (overrides: Partial<IUser> = {}): IUser => ({
 	picture: '',
 	trees_count: 1,
 	comments_count: 2,
-	updates_count: 3,
 	files_count: 4,
 	last_active_at: 0,
 	...overrides

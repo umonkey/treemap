@@ -21,7 +21,7 @@ format:
 	@true
 
 check:
-	python3 -m flake8 app/
+	if [ -x .venv/bin/python ]; then .venv/bin/python -m flake8 app/; elif command -v uv >/dev/null 2>&1; then uv run flake8 app/; else python3 -m flake8 app/; fi
 
 shell:
 	docker run --rm -v $(PWD)/var:/app/var -u $(shell id -u):$(shell id -g) -e "DATASET_URL=$(DATASET_URL)" -e DATASET=var/dataset -e FRAME_ITERVAL=10 -it $(PACKAGE):latest bash
