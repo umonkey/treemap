@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { locale } from '$lib/locale';
+	import { routes } from '$lib/routes';
 	import { format, load } from './ChangeHistory';
 
 	const {
@@ -30,7 +31,13 @@
 					<tr>
 						<td>{change.date}</td>
 						<td>{change.value}</td>
-						<td>{change.author}</td>
+						<td>
+							{#if change.authorId}
+								<a href={routes.userDetails(change.authorId)}>{change.author}</a>
+							{:else}
+								{change.author}
+							{/if}
+						</td>
 					</tr>
 				{/each}
 			</tbody>

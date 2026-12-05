@@ -9,6 +9,7 @@ type Record = {
 	date: string;
 	value: string;
 	author: string;
+	authorId?: string;
 	image: string;
 };
 
@@ -24,6 +25,7 @@ export const format = (changes: IChange[]): Record[] => {
 			date: formatDate(change.added_at),
 			value: change.value,
 			author: user?.name ?? '(unknown user)',
+			authorId: user?.id,
 			image: user?.picture ?? PLACEHOLDER
 		} as Record;
 	});

@@ -29,4 +29,4 @@
 	const active = $derived(activeUserTab(page.url.pathname, id, $hasPermission('photo:read'))?.id);
 </script>
 
-<TabRenderer {active} {tabs} />
+<TabRenderer {active} {tabs} replaceState />

@@ -1,3 +1,4 @@
+import PLACEHOLDER from '$lib/assets/cat.jpeg';
 import { addUsers } from '$lib/stores/userStore';
 import type { IChange } from '$lib/types';
 import { describe, expect, it } from 'vitest';
@@ -62,7 +63,33 @@ describe('ChangeHistory hooks', () => {
 				date: '25.04.2025',
 				value: '1',
 				author: 'John Doe',
+				authorId: 'user1',
 				image: 'https://example.com/johndoe.jpg'
+			}
+		]);
+	});
+
+	it('should format unknown user without authorId', () => {
+		const input = [
+			{
+				id: 'change2',
+				tree_id: 'tree1',
+				name: 'height',
+				value: '2',
+				added_at: 1745570403,
+				added_by: 'missing-user'
+			}
+		] as IChange[];
+
+		const res = format(input);
+
+		expect(res).toStrictEqual([
+			{
+				date: '25.04.2025',
+				value: '2',
+				author: '(unknown user)',
+				authorId: undefined,
+				image: PLACEHOLDER
 			}
 		]);
 	});
