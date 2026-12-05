@@ -438,10 +438,6 @@ class EnglishLocale {
 		return 'Tree';
 	}
 
-	public treeTabsStreetView(): string {
-		return '360°';
-	}
-
 	public treeTabsMap(): string {
 		return 'Map';
 	}

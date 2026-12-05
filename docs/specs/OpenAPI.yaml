@@ -620,22 +620,6 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /api/trees/{id}/actors:
-    parameters:
-      - $ref: "#/components/parameters/NumericId"
-    get:
-      tags: [Trees]
-      summary: Get contributors who edited the tree
-      responses:
-        "200":
-          description: List of users with roles and permissions
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/UserList"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
   /api/trees/{id}/photos:
     parameters:
       - $ref: "#/components/parameters/NumericId"

@@ -14,8 +14,7 @@ import type {
 	ITreeDefaults,
 	ITreeFile,
 	ITreeList,
-	ITreeUpdatePayload,
-	IUserList
+	ITreeUpdatePayload
 } from '$lib/types';
 import { get } from 'svelte/store';
 import { getAuthHeaders, request } from './client';
@@ -284,10 +283,6 @@ export async function updateTreeState(
 	}
 
 	return res;
-}
-
-export async function getTreeActors(id: string): Promise<IResponse<IUserList>> {
-	return await request('GET', `api/trees/${id}/actors`);
 }
 
 export async function getTreeHistory(id: string): Promise<IResponse<IChangeList>> {

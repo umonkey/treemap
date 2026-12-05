@@ -4,7 +4,6 @@ mod actions;
 mod schemas;
 
 pub use actions::*;
-pub use schemas::UserList;
 pub use schemas::UserRead;
 
 use actix_web::web::ServiceConfig;

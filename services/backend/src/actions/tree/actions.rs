@@ -4,7 +4,6 @@ use crate::actions::pagination::{
     parse_pair_cursor, parse_u64_cursor, take_page_with_has_more, PaginationQuery,
 };
 use crate::actions::tree::schemas::ObservationRead;
-use crate::actions::user::UserList;
 use crate::domain::file::parse_file_ids;
 use crate::domain::journal::JournalService;
 use crate::domain::observation::ObservationService;
@@ -15,7 +14,6 @@ use crate::domain::tree::{
     AddTreeRequest, GetTreesRequest, TreeService, TreeStats, UpdateTreeRequest,
 };
 use crate::domain::tree_file::TreeFileService;
-use crate::domain::user::UserService;
 use crate::services::app::{
     OptionalUserId, PhotoCreate, PhotoManage, RequirePermission, TreeCreate, UserId,
 };
@@ -494,13 +492,4 @@ pub async fn update_tree_thumbnail_action(
     let res = loader.load_single(&tree).await?;
 
     Ok(Json(res))
-}
-
-#[get("/{id:\\d+}/actors")]
-pub async fn get_tree_actors_action(
-    path: Path<PathInfo>,
-    service: Injected<UserService>,
-) -> Result<Json<UserList>> {
-    let users = service.get_tree_actors(path.id).await?;
-    Ok(Json(UserList::from(users)))
 }

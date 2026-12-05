@@ -42,7 +42,7 @@
 		};
 	});
 
-	// The sidebar is wide on non-tab sub-pages (edit, delete, replace, 360),
+	// The sidebar is wide on non-tab sub-pages (edit, delete, replace),
 	// and narrow on all tree tabs and inline editors.
 	const narrowPaths = $derived([
 		routes.treeDetails(id),

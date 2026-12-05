@@ -61,10 +61,6 @@ impl UserService {
         Ok(res)
     }
 
-    pub async fn get_tree_actors(&self, tree_id: u64) -> Result<Vec<User>> {
-        self.users.get_tree_actors(tree_id).await
-    }
-
     pub async fn add_user(&self, user: &User) -> Result<()> {
         self.users.add(user).await?;
         Ok(())

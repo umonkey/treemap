@@ -142,16 +142,6 @@ impl UserRepository {
         Ok(())
     }
 
-    pub async fn get_tree_actors(&self, tree_id: u64) -> Result<Vec<User>> {
-        let query = "SELECT DISTINCT * FROM users WHERE id IN (SELECT added_by FROM trees_files WHERE tree_id = ? AND deleted_at IS NULL UNION SELECT actor_id FROM journal_entries WHERE entity_kind = 'tree' AND entity_id = ?) ORDER BY id";
-        let params = &[
-            Value::from(tree_id as i64),
-            Value::from(tree_id.to_string()),
-        ];
-
-        self.query_multiple_sql(query, params).await
-    }
-
     async fn query_multiple_sql(&self, sql: &str, params: &[Value]) -> Result<Vec<User>> {
         let records = self.db.fetch_sql(sql, params).await?;
 
@@ -185,95 +175,5 @@ impl UserRepository {
 impl Injectable for UserRepository {
     fn inject(ctx: &dyn Context) -> Result<Self> {
         Ok(Self { db: ctx.database() })
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::domain::tree_file::TreeFile;
-    use crate::services::AppState;
-    use crate::services::ContextExt;
-
-    async fn setup() -> Arc<UserRepository> {
-        let state = AppState::new()
-            .await
-            .expect("Error creating app state.")
-            .session()
-            .await
-            .expect("Error creating session state.");
-
-        Arc::new(
-            state
-                .build::<UserRepository>()
-                .expect("Error creating user repository."),
-        )
-    }
-
-    #[tokio::test]
-    async fn test_get_tree_actors() {
-        let repo = setup().await;
-        let db = repo.db.clone();
-
-        let user1 = User {
-            id: 1,
-            email: "user1@example.com".to_string(),
-            name: "User 1".to_string(),
-            ..Default::default()
-        };
-        repo.add(&user1).await.expect("Failed to add user 1");
-
-        let user2 = User {
-            id: 2,
-            email: "user2@example.com".to_string(),
-            name: "User 2".to_string(),
-            ..Default::default()
-        };
-        repo.add(&user2).await.expect("Failed to add user 2");
-
-        // Link a tree file by user 1
-        let link = TreeFile {
-            id: 1,
-            tree_id: 100,
-            file_id: 1,
-            added_at: 100,
-            added_by: 1,
-            ..Default::default()
-        };
-        db.execute_sql(
-            "INSERT INTO `trees_files` (`id`, `tree_id`, `file_id`, `sort_order`, `added_at`, `added_by`, `deleted_at`, `deleted_by`) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL)",
-            &[
-                Value::from(link.id as i64),
-                Value::from(link.tree_id as i64),
-                Value::from(link.file_id as i64),
-                Value::from(link.sort_order as i64),
-                Value::from(link.added_at as i64),
-                Value::from(link.added_by as i64),
-            ],
-        )
-        .await
-        .expect("Failed to add tree file link");
-
-        // Add a journal entry by user 2
-        db.execute_sql(
-            "INSERT INTO `journal_entries` (`id`, `entity_kind`, `entity_id`, `action`, `occurred_at`, `actor_id`, `source`, `correlation_id`, `changes`) VALUES (?, 'tree', ?, 'updated', ?, ?, 'web', NULL, ?)",
-            &[
-                Value::from(1_i64),
-                Value::from("100"),
-                Value::from(200_i64),
-                Value::from(2_i64),
-                Value::from(r#"[{"field":"state","old":null,"new":"alive"}]"#),
-            ],
-        )
-        .await
-        .expect("Failed to add journal entry");
-
-        let actors = repo
-            .get_tree_actors(100)
-            .await
-            .expect("Failed to get actors");
-        assert_eq!(actors.len(), 2);
-        assert!(actors.iter().any(|u| u.id == 1));
-        assert!(actors.iter().any(|u| u.id == 2));
     }
 }
