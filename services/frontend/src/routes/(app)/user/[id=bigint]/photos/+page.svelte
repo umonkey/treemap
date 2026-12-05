@@ -17,6 +17,8 @@
 		}
 	});
 
+	$effect(() => pageState.watchHash());
+
 	const handleLoad = (e: Event) => {
 		const target = e.currentTarget as HTMLImageElement;
 		target.style.opacity = '1';
@@ -53,7 +55,12 @@
 		</InfiniteScroll>
 
 		{#if pageState.selected}
-			<ImageViewer item={pageState.selected} onClose={pageState.closeViewer} />
+			<ImageViewer
+				item={pageState.selected}
+				slides={pageState.slides}
+				onClose={pageState.closeViewer}
+				onSelect={pageState.selectViewer}
+			/>
 		{/if}
 	</div>
 {/if}

@@ -40,6 +40,8 @@
 		return gallery.watchUploads(id);
 	});
 
+	$effect(() => gallery.watchHash());
+
 	const handleLoad = (e: Event) => {
 		const target = e.currentTarget as HTMLImageElement;
 		target.style.opacity = '1';
@@ -103,7 +105,12 @@
 	</div>
 
 	{#if gallery.selected}
-		<ImageViewer item={gallery.selected} onClose={gallery.closeViewer} />
+		<ImageViewer
+			item={gallery.selected}
+			slides={gallery.slides}
+			onClose={gallery.closeViewer}
+			onSelect={gallery.selectViewer}
+		/>
 	{/if}
 
 	{#if gallery.dragging}

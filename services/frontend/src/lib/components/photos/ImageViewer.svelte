@@ -4,12 +4,22 @@
 	import type { IGalleryItem } from '$lib/types';
 	import { ImageViewerLogic } from './ImageViewer.svelte.ts';
 
-	const { item, onClose }: { item: IGalleryItem; onClose: () => void } = $props();
+	const {
+		item,
+		slides = [],
+		onClose,
+		onSelect
+	}: {
+		item: IGalleryItem;
+		slides?: IGalleryItem[];
+		onClose: () => void;
+		onSelect?: (item: IGalleryItem) => void;
+	} = $props();
 	const viewer = new ImageViewerLogic();
 
 	let imageEl: HTMLImageElement;
 
-	$effect(() => viewer.bind(onClose));
+	$effect(() => viewer.bind(onClose, slides, item.id, onSelect));
 
 	$effect(() => viewer.bindImage(imageEl));
 
@@ -18,6 +28,18 @@
 		const id = item.id;
 		if (!id) return;
 		viewer.reset();
+	});
+
+	// Preload adjacent slide images so swiping feels instant.
+	$effect(() => {
+		const index = viewer.currentIndex;
+		if (index < 0) return;
+		for (const neighbor of [slides[index - 1], slides[index + 1]]) {
+			if (neighbor?.large) {
+				const img = new Image();
+				img.src = neighbor.large;
+			}
+		}
 	});
 
 	$effect(() => {
@@ -42,10 +64,12 @@
 		class="image"
 		class:pannable={viewer.canPan}
 		class:dragging={viewer.dragging}
+		class:snapping={!viewer.dragging && viewer.swipeOffsetX === 0 && viewer.scale === 1}
 		src={item.large}
 		alt={item.label || 'Tree'}
 		draggable="false"
-		style="transform: translate({viewer.offsetX}px, {viewer.offsetY}px) scale({viewer.scale})"
+		style="transform: translate({viewer.offsetX +
+			viewer.swipeOffsetX}px, {viewer.offsetY}px) scale({viewer.scale})"
 		bind:this={imageEl}
 		onwheel={viewer.handleWheel}
 		ondblclick={viewer.handleDblClick}
@@ -59,9 +83,7 @@
 		<p class="caption">
 			{#if item.dateLabel}{`${item.dateLabel} by`}
 			{/if}
-			<a class="author-link" href={routes.userDetails(item.authorId)} onclick={onClose}
-				>{item.authorName}</a
-			>
+			<a class="author-link" href={routes.userDetails(item.authorId)}>{item.authorName}</a>
 		</p>
 	{:else if item.description}
 		<p class="caption">{item.description}</p>
@@ -108,6 +130,10 @@
 
 	.image.pannable {
 		cursor: grab;
+	}
+
+	.image.snapping {
+		transition: transform 0.2s ease-out;
 	}
 
 	.image.pannable.dragging {

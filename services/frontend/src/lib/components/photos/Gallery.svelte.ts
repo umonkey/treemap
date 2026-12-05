@@ -11,6 +11,7 @@ import { findSpeciesPhotos } from '$lib/utils/photos';
 import { fileAttribution, formatDateShort } from '$lib/utils/strings';
 import { liveQuery } from 'dexie';
 import { get } from 'svelte/store';
+import { ViewerHashController } from './viewerHash';
 
 export type QueuedPhoto = {
 	id: number;
@@ -28,13 +29,32 @@ export class Gallery {
 	dragging = $state<boolean>(false);
 	private species = '';
 	private dragDepth = 0;
+	private viewerHash = new ViewerHashController();
 
 	openViewer = (item: IGalleryItem) => {
 		this.selected = item;
+		this.viewerHash.open(item.id);
+	};
+
+	selectViewer = (item: IGalleryItem) => {
+		this.selected = item;
+		this.viewerHash.select(item.id);
 	};
 
 	closeViewer = () => {
 		this.selected = null;
+		this.viewerHash.close();
+	};
+
+	watchHash = () => this.viewerHash.watch(this.applyHashId);
+
+	private applyHashId = (id: string | null) => {
+		this.selected = id ? (this.slides.find((s) => s.id === id) ?? null) : null;
+	};
+
+	private syncFromHash = () => {
+		const id = this.viewerHash.readId();
+		if (id) this.applyHashId(id);
 	};
 
 	private canEdit = (): boolean => get(hasPermission)('photo:create');
@@ -104,6 +124,7 @@ export class Gallery {
 			const res = await getTreeFiles(id);
 			if (res.status === 200 && res.data) {
 				this.slides = this.formatSlides(res.data);
+				this.syncFromHash();
 				this.error = null;
 			} else if (res.error && !silent) {
 				this.error = res.error.description;

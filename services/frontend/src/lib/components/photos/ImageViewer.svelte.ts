@@ -1,17 +1,33 @@
+import type { IGalleryItem } from '$lib/types';
+
 const MIN_SCALE = 1;
 const MAX_SCALE = 5;
 const DOUBLE_TAP_SCALE = 2;
 const DOUBLE_TAP_MS = 300;
 const TAP_MOVE_THRESHOLD = 10;
+const SWIPE_MAX_THRESHOLD_PX = 80;
+const SWIPE_VIEWPORT_RATIO = 0.2;
+const SWIPE_VELOCITY_THRESHOLD = 0.4;
+const SWIPE_MIN_FLICK_PX = 20;
+const SWIPE_EDGE_RESISTANCE = 0.3;
+
+type SwipeMode = 'undecided' | 'horizontal' | 'vertical' | null;
 
 export class ImageViewerLogic {
 	onClose: () => void = () => {};
+	onSelect: ((item: IGalleryItem) => void) | undefined = undefined;
 
+	slides = $state.raw<IGalleryItem[]>([]);
+	currentId = $state('');
 	scale = $state(1);
 	offsetX = $state(0);
 	offsetY = $state(0);
+	swipeOffsetX = $state(0);
 	dragging = $state(false);
 	canPan = $derived(this.scale > 1);
+	currentIndex = $derived(this.slides.findIndex((s) => s.id === this.currentId));
+	hasPrev = $derived(this.currentIndex > 0);
+	hasNext = $derived(this.currentIndex >= 0 && this.currentIndex < this.slides.length - 1);
 
 	private imageEl: HTMLImageElement | null = null;
 	private pointers = new Map<number, { x: number; y: number }>();
@@ -25,23 +41,49 @@ export class ImageViewerLogic {
 	private pinchStartMidY = 0;
 	private pinchStartOffsetX = 0;
 	private pinchStartOffsetY = 0;
+	private swipeStartX = 0;
+	private swipeStartY = 0;
+	private swipeStartTime = 0;
+	private swipeMode: SwipeMode = null;
 
-	bind = (onClose: () => void) => {
+	bind = (
+		onClose: () => void,
+		slides: IGalleryItem[] = [],
+		currentId = '',
+		onSelect?: (item: IGalleryItem) => void
+	) => {
 		this.onClose = onClose;
+		this.slides = slides;
+		this.currentId = currentId;
+		this.onSelect = onSelect;
 	};
 
 	bindImage = (el: HTMLImageElement | null) => {
 		this.imageEl = el;
 	};
 
+	prev = () => {
+		if (!this.hasPrev) return;
+		this.onSelect?.(this.slides[this.currentIndex - 1]);
+	};
+
+	next = () => {
+		if (!this.hasNext) return;
+		this.onSelect?.(this.slides[this.currentIndex + 1]);
+	};
+
 	handleKeydown = (event: KeyboardEvent) => {
 		if (event.key === 'Escape') this.onClose();
+		else if (event.key === 'ArrowLeft') this.prev();
+		else if (event.key === 'ArrowRight') this.next();
 	};
 
 	reset = () => {
 		this.scale = 1;
 		this.offsetX = 0;
 		this.offsetY = 0;
+		this.swipeOffsetX = 0;
+		this.swipeMode = null;
 		this.dragging = false;
 		this.pointers.clear();
 		this.moved = 0;
@@ -69,8 +111,17 @@ export class ImageViewerLogic {
 			this.lastPanX = event.clientX;
 			this.lastPanY = event.clientY;
 			this.dragging = this.scale > 1;
+			if (this.scale === 1 && this.slides.length > 1) {
+				this.swipeStartX = event.clientX;
+				this.swipeStartY = event.clientY;
+				this.swipeStartTime = performance.now();
+				this.swipeMode = 'undecided';
+				this.swipeOffsetX = 0;
+			}
 		} else if (this.pointers.size === 2) {
 			this.dragging = false;
+			this.swipeMode = null;
+			this.swipeOffsetX = 0;
 			const mid = this.pointerMidpoint();
 			this.pinchStartScale = this.scale;
 			this.pinchStartDistance = this.pointerDistance();
@@ -94,6 +145,20 @@ export class ImageViewerLogic {
 			this.lastPanX = event.clientX;
 			this.lastPanY = event.clientY;
 			this.clampOffsets();
+		} else if (this.pointers.size === 1 && this.scale === 1 && this.swipeMode !== null) {
+			const dx = event.clientX - this.swipeStartX;
+			const dy = event.clientY - this.swipeStartY;
+			const dist = Math.hypot(dx, dy);
+			this.moved = Math.max(this.moved, dist);
+
+			if (this.swipeMode === 'undecided' && dist >= TAP_MOVE_THRESHOLD) {
+				this.swipeMode = Math.abs(dx) > Math.abs(dy) ? 'horizontal' : 'vertical';
+			}
+
+			if (this.swipeMode === 'horizontal') {
+				const resisting = (dx > 0 && !this.hasPrev) || (dx < 0 && !this.hasNext);
+				this.swipeOffsetX = resisting ? dx * SWIPE_EDGE_RESISTANCE : dx;
+			}
 		} else if (this.pointers.size === 2) {
 			this.moved = Infinity; // a pinch is never a tap
 			this.updatePinch();
@@ -113,6 +178,24 @@ export class ImageViewerLogic {
 		if (this.pointers.size > 0) return;
 
 		this.dragging = false;
+
+		if (event.type !== 'pointercancel' && this.swipeMode === 'horizontal') {
+			const elapsedMs = Math.max(1, performance.now() - this.swipeStartTime);
+			const distance = Math.abs(this.swipeOffsetX);
+			const threshold = Math.min(window.innerWidth * SWIPE_VIEWPORT_RATIO, SWIPE_MAX_THRESHOLD_PX);
+			const velocity = distance / elapsedMs;
+			const shouldSwitch =
+				distance >= threshold ||
+				(velocity >= SWIPE_VELOCITY_THRESHOLD && distance > SWIPE_MIN_FLICK_PX);
+
+			if (shouldSwitch) {
+				if (this.swipeOffsetX < 0 && this.hasNext) this.next();
+				else if (this.swipeOffsetX > 0 && this.hasPrev) this.prev();
+			}
+		}
+
+		this.swipeOffsetX = 0;
+		this.swipeMode = null;
 
 		if (event.pointerType === 'touch' && wasSingle && this.moved < TAP_MOVE_THRESHOLD) {
 			const now = performance.now();

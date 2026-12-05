@@ -1,8 +1,15 @@
 import { cleanup, fireEvent, render } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { pushState, replaceState } from '$app/navigation';
 import type { IGalleryItem } from '$lib/types';
 import ImageViewer from './ImageViewer.svelte';
 import { ImageViewerLogic } from './ImageViewer.svelte.ts';
+import { ViewerHashController, formatPhotoHash, parsePhotoHash } from './viewerHash';
+
+vi.mock('$app/navigation', () => ({
+	pushState: vi.fn(),
+	replaceState: vi.fn()
+}));
 
 const item: IGalleryItem = {
 	id: '1',
@@ -51,7 +58,7 @@ describe('ImageViewer', () => {
 		expect(queryByRole('link')).toBeNull();
 	});
 
-	test('renders linked author name and calls onClose when clicked', async () => {
+	test('renders linked author name without calling onClose when clicked', async () => {
 		const onClose = vi.fn();
 		const attributedItem: IGalleryItem = {
 			...item,
@@ -69,7 +76,28 @@ describe('ImageViewer', () => {
 		expect(container.querySelector('.caption')?.textContent?.trim()).toBe('23.02.25 by Alice');
 
 		await fireEvent.click(link);
-		expect(onClose).toHaveBeenCalledTimes(1);
+		expect(onClose).not.toHaveBeenCalled();
+	});
+
+	test('navigates slides on ArrowLeft and ArrowRight', async () => {
+		const slides: IGalleryItem[] = [
+			{ ...item, id: '1', large: 'large-1.jpg' },
+			{ ...item, id: '2', large: 'large-2.jpg' },
+			{ ...item, id: '3', large: 'large-3.jpg' }
+		];
+		const onClose = vi.fn();
+		const onSelect = vi.fn();
+
+		render(ImageViewer, {
+			props: { item: slides[1], slides, onClose, onSelect }
+		});
+
+		await fireEvent.keyDown(window, { key: 'ArrowLeft' });
+		expect(onSelect).toHaveBeenCalledWith(slides[0]);
+
+		await fireEvent.keyDown(window, { key: 'ArrowRight' });
+		expect(onSelect).toHaveBeenCalledWith(slides[2]);
+		expect(onSelect).toHaveBeenCalledTimes(2);
 	});
 });
 
@@ -233,5 +261,115 @@ describe('ImageViewerLogic', () => {
 		expect(viewer.offsetX).toBe(0);
 		expect(viewer.offsetY).toBe(0);
 		expect(viewer.dragging).toBe(false);
+	});
+
+	test('horizontal swipe at 1x selects next and previous slides', () => {
+		setViewport(1024, 768);
+		const slides: IGalleryItem[] = [
+			{ ...item, id: '1', large: 'large-1.jpg' },
+			{ ...item, id: '2', large: 'large-2.jpg' },
+			{ ...item, id: '3', large: 'large-3.jpg' }
+		];
+		const onSelect = vi.fn();
+		const viewer = new ImageViewerLogic();
+		viewer.bindImage(fakeImage());
+		viewer.bind(vi.fn(), slides, '2', onSelect);
+
+		// Swipe left -> next slide
+		viewer.handlePointerDown(pointer(1, 500, 300, 'touch'));
+		viewer.handlePointerMove(pointer(1, 380, 305, 'touch'));
+		expect(viewer.swipeOffsetX).toBe(-120);
+		viewer.handlePointerUp(pointer(1, 380, 305, 'touch'));
+		expect(onSelect).toHaveBeenCalledWith(slides[2]);
+		expect(viewer.swipeOffsetX).toBe(0);
+
+		// Swipe right -> previous slide
+		viewer.handlePointerDown(pointer(1, 300, 300, 'touch'));
+		viewer.handlePointerMove(pointer(1, 420, 305, 'touch'));
+		expect(viewer.swipeOffsetX).toBe(120);
+		viewer.handlePointerUp(pointer(1, 420, 305, 'touch'));
+		expect(onSelect).toHaveBeenCalledWith(slides[0]);
+		expect(viewer.swipeOffsetX).toBe(0);
+	});
+
+	test('horizontal swipe does not switch slides when zoomed', () => {
+		setViewport(1024, 768);
+		const slides: IGalleryItem[] = [
+			{ ...item, id: '1', large: 'large-1.jpg' },
+			{ ...item, id: '2', large: 'large-2.jpg' }
+		];
+		const onSelect = vi.fn();
+		const viewer = new ImageViewerLogic();
+		viewer.bindImage(fakeImage());
+		viewer.bind(vi.fn(), slides, '1', onSelect);
+
+		viewer.handleDblClick({ clientX: 512, clientY: 384 } as MouseEvent);
+		expect(viewer.scale).toBe(2);
+
+		viewer.handlePointerDown(pointer(1, 500, 300, 'touch'));
+		viewer.handlePointerMove(pointer(1, 350, 300, 'touch'));
+		viewer.handlePointerUp(pointer(1, 350, 300, 'touch'));
+
+		expect(onSelect).not.toHaveBeenCalled();
+		expect(viewer.swipeOffsetX).toBe(0);
+	});
+});
+
+describe('viewerHash', () => {
+	afterEach(() => {
+		vi.clearAllMocks();
+		window.location.hash = '';
+	});
+
+	test('parsePhotoHash and formatPhotoHash round-trip photo ids', () => {
+		expect(formatPhotoHash('42')).toBe('#photo=42');
+		expect(formatPhotoHash('a/b c')).toBe('#photo=a%2Fb%20c');
+
+		expect(parsePhotoHash('#photo=42')).toBe('42');
+		expect(parsePhotoHash('#photo=a%2Fb%20c')).toBe('a/b c');
+		expect(parsePhotoHash('')).toBeNull();
+		expect(parsePhotoHash('#other=42')).toBeNull();
+		expect(parsePhotoHash('#photo=')).toBeNull();
+		expect(parsePhotoHash('#photo=%E0%A4%A')).toBeNull();
+	});
+
+	test('ViewerHashController manages pushState, replaceState, and close', () => {
+		const backSpy = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+		const controller = new ViewerHashController();
+
+		controller.open('10');
+		expect(pushState).toHaveBeenCalledWith('#photo=10', {});
+
+		controller.select('11');
+		expect(replaceState).toHaveBeenCalledWith('#photo=11', {});
+
+		// Close after in-app open calls history.back()
+		controller.close();
+		expect(backSpy).toHaveBeenCalledTimes(1);
+
+		// Close when opened directly via URL clears hash with replaceState
+		controller.close();
+		expect(replaceState).toHaveBeenLastCalledWith(
+			window.location.pathname + window.location.search,
+			{}
+		);
+
+		backSpy.mockRestore();
+	});
+
+	test('ViewerHashController.watch notifies on hashchange and popstate', () => {
+		const controller = new ViewerHashController();
+		const onHashId = vi.fn();
+		const stop = controller.watch(onHashId);
+
+		window.location.hash = '#photo=99';
+		window.dispatchEvent(new HashChangeEvent('hashchange'));
+		expect(onHashId).toHaveBeenLastCalledWith('99');
+
+		window.location.hash = '';
+		window.dispatchEvent(new PopStateEvent('popstate'));
+		expect(onHashId).toHaveBeenLastCalledWith(null);
+
+		stop();
 	});
 });

@@ -1,5 +1,6 @@
 import { getUserFiles } from '$lib/api/users';
 import FALLBACK from '$lib/assets/tree.jpg';
+import { ViewerHashController } from '$lib/components/photos/viewerHash';
 import type { IGalleryItem, ITreeFile } from '$lib/types';
 import { fileAttribution, formatDateShort } from '$lib/utils/strings';
 
@@ -13,13 +14,34 @@ export class UserPhotosPageState {
 
 	#currentId: string | null = null;
 	#seenIds = new Set<string>();
+	#viewerHash = new ViewerHashController();
 
 	public openViewer = (item: IGalleryItem) => {
 		this.selected = item;
+		this.#viewerHash.open(item.id);
+	};
+
+	public selectViewer = (item: IGalleryItem) => {
+		this.selected = item;
+		this.#viewerHash.select(item.id);
 	};
 
 	public closeViewer = () => {
 		this.selected = null;
+		this.#viewerHash.close();
+	};
+
+	public watchHash = () => this.#viewerHash.watch(this.#applyHashId);
+
+	#applyHashId = (id: string | null) => {
+		this.selected = id ? (this.slides.find((s) => s.id === id) ?? null) : null;
+	};
+
+	#syncFromHash = () => {
+		const id = this.#viewerHash.readId();
+		if (id) {
+			this.#applyHashId(id);
+		}
 	};
 
 	public reload = async (id: string) => {
@@ -63,6 +85,7 @@ export class UserPhotosPageState {
 				}
 
 				this.slides = [...this.slides, ...added];
+				this.#syncFromHash();
 				this.cursor = res.data.next_cursor ?? null;
 				this.hasMore = Boolean(res.data.next_cursor);
 			} else if (res.error) {

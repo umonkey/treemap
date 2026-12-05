@@ -1,8 +1,15 @@
+import { pushState, replaceState } from '$app/navigation';
+import type { IGalleryItem } from '$lib/types';
 import { queuePhoto } from '$lib/upload';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { Gallery } from './Gallery.svelte.ts';
 
 const auth = vi.hoisted(() => ({ allowed: true }));
+
+vi.mock('$app/navigation', () => ({
+	pushState: vi.fn(),
+	replaceState: vi.fn()
+}));
 
 vi.mock('$lib/upload', () => ({
 	queuePhoto: vi.fn()
@@ -16,6 +23,16 @@ vi.mock('$lib/stores/authStore', async () => {
 });
 
 const mockedQueuePhoto = vi.mocked(queuePhoto);
+const mockedPushState = vi.mocked(pushState);
+const mockedReplaceState = vi.mocked(replaceState);
+
+const slide = (id: string): IGalleryItem => ({
+	id,
+	small: `/small/${id}.jpg`,
+	large: `/large/${id}.jpg`,
+	label: `Label ${id}`,
+	description: `Desc ${id}`
+});
 
 const photo = (name = 'photo.png', type = 'image/png') => new File(['x'], name, { type });
 
@@ -35,6 +52,9 @@ describe('Gallery', () => {
 	beforeEach(() => {
 		auth.allowed = true;
 		mockedQueuePhoto.mockReset();
+		mockedPushState.mockReset();
+		mockedReplaceState.mockReset();
+		window.location.hash = '';
 	});
 
 	test('queues an image dropped onto the gallery', async () => {
@@ -146,5 +166,65 @@ describe('Gallery', () => {
 
 		expect(preventDefault).not.toHaveBeenCalled();
 		expect(gallery.dragging).toBe(false);
+	});
+
+	test('openViewer sets selected and calls pushState with #photo=<id>', () => {
+		const gallery = new Gallery();
+		const item = slide('42');
+
+		gallery.openViewer(item);
+
+		expect(gallery.selected).toEqual(item);
+		expect(mockedPushState).toHaveBeenCalledTimes(1);
+		expect(mockedPushState).toHaveBeenCalledWith('#photo=42', {});
+	});
+
+	test('selectViewer updates selected and calls replaceState with #photo=<id>', () => {
+		const gallery = new Gallery();
+		const first = slide('1');
+		const second = slide('2');
+
+		gallery.openViewer(first);
+		gallery.selectViewer(second);
+
+		expect(gallery.selected).toEqual(second);
+		expect(mockedReplaceState).toHaveBeenCalledTimes(1);
+		expect(mockedReplaceState).toHaveBeenCalledWith('#photo=2', {});
+	});
+
+	test('closeViewer clears selected and calls history.back() when opened in-app', () => {
+		const backSpy = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+		const gallery = new Gallery();
+		const item = slide('42');
+
+		gallery.openViewer(item);
+		gallery.closeViewer();
+
+		expect(gallery.selected).toBeNull();
+		expect(backSpy).toHaveBeenCalledTimes(1);
+		backSpy.mockRestore();
+	});
+
+	test('watchHash opens matching slide on popstate/hashchange and closes when hash is cleared', () => {
+		const gallery = new Gallery();
+		const first = slide('10');
+		const second = slide('20');
+		gallery.slides = [first, second];
+
+		const stop = gallery.watchHash();
+
+		window.location.hash = '#photo=20';
+		window.dispatchEvent(new Event('popstate'));
+		expect(gallery.selected).toEqual(second);
+
+		window.location.hash = '#photo=10';
+		window.dispatchEvent(new Event('hashchange'));
+		expect(gallery.selected).toEqual(first);
+
+		window.location.hash = '';
+		window.dispatchEvent(new Event('popstate'));
+		expect(gallery.selected).toBeNull();
+
+		stop();
 	});
 });
