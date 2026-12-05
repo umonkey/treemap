@@ -16,6 +16,7 @@ pub struct UploadService {
 impl UploadService {
     pub async fn create_upload_ticket(
         &self,
+        instance_id: u64,
         user_id: u64,
         size: u64,
         content_type: String,
@@ -27,7 +28,7 @@ impl UploadService {
 
         let (id, url) = self
             .files
-            .create_ticket(user_id, size, &content_type, kind)
+            .create_ticket(instance_id, user_id, size, &content_type, kind)
             .await?;
 
         info!(
@@ -40,8 +41,8 @@ impl UploadService {
         })
     }
 
-    pub async fn finish_upload(&self, user_id: u64, id: u64) -> Result<()> {
-        self.files.finish(user_id, id).await?;
+    pub async fn finish_upload(&self, instance_id: u64, user_id: u64, id: u64) -> Result<()> {
+        self.files.finish(instance_id, user_id, id).await?;
         info!("Upload {id} finished by user {user_id}");
         Ok(())
     }

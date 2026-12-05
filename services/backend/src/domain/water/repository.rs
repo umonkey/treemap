@@ -18,11 +18,11 @@ impl WaterRepository {
         self.query_single(query).await
     }
 
-    pub async fn get_by_bounds(&self, bounds: Bounds) -> Result<Vec<WaterSource>> {
-        let query =
-            "SELECT * FROM `water_source` WHERE `lat` <= ? AND lat >= ? AND lon <= ? AND lon >= ?";
+    pub async fn get_by_bounds(&self, instance_id: u64, bounds: Bounds) -> Result<Vec<WaterSource>> {
+        let query = "SELECT * FROM `water_source` WHERE `instance_id` = ? AND `lat` <= ? AND lat >= ? AND lon <= ? AND lon >= ?";
 
         let params = &[
+            Value::from(instance_id as i64),
             Value::from(bounds.n),
             Value::from(bounds.s),
             Value::from(bounds.e),
@@ -32,8 +32,10 @@ impl WaterRepository {
         self.fetch(query, params).await
     }
 
-    pub async fn all(&self) -> Result<Vec<WaterSource>> {
-        self.query_multiple(SelectQuery::new(TABLE)).await
+    pub async fn all(&self, instance_id: u64) -> Result<Vec<WaterSource>> {
+        let query =
+            SelectQuery::new(TABLE).with_condition("instance_id", Value::from(instance_id as i64));
+        self.query_multiple(query).await
     }
 
     pub async fn add(&self, source: &WaterSource) -> Result<()> {
@@ -107,6 +109,7 @@ mod tests {
     fn source(id: u64, lat: f64, lon: f64) -> WaterSource {
         WaterSource {
             id,
+            instance_id: 1,
             created_at: 0,
             created_by: 1,
             updated_at: 0,
@@ -139,12 +142,15 @@ mod tests {
 
         // (1) The source is within bounds and should be returned.
         let res = repo
-            .get_by_bounds(Bounds {
-                n: 40.0,
-                e: 40.0,
-                s: 0.0,
-                w: 0.0,
-            })
+            .get_by_bounds(
+                1,
+                Bounds {
+                    n: 40.0,
+                    e: 40.0,
+                    s: 0.0,
+                    w: 0.0,
+                },
+            )
             .await
             .expect("Error getting water sources.");
 
@@ -152,12 +158,15 @@ mod tests {
 
         // (2) The source is outside bounds and the result should be empty.
         let res = repo
-            .get_by_bounds(Bounds {
-                n: 40.0,
-                e: 40.0,
-                s: 30.0,
-                w: 30.0,
-            })
+            .get_by_bounds(
+                1,
+                Bounds {
+                    n: 40.0,
+                    e: 40.0,
+                    s: 30.0,
+                    w: 30.0,
+                },
+            )
             .await
             .expect("Error getting water sources.");
 

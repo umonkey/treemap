@@ -16,7 +16,8 @@ use crate::domain::tree::{
 };
 use crate::domain::tree_file::TreeFileService;
 use crate::services::app::{
-    OptionalUserId, Permission, PhotoCreate, PhotoManage, RequirePermission, TreeCreate, UserId,
+    CurrentInstance, OptionalUserId, Permission, PhotoCreate, PhotoManage, RequirePermission,
+    TreeCreate, UserId,
 };
 use crate::services::history_loader::{HistoryList, HistoryLoader};
 use crate::services::tree_loader::SingleTreeResponse;
@@ -44,10 +45,16 @@ pub struct UpdatePhotos {
 #[post("/{id:\\d+}/photos")]
 pub async fn add_photos_action(
     user_id: RequirePermission<PhotoCreate>,
+    instance: CurrentInstance,
     path: Path<PathInfo>,
     payload: Json<UpdatePhotos>,
+    tree_service: Injected<TreeService>,
     service: Injected<TreeFileService>,
 ) -> Result<HttpResponse> {
+    tree_service
+        .get_tree_for_instance(path.id, instance.id)
+        .await?;
+
     let file_ids = parse_file_ids(&payload.files)?;
 
     service.attach(path.id, *user_id, file_ids).await?;
@@ -58,11 +65,13 @@ pub async fn add_photos_action(
 #[post("")]
 pub async fn add_trees_action(
     user_id: UserId,
+    instance: CurrentInstance,
     payload: Json<AddTreePayload>,
     trees_service: Injected<TreeService>,
     panorama_service: Injected<PanoramaService>,
 ) -> Result<HttpResponse> {
     add_trees(
+        instance.id,
         *user_id,
         payload.into_inner(),
         &trees_service,
@@ -72,6 +81,7 @@ pub async fn add_trees_action(
 }
 
 async fn add_trees(
+    instance_id: u64,
     user_id: u64,
     payload: AddTreePayload,
     trees_service: &TreeService,
@@ -79,6 +89,7 @@ async fn add_trees(
 ) -> Result<HttpResponse> {
     let trees = trees_service
         .add_trees(AddTreeRequest {
+            instance_id,
             points: payload.points.clone(),
             species: payload.species.clone(),
             notes: payload.notes.clone(),
@@ -104,13 +115,16 @@ async fn add_trees(
 
 #[get("/new")]
 pub async fn get_new_trees_action(
+    instance: CurrentInstance,
     query: Query<PaginationQuery>,
     service: Injected<TreeService>,
     loader: Injected<TreeLoader>,
 ) -> Result<Json<TreeList>> {
     let cursor = parse_pair_cursor(query.cursor.as_deref())?;
     let limit = query.clamped_limit(DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
-    let mut trees = service.get_new_trees(cursor, limit + 1).await?;
+    let mut trees = service
+        .get_new_trees(instance.id, cursor, limit + 1)
+        .await?;
     let has_more = take_page_with_has_more(&mut trees, limit);
     let next_cursor = if has_more {
         trees
@@ -131,13 +145,16 @@ pub async fn get_new_trees_action(
 #[get("/liked")]
 pub async fn get_liked_trees_action(
     user_id: UserId,
+    instance: CurrentInstance,
     query: Query<PaginationQuery>,
     service: Injected<TreeService>,
     loader: Injected<TreeLoader>,
 ) -> Result<Json<TreeList>> {
     let cursor = parse_pair_cursor(query.cursor.as_deref())?;
     let limit = query.clamped_limit(DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
-    let mut items = service.get_liked_trees(*user_id, cursor, limit + 1).await?;
+    let mut items = service
+        .get_liked_trees(instance.id, *user_id, cursor, limit + 1)
+        .await?;
     let has_more = take_page_with_has_more(&mut items, limit);
     let next_cursor = if has_more {
         items
@@ -158,11 +175,12 @@ pub async fn get_liked_trees_action(
 
 #[get("/{id:\\d+}")]
 pub async fn get_tree_action(
+    instance: CurrentInstance,
     path: Path<PathInfo>,
     service: Injected<TreeService>,
     loader: Injected<TreeLoader>,
 ) -> Result<Json<SingleTreeResponse>> {
-    let tree = service.get_tree(path.id).await?;
+    let tree = service.get_tree_for_instance(path.id, instance.id).await?;
     let res = loader.load_single(&tree).await?;
     Ok(Json(res))
 }
@@ -170,19 +188,26 @@ pub async fn get_tree_action(
 #[get("/defaults")]
 pub async fn get_tree_defaults_action(
     user_id: UserId,
+    instance: CurrentInstance,
     service: Injected<TreeService>,
 ) -> Result<Json<NewTreeDefaultsResponse>> {
-    let response = service.get_defaults(*user_id).await?;
+    let response = service.get_defaults(instance.id, *user_id).await?;
     Ok(Json(response))
 }
 
 #[get("/{id:\\d+}/history")]
 pub async fn get_tree_history_action(
+    instance: CurrentInstance,
     path: Path<PathInfo>,
     query: Query<PaginationQuery>,
+    tree_service: Injected<TreeService>,
     service: Injected<JournalService>,
     loader: Injected<HistoryLoader>,
 ) -> Result<Json<HistoryList>> {
+    tree_service
+        .get_tree_for_instance(path.id, instance.id)
+        .await?;
+
     let offset = parse_u64_cursor(query.cursor.as_deref())?.unwrap_or(0);
     let limit = query.limit.map(|l| l.max(1));
     let mut changes = service
@@ -204,9 +229,15 @@ pub async fn get_tree_history_action(
 
 #[get("/{id:\\d+}/observations")]
 pub async fn get_tree_observations_action(
+    instance: CurrentInstance,
     path: Path<PathInfo>,
+    tree_service: Injected<TreeService>,
     service: Injected<ObservationService>,
 ) -> Result<Json<ObservationRead>> {
+    tree_service
+        .get_tree_for_instance(path.id, instance.id)
+        .await?;
+
     let observation = service.get(path.id).await?;
     Ok(Json(ObservationRead::from_domain(&observation)))
 }
@@ -214,40 +245,51 @@ pub async fn get_tree_observations_action(
 #[post("/{id:\\d+}/observations")]
 pub async fn add_tree_observation_action(
     user_id: UserId,
+    instance: CurrentInstance,
     path: Path<PathInfo>,
     payload: Json<AddObservationRequest>,
+    tree_service: Injected<TreeService>,
     service: Injected<ObservationService>,
 ) -> Result<Json<ObservationRead>> {
+    tree_service
+        .get_tree_for_instance(path.id, instance.id)
+        .await?;
+
     let observation = service.add(path.id, *user_id, payload.to_flags()).await?;
 
     Ok(Json(ObservationRead::from_domain(&observation)))
 }
 
 #[get("/stats")]
-pub async fn get_tree_stats_action(service: Injected<TreeService>) -> Result<Json<TreeStats>> {
-    let stats = service.get_stats().await?;
+pub async fn get_tree_stats_action(
+    instance: CurrentInstance,
+    service: Injected<TreeService>,
+) -> Result<Json<TreeStats>> {
+    let stats = service.get_stats(instance.id).await?;
     Ok(Json(stats))
 }
 
 #[get("")]
 pub async fn get_trees_action(
+    instance: CurrentInstance,
     query: Query<GetTreesRequest>,
     user_id: OptionalUserId,
     service: Injected<TreeService>,
     loader: Injected<TreeLoader>,
 ) -> Result<Json<TreeList>> {
-    let trees = service.get_trees(&query, *user_id).await?;
+    let trees = service.get_trees(instance.id, &query, *user_id).await?;
 
     Ok(Json(loader.load_list(&trees).await?))
 }
 
 #[get("/trees.geojson")]
 pub async fn get_trees_json_action(
+    instance: CurrentInstance,
     query: Query<GetTreesRequest>,
     user_id: OptionalUserId,
     service: Injected<TreeService>,
 ) -> Result<HttpResponse> {
-    let trees = service.get_trees(&query, *user_id).await?;
+    let trees = service.get_trees(instance.id, &query, *user_id).await?;
 
     Ok(crate::responders::geo_json::respond_with_trees(
         &trees, query.zoom,
@@ -256,22 +298,24 @@ pub async fn get_trees_json_action(
 
 #[get("/search.csv")]
 pub async fn search_trees_csv_action(
+    instance: CurrentInstance,
     query: Query<GetTreesRequest>,
     user_id: OptionalUserId,
     service: Injected<TreeService>,
 ) -> Result<HttpResponse> {
-    let trees = service.get_trees(&query, *user_id).await?;
+    let trees = service.get_trees(instance.id, &query, *user_id).await?;
 
     crate::responders::csv::trees_to_csv(trees, "trees")
 }
 
 #[get("/search.geojson")]
 pub async fn search_trees_json_action(
+    instance: CurrentInstance,
     query: Query<GetTreesRequest>,
     user_id: OptionalUserId,
     service: Injected<TreeService>,
 ) -> Result<HttpResponse> {
-    let trees = service.get_trees(&query, *user_id).await?;
+    let trees = service.get_trees(instance.id, &query, *user_id).await?;
 
     Ok(crate::responders::geo_json::respond_with_trees_download(
         &trees,
@@ -280,13 +324,16 @@ pub async fn search_trees_json_action(
 
 #[get("/updated")]
 pub async fn get_updated_trees_action(
+    instance: CurrentInstance,
     query: Query<PaginationQuery>,
     service: Injected<TreeService>,
     loader: Injected<TreeLoader>,
 ) -> Result<Json<TreeList>> {
     let cursor = parse_pair_cursor(query.cursor.as_deref())?;
     let limit = query.clamped_limit(DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
-    let mut trees = service.get_recently_updated(cursor, limit + 1).await?;
+    let mut trees = service
+        .get_recently_updated(instance.id, cursor, limit + 1)
+        .await?;
     let has_more = take_page_with_has_more(&mut trees, limit);
     let next_cursor = if has_more {
         trees
@@ -307,13 +354,14 @@ pub async fn get_updated_trees_action(
 #[put("/{id:\\d+}/position")]
 pub async fn move_tree_action(
     user_id: UserId,
+    instance: CurrentInstance,
     path: Path<PathInfo>,
     payload: Json<MoveRequestPayload>,
     service: Injected<TreeService>,
     loader: Injected<TreeLoader>,
 ) -> Result<Json<SingleTreeResponse>> {
     let tree = service
-        .move_tree(path.id, *user_id, payload.lat, payload.lon)
+        .move_tree(instance.id, path.id, *user_id, payload.lat, payload.lon)
         .await?;
 
     let res = loader.load_single(&tree).await?;
@@ -324,6 +372,7 @@ pub async fn move_tree_action(
 #[put("/{id:\\d+}/replace")]
 pub async fn replace_tree_action(
     user_id: UserId,
+    instance: CurrentInstance,
     path: Path<PathInfo>,
     payload: Json<ReplaceTreeRequestPayload>,
     service: Injected<TreeService>,
@@ -331,6 +380,7 @@ pub async fn replace_tree_action(
     let trees = service
         .replace_tree(ReplaceTreeRequest {
             id: path.id,
+            instance_id: instance.id,
             user_id: *user_id,
             species: payload.species.clone(),
             notes: payload.notes.clone(),
@@ -349,26 +399,30 @@ pub async fn replace_tree_action(
 #[put("/{id:\\d+}")]
 pub async fn update_tree_action(
     user_id: UserId,
+    instance: CurrentInstance,
     path: Path<PathInfo>,
     payload: Json<UpdateTreeRequestPayload>,
     service: Injected<TreeService>,
     loader: Injected<TreeLoader>,
 ) -> Result<Json<SingleTreeResponse>> {
     let tree = service
-        .update_tree(UpdateTreeRequest {
-            id: path.id,
-            lat: payload.lat,
-            lon: payload.lon,
-            species: payload.species.clone(),
-            notes: payload.notes.clone(),
-            height: payload.height,
-            circumference: payload.circumference,
-            diameter: payload.diameter,
-            state: payload.state,
-            user_id: *user_id,
-            year: payload.year,
-            address: payload.address.clone(),
-        })
+        .update_tree(
+            instance.id,
+            UpdateTreeRequest {
+                id: path.id,
+                lat: payload.lat,
+                lon: payload.lon,
+                species: payload.species.clone(),
+                notes: payload.notes.clone(),
+                height: payload.height,
+                circumference: payload.circumference,
+                diameter: payload.diameter,
+                state: payload.state,
+                user_id: *user_id,
+                year: payload.year,
+                address: payload.address.clone(),
+            },
+        )
         .await?;
 
     let res = loader.load_single(&tree).await?;
@@ -379,6 +433,7 @@ pub async fn update_tree_action(
 #[patch("/{id:\\d+}")]
 pub async fn update_tree_partial_action(
     user_id: UserId,
+    instance: CurrentInstance,
     path: Path<PathInfo>,
     payload: Json<UpdateTreePartialPayload>,
     service: Injected<TreeService>,
@@ -386,6 +441,7 @@ pub async fn update_tree_partial_action(
     loader: Injected<TreeLoader>,
 ) -> Result<Json<SingleTreeResponse>> {
     let res = update_tree_partial(
+        instance.id,
         path.id,
         *user_id,
         payload.into_inner(),
@@ -399,6 +455,7 @@ pub async fn update_tree_partial_action(
 }
 
 async fn update_tree_partial(
+    instance_id: u64,
     tree_id: u64,
     user_id: u64,
     payload: UpdateTreePartialPayload,
@@ -411,14 +468,24 @@ async fn update_tree_partial(
         (Some(species), state) => {
             iam.require_permission(user_id, TreeCreate::NAME).await?;
 
-            let updated = service.update_species(tree_id, species, user_id).await?;
+            let updated = service
+                .update_species(instance_id, tree_id, species, user_id)
+                .await?;
 
             match state {
-                Some(state) => service.update_state(tree_id, state, user_id).await?,
+                Some(state) => {
+                    service
+                        .update_state(instance_id, tree_id, state, user_id)
+                        .await?
+                }
                 None => updated,
             }
         }
-        (None, Some(state)) => service.update_state(tree_id, state, user_id).await?,
+        (None, Some(state)) => {
+            service
+                .update_state(instance_id, tree_id, state, user_id)
+                .await?
+        }
     };
 
     loader.load_single(&tree).await
@@ -427,13 +494,14 @@ async fn update_tree_partial(
 #[put("/{id:\\d+}/circumference")]
 pub async fn update_tree_circumference_action(
     user_id: UserId,
+    instance: CurrentInstance,
     path: Path<PathInfo>,
     payload: Json<UpdateCircumferencePayload>,
     service: Injected<TreeService>,
     loader: Injected<TreeLoader>,
 ) -> Result<Json<SingleTreeResponse>> {
     let tree = service
-        .update_circumference(path.id, payload.value, *user_id)
+        .update_circumference(instance.id, path.id, payload.value, *user_id)
         .await?;
 
     let res = loader.load_single(&tree).await?;
@@ -444,13 +512,14 @@ pub async fn update_tree_circumference_action(
 #[put("/{id:\\d+}/diameter")]
 pub async fn update_tree_diameter_action(
     user_id: UserId,
+    instance: CurrentInstance,
     path: Path<PathInfo>,
     payload: Json<UpdateDiameterPayload>,
     service: Injected<TreeService>,
     loader: Injected<TreeLoader>,
 ) -> Result<Json<SingleTreeResponse>> {
     let tree = service
-        .update_diameter(path.id, payload.value, *user_id)
+        .update_diameter(instance.id, path.id, payload.value, *user_id)
         .await?;
 
     let res = loader.load_single(&tree).await?;
@@ -461,13 +530,14 @@ pub async fn update_tree_diameter_action(
 #[put("/{id:\\d+}/height")]
 pub async fn update_tree_height_action(
     user_id: UserId,
+    instance: CurrentInstance,
     path: Path<PathInfo>,
     payload: Json<UpdateHeightPayload>,
     service: Injected<TreeService>,
     loader: Injected<TreeLoader>,
 ) -> Result<Json<SingleTreeResponse>> {
     let tree = service
-        .update_height(path.id, payload.value, *user_id)
+        .update_height(instance.id, path.id, payload.value, *user_id)
         .await?;
 
     let res = loader.load_single(&tree).await?;
@@ -478,13 +548,14 @@ pub async fn update_tree_height_action(
 #[put("/{id:\\d+}/location")]
 pub async fn update_tree_location_action(
     user_id: UserId,
+    instance: CurrentInstance,
     path: Path<PathInfo>,
     payload: Json<UpdateLocationPayload>,
     service: Injected<TreeService>,
     loader: Injected<TreeLoader>,
 ) -> Result<Json<SingleTreeResponse>> {
     let tree = service
-        .update_location(path.id, payload.lat, payload.lon, *user_id)
+        .update_location(instance.id, path.id, payload.lat, payload.lon, *user_id)
         .await?;
 
     let res = loader.load_single(&tree).await?;
@@ -495,11 +566,17 @@ pub async fn update_tree_location_action(
 #[put("/{id:\\d+}/thumbnail")]
 pub async fn update_tree_thumbnail_action(
     user_id: RequirePermission<PhotoManage>,
+    instance: CurrentInstance,
     path: Path<PathInfo>,
     payload: Json<ThumbnailPayload>,
+    tree_service: Injected<TreeService>,
     service: Injected<TreeFileService>,
     loader: Injected<TreeLoader>,
 ) -> Result<Json<SingleTreeResponse>> {
+    tree_service
+        .get_tree_for_instance(path.id, instance.id)
+        .await?;
+
     let file_id = payload.file.parse().map_err(|_| Error::BadImage)?;
 
     let tree = service.set_thumbnail(path.id, file_id, *user_id).await?;
@@ -564,6 +641,7 @@ mod tests {
         let err = update_tree_partial(
             1,
             1,
+            1,
             UpdateTreePartialPayload {
                 species: None,
                 state: None,
@@ -584,6 +662,7 @@ mod tests {
         seed_tree_and_user(&state, 1001, 42).await;
 
         let res = update_tree_partial(
+            1,
             1001,
             42,
             UpdateTreePartialPayload {
@@ -606,6 +685,7 @@ mod tests {
         seed_tree_and_user(&state, 1002, 43).await;
 
         let err = update_tree_partial(
+            1,
             1002,
             43,
             UpdateTreePartialPayload {
@@ -636,6 +716,7 @@ mod tests {
             .expect("Error assigning role.");
 
         let res = update_tree_partial(
+            1,
             1003,
             44,
             UpdateTreePartialPayload {

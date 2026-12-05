@@ -9,14 +9,26 @@ pub struct ExportService {
 }
 
 impl ExportService {
-    pub async fn list_recent(&self, limit: usize) -> Result<Vec<ExportFile>> {
-        let files = self.backups.list_files("export/").await?;
+    pub async fn list_recent(&self, instance_id: u64, limit: usize) -> Result<Vec<ExportFile>> {
+        let prefix = if instance_id == 1 {
+            "export/".to_string()
+        } else {
+            format!("export/{instance_id}/")
+        };
+
+        let files = self.backups.list_files(&prefix).await?;
 
         // The `export/` prefix plus the `.sqlite.gz` suffix are the guardrails
         // that prevent full, non-anonymized backups from being exposed.
         let mut files: Vec<_> = files
             .into_iter()
-            .filter(|file| file.path.ends_with(".sqlite.gz"))
+            .filter(|file| {
+                file.path.ends_with(".sqlite.gz")
+                    && file
+                        .path
+                        .strip_prefix(&prefix)
+                        .is_some_and(|rest| !rest.contains('/'))
+            })
             .collect();
 
         // Filenames are ISO dates (`YYYY-MM-DD`), so lexicographic ordering is
@@ -30,7 +42,7 @@ impl ExportService {
             let url = self.backups.create_read_url(&file.path).await?;
             let name = file
                 .path
-                .strip_prefix("export/")
+                .strip_prefix(&prefix)
                 .unwrap_or(file.path.as_str())
                 .to_string();
 

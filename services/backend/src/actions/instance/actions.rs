@@ -1,32 +1,28 @@
 use crate::domain::instance::{InstanceRead, InstanceService, InstanceUpdate};
-use crate::services::app::{InstanceManage, RequirePermission};
+use crate::services::app::{CurrentInstance, InstanceManage, RequirePermission};
 use crate::services::Injected;
 use crate::types::Result;
-use crate::utils::get_referer_domain;
 use actix_web::web::Json;
-use actix_web::{get, patch, HttpRequest, HttpResponse};
+use actix_web::{get, patch, HttpResponse};
 
 #[get("")]
 pub async fn get_instance_action(
     _user: RequirePermission<InstanceManage>,
-    service: Injected<InstanceService>,
-    req: HttpRequest,
+    instance: CurrentInstance,
 ) -> Result<Json<InstanceRead>> {
-    let domain = get_referer_domain(&req)?;
-
-    Ok(Json(service.get(&domain).await?.into()))
+    Ok(Json(instance.0.into()))
 }
 
 #[patch("")]
 pub async fn update_instance_action(
     user: RequirePermission<InstanceManage>,
+    instance: CurrentInstance,
     service: Injected<InstanceService>,
-    req: HttpRequest,
     payload: Json<InstanceUpdate>,
 ) -> Result<HttpResponse> {
-    let domain = get_referer_domain(&req)?;
-
-    service.update(*user, &domain, payload.into_inner()).await?;
+    service
+        .update(*user, &instance.domain, payload.into_inner())
+        .await?;
 
     Ok(HttpResponse::NoContent().finish())
 }

@@ -29,6 +29,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "004-add-files-ai-tags.sql",
         sql: include_str!("../../../dev/migrations/004-add-files-ai-tags.sql"),
     },
+    Migration {
+        version: 5,
+        name: "005-add-instance-id.sql",
+        sql: include_str!("../../../dev/migrations/005-add-instance-id.sql"),
+    },
 ];
 
 /// Runs any pending SQLite migrations using `PRAGMA user_version`.

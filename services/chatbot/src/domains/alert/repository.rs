@@ -3,6 +3,8 @@ use crate::infra::database::DatabaseClient;
 use libsql::{params_from_iter, Value};
 use std::sync::Arc;
 
+const ALERT_COLUMNS: &str = "id, instance_id, created_at, created_by, chat_id, message_id, username, language_code, lat, lon, description, status, response_text, responded_at, reported_at, ping_at";
+
 pub struct AlertRepository {
     db: Arc<DatabaseClient>,
 }
@@ -12,33 +14,40 @@ impl AlertRepository {
         Self { db }
     }
 
+    fn row_to_alert(row: &libsql::Row) -> anyhow::Result<Alert> {
+        let status_str: String = row.get(11)?;
+
+        Ok(Alert {
+            id: row.get(0)?,
+            instance_id: row.get(1)?,
+            created_at: row.get(2)?,
+            created_by: row.get(3)?,
+            chat_id: row.get(4)?,
+            message_id: row.get(5)?,
+            username: row.get(6)?,
+            language_code: row.get(7)?,
+            lat: row.get(8)?,
+            lon: row.get(9)?,
+            description: row.get(10)?,
+            status: status_str.parse().unwrap_or_default(),
+            response_text: row.get(12)?,
+            responded_at: row.get(13)?,
+            reported_at: row.get(14)?,
+            ping_at: row.get(15)?,
+        })
+    }
+
     pub async fn get_by_id(&self, id: i64) -> anyhow::Result<Option<Alert>> {
         let conn = self.db.connect().await?;
-        let sql = "SELECT id, created_at, created_by, chat_id, message_id, username, language_code, lat, lon, description, status, response_text, responded_at, reported_at, ping_at FROM chatbot_alerts WHERE id = ?";
-        let mut stmt = conn.prepare(sql).await?;
+        let sql = format!("SELECT {ALERT_COLUMNS} FROM chatbot_alerts WHERE id = ?");
+        let mut stmt = conn.prepare(&sql).await?;
+
         let mut rows = stmt
             .query(params_from_iter(vec![Value::Integer(id)]))
             .await?;
 
         if let Some(row) = rows.next().await? {
-            let status_str: String = row.get(10)?;
-            Ok(Some(Alert {
-                id: row.get(0)?,
-                created_at: row.get(1)?,
-                created_by: row.get(2)?,
-                chat_id: row.get(3)?,
-                message_id: row.get(4)?,
-                username: row.get(5)?,
-                language_code: row.get(6)?,
-                lat: row.get(7)?,
-                lon: row.get(8)?,
-                description: row.get(9)?,
-                status: status_str.parse().unwrap_or_default(),
-                response_text: row.get(11)?,
-                responded_at: row.get(12)?,
-                reported_at: row.get(13)?,
-                ping_at: row.get(14)?,
-            }))
+            Ok(Some(Self::row_to_alert(&row)?))
         } else {
             Ok(None)
         }
@@ -46,32 +55,19 @@ impl AlertRepository {
 
     pub async fn get_unreported(&self) -> anyhow::Result<Vec<Alert>> {
         let conn = self.db.connect().await?;
-        let sql = "SELECT id, created_at, created_by, chat_id, message_id, username, language_code, lat, lon, description, status, response_text, responded_at, reported_at, ping_at FROM chatbot_alerts WHERE status = 'new' AND reported_at IS NULL ORDER BY created_at ASC";
-        let mut stmt = conn.prepare(sql).await?;
+        let sql = format!(
+            "SELECT {ALERT_COLUMNS} FROM chatbot_alerts WHERE status = 'new' AND reported_at IS NULL ORDER BY created_at ASC"
+        );
+        let mut stmt = conn.prepare(&sql).await?;
+
         let mut rows = stmt
             .query(params_from_iter(std::iter::empty::<Value>()))
             .await?;
+
         let mut results = Vec::new();
 
         while let Some(row) = rows.next().await? {
-            let status_str: String = row.get(10)?;
-            results.push(Alert {
-                id: row.get(0)?,
-                created_at: row.get(1)?,
-                created_by: row.get(2)?,
-                chat_id: row.get(3)?,
-                message_id: row.get(4)?,
-                username: row.get(5)?,
-                language_code: row.get(6)?,
-                lat: row.get(7)?,
-                lon: row.get(8)?,
-                description: row.get(9)?,
-                status: status_str.parse().unwrap_or_default(),
-                response_text: row.get(11)?,
-                responded_at: row.get(12)?,
-                reported_at: row.get(13)?,
-                ping_at: row.get(14)?,
-            });
+            results.push(Self::row_to_alert(&row)?);
         }
 
         Ok(results)
@@ -90,15 +86,20 @@ impl AlertRepository {
 
         if !force_new {
             let sql = "SELECT id FROM chatbot_alerts 
-                       WHERE created_by = ? AND status = 'draft' AND created_at > (unixepoch() - 604800) 
+                       WHERE instance_id = ? AND created_by = ? AND status = 'draft' AND created_at > (unixepoch() - 604800) 
                        ORDER BY created_at DESC LIMIT 1";
             let mut stmt = conn.prepare(sql).await?;
+
             let mut rows = stmt
-                .query(params_from_iter(vec![Value::Integer(alert.user_id)]))
+                .query(params_from_iter(vec![
+                    Value::Integer(alert.instance_id),
+                    Value::Integer(alert.user_id),
+                ]))
                 .await?;
 
             if let Some(row) = rows.next().await? {
                 let id: i64 = row.get(0)?;
+
                 return self
                     .get_by_id(id)
                     .await?
@@ -106,10 +107,11 @@ impl AlertRepository {
             }
         }
 
-        let sql = "INSERT INTO chatbot_alerts (created_at, created_by, chat_id, message_id, username, language_code, lat, lon, status, ping_at) 
-                   VALUES (unixepoch(), ?, ?, ?, ?, ?, ?, ?, 'draft', unixepoch() + 600)";
+        let sql = "INSERT INTO chatbot_alerts (instance_id, created_at, created_by, chat_id, message_id, username, language_code, lat, lon, status, ping_at) 
+                   VALUES (?, unixepoch(), ?, ?, ?, ?, ?, ?, ?, 'draft', unixepoch() + 600)";
 
         let params = vec![
+            Value::Integer(alert.instance_id),
             Value::Integer(alert.user_id),
             Value::Integer(alert.chat_id),
             alert
@@ -166,39 +168,26 @@ impl AlertRepository {
 
     pub async fn get_pending_pings(&self) -> anyhow::Result<Vec<Alert>> {
         let conn = self.db.connect().await?;
-        let sql = "SELECT id, created_at, created_by, chat_id, message_id, username, language_code, lat, lon, description, status, response_text, responded_at, reported_at, ping_at
-                   FROM chatbot_alerts
-                   WHERE status = 'draft'
-                     AND chat_id IS NOT NULL
-                     AND ping_at IS NOT NULL
-                     AND ping_at <= unixepoch()
-                     AND created_at >= (unixepoch() - 604800)
-                   ORDER BY created_at ASC";
-        let mut stmt = conn.prepare(sql).await?;
+        let sql = format!(
+            "SELECT {ALERT_COLUMNS}
+             FROM chatbot_alerts
+             WHERE status = 'draft'
+               AND chat_id IS NOT NULL
+               AND ping_at IS NOT NULL
+               AND ping_at <= unixepoch()
+               AND created_at >= (unixepoch() - 604800)
+             ORDER BY created_at ASC"
+        );
+        let mut stmt = conn.prepare(&sql).await?;
+
         let mut rows = stmt
             .query(params_from_iter(std::iter::empty::<Value>()))
             .await?;
+
         let mut results = Vec::new();
 
         while let Some(row) = rows.next().await? {
-            let status_str: String = row.get(10)?;
-            results.push(Alert {
-                id: row.get(0)?,
-                created_at: row.get(1)?,
-                created_by: row.get(2)?,
-                chat_id: row.get(3)?,
-                message_id: row.get(4)?,
-                username: row.get(5)?,
-                language_code: row.get(6)?,
-                lat: row.get(7)?,
-                lon: row.get(8)?,
-                description: row.get(9)?,
-                status: status_str.parse().unwrap_or_default(),
-                response_text: row.get(11)?,
-                responded_at: row.get(12)?,
-                reported_at: row.get(13)?,
-                ping_at: row.get(14)?,
-            });
+            results.push(Self::row_to_alert(&row)?);
         }
 
         Ok(results)
@@ -212,14 +201,22 @@ impl AlertRepository {
         Ok(())
     }
 
-    pub async fn get_active_id_by_user_id(&self, user_id: i64) -> anyhow::Result<Option<i64>> {
+    pub async fn get_active_id_by_user_id(
+        &self,
+        instance_id: i64,
+        user_id: i64,
+    ) -> anyhow::Result<Option<i64>> {
         let conn = self.db.connect().await?;
         let sql = "SELECT id FROM chatbot_alerts 
-                   WHERE created_by = ? AND status = 'draft' AND created_at > (unixepoch() - 604800) 
+                   WHERE instance_id = ? AND created_by = ? AND status = 'draft' AND created_at > (unixepoch() - 604800) 
                    ORDER BY created_at DESC LIMIT 1";
         let mut stmt = conn.prepare(sql).await?;
+
         let mut rows = stmt
-            .query(params_from_iter(vec![Value::Integer(user_id)]))
+            .query(params_from_iter(vec![
+                Value::Integer(instance_id),
+                Value::Integer(user_id),
+            ]))
             .await?;
 
         if let Some(row) = rows.next().await? {

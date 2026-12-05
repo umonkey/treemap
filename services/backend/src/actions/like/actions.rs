@@ -1,5 +1,5 @@
 use crate::domain::like::{LikeEntity, LikeService};
-use crate::services::app::UserId;
+use crate::services::app::{CurrentInstance, UserId};
 use crate::services::Injected;
 use crate::types::{Error, Result};
 use actix_web::web::Path;
@@ -19,43 +19,59 @@ fn parse_entity_type(raw: &str) -> Result<LikeEntity> {
 
 #[head("/{entity_type}/{id:\\d+}")]
 pub async fn check_like_action(
+    instance: CurrentInstance,
     user_id: UserId,
     path: Path<LikePath>,
     service: Injected<LikeService>,
 ) -> Result<HttpResponse> {
     let entity_type = parse_entity_type(&path.entity_type)?;
 
-    if service.has_like(entity_type, path.id, *user_id).await? {
-        Ok(HttpResponse::NoContent().finish())
-    } else {
-        Ok(HttpResponse::NotFound().finish())
+    match service
+        .has_like(instance.id, entity_type, path.id, *user_id)
+        .await
+    {
+        Ok(true) => Ok(HttpResponse::NoContent().finish()),
+        Ok(false) | Err(Error::UserNotFound) => Ok(HttpResponse::NotFound().finish()),
+        Err(err) => Err(err),
     }
 }
 
 #[post("/{entity_type}/{id:\\d+}")]
 pub async fn add_like_action(
+    instance: CurrentInstance,
     user_id: UserId,
     path: Path<LikePath>,
     service: Injected<LikeService>,
 ) -> Result<HttpResponse> {
     let entity_type = parse_entity_type(&path.entity_type)?;
 
-    service.like(entity_type, path.id, *user_id).await?;
-
-    Ok(HttpResponse::NoContent().finish())
+    match service
+        .like(instance.id, entity_type, path.id, *user_id)
+        .await
+    {
+        Ok(()) => Ok(HttpResponse::NoContent().finish()),
+        Err(Error::UserNotFound) => Ok(HttpResponse::NotFound().finish()),
+        Err(err) => Err(err),
+    }
 }
 
 #[delete("/{entity_type}/{id:\\d+}")]
 pub async fn remove_like_action(
+    instance: CurrentInstance,
     user_id: UserId,
     path: Path<LikePath>,
     service: Injected<LikeService>,
 ) -> Result<HttpResponse> {
     let entity_type = parse_entity_type(&path.entity_type)?;
 
-    service.unlike(entity_type, path.id, *user_id).await?;
-
-    Ok(HttpResponse::NoContent().finish())
+    match service
+        .unlike(instance.id, entity_type, path.id, *user_id)
+        .await
+    {
+        Ok(()) => Ok(HttpResponse::NoContent().finish()),
+        Err(Error::UserNotFound) => Ok(HttpResponse::NotFound().finish()),
+        Err(err) => Err(err),
+    }
 }
 
 #[cfg(test)]
@@ -83,6 +99,23 @@ mod tests {
             .await
             .expect("Error clearing trees.");
 
+        state
+            .database
+            .execute_sql(
+                "INSERT OR REPLACE INTO instances (id, domain, name, email, enabled) VALUES (1, 'test.treemaps.app', 'Test', 'test@treemaps.app', 1)",
+                &[],
+            )
+            .await
+            .expect("Error creating test instance.");
+        state
+            .database
+            .execute_sql(
+                "INSERT OR REPLACE INTO users (id, instance_id, email, name, picture) VALUES (7, 1, 'u7@example.com', 'User 7', ''), (42, 1, 'u42@example.com', 'User 42', '')",
+                &[],
+            )
+            .await
+            .expect("Error creating test users.");
+
         let trees = state
             .build::<TreeRepository>()
             .expect("Error creating TreeRepository.");
@@ -109,6 +142,23 @@ mod tests {
     #[actix_web::test]
     async fn test_like_endpoints_for_tree_and_user() {
         let (state, auth) = setup().await;
+        state
+            .database
+            .execute_sql(
+                "INSERT OR REPLACE INTO instances (id, domain, name, email, enabled) VALUES (1, 'test.treemaps.app', 'Test', 'test@treemaps.app', 1)",
+                &[],
+            )
+            .await
+            .expect("Error creating test instance.");
+        state
+            .database
+            .execute_sql(
+                "INSERT OR REPLACE INTO users (id, instance_id, email, name, picture) VALUES (7, 1, 'u7@example.com', 'User 7', ''), (42, 1, 'u42@example.com', 'User 42', '')",
+                &[],
+            )
+            .await
+            .expect("Error creating test users.");
+
         let trees = state
             .build::<TreeRepository>()
             .expect("Error creating TreeRepository.");
@@ -126,6 +176,7 @@ mod tests {
             let req = test::TestRequest::default()
                 .method(actix_web::http::Method::HEAD)
                 .uri(&uri)
+                .insert_header(("Host", "test.treemaps.app"))
                 .insert_header(("Authorization", auth.as_str()))
                 .to_request();
             let resp = test::call_service(&app, req).await;
@@ -133,6 +184,7 @@ mod tests {
 
             let req = test::TestRequest::post()
                 .uri(&uri)
+                .insert_header(("Host", "test.treemaps.app"))
                 .insert_header(("Authorization", auth.as_str()))
                 .to_request();
             let resp = test::call_service(&app, req).await;
@@ -141,6 +193,7 @@ mod tests {
             let req = test::TestRequest::default()
                 .method(actix_web::http::Method::HEAD)
                 .uri(&uri)
+                .insert_header(("Host", "test.treemaps.app"))
                 .insert_header(("Authorization", auth.as_str()))
                 .to_request();
             let resp = test::call_service(&app, req).await;
@@ -155,6 +208,7 @@ mod tests {
 
             let req = test::TestRequest::delete()
                 .uri(&uri)
+                .insert_header(("Host", "test.treemaps.app"))
                 .insert_header(("Authorization", auth.as_str()))
                 .to_request();
             let resp = test::call_service(&app, req).await;
@@ -163,6 +217,7 @@ mod tests {
             let req = test::TestRequest::default()
                 .method(actix_web::http::Method::HEAD)
                 .uri(&uri)
+                .insert_header(("Host", "test.treemaps.app"))
                 .insert_header(("Authorization", auth.as_str()))
                 .to_request();
             let resp = test::call_service(&app, req).await;
@@ -191,15 +246,55 @@ mod tests {
         let unauth_req = test::TestRequest::default()
             .method(actix_web::http::Method::HEAD)
             .uri("/api/likes/tree/42")
+            .insert_header(("Host", "test.treemaps.app"))
             .to_request();
         let unauth_resp = test::call_service(&app, unauth_req).await;
         assert_eq!(unauth_resp.status(), StatusCode::UNAUTHORIZED);
 
         let bad_req = test::TestRequest::post()
             .uri("/api/likes/invalid/42")
+            .insert_header(("Host", "test.treemaps.app"))
             .insert_header(("Authorization", auth.as_str()))
             .to_request();
         let bad_resp = test::call_service(&app, bad_req).await;
         assert_eq!(bad_resp.status(), StatusCode::BAD_REQUEST);
+    }
+
+    #[actix_web::test]
+    async fn test_like_endpoints_return_not_found_on_instance_mismatch() {
+        let (state, auth) = setup().await;
+        state
+            .database
+            .execute_sql(
+                "INSERT OR REPLACE INTO trees (id, instance_id, lat, lon, species, state, added_at, updated_at, updated_by, added_by) VALUES (99, 2, 0.0, 0.0, 'Oak', 'alive', 0, 0, 7, 7)",
+                &[],
+            )
+            .await
+            .expect("Error inserting cross-instance tree.");
+        state
+            .database
+            .execute_sql(
+                "INSERT OR REPLACE INTO users (id, instance_id, email, name, picture) VALUES (99, 2, 'u99@example.com', 'User 99', '')",
+                &[],
+            )
+            .await
+            .expect("Error inserting cross-instance user.");
+
+        let app = test::init_service(
+            App::new()
+                .app_data(web::Data::from(state))
+                .service(web::scope("/api/likes").configure(like_router)),
+        )
+        .await;
+
+        for uri in ["/api/likes/tree/99", "/api/likes/user/99"] {
+            let req = test::TestRequest::post()
+                .uri(uri)
+                .insert_header(("Host", "test.treemaps.app"))
+                .insert_header(("Authorization", auth.as_str()))
+                .to_request();
+            let resp = test::call_service(&app, req).await;
+            assert_eq!(resp.status(), StatusCode::NOT_FOUND);
+        }
     }
 }

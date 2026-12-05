@@ -56,6 +56,7 @@ pub struct NewTreeDefaultsResponse {
 
 #[derive(Debug, Deserialize, Serialize)]
 pub struct AddTreeRequest {
+    pub instance_id: u64,
     pub points: Vec<LatLon>,
     pub species: String,
     pub notes: Option<String>,
@@ -87,6 +88,7 @@ pub struct LatLon {
 #[derive(Debug, Deserialize, Serialize)]
 pub struct ReplaceTreeRequest {
     pub id: u64,
+    pub instance_id: u64,
     pub user_id: u64,
     pub circumference: Option<f64>,
     pub diameter: Option<f64>,

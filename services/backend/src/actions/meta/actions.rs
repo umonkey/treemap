@@ -2,6 +2,7 @@
 //! and injecting it into the default index.html file.
 
 use crate::domain::tree::TreeService;
+use crate::services::app::CurrentInstance;
 use crate::services::meta::MetaService;
 use crate::services::Injected;
 use crate::types::*;
@@ -19,32 +20,35 @@ pub struct PathInfo {
 #[get("/{id:\\d+}")]
 pub async fn tree_page_action(
     req: HttpRequest,
+    instance: CurrentInstance,
     tree_service: Injected<TreeService>,
     meta_service: Injected<MetaService>,
     path: Path<PathInfo>,
 ) -> Result<HttpResponse> {
-    serve_tree_meta(req.path(), tree_service, meta_service, path.id).await
+    serve_tree_meta(req.path(), &instance, tree_service, meta_service, path.id).await
 }
 
 #[get("/{id:\\d+}/preview")]
 pub async fn tree_preview_action(
     req: HttpRequest,
+    instance: CurrentInstance,
     tree_service: Injected<TreeService>,
     meta_service: Injected<MetaService>,
     path: Path<PathInfo>,
 ) -> Result<HttpResponse> {
-    serve_tree_meta(req.path(), tree_service, meta_service, path.id).await
+    serve_tree_meta(req.path(), &instance, tree_service, meta_service, path.id).await
 }
 
 async fn serve_tree_meta(
     path: &str,
+    instance: &CurrentInstance,
     tree_service: Injected<TreeService>,
     meta_service: Injected<MetaService>,
     id: u64,
 ) -> Result<HttpResponse> {
-    let tree = tree_service.get_tree(id).await?;
+    let tree = tree_service.get_tree_for_instance(id, instance.id).await?;
 
-    let html = meta_service.get_tree(&tree).await?;
+    let html = meta_service.get_tree(&tree, &instance.domain).await?;
     let html = meta_service.inject_robots(&html, path);
 
     let cache_control = CacheControl(vec![CacheDirective::Public, CacheDirective::MaxAge(60)]);

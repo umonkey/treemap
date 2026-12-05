@@ -23,6 +23,14 @@ impl PanoramaRepository {
         records.iter().map(Panorama::from_attributes).collect()
     }
 
+    pub async fn all_for_instance(&self, instance_id: u64) -> Result<Vec<Panorama>> {
+        let query = SelectQuery::new(TABLE)
+            .with_condition("instance_id", Value::from(instance_id as i64))
+            .with_order_desc("created_at");
+        let records = self.db.get_records(query).await?;
+        records.iter().map(Panorama::from_attributes).collect()
+    }
+
     pub async fn get(&self, id: u64) -> Result<Option<Panorama>> {
         let query = SelectQuery::new(TABLE).with_condition("id", Value::from(id as i64));
         match self.db.get_record(query).await? {
@@ -122,13 +130,14 @@ impl PanoramaRepository {
         Ok(())
     }
 
-    pub async fn find_by_bounds(&self, bounds: Bounds) -> Result<Vec<Panorama>> {
+    pub async fn find_by_bounds(&self, instance_id: u64, bounds: Bounds) -> Result<Vec<Panorama>> {
         let sql = format!(
-            "SELECT * FROM `{}` WHERE `min_lat` <= ? AND `max_lat` >= ? AND `min_lon` <= ? AND `max_lon` >= ? AND `status` = 'SUCCESS' AND `visible` = 1",
+            "SELECT * FROM `{}` WHERE `instance_id` = ? AND `min_lat` <= ? AND `max_lat` >= ? AND `min_lon` <= ? AND `max_lon` >= ? AND `status` = 'SUCCESS' AND `visible` = 1",
             TABLE
         );
 
         let params = &[
+            Value::from(instance_id as i64),
             Value::from(bounds.n),
             Value::from(bounds.s),
             Value::from(bounds.e),
@@ -141,14 +150,16 @@ impl PanoramaRepository {
 
     pub async fn find_images_by_bounds(
         &self,
+        instance_id: u64,
         bounds: Bounds,
     ) -> Result<Vec<(PanoramaImage, i64, f64, f64)>> {
         let sql = format!(
-            "SELECT i.*, p.created_at, p.lat_offset, p.lon_offset FROM `{}` i INNER JOIN `{}` p ON i.panorama_id = p.id WHERE i.`lat` + p.lat_offset <= ? AND i.lat + p.lat_offset >= ? AND i.lng + p.lon_offset <= ? AND i.lng + p.lon_offset >= ? AND i.hidden = 0 AND p.status = 'SUCCESS' AND p.visible = 1",
+            "SELECT i.*, p.created_at, p.lat_offset, p.lon_offset FROM `{}` i INNER JOIN `{}` p ON i.panorama_id = p.id WHERE p.instance_id = ? AND i.`lat` + p.lat_offset <= ? AND i.lat + p.lat_offset >= ? AND i.lng + p.lon_offset <= ? AND i.lng + p.lon_offset >= ? AND i.hidden = 0 AND p.status = 'SUCCESS' AND p.visible = 1",
             IMAGES_TABLE, TABLE
         );
 
         let params = &[
+            Value::from(instance_id as i64),
             Value::from(bounds.n),
             Value::from(bounds.s),
             Value::from(bounds.e),
@@ -171,14 +182,16 @@ impl PanoramaRepository {
 
     pub async fn find_hints_with_location_by_bounds(
         &self,
+        instance_id: u64,
         bounds: Bounds,
     ) -> Result<Vec<(PanoramaHint, f64, f64, f64, f64, f64)>> {
         let sql = format!(
-            "SELECT h.*, i.lat, i.lng, i.heading, p.lat_offset, p.lon_offset FROM `{}` h INNER JOIN `{}` i ON h.image_id = i.id INNER JOIN `{}` p ON i.panorama_id = p.id WHERE i.`lat` + p.lat_offset <= ? AND i.lat + p.lat_offset >= ? AND i.lng + p.lon_offset <= ? AND i.lng + p.lon_offset >= ? AND i.hidden = 0 AND p.status = 'SUCCESS' AND p.visible = 1",
+            "SELECT h.*, i.lat, i.lng, i.heading, p.lat_offset, p.lon_offset FROM `{}` h INNER JOIN `{}` i ON h.image_id = i.id INNER JOIN `{}` p ON i.panorama_id = p.id WHERE p.instance_id = ? AND i.`lat` + p.lat_offset <= ? AND i.lat + p.lat_offset >= ? AND i.lng + p.lon_offset <= ? AND i.lng + p.lon_offset >= ? AND i.hidden = 0 AND p.status = 'SUCCESS' AND p.visible = 1",
             HINTS_TABLE, IMAGES_TABLE, TABLE
         );
 
         let params = &[
+            Value::from(instance_id as i64),
             Value::from(bounds.n),
             Value::from(bounds.s),
             Value::from(bounds.e),

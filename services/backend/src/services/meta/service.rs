@@ -38,12 +38,12 @@ static NOINDEX_REGEXES: LazyLock<Vec<Regex>> = LazyLock::new(|| {
 pub struct MetaService;
 
 impl MetaService {
-    pub async fn get_tree(&self, tree: &Tree) -> Result<String> {
+    pub async fn get_tree(&self, tree: &Tree, domain: &str) -> Result<String> {
         let mut html = String::new();
 
         let title = Self::format_title(tree);
         let description = Self::format_description(tree);
-        let url = format!("https://yerevan.treemaps.app/tree/{}", tree.id);
+        let url = format!("https://{domain}/tree/{}", tree.id);
 
         html.push_str(format!("<title>{}</title>", Self::escape(&title)).as_str());
         html.push_str(
@@ -83,7 +83,13 @@ impl MetaService {
         }
 
         html.push_str("<meta name=\"twitter:card\" content=\"summary_large_image\">");
-        html.push_str("<meta property=\"twitter:domain\" content=\"yerevan.treemaps.app\">");
+        html.push_str(
+            format!(
+                "<meta property=\"twitter:domain\" content=\"{}\">",
+                Self::escape(domain)
+            )
+            .as_str(),
+        );
         html.push_str(
             format!(
                 "<meta property=\"twitter:url\" content=\"{}\">",
