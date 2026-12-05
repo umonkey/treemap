@@ -2,11 +2,12 @@ use super::schemas::{AddAlertPayload, AlertPhotosResponse, AlertRead, UpdateAler
 use crate::domain::alert::{AlertRepository, AlertService};
 use crate::domain::alert_file::AlertFileService;
 use crate::domain::iam::IamService;
+use crate::infra::secrets::{get_secret_or, EnvVar};
 use crate::services::alert_loader::{AlertFull, AlertList, AlertLoader};
 use crate::services::app::{AlertCreate, AlertManage, OptionalUserId, RequirePermission, UserId};
-use crate::services::{AppState, Injected};
+use crate::services::Injected;
 use crate::types::{Error, Result};
-use actix_web::web::{Data, Json, Path};
+use actix_web::web::{Json, Path};
 use actix_web::{get, patch, post, HttpResponse};
 use serde::Deserialize;
 
@@ -105,12 +106,11 @@ pub async fn update_alert_action(
 
 #[get("/{id:\\d+}/photos")]
 pub async fn get_alert_photos_action(
-    state: Data<AppState>,
     path: Path<PathInfo>,
     photos: Injected<AlertFileService>,
 ) -> Result<Json<AlertPhotosResponse>> {
-    let base_url = &state.config.files_base_url;
-    let photos = photos.get_urls(path.id, base_url).await?;
+    let base_url = get_secret_or(EnvVar::FilesBaseUrl, "https://treemap.am/files/");
+    let photos = photos.get_urls(path.id, &base_url).await?;
 
     Ok(Json(AlertPhotosResponse { photos }))
 }

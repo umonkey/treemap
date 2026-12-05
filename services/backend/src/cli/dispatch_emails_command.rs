@@ -5,7 +5,7 @@ use crate::types::Result;
 pub async fn dispatch_emails_command() -> Result<()> {
     let state = AppState::new().await?;
 
-    let dispatcher = EmailDispatcher::new(&state.config, state.email.repo.clone())?;
+    let dispatcher = EmailDispatcher::new(state.email.repo.clone())?;
 
     log::info!("Running email dispatcher worker.");
 

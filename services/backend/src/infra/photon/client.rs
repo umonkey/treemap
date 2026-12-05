@@ -1,3 +1,4 @@
+use crate::infra::secrets::{get_secret_or, EnvVar};
 use crate::services::{Context, Injectable};
 use crate::types::{Error, Result};
 use log::{debug, error, info};
@@ -112,15 +113,10 @@ impl Default for PhotonClient {
 }
 
 impl Injectable for PhotonClient {
-    fn inject(ctx: &dyn Context) -> Result<Self> {
-        let config = ctx.config();
-        let user_agent = format!(
-            "TreeMap/{} ({})",
-            env!("CARGO_PKG_VERSION"),
-            config.app_contact
-        );
-        let referrer = config.app_contact.clone();
+    fn inject(_ctx: &dyn Context) -> Result<Self> {
+        let app_contact = get_secret_or(EnvVar::AppContact, "https://github.com/umonkey/treemap");
+        let user_agent = format!("TreeMap/{} ({})", env!("CARGO_PKG_VERSION"), app_contact);
 
-        Ok(Self::new(user_agent, referrer))
+        Ok(Self::new(user_agent, app_contact))
     }
 }

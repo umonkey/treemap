@@ -28,6 +28,7 @@ use crate::actions::tree::{get_trees_json_action, tree_router};
 use crate::actions::upload::upload_router;
 use crate::actions::user::user_router;
 use crate::actions::water::{get_water_json_action, water_router};
+use crate::infra::secrets::{get_secret_or, get_secret_parsed, EnvVar};
 use crate::services::*;
 use crate::types::Result;
 use actix_cors::Cors;
@@ -61,11 +62,11 @@ async fn assetlinks_action() -> actix_web::Result<NamedFile> {
 
 pub async fn serve_command() -> Result<()> {
     let state = Arc::new(AppState::new().await?);
-    let config = state.config.clone();
 
-    let workers = config.workers;
-    let host_addr = config.server_addr.clone();
-    let host_port: u16 = config.server_port;
+    let workers = get_secret_parsed(EnvVar::Workers, 1)?;
+    let host_addr = get_secret_or(EnvVar::ServerAddr, "0.0.0.0");
+    let host_port: u16 = get_secret_parsed(EnvVar::ServerPort, 8000)?;
+    let payload_size = get_secret_parsed(EnvVar::PayloadSize, 50_485_760)?;
 
     info!(
         "Running {} worker(s) at {}:{}.",
@@ -84,7 +85,7 @@ pub async fn serve_command() -> Result<()> {
                     .max_age(3600),
             )
             .app_data(web::Data::from(state.clone()))
-            .app_data(PayloadConfig::new(config.payload_size))
+            .app_data(PayloadConfig::new(payload_size))
             .wrap(RequestMetrics)
             // Prioritize because of collisions with wildcards later.
             .service(

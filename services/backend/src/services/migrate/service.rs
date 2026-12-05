@@ -1,4 +1,4 @@
-use crate::infra::config::Config;
+use crate::infra::secrets::{get_secret_or, EnvVar};
 use crate::infra::storage::{LocalStorageDriver, S3StorageDriver, StorageDriver};
 use crate::services::*;
 use crate::types::*;
@@ -13,16 +13,19 @@ pub struct MigrateService {
 }
 
 impl MigrateService {
-    pub fn new(
-        local: Arc<dyn StorageDriver>,
-        remote: Arc<dyn StorageDriver>,
-        config: Arc<Config>,
-    ) -> Self {
-        let files_bucket = config.files_bucket.clone().unwrap_or("files".to_string());
+    pub fn new(local: Arc<dyn StorageDriver>, remote: Arc<dyn StorageDriver>) -> Self {
+        #[cfg(test)]
+        let default_folder = "var/test-files";
+        #[cfg(not(test))]
+        let default_folder = "var/files";
+
+        let files_bucket = get_secret_or(EnvVar::FilesBucket, "files");
+        let file_folder = get_secret_or(EnvVar::FileFolder, default_folder);
+
         Self {
             local,
             remote,
-            file_folder: config.file_folder.clone(),
+            file_folder,
             files_bucket,
         }
     }
@@ -81,13 +84,10 @@ impl MigrateService {
 }
 
 impl Injectable for MigrateService {
-    fn inject(ctx: &dyn Context) -> Result<Self> {
-        let config = ctx.config();
-        let secrets = ctx.secrets();
+    fn inject(_ctx: &dyn Context) -> Result<Self> {
         Ok(Self::new(
-            Arc::new(LocalStorageDriver::new(&config)),
-            Arc::new(S3StorageDriver::new(&config, &secrets)?),
-            config,
+            Arc::new(LocalStorageDriver::new()),
+            Arc::new(S3StorageDriver::new()?),
         ))
     }
 }

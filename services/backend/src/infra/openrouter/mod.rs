@@ -1,5 +1,6 @@
 //! OpenRouter vision API client for automated tree photo classification.
 
+use crate::infra::secrets::{get_secret, get_secret_or, EnvVar};
 use crate::services::{Context, Injectable};
 use crate::types::{Error, Result};
 use reqwest::header::{AUTHORIZATION, CONTENT_TYPE};
@@ -130,6 +131,7 @@ impl OpenRouterClient {
         self.api_key.is_some()
     }
 
+    #[cfg(test)]
     pub fn model(&self) -> &str {
         &self.model
     }
@@ -170,13 +172,10 @@ impl OpenRouterClient {
 }
 
 impl Injectable for OpenRouterClient {
-    fn inject(ctx: &dyn Context) -> Result<Self> {
-        let config = ctx.config();
-        let secrets = ctx.secrets();
-
+    fn inject(_ctx: &dyn Context) -> Result<Self> {
         Ok(Self::new(
-            secrets.openrouter_api_key.clone(),
-            config.openrouter_model.clone(),
+            get_secret(EnvVar::OpenrouterApiKey),
+            get_secret_or(EnvVar::OpenrouterModel, "google/gemini-2.5-flash-lite"),
         ))
     }
 }
@@ -307,10 +306,7 @@ fn strip_markdown_fence(content: &str) -> &str {
         None => without_prefix,
     };
 
-    after_lang
-        .strip_suffix("```")
-        .unwrap_or(after_lang)
-        .trim()
+    after_lang.strip_suffix("```").unwrap_or(after_lang).trim()
 }
 
 fn encode_base64(input: &[u8]) -> String {
@@ -405,8 +401,7 @@ mod tests {
             ]
         }"#;
 
-        let parsed =
-            parse_classification_response(body, "google/gemini-2.5-flash-lite").unwrap();
+        let parsed = parse_classification_response(body, "google/gemini-2.5-flash-lite").unwrap();
 
         assert_eq!(parsed.category, ImageCategory::WholeTree);
         assert_eq!(parsed.tags, vec!["street_tree", "summer_foliage"]);
@@ -429,8 +424,7 @@ mod tests {
             ]
         }"#;
 
-        let parsed =
-            parse_classification_response(body, "google/gemini-2.5-flash-lite").unwrap();
+        let parsed = parse_classification_response(body, "google/gemini-2.5-flash-lite").unwrap();
 
         assert_eq!(parsed.category, ImageCategory::Damage);
         assert_eq!(parsed.tags, vec!["bark_wound"]);

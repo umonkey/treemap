@@ -11,30 +11,32 @@ Standalone service that keeps the application and OpenStreetMap in sync.
   do not echo back.
 
 The bot never connects to the application database. It reads and writes trees
-only through `api_url` and authenticates with a service token. The `osm:id` tag
+only through `API_URL` and authenticates with a service token. The `osm:id` tag
 in the app is display data; the node-to-tree mapping belongs to the bot and is
 rebuilt from that tag on every start.
 
-## Configuration
+## Configuration and Secrets
 
-The service reads `osm-bot.yaml` from `OSM_BOT_CONFIG`, defaulting to the file
-next to the working directory (`/app/osm-bot.yaml` in the image). A missing file
-is fatal. `osm-bot.yaml.dist` lists every key with its default.
+All configuration and secrets are read from `<KEY>_FILE` (reads and trims the
+referenced file) or `<KEY>` in the environment. Empty values are treated as
+unset.
 
-The YAML file itself is required; a missing or unreadable file is a startup
-error, never a silent fallback.
+| Key                 | Required for `run` | Default              | Purpose                                              |
+| ------------------- | ------------------ | -------------------- | ---------------------------------------------------- |
+| `API_URL`           | yes                | —                    | Base URL of the application API                      |
+| `BBOX`              | yes                | —                    | Sync area as `west,south,east,north` in degrees      |
+| `OVERPASS_ENDPOINT` | yes                | —                    | Overpass API endpoint                                |
+| `CONTACT`           | yes                | —                    | Contact information embedded in the OSM user agent   |
+| `OSM_TOKEN`         | yes                | —                    | OAuth token for the OpenStreetMap API                |
+| `APP_API_KEY`       | yes                | —                    | Service token for the application API                |
+| `CHANGESET_SIZE`    | no                 | `100`                | Maximum number of OSM writes per push cycle          |
+| `MIN_AGE`           | no                 | `3600`               | Minimum tree age in seconds before pushing to OSM    |
+| `POLL_INTERVAL`     | no                 | `3600`               | Seconds between synchronisation cycles               |
+| `DATABASE`          | no                 | `var/osm-bot.sqlite` | Path to the bot's own SQLite database                |
+| `HASHTAG`           | no                 | —                    | Hashtag appended to every changeset comment          |
+| `ACTIVITY`          | no                 | —                    | Activity link appended to every changeset comment    |
 
-## Secrets
-
-Two secrets are required for `run`, and neither is needed for `status`:
-
-| Name          | Purpose                                       |
-| ------------- | --------------------------------------------- |
-| `OSM_TOKEN`   | OAuth token for the OpenStreetMap API         |
-| `APP_API_KEY` | Service token for the application API         |
-
-Each is read from the environment first, then from `<secrets_path>/<NAME>`,
-then from `<secrets_path>/<name>`.
+`status` only reads `DATABASE` and `POLL_INTERVAL`.
 
 ## Run modes
 
@@ -62,7 +64,12 @@ database only if it already exists, so a healthcheck never creates one.
 ## Local development
 
 ```
-cp osm-bot.yaml.dist osm-bot.yaml
+API_URL=http://localhost:8000 \
+BBOX=44.35,40.05,44.65,40.25 \
+OVERPASS_ENDPOINT=https://overpass-api.de/api/interpreter \
+CONTACT=you@example.com \
+OSM_TOKEN=... \
+APP_API_KEY=... \
 cargo run -- run --once --dry-run
 ```
 

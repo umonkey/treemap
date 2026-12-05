@@ -1,12 +1,12 @@
 use crate::domain::file::file_url;
 use crate::domain::tree::{Tree, TreeState};
-use crate::infra::config::Config;
+use crate::infra::secrets::{get_secret_or, EnvVar};
 use crate::services::{Context, Injectable};
 use crate::types::{Error, Result};
 use html_escape::encode_double_quoted_attribute_to_string;
 use log::{debug, error};
 use regex::Regex;
-use std::sync::{Arc, LazyLock, OnceLock};
+use std::sync::{LazyLock, OnceLock};
 use tokio::fs;
 
 static INDEX_TEMPLATE: OnceLock<String> = OnceLock::new();
@@ -35,9 +35,7 @@ static NOINDEX_REGEXES: LazyLock<Vec<Regex>> = LazyLock::new(|| {
         .collect()
 });
 
-pub struct MetaService {
-    config: Arc<Config>,
-}
+pub struct MetaService;
 
 impl MetaService {
     pub async fn get_tree(&self, tree: &Tree) -> Result<String> {
@@ -156,12 +154,10 @@ impl MetaService {
     }
 
     fn thumbnail_url(&self, tree: &Tree) -> Option<String> {
-        tree.thumbnail_file_id.map(|id| {
-            file_url(
-                &self.config.files_base_url,
-                &format!("files/{id}/small.jpg"),
-            )
-        })
+        let files_base_url = get_secret_or(EnvVar::FilesBaseUrl, "https://treemap.am/files/");
+
+        tree.thumbnail_file_id
+            .map(|id| file_url(&files_base_url, &format!("files/{id}/small.jpg")))
     }
 
     fn escape(text: &str) -> String {
@@ -207,10 +203,8 @@ impl MetaService {
 }
 
 impl Injectable for MetaService {
-    fn inject(ctx: &dyn Context) -> Result<Self> {
-        Ok(Self {
-            config: ctx.config(),
-        })
+    fn inject(_ctx: &dyn Context) -> Result<Self> {
+        Ok(Self)
     }
 }
 
@@ -220,9 +214,7 @@ mod tests {
 
     #[test]
     fn test_inject_robots_noindex() {
-        let service = MetaService {
-            config: Arc::new(Config::default()),
-        };
+        let service = MetaService;
         let html = "<html><head></head><body></body></html>";
 
         let result = service.inject_robots(html, "/tree/123");
@@ -233,9 +225,7 @@ mod tests {
 
     #[test]
     fn test_inject_robots_indexable() {
-        let service = MetaService {
-            config: Arc::new(Config::default()),
-        };
+        let service = MetaService;
         let html = "<html><head></head><body></body></html>";
 
         let result = service.inject_robots(html, "/tools/stats");
@@ -245,9 +235,7 @@ mod tests {
 
     #[test]
     fn test_inject_robots_excluded_paths() {
-        let service = MetaService {
-            config: Arc::new(Config::default()),
-        };
+        let service = MetaService;
 
         for path in [
             "/tree/123",
@@ -270,9 +258,7 @@ mod tests {
 
     #[test]
     fn test_inject_robots_indexable_paths() {
-        let service = MetaService {
-            config: Arc::new(Config::default()),
-        };
+        let service = MetaService;
 
         for path in ["/", "/tools/stats", "/privacy"] {
             let result = service.inject_robots("<head></head>", path);

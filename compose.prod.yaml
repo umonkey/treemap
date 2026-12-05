@@ -12,24 +12,12 @@ services:
     restart: unless-stopped
     volumes:
       - var:/app/var
+    env_file:
+      - secrets/backend.env
     environment:
       - RUST_LOG=info
-      - TREEMAP_CONFIG=/app/config.toml
       - SENTRY_DSN=${SENTRY_DSN:-}
       - SENTRY_TRACES_SAMPLE_RATE=${SENTRY_TRACES_SAMPLE_RATE:-0.1}
-    secrets:
-      - aws_key
-      - aws_region
-      - aws_secret
-      - files_key
-      - files_secret
-      - from_email
-      - jwt_secret
-      - smtp_host
-      - smtp_secret
-      - smtp_user
-      - sqs_key
-      - sqs_secret
     ulimits:
       nofile:
         soft: 65535
@@ -41,8 +29,8 @@ services:
       retries: 3
       start_period: 30s
 
-  # The OSM sync bot is optional and never starts or restarts on its own. Copy
-  # osm-bot.yaml to the deploy directory and start it explicitly with:
+  # The OSM sync bot is optional and never starts or restarts on its own.
+  # Configure secrets/osm-bot.env first, then start it explicitly with:
   # docker compose --profile osm up -d
   # docker compose run --rm osm-bot
   osm-bot:
@@ -53,13 +41,10 @@ services:
     restart: "no"
     volumes:
       - osm-bot-var:/app/var
-      - ./osm-bot.yaml:/app/osm-bot.yaml:ro
+    env_file:
+      - secrets/osm-bot.env
     environment:
-      - OSM_BOT_CONFIG=/app/osm-bot.yaml
       - RUST_LOG=info
-    secrets:
-      - osm_token
-      - app_api_key
     depends_on:
       - backend
     healthcheck:
@@ -75,6 +60,8 @@ services:
     restart: unless-stopped
     volumes:
       - var:/app/var
+    env_file:
+      - secrets/chatbot.env
     environment:
       - CHATBOT_DATABASE=/app/var/database.sqlite
       - FILES_BUCKET=${FILES_BUCKET}
@@ -83,11 +70,6 @@ services:
       - FILES_BASE_URL=${FILES_BASE_URL}
       - WEBSITE_URL=https://yerevan.treemaps.app
       - RUST_LOG=info
-    secrets:
-      - files_key
-      - files_secret
-      - chatbot_token
-      - report_recipients
     depends_on:
       - backend
 
@@ -116,37 +98,3 @@ volumes:
   osm-bot-var:
   caddy_data:
   caddy_config:
-
-secrets:
-  aws_key:
-    file: .secrets/aws_key.txt
-  aws_secret:
-    file: .secrets/aws_secret.txt
-  aws_region:
-    file: .secrets/aws_region.txt
-  chatbot_token:
-    file: .secrets/chatbot_token.txt
-  files_key:
-    file: .secrets/files_key.txt
-  files_secret:
-    file: .secrets/files_secret.txt
-  jwt_secret:
-    file: .secrets/jwt_secret.txt
-  sqs_key:
-    file: .secrets/sqs_key.txt
-  sqs_secret:
-    file: .secrets/sqs_secret.txt
-  osm_token:
-    file: .secrets/osm_token.txt
-  app_api_key:
-    file: .secrets/app_api_key.txt
-  smtp_user:
-    file: .secrets/smtp_user.txt
-  smtp_secret:
-    file: .secrets/smtp_secret.txt
-  smtp_host:
-    file: .secrets/smtp_host.txt
-  from_email:
-    file: .secrets/from_email.txt
-  report_recipients:
-    file: .secrets/report_recipients.txt

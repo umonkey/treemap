@@ -1,7 +1,6 @@
 //! Reads AWS Batch job logs from CloudWatch Logs.
 
-use crate::infra::config::Config;
-use crate::infra::secrets::Secrets;
+use crate::infra::secrets::{get_secret_or, require_secret, EnvVar};
 use crate::types::{Error, Result};
 use aws_config::{BehaviorVersion, Region, SdkConfig};
 use aws_credential_types::Credentials;
@@ -25,26 +24,11 @@ pub struct LogsClient {
 }
 
 impl LogsClient {
-    pub fn new(config: &Config, secrets: &Secrets) -> Result<Self> {
-        let aws_key = secrets
-            .aws_key
-            .clone()
-            .ok_or_else(|| Error::Config("AWS_KEY secret not set".to_string()))?;
-
-        let aws_secret = secrets
-            .aws_secret
-            .clone()
-            .ok_or_else(|| Error::Config("AWS_SECRET secret not set".to_string()))?;
-
-        let aws_region = secrets
-            .aws_region
-            .clone()
-            .ok_or_else(|| Error::Config("AWS_REGION secret not set".to_string()))?;
-
-        let log_group = config
-            .batch_log_group
-            .clone()
-            .unwrap_or_else(|| DEFAULT_LOG_GROUP.to_string());
+    pub fn new() -> Result<Self> {
+        let aws_key = require_secret(EnvVar::AwsKey)?;
+        let aws_secret = require_secret(EnvVar::AwsSecret)?;
+        let aws_region = require_secret(EnvVar::AwsRegion)?;
+        let log_group = get_secret_or(EnvVar::BatchLogGroup, DEFAULT_LOG_GROUP);
 
         let credentials =
             Credentials::new(&aws_key, &aws_secret, None, None, env!("CARGO_PKG_NAME"));

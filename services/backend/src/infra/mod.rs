@@ -2,7 +2,6 @@
 //! not directly related to the business logic of the application.
 
 pub mod batch;
-pub mod config;
 pub mod database;
 pub mod email;
 pub mod export;

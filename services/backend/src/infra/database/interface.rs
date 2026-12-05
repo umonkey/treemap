@@ -8,8 +8,7 @@ use super::base::DatabaseInterface;
 use super::queries::*;
 use super::sqlite_database::SqliteDatabase;
 use super::value::Value;
-use crate::infra::config::Config;
-use crate::infra::secrets::Secrets;
+use crate::infra::secrets::{get_secret_or, require_secret, EnvVar};
 use crate::types::{Error, Result};
 use log::{debug, error};
 use std::sync::Arc;
@@ -86,34 +85,34 @@ impl Database {
 }
 
 impl Database {
-    pub async fn new(config: &Config, secrets: &Secrets) -> Result<Self> {
-        if config.database == "turso" {
+    pub async fn new() -> Result<Self> {
+        #[cfg(test)]
+        let default_db = "memory";
+        #[cfg(not(test))]
+        let default_db = "sqlite";
+
+        let database = get_secret_or(EnvVar::Database, default_db);
+
+        if database == "turso" {
             debug!("Setting up a Turso database.");
 
-            let url: String = config
-                .turso_url
-                .clone()
-                .ok_or(Error::Config("turso_url not set".to_string()))?;
-
-            let token: String = secrets
-                .turso_token
-                .clone()
-                .ok_or(Error::Config("turso_token not set".to_string()))?;
+            let url = require_secret(EnvVar::TursoUrl)?;
+            let token = require_secret(EnvVar::TursoToken)?;
 
             let db = SqliteDatabase::from_remote(&url, &token).await?;
 
             Ok(Self { db: Arc::new(db) })
-        } else if config.database == "memory" {
+        } else if database == "memory" {
             let db = SqliteDatabase::from_memory().await?;
 
             Ok(Self { db: Arc::new(db) })
-        } else if config.database == "sqlite" {
-            let path = &config.sqlite_path;
-            let db = SqliteDatabase::from_local(path).await?;
+        } else if database == "sqlite" {
+            let path = get_secret_or(EnvVar::SqlitePath, "var/database.sqlite");
+            let db = SqliteDatabase::from_local(&path).await?;
 
             Ok(Self { db: Arc::new(db) })
         } else {
-            error!("Unknown database type: {}", config.database);
+            error!("Unknown database type: {database}");
             Err(Error::Config("unknown database type".to_string()))
         }
     }

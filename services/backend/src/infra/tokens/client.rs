@@ -1,6 +1,7 @@
 use super::types::TokenClaims;
+use crate::infra::secrets::{require_secret, EnvVar};
 use crate::services::{Context, Injectable};
-use crate::types::{Error, Result};
+use crate::types::Result;
 use jsonwebtoken::errors::ErrorKind;
 use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
 use log::{debug, error};
@@ -46,11 +47,8 @@ impl TokenService {
 }
 
 impl Injectable for TokenService {
-    fn inject(ctx: &dyn Context) -> Result<Self> {
-        let secrets = ctx.secrets();
-        let jwt_secret = secrets.jwt_secret.clone().ok_or(Error::Config(
-            "JWT_SECRET not set, cannot use tokens".to_string(),
-        ))?;
+    fn inject(_ctx: &dyn Context) -> Result<Self> {
+        let jwt_secret = require_secret(EnvVar::JwtSecret)?;
 
         Ok(Self::new(jwt_secret))
     }

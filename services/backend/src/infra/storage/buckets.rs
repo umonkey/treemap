@@ -1,7 +1,9 @@
 //! Defines wrappers for the different storage buckets.
 
 use super::base::{CompletedPart, StorageDriver, StorageFile};
-use crate::infra::config::Config;
+#[cfg(not(test))]
+use crate::infra::secrets::require_secret;
+use crate::infra::secrets::{get_secret, get_secret_or, EnvVar};
 use crate::types::*;
 use std::sync::Arc;
 
@@ -176,14 +178,14 @@ pub struct BackupBucket {
 }
 
 impl BackupBucket {
-    pub fn new(driver: Arc<dyn StorageDriver>, config: &Config) -> Result<Self> {
-        let bucket = config
-            .backup_bucket
-            .as_ref()
-            .ok_or_else(|| Error::Config("backup_bucket not set".to_string()))?;
+    pub fn new(driver: Arc<dyn StorageDriver>) -> Result<Self> {
+        #[cfg(test)]
+        let bucket = get_secret_or(EnvVar::BackupBucket, "backups");
+        #[cfg(not(test))]
+        let bucket = require_secret(EnvVar::BackupBucket)?;
 
         Ok(Self {
-            storage: Bucket::new(driver, bucket.clone()),
+            storage: Bucket::new(driver, bucket),
         })
     }
 
@@ -210,11 +212,8 @@ pub struct PanoramaSourceBucket {
 
 #[allow(dead_code)]
 impl PanoramaSourceBucket {
-    pub fn new(driver: Arc<dyn StorageDriver>, config: &Config) -> Result<Self> {
-        let bucket = config
-            .panoramas_sources_bucket
-            .clone()
-            .unwrap_or_else(|| "treemap-panoramas-source".to_string());
+    pub fn new(driver: Arc<dyn StorageDriver>) -> Result<Self> {
+        let bucket = get_secret_or(EnvVar::PanoramasSourcesBucket, "treemap-panoramas-source");
 
         Ok(Self {
             storage: Bucket::new(driver, bucket),
@@ -291,12 +290,9 @@ pub struct PanoramaBucket {
 
 #[allow(dead_code)]
 impl PanoramaBucket {
-    pub fn new(driver: Arc<dyn StorageDriver>, config: &Config) -> Result<Self> {
-        let bucket = config
-            .panoramas_bucket
-            .clone()
-            .unwrap_or_else(|| "treemap-panoramas".to_string());
-        let base_url = config.panoramas_bucket_url.clone();
+    pub fn new(driver: Arc<dyn StorageDriver>) -> Result<Self> {
+        let bucket = get_secret_or(EnvVar::PanoramasBucket, "treemap-panoramas");
+        let base_url = get_secret(EnvVar::PanoramasBucketUrl);
 
         Ok(Self {
             storage: Bucket::new(driver, bucket),

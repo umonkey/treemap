@@ -3,8 +3,7 @@
 use super::aws_config::AwsConfig;
 use super::base::BaseQueueInterface;
 use super::types::QueueMessage;
-use crate::infra::config::Config;
-use crate::infra::secrets::Secrets;
+use crate::infra::secrets::{require_secret, EnvVar};
 use crate::types::{Error, Result};
 use crate::utils::get_timestamp;
 use async_trait::async_trait;
@@ -118,11 +117,8 @@ impl BaseQueueInterface for SqsQueue {
 }
 
 impl SqsQueue {
-    pub fn new(config: &Config, secrets: &Secrets) -> Result<Self> {
-        let sqs_url = config
-            .sqs_url
-            .clone()
-            .ok_or(Error::Config("sqs_url not set".to_string()))?;
+    pub fn new() -> Result<Self> {
+        let sqs_url = require_secret(EnvVar::SqsUrl)?;
 
         let url = url::Url::parse(&sqs_url)
             .map_err(|e| Error::Config(format!("Invalid sqs_url: {e}")))?;
@@ -146,15 +142,8 @@ impl SqsQueue {
             }
         );
 
-        let sqs_key = secrets
-            .sqs_key
-            .clone()
-            .ok_or(Error::Config("Secret SQS_KEY not set".to_string()))?;
-
-        let sqs_secret = secrets
-            .sqs_secret
-            .clone()
-            .ok_or(Error::Config("Secret SQS_SECRET not set".to_string()))?;
+        let sqs_key = require_secret(EnvVar::SqsKey)?;
+        let sqs_secret = require_secret(EnvVar::SqsSecret)?;
 
         let aws_config = AwsConfig::sqs(&sqs_key, &sqs_secret, &region, &endpoint)?;
 

@@ -13,8 +13,7 @@ The service never opens the application database. It talks to the app only throu
 
 ## Architecture & Directory Structure
 
-- `src/infra/config.rs`: loads and validates `osm-bot.yaml`.
-- `src/infra/secrets.rs`: reads `OSM_TOKEN` and `APP_API_KEY` from the environment or the secrets directory.
+- `src/infra/secrets/mod.rs`: reads configuration and secrets on demand from `<KEY>_FILE` or `<KEY>` environment variables.
 - `src/infra/database.rs`: opens the local SQLite file, applies `dev/schema.sql`, and enables WAL.
 - `src/domain/`: mirror rows, the node-to-tree mapping, the journal cursor, and pending changeset intents.
 - `src/infra/overpass.rs`: Overpass query builder and retrying client.
@@ -39,9 +38,11 @@ The binary (`/app/bin/osm-bot`) supports:
 
 ## Configuration
 
-`OSM_BOT_CONFIG` selects the YAML file, defaulting to `/app/osm-bot.yaml` in the image. A missing file is fatal. The keys are `api_url`, `bbox` as `[west, south, east, north]`, `overpass_endpoint`, `changeset_size`, `min_age`, `poll_interval`, `database`, `secrets_path`, `contact`, `hashtag`, and `activity`. `services/osm-bot/osm-bot.yaml.dist` documents every key and default.
+All configuration and secrets are read on demand via `get_secret` and `require_secret` in `src/infra/secrets/mod.rs`. Each key checks `<KEY>_FILE` (reads and trims the file) and then `<KEY>` (reads and trims the environment variable); empty values are treated as unset.
 
-Two secrets are required for `run`: `OSM_TOKEN` and `APP_API_KEY`. In compose they arrive as the `osm_token` and `app_api_key` secrets under `/run/secrets`. The app credential is minted with the backend's `create-api-token` command and can be revoked with `revoke-api-token`; see `docs/Configuration.md`.
+Required for `run`: `API_URL`, `BBOX` (`west,south,east,north`), `OVERPASS_ENDPOINT`, `CONTACT`, `OSM_TOKEN`, and `APP_API_KEY`. Optional with defaults: `CHANGESET_SIZE` (`100`), `MIN_AGE` (`3600`), `POLL_INTERVAL` (`3600`), `DATABASE` (`var/osm-bot.sqlite`), `HASHTAG`, and `ACTIVITY`. The `status` command only reads `DATABASE` and `POLL_INTERVAL`.
+
+The app credential (`APP_API_KEY`) is minted with the backend's `create-api-token` command and can be revoked with `revoke-api-token`; see `docs/Configuration.md`.
 
 ## Database Ownership
 

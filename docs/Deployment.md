@@ -28,7 +28,7 @@ The application runs under Docker Compose, using two containers: (1) the applica
 
 ## OpenStreetMap sync
 
-Upgrade note: current backend images no longer schedule OpenStreetMap work or read `osm_token`. Before deploying one over an installation that relied on the backend cron, enable the `osm` profile so the sync service takes over; otherwise synchronisation stops. The `osm_token` secret is now used only by the sync service.
+Upgrade note: current backend images no longer schedule OpenStreetMap work or read `OSM_TOKEN`. Before deploying one over an installation that relied on the backend cron, enable the `osm` profile so the sync service takes over; otherwise synchronisation stops. `OSM_TOKEN` is now used only by the sync service.
 
 The sync service is optional and runs behind the `osm` profile in both compose files. A profiled service is not started by a plain `docker compose up -d`, and `update-deployment.sh` pulls the new image without starting it. The deploy host must opt in explicitly:
 
@@ -40,9 +40,9 @@ The service keeps its own SQLite state in the `osm-bot-var` volume, mounted at `
 
 ### Enabling
 
-1. Copy `services/osm-bot/osm-bot.yaml.dist` to `osm-bot.yaml` in the deploy directory and set `api_url` to the backend's in-network address (`http://backend:8000` with the supplied compose files), plus `bbox`, `contact`, and the optional `hashtag` and `activity`. In the development compose file the file is read from `services/osm-bot/osm-bot.yaml`.
-2. Mint a service credential on the backend with `docker compose exec backend /app/bin/treemap create-api-token --name osm-bot` and write the printed value to `.secrets/app_api_key.txt`.
-3. Write the OAuth token of the deployment's OpenStreetMap account to `.secrets/osm_token.txt`.
+1. Create `secrets/osm-bot.env` in the deploy directory and set `API_URL` to the backend's in-network address (`http://backend:8000` with the supplied compose files), plus `BBOX`, `OVERPASS_ENDPOINT`, `CONTACT`, and the optional `HASHTAG` and `ACTIVITY`.
+2. Mint a service credential on the backend with `docker compose exec backend /app/bin/treemap create-api-token --name osm-bot` and set `APP_API_KEY` in `secrets/osm-bot.env`.
+3. Set `OSM_TOKEN` in `secrets/osm-bot.env` to the OAuth token of the deployment's OpenStreetMap account.
 4. Start the profile with `docker compose --profile osm up -d`.
 5. For the first run, prefer a single pull-only cycle against the test area before enabling push: `docker compose --profile osm run --rm osm-bot run --once --pull-only`. Compare the imported tree count with the area before enabling the full loop.
 6. Check `docker compose ps osm-bot` for a healthy status. The health check runs the service's `status` command and fails when no full cycle has succeeded recently.

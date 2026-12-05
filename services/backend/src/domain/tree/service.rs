@@ -7,6 +7,7 @@ use crate::domain::user::UserRepository;
 use crate::infra::database::{Database, Value};
 use crate::infra::nominatim::NominatimClient;
 use crate::infra::queue::Queue;
+use crate::infra::secrets::{get_secret_parsed, EnvVar};
 use crate::services::queue_consumer::{AddPhotoMessage, UpdateTreeAddressMessage};
 use crate::services::{Context, Injectable};
 use crate::types::*;
@@ -779,7 +780,7 @@ impl Injectable for TreeService {
             queue: ctx.queue(),
             journal: Arc::new(ctx.build::<JournalService>()?),
             nominatim: Arc::new(ctx.build::<NominatimClient>()?),
-            bot_user_id: ctx.config().bot_user_id,
+            bot_user_id: get_secret_parsed(EnvVar::BotUserId, 0)?,
         })
     }
 }

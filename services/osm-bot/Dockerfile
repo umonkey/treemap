@@ -40,10 +40,8 @@ WORKDIR /app
 
 COPY --from=builder /app/osm-bot-bin bin/osm-bot
 COPY dev/schema.sql dev/schema.sql
-COPY osm-bot.yaml.dist osm-bot.yaml
 
-ENV RUST_LOG=info \
-    OSM_BOT_CONFIG=/app/osm-bot.yaml
+ENV RUST_LOG=info
 
 HEALTHCHECK --interval=60s --timeout=10s --start-period=60s --retries=3 \
   CMD ["/app/bin/osm-bot", "status"]

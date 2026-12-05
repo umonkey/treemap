@@ -2,8 +2,8 @@ use super::models::{User, UserActivity};
 use super::repository::UserRepository;
 use super::schemas::UserUpdate;
 use crate::domain::file::{file_url, FileRepository};
-use crate::infra::config::Config;
 use crate::infra::database::{Database, Value};
+use crate::infra::secrets::{get_secret_or, EnvVar};
 use crate::services::*;
 use crate::types::*;
 use crate::utils::get_timestamp;
@@ -15,7 +15,6 @@ pub struct UserService {
     db: Arc<Database>,
     users: Arc<UserRepository>,
     files: Arc<FileRepository>,
-    config: Arc<Config>,
 }
 
 impl UserService {
@@ -103,7 +102,8 @@ impl UserService {
         }
 
         let key = format!("files/{file_id}/small.jpg");
-        let userpic = file_url(&self.config.files_base_url, &key);
+        let files_base_url = get_secret_or(EnvVar::FilesBaseUrl, "https://treemap.am/files/");
+        let userpic = file_url(&files_base_url, &key);
 
         self.users.update_userpic(user_id, &userpic).await?;
 
@@ -119,7 +119,6 @@ impl Injectable for UserService {
             db: ctx.database(),
             users: Arc::new(ctx.build::<UserRepository>()?),
             files: Arc::new(ctx.build::<FileRepository>()?),
-            config: ctx.config(),
         })
     }
 }

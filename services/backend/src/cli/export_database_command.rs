@@ -5,6 +5,7 @@ use crate::domain::tree::TreeRepository;
 use crate::domain::tree_file::TreeFileRepository;
 use crate::domain::water::WaterRepository;
 use crate::infra::export::ExportClient;
+use crate::infra::secrets::{get_secret_or, EnvVar};
 use crate::services::*;
 use crate::types::Result;
 use chrono::Local;
@@ -50,6 +51,7 @@ pub async fn export_database_command() -> Result<()> {
     }
 
     let links = tree_files.all().await?;
+    let files_base_url = get_secret_or(EnvVar::FilesBaseUrl, "https://treemap.am/files/");
     let mut exported_files = 0;
 
     for link in &links {
@@ -65,9 +67,7 @@ pub async fn export_database_command() -> Result<()> {
             continue;
         }
 
-        client
-            .add_file(link, &details, &state.config.files_base_url)
-            .await?;
+        client.add_file(link, &details, &files_base_url).await?;
 
         exported_files += 1;
     }

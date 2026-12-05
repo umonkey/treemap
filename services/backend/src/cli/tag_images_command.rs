@@ -19,9 +19,7 @@ pub async fn tag_images_command() -> Result<()> {
         .parse()
         .ok()
         .filter(|&limit| limit > 0)
-        .ok_or_else(|| {
-            Error::BadRequestMessage("limit must be a positive integer".to_string())
-        })?;
+        .ok_or_else(|| Error::BadRequestMessage("limit must be a positive integer".to_string()))?;
 
     let state = AppState::new().await?;
     let openrouter = state.build::<OpenRouterClient>()?;

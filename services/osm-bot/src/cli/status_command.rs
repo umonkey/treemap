@@ -4,20 +4,20 @@
 //! `max(2 * poll_interval, 600)` seconds. Secrets are never read here.
 
 use crate::domain::now_timestamp;
-use crate::infra::config::Config;
 use crate::infra::database::BotDatabase;
 use crate::infra::database::META_LAST_SUCCESS_AT;
-use anyhow::Context;
+use crate::infra::secrets::get_database;
+use crate::infra::secrets::get_poll_interval;
 use log::info;
 use log::warn;
 
 const MINIMUM_THRESHOLD_SECONDS: u64 = 600;
 
 pub async fn status_command() -> anyhow::Result<bool> {
-    let config = Config::load().context("Cannot load the configuration")?;
-    let db = BotDatabase::open_existing(&config.database).await?;
-    let threshold = config
-        .poll_interval
+    let database = get_database();
+    let poll_interval = get_poll_interval()?;
+    let db = BotDatabase::open_existing(&database).await?;
+    let threshold = poll_interval
         .saturating_mul(2)
         .max(MINIMUM_THRESHOLD_SECONDS);
 

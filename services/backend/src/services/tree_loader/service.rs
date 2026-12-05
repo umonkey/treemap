@@ -5,7 +5,7 @@ use crate::domain::tag::TagRepository;
 use crate::domain::tree::Tree;
 use crate::domain::tree_file::TreeFileRepository;
 use crate::domain::user::{User, UserRepository};
-use crate::infra::config::Config;
+use crate::infra::secrets::{get_secret_or, EnvVar};
 use crate::services::*;
 use crate::types::Result;
 use crate::utils::unique_ids;
@@ -18,7 +18,6 @@ pub struct TreeLoader {
     files: Arc<FileRepository>,
     tree_files: Arc<TreeFileRepository>,
     tags: Arc<TagRepository>,
-    config: Arc<Config>,
 }
 
 impl TreeLoader {
@@ -111,7 +110,7 @@ impl TreeLoader {
     }
 
     fn base_url(&self) -> String {
-        self.config.files_base_url.clone()
+        get_secret_or(EnvVar::FilesBaseUrl, "https://treemap.am/files/")
     }
 }
 
@@ -122,7 +121,6 @@ impl Injectable for TreeLoader {
             files: Arc::new(ctx.build::<FileRepository>()?),
             tree_files: Arc::new(ctx.build::<TreeFileRepository>()?),
             tags: Arc::new(ctx.build::<TagRepository>()?),
-            config: ctx.config(),
         })
     }
 }

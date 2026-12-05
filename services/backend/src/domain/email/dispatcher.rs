@@ -1,7 +1,6 @@
 use crate::domain::email::{Email, EmailRepository};
-use crate::infra::config::Config;
 use crate::infra::email::EmailClient;
-use crate::infra::secrets::Secrets;
+use crate::infra::secrets::{get_secret_or, EnvVar};
 use crate::types::{Error, Result};
 use crate::utils::get_timestamp;
 use handlebars::Handlebars;
@@ -53,11 +52,10 @@ impl EmailDispatcher {
         Ok(handlebars)
     }
 
-    pub fn new(config: &Config, repo: Arc<EmailRepository>) -> Result<Self> {
-        let secrets = Secrets::new(Arc::new(config.clone()))?;
-        let client = Arc::new(EmailClient::new(&secrets)?);
+    pub fn new(repo: Arc<EmailRepository>) -> Result<Self> {
+        let client = Arc::new(EmailClient::new()?);
         let handlebars = Self::init_handlebars()?;
-        let website_url = config.website_url.clone();
+        let website_url = get_secret_or(EnvVar::WebsiteUrl, "http://localhost:5173");
 
         Ok(Self {
             client,
@@ -156,8 +154,8 @@ mod tests {
     async fn test_email_dispatcher_rendering() {
         let state = AppState::new().await.expect("Failed to create AppState");
         let email_repo = Arc::new(EmailRepository::new(state.database.clone()));
-        let dispatcher = EmailDispatcher::new(&state.config, email_repo)
-            .expect("Failed to create EmailDispatcher");
+        let dispatcher =
+            EmailDispatcher::new(email_repo).expect("Failed to create EmailDispatcher");
         let data = serde_json::json!({
             "panorama_id": 123,
             "reason": "Test failure reason"

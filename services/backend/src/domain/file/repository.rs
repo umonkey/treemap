@@ -363,14 +363,8 @@ mod tests {
 
         let res = repo.get(1).await.expect("Error getting file.").unwrap();
         assert_eq!(res.ai_category.as_deref(), Some("whole_tree"));
-        assert_eq!(
-            res.ai_tags.as_deref(),
-            Some(r#"["street_tree","summer"]"#)
-        );
-        assert_eq!(
-            res.ai_description.as_deref(),
-            Some("A mature street tree.")
-        );
+        assert_eq!(res.ai_tags.as_deref(), Some(r#"["street_tree","summer"]"#));
+        assert_eq!(res.ai_description.as_deref(), Some("A mature street tree."));
         assert_eq!(
             res.ai_model.as_deref(),
             Some("google/gemini-2.5-flash-lite")

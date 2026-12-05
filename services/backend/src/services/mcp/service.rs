@@ -1,10 +1,10 @@
 use crate::domain::alert::AlertRepository;
 use crate::domain::alert_photo::AlertPhotoRepository;
 use crate::domain::tree::TreeRepository;
-use crate::infra::config::Config;
 use crate::infra::database::{Database, Value as DbValue};
 use crate::infra::nominatim::NominatimClient;
 use crate::infra::photon::PhotonClient;
+use crate::infra::secrets::{get_secret_or, EnvVar};
 use crate::services::mcp::schemas::*;
 use crate::services::{Context, Injectable};
 use crate::types::*;
@@ -44,7 +44,6 @@ pub struct McpService {
     repo: Arc<TreeRepository>,
     alert_repo: Arc<AlertRepository>,
     photo_repo: Arc<AlertPhotoRepository>,
-    config: Arc<Config>,
     db: Arc<Database>,
     nominatim: Arc<NominatimClient>,
     photon: Arc<PhotonClient>,
@@ -459,9 +458,10 @@ impl McpService {
                     .await
                     .unwrap_or_default();
 
-                let files_base_url = &self.config.files_base_url;
+                let files_base_url =
+                    get_secret_or(EnvVar::FilesBaseUrl, "https://treemap.am/files/");
 
-                let website_url = &self.config.website_url;
+                let website_url = get_secret_or(EnvVar::WebsiteUrl, "http://localhost:5173");
 
                 let mcp_alerts: Vec<McpAlert> = alerts
                     .into_iter()
@@ -515,9 +515,10 @@ impl McpService {
                     .map(|p| p.photo_path)
                     .collect();
 
-                let files_base_url = &self.config.files_base_url;
+                let files_base_url =
+                    get_secret_or(EnvVar::FilesBaseUrl, "https://treemap.am/files/");
 
-                let website_url = &self.config.website_url;
+                let website_url = get_secret_or(EnvVar::WebsiteUrl, "http://localhost:5173");
 
                 let photos = raw_photos
                     .into_iter()
@@ -610,7 +611,6 @@ impl Injectable for McpService {
             repo: Arc::new(ctx.build::<TreeRepository>()?),
             alert_repo: Arc::new(ctx.build::<AlertRepository>()?),
             photo_repo: Arc::new(ctx.build::<AlertPhotoRepository>()?),
-            config: ctx.config(),
             db: ctx.database(),
             nominatim: Arc::new(ctx.build::<NominatimClient>()?),
             photon: Arc::new(ctx.build::<PhotonClient>()?),

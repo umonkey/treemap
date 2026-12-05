@@ -1,4 +1,4 @@
-use crate::infra::config::Config;
+use crate::infra::secrets::{require_secret, EnvVar};
 use aws_config::{BehaviorVersion, Region, SdkConfig};
 use aws_credential_types::Credentials;
 use aws_sdk_s3::config::SharedCredentialsProvider;
@@ -13,12 +13,12 @@ pub struct S3FileStorage {
 }
 
 impl S3FileStorage {
-    pub fn new(config: &Config) -> anyhow::Result<Self> {
-        let s3_bucket = config.files_bucket.clone();
-        let s3_region = config.files_region.clone();
-        let s3_endpoint = config.files_endpoint.clone();
-        let s3_key = config.files_key.clone();
-        let s3_secret = config.files_secret.clone();
+    pub fn new() -> anyhow::Result<Self> {
+        let s3_bucket = require_secret(EnvVar::FilesBucket)?;
+        let s3_region = require_secret(EnvVar::FilesRegion)?;
+        let s3_endpoint = require_secret(EnvVar::FilesEndpoint)?;
+        let s3_key = require_secret(EnvVar::FilesKey)?;
+        let s3_secret = require_secret(EnvVar::FilesSecret)?;
 
         let credentials = Credentials::new(s3_key, s3_secret, None, None, "chatbot");
         let credentials = SharedCredentialsProvider::new(credentials);

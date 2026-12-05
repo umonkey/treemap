@@ -6,6 +6,7 @@ use crate::domain::observation::ObservationRepository;
 use crate::domain::tag::{TagRepository, TreeTag};
 use crate::domain::tree::{TreeLocation, TreeRepository, TreeState};
 use crate::domain::tree_file::TreeFileRepository;
+use crate::infra::secrets::{get_secret_parsed, EnvVar};
 use crate::services::{Context, Injectable};
 use crate::types::*;
 use crate::utils::get_unique_id;
@@ -320,7 +321,7 @@ impl Injectable for TreeMergerService {
             likes: Arc::new(ctx.build::<LikeRepository>()?),
             observations: Arc::new(ctx.build::<ObservationRepository>()?),
             tags: Arc::new(ctx.build::<TagRepository>()?),
-            bot_user_id: ctx.config().bot_user_id,
+            bot_user_id: get_secret_parsed(EnvVar::BotUserId, 0)?,
         })
     }
 }

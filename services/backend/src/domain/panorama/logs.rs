@@ -40,13 +40,10 @@ impl PanoramaLogs {
 
 impl Injectable for PanoramaLogs {
     fn inject(ctx: &dyn Context) -> Result<Self> {
-        let config = ctx.config();
-        let secrets = ctx.secrets();
-
         Ok(Self {
             panoramas: ctx.panoramas(),
             repo: Arc::new(ctx.build::<PanoramaRepository>()?),
-            logs: LogsClient::new(&config, &secrets)?,
+            logs: LogsClient::new()?,
         })
     }
 }

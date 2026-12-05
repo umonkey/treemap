@@ -6,13 +6,19 @@ use crate::domain::MappingRepository;
 use crate::domain::MirrorRepository;
 use crate::domain::PendingRepository;
 use crate::infra::api::AppClient;
-use crate::infra::config::Config;
 use crate::infra::database::BotDatabase;
 use crate::infra::database::META_LAST_SUCCESS_AT;
 use crate::infra::osm::OsmClient;
 use crate::infra::osm::OSM_API_URL;
 use crate::infra::overpass::OverpassClient;
-use crate::infra::secrets::Secrets;
+use crate::infra::secrets::get_bbox;
+use crate::infra::secrets::get_changeset_size;
+use crate::infra::secrets::get_database;
+use crate::infra::secrets::get_min_age;
+use crate::infra::secrets::get_poll_interval;
+use crate::infra::secrets::get_secret;
+use crate::infra::secrets::require_secret;
+use crate::infra::secrets::Secret;
 use crate::services::BootstrapService;
 use crate::services::PullConfig;
 use crate::services::PullService;
@@ -38,19 +44,24 @@ pub async fn run_command(options: RunOptions) -> anyhow::Result<()> {
         bail!("--pull-only and --push-only are mutually exclusive");
     }
 
-    let config = Config::load().context("Cannot load the configuration")?;
-    let secrets = Secrets::load(&config.secrets_path).context("Cannot load the secrets")?;
-    let db = BotDatabase::open(&config.database).await?;
+    let api_url = require_secret(Secret::ApiUrl)?;
+    let bbox = get_bbox()?;
+    let overpass_endpoint = require_secret(Secret::OverpassEndpoint)?;
+    let changeset_size = get_changeset_size()?;
+    let min_age = get_min_age()?;
+    let poll_interval = get_poll_interval()?;
+    let database = get_database();
+    let contact = require_secret(Secret::Contact)?;
+    let hashtag = get_secret(Secret::Hashtag);
+    let activity = get_secret(Secret::Activity);
+    let osm_token = require_secret(Secret::OsmToken)?;
+    let app_api_key = require_secret(Secret::AppApiKey)?;
 
-    let api = AppClient::new(&config.api_url, &secrets.app_api_key);
-    let osm = OsmClient::new(
-        OSM_API_URL,
-        &secrets.osm_token,
-        config.hashtag.clone(),
-        config.activity.clone(),
-        &config.contact,
-    );
-    let overpass = OverpassClient::new(&config.overpass_endpoint, &config.contact);
+    let db = BotDatabase::open(&database).await?;
+
+    let api = AppClient::new(&api_url, &app_api_key);
+    let osm = OsmClient::new(OSM_API_URL, &osm_token, hashtag, activity, &contact);
+    let overpass = OverpassClient::new(&overpass_endpoint, &contact);
 
     let bootstrap = BootstrapService::new(
         api.clone(),
@@ -74,7 +85,7 @@ pub async fn run_command(options: RunOptions) -> anyhow::Result<()> {
         overpass,
         MirrorRepository::new(&db),
         MappingRepository::new(&db),
-        PullConfig { bbox: config.bbox },
+        PullConfig { bbox },
     );
     let push = PushService::new(
         api,
@@ -87,8 +98,8 @@ pub async fn run_command(options: RunOptions) -> anyhow::Result<()> {
             db: db.clone(),
         },
         PushConfig {
-            changeset_size: config.changeset_size,
-            min_age: config.min_age,
+            changeset_size,
+            min_age,
             dry_run: options.dry_run,
         },
         service_user_id,
@@ -96,7 +107,7 @@ pub async fn run_command(options: RunOptions) -> anyhow::Result<()> {
 
     info!(
         "Starting the OSM sync loop (poll every {}s{}).",
-        config.poll_interval,
+        poll_interval,
         if options.once { ", single cycle" } else { "" }
     );
 
@@ -116,7 +127,7 @@ pub async fn run_command(options: RunOptions) -> anyhow::Result<()> {
             }
         }
 
-        tokio::time::sleep(Duration::from_secs(config.poll_interval)).await;
+        tokio::time::sleep(Duration::from_secs(poll_interval)).await;
     }
 }
 

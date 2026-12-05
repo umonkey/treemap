@@ -2,7 +2,7 @@
 //! This is very limited and should only be used for unit testing.
 
 use super::base::{CompletedPart, StorageDriver, StorageFile};
-use crate::infra::config::Config;
+use crate::infra::secrets::{get_secret_or, EnvVar};
 use crate::types::*;
 use async_trait::async_trait;
 use log::{debug, error, info};
@@ -13,9 +13,14 @@ pub struct LocalStorageDriver {
 }
 
 impl LocalStorageDriver {
-    pub fn new(config: &Config) -> Self {
+    pub fn new() -> Self {
+        #[cfg(test)]
+        let default_folder = "var/test-files";
+        #[cfg(not(test))]
+        let default_folder = "var/files";
+
         Self {
-            folder: config.file_folder.clone(),
+            folder: get_secret_or(EnvVar::FileFolder, default_folder),
         }
     }
 }

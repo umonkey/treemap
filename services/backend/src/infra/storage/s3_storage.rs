@@ -3,8 +3,7 @@
 
 use super::aws_config::AwsConfig;
 use super::base::{CompletedPart, StorageDriver, StorageFile};
-use crate::infra::config::Config;
-use crate::infra::secrets::Secrets;
+use crate::infra::secrets::{require_secret, EnvVar};
 use crate::types::*;
 use async_trait::async_trait;
 use aws_sdk_s3::presigning::PresigningConfig;
@@ -22,24 +21,11 @@ pub struct S3StorageDriver {
 }
 
 impl S3StorageDriver {
-    pub fn new(config: &Config, secrets: &Secrets) -> Result<Self> {
-        let s3_region = config.files_region.clone().ok_or(Error::Config(
-            "FILES_REGION config option not set".to_string(),
-        ))?;
-
-        let s3_endpoint = config.files_endpoint.clone().ok_or(Error::Config(
-            "FILES_ENDPOINT config option not set".to_string(),
-        ))?;
-
-        let s3_key = secrets
-            .files_key
-            .clone()
-            .ok_or(Error::Config("FILES_KEY secret not set".to_string()))?;
-
-        let s3_secret = secrets
-            .files_secret
-            .clone()
-            .ok_or(Error::Config("FILES_SECRET secret not set".to_string()))?;
+    pub fn new() -> Result<Self> {
+        let s3_region = require_secret(EnvVar::FilesRegion)?;
+        let s3_endpoint = require_secret(EnvVar::FilesEndpoint)?;
+        let s3_key = require_secret(EnvVar::FilesKey)?;
+        let s3_secret = require_secret(EnvVar::FilesSecret)?;
 
         let s3_config = AwsConfig::files(&s3_key, &s3_secret, &s3_region, &s3_endpoint)?;
 

@@ -47,7 +47,6 @@ COPY docker/rootfs/ /
 RUN cp /etc/crontabs/root /var/spool/cron/crontabs/root && chmod 600 /var/spool/cron/crontabs/root
 COPY dev/schema-sqlite.sql /app
 COPY static /app/static
-COPY config.toml.dev /app
 COPY templates /app/templates
 
 ENV RUST_LOG=info,treemap=debug

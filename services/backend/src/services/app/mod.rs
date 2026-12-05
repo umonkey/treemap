@@ -2,10 +2,9 @@ use crate::domain::api_token::ApiTokenService;
 use crate::domain::email::{EmailRepository, EmailService};
 use crate::domain::journal::Source;
 use crate::infra::batch::BatchClient;
-use crate::infra::config::Config;
 use crate::infra::database::Database;
 use crate::infra::queue::Queue;
-use crate::infra::secrets::Secrets;
+use crate::infra::secrets::{get_secret_or, require_secret, EnvVar};
 use crate::infra::storage::{
     create_driver, BackupBucket, FileBucket, PanoramaBucket, PanoramaSourceBucket,
 };
@@ -17,9 +16,7 @@ use std::sync::Arc;
 pub trait Context {
     fn database(&self) -> Arc<Database>;
     fn source(&self) -> Source;
-    fn config(&self) -> Arc<Config>;
     fn queue(&self) -> Arc<Queue>;
-    fn secrets(&self) -> Arc<Secrets>;
     fn tokens(&self) -> Arc<TokenService>;
     fn storage(&self) -> Arc<FileBucket>;
     #[allow(dead_code)]
@@ -75,9 +72,7 @@ pub use require_permission::*;
 pub struct AppState {
     pub database: Arc<Database>,
     pub source: Source,
-    pub config: Arc<Config>,
     pub queue: Arc<Queue>,
-    pub secrets: Arc<Secrets>,
     pub tokens: Arc<TokenService>,
     pub storage: Arc<FileBucket>,
     pub backups: Arc<BackupBucket>,
@@ -89,34 +84,28 @@ pub struct AppState {
 
 impl AppState {
     pub async fn new() -> Result<Self> {
-        let config = Arc::new(Config::new()?);
-        let secrets = Arc::new(Secrets::new(config.clone())?);
-        let database = Arc::new(Database::new(&config, &secrets).await?);
-        let queue = Arc::new(Queue::new(&config, &secrets, &database)?);
+        let database = Arc::new(Database::new().await?);
+        let queue = Arc::new(Queue::new(&database)?);
 
-        let jwt_secret = secrets.jwt_secret.clone().ok_or(Error::Config(
-            "JWT_SECRET not set, cannot use tokens".to_string(),
-        ))?;
+        let jwt_secret = require_secret(EnvVar::JwtSecret)?;
         let tokens = Arc::new(TokenService::new(jwt_secret));
 
-        let driver = create_driver(&config, &secrets)?;
+        let driver = create_driver()?;
 
-        let files_bucket = config.files_bucket.clone().unwrap_or("files".to_string());
+        let files_bucket = get_secret_or(EnvVar::FilesBucket, "files");
         let storage = Arc::new(FileBucket::new(driver.clone(), files_bucket));
 
-        let backups = Arc::new(BackupBucket::new(driver.clone(), &config)?);
-        let panoramas_source = Arc::new(PanoramaSourceBucket::new(driver.clone(), &config)?);
-        let panoramas = Arc::new(PanoramaBucket::new(driver.clone(), &config)?);
-        let batch = Arc::new(BatchClient::new(&config, &secrets)?);
+        let backups = Arc::new(BackupBucket::new(driver.clone())?);
+        let panoramas_source = Arc::new(PanoramaSourceBucket::new(driver.clone())?);
+        let panoramas = Arc::new(PanoramaBucket::new(driver.clone())?);
+        let batch = Arc::new(BatchClient::new()?);
         let email_repo = Arc::new(EmailRepository::new(database.clone()));
         let email = Arc::new(EmailService::new(email_repo));
 
         Ok(Self {
             database,
             source: Source::Web,
-            config,
             queue,
-            secrets,
             tokens,
             storage,
             backups,
@@ -154,9 +143,7 @@ impl AppState {
         Self {
             database,
             source: self.source,
-            config: self.config.clone(),
             queue: self.queue.clone(),
-            secrets: self.secrets.clone(),
             tokens: self.tokens.clone(),
             storage: self.storage.clone(),
             backups: self.backups.clone(),
@@ -214,16 +201,8 @@ impl Context for AppState {
         self.source
     }
 
-    fn config(&self) -> Arc<Config> {
-        self.config.clone()
-    }
-
     fn queue(&self) -> Arc<Queue> {
         self.queue.clone()
-    }
-
-    fn secrets(&self) -> Arc<Secrets> {
-        self.secrets.clone()
     }
 
     fn tokens(&self) -> Arc<TokenService> {

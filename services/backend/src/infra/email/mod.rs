@@ -1,4 +1,4 @@
-use crate::infra::secrets::Secrets;
+use crate::infra::secrets::{get_secret, get_secret_or, get_secret_parsed, require_secret, EnvVar};
 use crate::services::{Context, Injectable};
 use crate::types::{Error, Result};
 use lettre::transport::smtp::authentication::Credentials;
@@ -11,23 +11,12 @@ pub struct EmailClient {
 }
 
 impl EmailClient {
-    pub fn new(secrets: &Secrets) -> Result<Self> {
-        let host = secrets
-            .smtp_host
-            .clone()
-            .filter(|h| !h.is_empty())
-            .ok_or_else(|| Error::Config("SMTP host not set".to_string()))?;
-
-        let port = secrets.smtp_port.unwrap_or(587);
-
-        let user = secrets.smtp_user.clone();
-
-        let secret = secrets.smtp_secret.clone();
-
-        let from_email = secrets
-            .from_email
-            .clone()
-            .unwrap_or_else(|| "noreply@treemap.am".to_string());
+    pub fn new() -> Result<Self> {
+        let host = require_secret(EnvVar::SmtpHost)?;
+        let port = get_secret_parsed(EnvVar::SmtpPort, 587)?;
+        let user = get_secret(EnvVar::SmtpUser);
+        let secret = get_secret(EnvVar::SmtpSecret);
+        let from_email = get_secret_or(EnvVar::FromEmail, "noreply@treemap.am");
 
         let mut builder = SmtpTransport::starttls_relay(&host)
             .map_err(|e| Error::Config(format!("Invalid SMTP host '{host}': {e}")))?
@@ -77,7 +66,7 @@ impl EmailClient {
 }
 
 impl Injectable for EmailClient {
-    fn inject(ctx: &dyn Context) -> Result<Self> {
-        Self::new(ctx.secrets().as_ref())
+    fn inject(_ctx: &dyn Context) -> Result<Self> {
+        Self::new()
     }
 }

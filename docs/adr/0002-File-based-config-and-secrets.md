@@ -1,7 +1,8 @@
 # ADR-0002: Adopt TOML for Configuration and File-Based Secrets
 
 - Date: 2025-07-07
-- Status: Accepted
+- Status: superseded
+- Superseded by: ADR 0036 (Env and file-based configuration)
 
 ## Context
 

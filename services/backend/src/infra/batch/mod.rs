@@ -1,5 +1,4 @@
-use crate::infra::config::Config;
-use crate::infra::secrets::Secrets;
+use crate::infra::secrets::{get_secret, get_secret_or, require_secret, EnvVar};
 use crate::services::{Context, Injectable};
 use crate::types::{Error, Result};
 use aws_config::{BehaviorVersion, Region, SdkConfig};
@@ -26,34 +25,16 @@ pub struct JobStatus {
 }
 
 impl BatchClient {
-    pub fn new(config: &Config, secrets: &Secrets) -> Result<Self> {
-        let job_queue = config
-            .batch_job_queue
-            .clone()
-            .unwrap_or_else(|| "treemap-transcode".to_string());
+    pub fn new() -> Result<Self> {
+        let job_queue = get_secret_or(EnvVar::BatchJobQueue, "treemap-transcode");
+        let aws_key = require_secret(EnvVar::AwsKey)?;
+        let aws_secret = require_secret(EnvVar::AwsSecret)?;
+        let aws_region = require_secret(EnvVar::AwsRegion)?;
 
-        let aws_key = secrets
-            .aws_key
-            .clone()
-            .ok_or_else(|| Error::Config("AWS_KEY secret not set".to_string()))?;
-
-        let aws_secret = secrets
-            .aws_secret
-            .clone()
-            .ok_or_else(|| Error::Config("AWS_SECRET secret not set".to_string()))?;
-
-        let aws_region = secrets
-            .aws_region
-            .clone()
-            .ok_or_else(|| Error::Config("AWS_REGION secret not set".to_string()))?;
-
-        let files_key = secrets.files_key.clone().unwrap_or_default();
-        let files_secret = secrets.files_secret.clone().unwrap_or_default();
-        let files_region = config
-            .files_region
-            .clone()
-            .unwrap_or_else(|| "us-east-1".to_string());
-        let files_endpoint = config.files_endpoint.clone().unwrap_or_default();
+        let files_key = get_secret(EnvVar::FilesKey).unwrap_or_default();
+        let files_secret = get_secret(EnvVar::FilesSecret).unwrap_or_default();
+        let files_region = get_secret_or(EnvVar::FilesRegion, "us-east-1");
+        let files_endpoint = get_secret(EnvVar::FilesEndpoint).unwrap_or_default();
 
         let credentials =
             Credentials::new(&aws_key, &aws_secret, None, None, env!("CARGO_PKG_NAME"));
@@ -212,9 +193,7 @@ impl BatchClient {
 }
 
 impl Injectable for BatchClient {
-    fn inject(ctx: &dyn Context) -> Result<Self> {
-        let config = ctx.config();
-        let secrets = ctx.secrets();
-        Self::new(&config, &secrets)
+    fn inject(_ctx: &dyn Context) -> Result<Self> {
+        Self::new()
     }
 }

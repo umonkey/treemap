@@ -24,10 +24,9 @@ This directory contains the Telegram chatbot service and its background workers.
   - `pinger.rs`: draft alert reminder pinger daemon.
   - `i18n.rs`: localization manager using Fluent (`locales/*.ftl`).
 - `src/infra/`: infrastructure adapters.
-  - `config.rs`: application configuration.
   - `database.rs`: libSQL connection client.
   - `s3.rs`: S3 object storage file client.
-  - `secrets.rs`: file-based and environment-based secret loaders.
+  - `secrets/mod.rs`: enum-keyed `<KEY>_FILE` / `<KEY>` configuration and secret loader.
 - `docker/rootfs/etc/supervisor.d/`: production supervisor process configurations (`chatbot.ini`, `dispatch-alerts.ini`, `dispatch-outbox.ini`, `dispatch-pings.ini`).
 
 ## Database Schema

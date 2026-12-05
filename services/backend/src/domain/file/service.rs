@@ -2,9 +2,9 @@
 
 use super::models::{File, FileDetails, FileKind, FileStatus, FileVariant};
 use super::repository::FileRepository;
-use crate::infra::config::Config;
 use crate::infra::openrouter::OpenRouterClient;
 use crate::infra::queue::Queue;
+use crate::infra::secrets::{get_secret_or, EnvVar};
 use crate::infra::storage::FileBucket;
 use crate::services::queue_consumer::{ProcessFileMessage, TagImageMessage};
 use crate::services::{Context, Injectable, ThumbnailerService};
@@ -22,7 +22,7 @@ pub struct FileService {
     queue: Arc<Queue>,
     thumbnailer: Arc<ThumbnailerService>,
     openrouter: Arc<OpenRouterClient>,
-    config: Arc<Config>,
+    files_base_url: String,
 }
 
 impl FileService {
@@ -127,7 +127,7 @@ impl FileService {
     }
 
     pub fn base_url(&self) -> &str {
-        &self.config.files_base_url
+        &self.files_base_url
     }
 
     /// Soft-delete a file owned by the caller.
@@ -273,9 +273,8 @@ impl FileService {
         let bytes = self.storage.read_file_at(&small.key).await?;
         let classification = self.openrouter.classify_image(&bytes).await?;
 
-        let tags_json = serde_json::to_string(&classification.tags).map_err(|e| {
-            Error::Io(format!("Failed to serialize AI tags for file {id}: {e}"))
-        })?;
+        let tags_json = serde_json::to_string(&classification.tags)
+            .map_err(|e| Error::Io(format!("Failed to serialize AI tags for file {id}: {e}")))?;
 
         self.files
             .update_ai_tags(
@@ -306,7 +305,7 @@ impl Injectable for FileService {
             queue: ctx.queue(),
             thumbnailer: Arc::new(ctx.build::<ThumbnailerService>()?),
             openrouter: Arc::new(ctx.build::<OpenRouterClient>()?),
-            config: ctx.config(),
+            files_base_url: get_secret_or(EnvVar::FilesBaseUrl, "https://treemap.am/files/"),
         })
     }
 }
