@@ -1,4 +1,4 @@
-use super::models::{Tree, TreeLocation};
+use super::models::{Tree, TreeLocation, TreeState};
 use super::schemas::*;
 use crate::domain::comment::CommentEntity;
 use crate::domain::journal::{Action, Change, EntityKind, JournalService};
@@ -362,9 +362,11 @@ impl TreeRepository {
     ) -> Result<()> {
         let old = self.get(old_id).await?.ok_or(Error::TreeNotFound)?;
 
+        let state = TreeState::Replaced.as_str();
+
         let query = UpdateQuery::new(TABLE)
             .with_condition("id", Value::from(old_id as i64))
-            .with_value("state", Value::from("replaced".to_string()))
+            .with_value("state", Value::from(state.to_string()))
             .with_value("replaced_by", Value::from(new_id as i64))
             .with_value("updated_at", Value::from(get_timestamp() as i64))
             .with_value("updated_by", Value::from(user_id as i64));
@@ -379,7 +381,7 @@ impl TreeRepository {
                 user_id,
                 correlation,
                 vec![
-                    Change::text("state", Some(old.state.as_str()), "replaced"),
+                    Change::text("state", Some(old.state.as_str()), state),
                     Change::id("replaced_by", old.replaced_by, new_id),
                 ],
             )
