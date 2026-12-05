@@ -9,6 +9,7 @@ Covers planning, approval, execution in waves, resumption, and the final commit 
 
 ## Hard rules
 
+- Every change uses a written plan file (after approval) and subagent delegation; execute scopes sequentially yourself only when the runtime cannot spawn subagents.
 - Do not write the plan file until the user approves the compact summary. If the user pre-authorized execution, record that approval and proceed.
 - You are the only writer of the plan file. Scope subagents read it; they never edit it.
 - One file has exactly one owner. Never assign the same file or glob to two scopes.
@@ -30,7 +31,6 @@ Choose one from the request.
 - Execute: the user says execute, implement, or continue, and a plan exists.
 - Resume: a plan exists with unchecked steps and the user says continue or resume.
 - Commit-only: the user asks for a commit message or wrap-up. Inspect the diff and produce the message; do not plan or edit.
-- Fast path: a single-file or single-concern change with no shared contract, no docs update, and one obvious verification command.
 
 If Execute or Resume is requested and no plan exists, switch to Plan mode and say so. If a plan has no waves or scopes, infer them in one targeted pass before dispatching.
 
@@ -44,7 +44,7 @@ Apply this before you plan or dispatch a change.
 - Red flag. If the request conflicts with a best practice, a project instruction, or an architectural invariant, say so plainly. Name the rule or risk and offer a concrete counter-proposal. If the user keeps the request, record the objection and their decision under Decisions and Risks.
 - Focus. If the request bundles changes that share no contract and no reason to ship together, propose shipping the cohesive part and filing the rest as follow-up GitHub issues. Record the split under Non-goals, put issue references or working titles in the plan header's `Issues:` line, and offer titles and bodies. Never create an issue unasked; follow the `github-issues` skill when asked.
 
-State each concern once, with a recommendation, then follow the user's decision. Do not stall or repeat it. A red flag or an unrelated change disqualifies the fast path.
+State each concern once, with a recommendation, then follow the user's decision. Do not stall or repeat it.
 
 ## Plan workflow
 
@@ -53,17 +53,6 @@ State each concern once, with a recommendation, then follow the user's decision.
 3. Design the waves. Read `references/plan-format.md`. Create a contract wave first when needed. Assign every file or glob to exactly one scope. Merge scopes whose files intersect or that change the same contract. If partitioning is genuinely ambiguous, ask the user rather than guessing. Name scopes by cohesive ownership: prefer domain or sub-domain names such as `billing`, `search`, `cli`, or `events`; use layer names such as `client`, `server`, or `docs` only when the work is genuinely layer-wide and has no domain boundary. Put tests in the scope that owns the code. Put docs in the owning scope when small, or in a separate docs wave when cross-cutting. Record the key design decisions, alternatives considered, and accepted trade-offs in the plan's Decisions section.
 4. Confirm. Present a compact summary: objective, wave count, scope and file table, dependencies, risks, the advice above, and verification. Ask for explicit approval or revision. Do not treat silence or a vague reply as approval.
 5. Persist. Write the plan to `.agents/plans/plan-<YYYYMMDD-HHMMSS>-<slug>.md` from the repository root. Create the directory if missing. Use the current local time for the timestamp. Record `Status: approved` and `Approved:` in the header. Report the path.
-
-## Fast path
-
-Use it only when all of these are true:
-
-- one file or one cohesive concern;
-- no shared contract, migration, generated file, or lockfile;
-- no documentation change, or a single obvious documentation line;
-- one verification command.
-
-State a three-line plan, get a quick confirmation, implement directly, run the verification, and draft the commit message. Do not create a plan file or subagents. Say that the fast path was used. If any condition changes, switch to the full workflow before editing.
 
 ## Execute workflow
 
