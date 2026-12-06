@@ -22,7 +22,7 @@ class EnglishLocale {
 	}
 
 	public sideSaved(): string {
-		return 'Saved trees';
+		return 'Bookmarks';
 	}
 
 	public sideStats(): string {
@@ -114,7 +114,7 @@ class EnglishLocale {
 	}
 
 	public savedTitle(): string {
-		return 'Saved Trees';
+		return 'Bookmarked trees';
 	}
 
 	public updatesAdded(): string {
@@ -951,7 +951,7 @@ class RussianLocale extends EnglishLocale {
 	}
 
 	public sideSaved(): string {
-		return 'Сохранённые';
+		return 'Закладки';
 	}
 
 	public sideTools(): string {
@@ -1039,7 +1039,7 @@ class RussianLocale extends EnglishLocale {
 	}
 
 	public savedTitle(): string {
-		return 'Сохранённые деревья';
+		return 'Деревья в закладках';
 	}
 
 	public updatesAdded(): string {
@@ -1872,7 +1872,7 @@ class ArmenianLocale extends EnglishLocale {
 	}
 
 	public sideSaved(): string {
-		return 'Պահպանված';
+		return 'Էջանիշեր';
 	}
 
 	public sideTools(): string {
@@ -1952,7 +1952,7 @@ class ArmenianLocale extends EnglishLocale {
 	}
 
 	public savedTitle(): string {
-		return 'Պահպանված ծառեր';
+		return 'Էջանիշված ծառեր';
 	}
 
 	public updatesAdded(): string {

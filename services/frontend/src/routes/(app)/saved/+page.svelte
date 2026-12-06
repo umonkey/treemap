@@ -23,7 +23,7 @@
 	<title>{locale.sideSaved()} — {locale.appTitle()}</title>
 </svelte:head>
 
-<Dialog title={locale.savedTitle()}>
+<Dialog title={locale.savedTitle()} narrow>
 	{#if pageState.loading && pageState.tiles.length === 0}
 		<p>Loading saved trees...</p>
 	{:else if pageState.statusCode === 401}
