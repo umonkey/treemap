@@ -25,14 +25,14 @@ pub struct StreetService {
 }
 
 impl StreetService {
-    pub async fn search(&self, query: &str) -> Result<Vec<String>> {
+    pub async fn search(&self, instance_id: u64, query: &str) -> Result<Vec<String>> {
         let pattern = format!("%{}%", query.trim().to_lowercase());
 
         let rows = self
             .db
             .fetch_sql(
-                "SELECT DISTINCT address FROM trees WHERE state <> 'gone' AND address LIKE ?1 ORDER BY address LIMIT 10",
-                &[Value::from(pattern)],
+                "SELECT DISTINCT address FROM trees WHERE instance_id = ?1 AND state <> 'gone' AND address LIKE ?2 ORDER BY address LIMIT 10",
+                &[Value::from(instance_id as i64), Value::from(pattern)],
             )
             .await?;
 
@@ -45,8 +45,8 @@ impl StreetService {
         Ok(streets)
     }
 
-    pub async fn get_report(&self, street: &str) -> Result<StreetReport> {
-        let trees = self.find_trees(street).await?;
+    pub async fn get_report(&self, instance_id: u64, street: &str) -> Result<StreetReport> {
+        let trees = self.find_trees(instance_id, street).await?;
 
         let by_state = self.by_state.report(&trees)?;
         let by_height = self.by_height.report(&trees)?;
@@ -69,11 +69,11 @@ impl StreetService {
         })
     }
 
-    pub async fn get_trees_on_street(&self, street: &str) -> Result<Vec<Tree>> {
+    pub async fn get_trees_on_street(&self, instance_id: u64, street: &str) -> Result<Vec<Tree>> {
         let mut trees: Vec<Tree> = vec![];
         let substring = street.to_lowercase();
 
-        for tree in self.trees.all().await? {
+        for tree in self.trees.all_by_instance(instance_id).await? {
             if tree.state == TreeState::Error {
                 continue;
             }
@@ -88,11 +88,11 @@ impl StreetService {
         Ok(trees)
     }
 
-    async fn find_trees(&self, street: &str) -> Result<Vec<Tree>> {
+    async fn find_trees(&self, instance_id: u64, street: &str) -> Result<Vec<Tree>> {
         let mut trees: Vec<Tree> = vec![];
         let substring = street.to_lowercase();
 
-        for tree in self.trees.all().await? {
+        for tree in self.trees.all_by_instance(instance_id).await? {
             if tree.state == TreeState::Replaced || tree.state == TreeState::Error {
                 continue;
             }
@@ -168,7 +168,7 @@ mod tests {
             .expect("Error adding tree.");
 
         let streets = service
-            .search(" northern ")
+            .search(1, " northern ")
             .await
             .expect("Error finding streets.");
 

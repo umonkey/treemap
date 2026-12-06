@@ -173,8 +173,12 @@ impl PanoramaDispatcher {
         }
 
         if succeeded {
-            self.add_system_comment(panorama_id, "Processing finished successfully.")
-                .await;
+            self.add_system_comment(
+                panorama.instance_id,
+                panorama_id,
+                "Processing finished successfully.",
+            )
+            .await;
             self.service.schedule_stats_refresh(panorama_id).await?;
         }
 
@@ -195,10 +199,16 @@ impl PanoramaDispatcher {
     /// Records the outcome of a processing run on the panorama thread.
     ///
     /// Best-effort: a failed insert is logged and never changes the job result.
-    async fn add_system_comment(&self, panorama_id: u64, message: &str) {
+    async fn add_system_comment(&self, instance_id: u64, panorama_id: u64, message: &str) {
         if let Err(e) = self
             .comments
-            .add_comment(CommentEntity::Panorama, panorama_id, None, message)
+            .add_comment(
+                instance_id,
+                CommentEntity::Panorama,
+                panorama_id,
+                None,
+                message,
+            )
             .await
         {
             log::error!("Failed to add system comment to panorama {panorama_id}: {e}");
@@ -361,6 +371,7 @@ impl PanoramaDispatcher {
                             );
                         } else {
                             self.add_system_comment(
+                                panorama.instance_id,
                                 panorama.id,
                                 &format!("Processing failed: {msg}"),
                             )

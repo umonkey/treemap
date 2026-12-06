@@ -6,9 +6,10 @@ use serde::Serialize;
 const ALERT_CREATE_PERMISSION: &str = "alert:create";
 const ALERT_MANAGE_PERMISSION: &str = "alert:manage";
 
-#[derive(Clone, Debug, Default, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub struct Alert {
     pub id: u64,
+    pub instance_id: u64,
     pub created_at: u64,
     pub created_by: u64,
     pub chat_id: Option<i64>,
@@ -25,10 +26,34 @@ pub struct Alert {
     pub ping_at: Option<u64>,
 }
 
+impl Default for Alert {
+    fn default() -> Self {
+        Self {
+            id: 0,
+            instance_id: 1,
+            created_at: 0,
+            created_by: 0,
+            chat_id: None,
+            message_id: None,
+            username: None,
+            language_code: None,
+            lat: None,
+            lon: None,
+            description: None,
+            status: String::new(),
+            response_text: None,
+            responded_at: None,
+            reported_at: None,
+            ping_at: None,
+        }
+    }
+}
+
 impl Alert {
     pub fn from_attributes(attributes: &Attributes) -> Result<Self> {
         Ok(Self {
             id: attributes.require_u64("id")?,
+            instance_id: attributes.require_u64("instance_id")?,
             created_at: attributes.require_u64("created_at")?,
             created_by: attributes.require_u64("created_by")?,
             chat_id: attributes.get_i64("chat_id")?,
@@ -50,6 +75,10 @@ impl Alert {
     pub fn to_attributes(&self) -> Attributes {
         Attributes::from(&[
             ("id".to_string(), Value::from(self.id as i64)),
+            (
+                "instance_id".to_string(),
+                Value::from(self.instance_id as i64),
+            ),
             (
                 "created_at".to_string(),
                 Value::from(self.created_at as i64),

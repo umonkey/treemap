@@ -77,6 +77,7 @@ impl<'de> Deserialize<'de> for WaterStatus {
 #[derive(Clone, Debug, Serialize)]
 pub struct WaterSource {
     pub id: u64,
+    pub instance_id: u64,
     pub created_at: u64,
     pub created_by: u64,
     pub updated_at: u64,
@@ -89,6 +90,7 @@ impl WaterSource {
     pub fn from_attributes(attributes: &Attributes) -> Result<Self> {
         Ok(Self {
             id: attributes.require_u64("id")?,
+            instance_id: attributes.require_u64("instance_id")?,
             created_at: attributes.require_u64("created_at")?,
             created_by: attributes.require_u64("created_by")?,
             updated_at: attributes.require_u64("updated_at")?,
@@ -101,6 +103,10 @@ impl WaterSource {
     pub fn to_attributes(&self) -> Attributes {
         Attributes::from(&[
             ("id".to_string(), Value::from(self.id as i64)),
+            (
+                "instance_id".to_string(),
+                Value::from(self.instance_id as i64),
+            ),
             (
                 "created_at".to_string(),
                 Value::from(self.created_at as i64),

@@ -2,13 +2,15 @@ use super::repository::CommentRepository;
 use crate::domain::comment::{Comment, CommentEntity};
 use crate::domain::tree::TreeRepository;
 use crate::domain::user::UserRepository;
+use crate::infra::database::{Database, Value};
 use crate::services::{Context, Injectable};
-use crate::types::Result;
+use crate::types::{Error, Result};
 use crate::utils::{get_timestamp, get_unique_id};
 use log::info;
 use std::sync::Arc;
 
 pub struct CommentService {
+    db: Arc<Database>,
     comments: Arc<CommentRepository>,
     trees: Arc<TreeRepository>,
     users: Arc<UserRepository>,
@@ -17,19 +19,27 @@ pub struct CommentService {
 impl CommentService {
     pub async fn get_comments(
         &self,
+        instance_id: u64,
         entity_type: CommentEntity,
         entity_id: u64,
     ) -> Result<Vec<Comment>> {
+        self.verify_entity_instance(entity_type, entity_id, instance_id)
+            .await?;
+
         self.comments.find_by_entity(entity_type, entity_id).await
     }
 
     pub async fn add_comment(
         &self,
+        instance_id: u64,
         entity_type: CommentEntity,
         entity_id: u64,
         user_id: Option<u64>,
         message: &str,
     ) -> Result<Comment> {
+        self.verify_entity_instance(entity_type, entity_id, instance_id)
+            .await?;
+
         let id = get_unique_id()?;
         let now = get_timestamp();
 
@@ -64,8 +74,8 @@ impl CommentService {
         Ok(comment)
     }
 
-    pub async fn get_new(&self, limit: u64) -> Result<Vec<Comment>> {
-        self.comments.find_recent(limit).await
+    pub async fn get_new(&self, instance_id: u64, limit: u64) -> Result<Vec<Comment>> {
+        self.comments.find_recent(instance_id, limit).await
     }
 
     pub async fn get_by_author(
@@ -76,11 +86,40 @@ impl CommentService {
     ) -> Result<Vec<Comment>> {
         self.comments.find_by_author(author_id, cursor, limit).await
     }
+
+    async fn verify_entity_instance(
+        &self,
+        entity_type: CommentEntity,
+        entity_id: u64,
+        instance_id: u64,
+    ) -> Result<()> {
+        let (table, not_found) = match entity_type {
+            CommentEntity::Tree => ("trees", Error::TreeNotFound),
+            CommentEntity::Panorama => ("panoramas", Error::PanoramaNotFound),
+        };
+
+        let sql = format!("SELECT instance_id FROM `{table}` WHERE id = ?");
+        let rows = self
+            .db
+            .fetch_sql(&sql, &[Value::from(entity_id as i64)])
+            .await?;
+
+        let Some(row) = rows.first() else {
+            return Err(not_found);
+        };
+
+        if row.require_u64("instance_id")? != instance_id {
+            return Err(not_found);
+        }
+
+        Ok(())
+    }
 }
 
 impl Injectable for CommentService {
     fn inject(ctx: &dyn Context) -> Result<Self> {
         Ok(Self {
+            db: ctx.database(),
             comments: Arc::new(ctx.build::<CommentRepository>()?),
             trees: Arc::new(ctx.build::<TreeRepository>()?),
             users: Arc::new(ctx.build::<UserRepository>()?),

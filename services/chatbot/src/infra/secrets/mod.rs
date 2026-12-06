@@ -15,6 +15,7 @@ pub enum EnvVar {
     FilesBaseUrl,
     WebsiteUrl,
     ReportRecipients,
+    ChatbotInstanceId,
 }
 
 impl EnvVar {
@@ -30,6 +31,7 @@ impl EnvVar {
             Self::FilesBaseUrl => "FILES_BASE_URL",
             Self::WebsiteUrl => "WEBSITE_URL",
             Self::ReportRecipients => "REPORT_RECIPIENTS",
+            Self::ChatbotInstanceId => "CHATBOT_INSTANCE_ID",
         }
     }
 }
@@ -87,6 +89,14 @@ pub fn get_report_recipients() -> Vec<String> {
         .filter(|s| !s.is_empty())
         .map(ToOwned::to_owned)
         .collect()
+}
+
+/// Reads `CHATBOT_INSTANCE_ID` as a positive integer, defaulting to `1` if unset or invalid.
+pub fn get_instance_id() -> i64 {
+    get_secret(EnvVar::ChatbotInstanceId)
+        .and_then(|s| s.parse::<i64>().ok())
+        .filter(|&id| id > 0)
+        .unwrap_or(1)
 }
 
 #[cfg(test)]

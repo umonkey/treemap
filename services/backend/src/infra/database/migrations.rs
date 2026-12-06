@@ -29,6 +29,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "004-add-files-ai-tags.sql",
         sql: include_str!("../../../dev/migrations/004-add-files-ai-tags.sql"),
     },
+    Migration {
+        version: 5,
+        name: "005-add-instance-id.sql",
+        sql: include_str!("../../../dev/migrations/005-add-instance-id.sql"),
+    },
 ];
 
 /// Runs any pending SQLite migrations using `PRAGMA user_version`.
@@ -228,5 +233,65 @@ mod tests {
             .await
             .expect("check dropped table");
         assert!(rows.next().await.expect("row").is_none());
+    }
+
+    #[tokio::test]
+    async fn test_migration_005_backfills_non_empty_journal_entries_and_preserves_trigger() {
+        let path = SqliteDatabase::get_temporary_path().expect("temporary database path");
+        let db = Builder::new_local(&path).build().await.expect("db");
+        let conn = db.connect().expect("conn");
+
+        apply_migrations(&conn, &MIGRATIONS[..4])
+            .await
+            .expect("apply migrations 1..=4");
+
+        conn.execute(
+            "INSERT INTO instances (id, domain, name, email) VALUES (42, 'yerevan.treemaps.app', 'Yerevan', 'info@treemaps.app');",
+            params_from_iter(std::iter::empty::<Value>()),
+        )
+        .await
+        .expect("insert primary instance");
+
+        conn.execute(
+            "INSERT INTO journal_entries (id, entity_kind, entity_id, action, occurred_at, actor_id, source, correlation_id, changes)
+             VALUES (1, 'tree', '100', 'create', 1700000000, 1, 'api', NULL, '{}');",
+            params_from_iter(std::iter::empty::<Value>()),
+        )
+        .await
+        .expect("insert journal entry before migration 5");
+
+        run_migrations(&conn)
+            .await
+            .expect("apply migration 5 on non-empty journal_entries");
+
+        assert_eq!(
+            read_user_version(&conn).await.expect("migrated version"),
+            MIGRATIONS.len() as u32
+        );
+
+        let mut rows = conn
+            .query(
+                "SELECT instance_id FROM journal_entries WHERE id = 1;",
+                params_from_iter(std::iter::empty::<Value>()),
+            )
+            .await
+            .expect("query backfilled journal entry");
+
+        let row = rows.next().await.expect("row").expect("journal entry row");
+        let instance_id: i64 = row.get(0).expect("instance_id");
+        assert_eq!(instance_id, 42);
+
+        let err = conn
+            .execute(
+                "UPDATE journal_entries SET action = 'update' WHERE id = 1;",
+                params_from_iter(std::iter::empty::<Value>()),
+            )
+            .await
+            .expect_err("journal_entries_no_update trigger must remain active");
+
+        assert!(
+            err.to_string().contains("journal_entries is append-only"),
+            "unexpected error: {err}"
+        );
     }
 }

@@ -23,6 +23,7 @@ impl AlertFileService {
     /// Create a web alert and attach the caller's files.
     pub async fn create_alert(
         &self,
+        instance_id: u64,
         user_id: u64,
         lat: f64,
         lon: f64,
@@ -68,7 +69,7 @@ impl AlertFileService {
         for file_id in &file_ids {
             let file = self.files.get(*file_id).await?.ok_or(Error::FileNotFound)?;
 
-            if file.is_deleted() {
+            if file.is_deleted() || file.instance_id != instance_id {
                 return Err(Error::FileNotFound);
             }
 
@@ -77,7 +78,10 @@ impl AlertFileService {
             }
         }
 
-        let alert = self.alerts.create(user_id, lat, lon, &description).await?;
+        let alert = self
+            .alerts
+            .create(instance_id, user_id, lat, lon, &description)
+            .await?;
 
         for file_id in &file_ids {
             self.alert_files
@@ -101,14 +105,29 @@ impl AlertFileService {
     }
 
     /// Return public URLs for the visible files attached to an alert.
-    pub async fn get_urls(&self, alert_id: u64, base_url: &str) -> Result<Vec<String>> {
+    pub async fn get_urls(
+        &self,
+        instance_id: u64,
+        alert_id: u64,
+        base_url: &str,
+    ) -> Result<Vec<String>> {
+        let alert = self
+            .alerts
+            .get(alert_id)
+            .await?
+            .ok_or(Error::AlertNotFound)?;
+
+        if alert.instance_id != instance_id {
+            return Err(Error::AlertNotFound);
+        }
+
         let links = self.alert_files.find_by_alert(alert_id).await?;
 
         let mut urls = Vec::new();
 
         for link in links {
             if let Some(details) = self.files.get_details(link.file_id).await? {
-                if !details.is_listable() {
+                if !details.is_listable() || details.file.instance_id != instance_id {
                     continue;
                 }
 

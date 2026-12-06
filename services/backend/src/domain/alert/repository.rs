@@ -19,17 +19,19 @@ impl AlertRepository {
 
     pub async fn create(
         &self,
+        instance_id: u64,
         user_id: u64,
         lat: f64,
         lon: f64,
         description: &str,
     ) -> Result<Alert> {
         let sql = format!(
-            "INSERT INTO `{}` (created_at, created_by, lat, lon, description, status) VALUES (?, ?, ?, ?, ?, 'new') RETURNING *",
+            "INSERT INTO `{}` (instance_id, created_at, created_by, lat, lon, description, status) VALUES (?, ?, ?, ?, ?, ?, 'new') RETURNING *",
             TABLE
         );
 
         let params = &[
+            Value::from(instance_id as i64),
             Value::from(get_timestamp() as i64),
             Value::from(user_id as i64),
             Value::from(lat),
@@ -56,26 +58,30 @@ impl AlertRepository {
         Ok(())
     }
 
-    pub async fn get_active(&self, days: u64) -> Result<Vec<Alert>> {
+    pub async fn get_active(&self, instance_id: u64, days: u64) -> Result<Vec<Alert>> {
         let now = get_timestamp();
         let since = now.saturating_sub(days * 24 * 60 * 60);
 
         let sql = format!(
-            "SELECT * FROM `{}` WHERE created_at >= ? AND lat IS NOT NULL AND lon IS NOT NULL",
+            "SELECT * FROM `{}` WHERE instance_id = ? AND created_at >= ? AND lat IS NOT NULL AND lon IS NOT NULL",
             TABLE
         );
-        let params = &[Value::from(since as i64)];
+        let params = &[Value::from(instance_id as i64), Value::from(since as i64)];
 
         self.fetch(&sql, params).await
     }
 
-    pub async fn get_recent(&self, limit: u64) -> Result<Vec<Alert>> {
+    pub async fn get_recent(&self, instance_id: u64, limit: u64) -> Result<Vec<Alert>> {
         let sql = format!(
-            "SELECT * FROM `{}` ORDER BY created_at DESC, id DESC LIMIT ?",
+            "SELECT * FROM `{}` WHERE instance_id = ? ORDER BY created_at DESC, id DESC LIMIT ?",
             TABLE
         );
 
-        self.fetch(&sql, &[Value::from(limit as i64)]).await
+        self.fetch(
+            &sql,
+            &[Value::from(instance_id as i64), Value::from(limit as i64)],
+        )
+        .await
     }
 
     pub async fn get_filtered(

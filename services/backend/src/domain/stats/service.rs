@@ -9,12 +9,12 @@ pub struct StatsService {
 }
 
 impl StatsService {
-    pub async fn count_trees_by_state(&self) -> Result<Vec<StateStatsResponse>> {
+    pub async fn count_trees_by_state(&self, instance_id: u64) -> Result<Vec<StateStatsResponse>> {
         let rows = self
             .db
             .fetch_sql(
-                "SELECT state, COUNT(1) AS cnt FROM trees WHERE state IS NOT NULL AND state <> 'gone' AND state <> 'replaced' AND state <> 'stump' GROUP BY state ORDER BY cnt DESC",
-                &[],
+                "SELECT state, COUNT(1) AS cnt FROM trees WHERE instance_id = ?1 AND state IS NOT NULL AND state <> 'gone' AND state <> 'replaced' AND state <> 'stump' GROUP BY state ORDER BY cnt DESC",
+                &[Value::from(instance_id as i64)],
             )
             .await?;
 
@@ -29,12 +29,12 @@ impl StatsService {
         Ok(res)
     }
 
-    pub async fn get_top_streets(&self) -> Result<Vec<StreetStatsResponse>> {
+    pub async fn get_top_streets(&self, instance_id: u64) -> Result<Vec<StreetStatsResponse>> {
         let rows = self
             .db
             .fetch_sql(
-                "SELECT address, COUNT(1) AS cnt FROM trees WHERE state <> 'gone' AND state <> 'replaced' AND state <> 'stump' AND address IS NOT NULL GROUP BY LOWER(address) ORDER BY cnt DESC, LOWER(address) LIMIT ?1",
-                &[Value::from(1000u64)],
+                "SELECT address, COUNT(1) AS cnt FROM trees WHERE instance_id = ?1 AND state <> 'gone' AND state <> 'replaced' AND state <> 'stump' AND address IS NOT NULL GROUP BY LOWER(address) ORDER BY cnt DESC, LOWER(address) LIMIT ?2",
+                &[Value::from(instance_id as i64), Value::from(1000u64)],
             )
             .await?;
 
@@ -109,7 +109,7 @@ mod tests {
             .expect("Error adding tree.");
 
         let res = service
-            .count_trees_by_state()
+            .count_trees_by_state(1)
             .await
             .expect("Error getting stats.");
 
@@ -147,7 +147,7 @@ mod tests {
             .expect("Error adding tree.");
 
         let res = service
-            .get_top_streets()
+            .get_top_streets(1)
             .await
             .expect("Error getting stats.");
 

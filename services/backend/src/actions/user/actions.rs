@@ -9,8 +9,8 @@ use crate::domain::file::FileService;
 use crate::domain::heatmap::HeatmapService;
 use crate::domain::iam::IamService;
 use crate::domain::journal::JournalService;
-use crate::domain::user::{UserService, UserUpdate};
-use crate::services::app::{RequirePermission, UserManage};
+use crate::domain::user::{User, UserService, UserUpdate};
+use crate::services::app::{CurrentInstance, RequirePermission, UserManage};
 use crate::services::comment_loader::{CommentList, CommentLoader};
 use crate::services::history_loader::UserHistoryList;
 use crate::services::Injected;
@@ -28,13 +28,28 @@ pub struct PathInfo {
     pub id: u64,
 }
 
+async fn require_instance_user(
+    user_service: &UserService,
+    user_id: u64,
+    instance_id: u64,
+) -> Result<User> {
+    let user = user_service.get_user(user_id).await?;
+
+    if user.instance_id != instance_id {
+        return Err(Error::UserNotFound);
+    }
+
+    Ok(user)
+}
+
 #[get("")]
 pub async fn get_users(
     _user: RequirePermission<UserManage>,
+    instance: CurrentInstance,
     user_service: Injected<UserService>,
     iam_service: Injected<IamService>,
 ) -> Result<Json<UserList>> {
-    let users = user_service.list().await?;
+    let users = user_service.list(instance.id).await?;
     let mut records = Vec::new();
 
     for user in users {
@@ -47,11 +62,12 @@ pub async fn get_users(
 
 #[get("/{id}")]
 pub async fn get_user(
+    instance: CurrentInstance,
     user_service: Injected<UserService>,
     iam_service: Injected<IamService>,
     path: Path<PathInfo>,
 ) -> Result<Json<UserReadWithRights>> {
-    let user = user_service.get_user(path.id).await?;
+    let user = require_instance_user(&user_service, path.id, instance.id).await?;
     let rights = iam_service.get_user_rights(path.id).await?;
 
     Ok(Json(UserReadWithRights::from_domain(user, rights)))
@@ -59,19 +75,25 @@ pub async fn get_user(
 
 #[get("/{id}/heatmap")]
 pub async fn get_user_heatmap(
+    instance: CurrentInstance,
+    user_service: Injected<UserService>,
     heatmap_service: Injected<HeatmapService>,
     path: Path<PathInfo>,
 ) -> Result<Json<HeatmapList>> {
+    require_instance_user(&user_service, path.id, instance.id).await?;
     let heatmap = heatmap_service.get_user(path.id).await?;
     Ok(Json(HeatmapList { heatmap }))
 }
 
 #[get("/{id}/files")]
 pub async fn get_user_files(
+    instance: CurrentInstance,
+    user_service: Injected<UserService>,
     path: Path<PathInfo>,
     query: Query<PaginationQuery>,
     file_service: Injected<FileService>,
 ) -> Result<Json<FileList>> {
+    require_instance_user(&user_service, path.id, instance.id).await?;
     let cursor = parse_pair_cursor(query.cursor.as_deref())?;
     let limit = query.clamped_limit(DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
     let mut items = file_service
@@ -97,11 +119,14 @@ pub async fn get_user_files(
 
 #[get("/{id}/comments")]
 pub async fn get_user_comments(
+    instance: CurrentInstance,
+    user_service: Injected<UserService>,
     path: Path<PathInfo>,
     query: Query<PaginationQuery>,
     comment_service: Injected<CommentService>,
     loader: Injected<CommentLoader>,
 ) -> Result<Json<CommentList>> {
+    require_instance_user(&user_service, path.id, instance.id).await?;
     let cursor = parse_pair_cursor(query.cursor.as_deref())?;
     let limit = query.clamped_limit(DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
     let mut comments = comment_service
@@ -156,10 +181,12 @@ async fn load_user_history(
 #[put("/{id}")]
 pub async fn update_user_action(
     _user: RequirePermission<UserManage>,
+    instance: CurrentInstance,
     user_service: Injected<UserService>,
     path: Path<PathInfo>,
     body: Json<UserUpdate>,
 ) -> Result<HttpResponse> {
+    require_instance_user(&user_service, path.id, instance.id).await?;
     user_service.update_user(path.id, body.into_inner()).await?;
 
     Ok(HttpResponse::NoContent().finish())

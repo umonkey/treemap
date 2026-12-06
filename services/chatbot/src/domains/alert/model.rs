@@ -45,6 +45,7 @@ impl FromStr for AlertStatus {
 #[allow(dead_code)]
 pub struct Alert {
     pub id: i64,
+    pub instance_id: i64,
     pub created_at: i64,
     pub created_by: i64,
     pub chat_id: Option<i64>,
@@ -64,6 +65,7 @@ pub struct Alert {
 /// Fields supplied when a citizen starts or continues an alert draft.
 #[derive(Clone, Debug)]
 pub struct NewAlert {
+    pub instance_id: i64,
     pub user_id: i64,
     pub chat_id: i64,
     pub message_id: Option<i32>,
@@ -94,6 +96,7 @@ mod tests {
     fn test_is_complete() {
         let mut alert = Alert {
             id: 1,
+            instance_id: 1,
             created_at: 1000,
             created_by: 123,
             chat_id: Some(123),

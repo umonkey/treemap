@@ -2,7 +2,8 @@ use super::schemas::{SetTagPayload, TagValueList, TreeIdList, TreeTagList, TreeT
 use super::PathInfo;
 use crate::actions::pagination::{parse_u64_cursor, take_page_with_has_more, PaginationQuery};
 use crate::domain::tag::TreeTagService;
-use crate::services::app::{RequirePermission, TreeTag};
+use crate::domain::tree::TreeService;
+use crate::services::app::{CurrentInstance, RequirePermission, TreeTag};
 use crate::services::Injected;
 use crate::types::Result;
 use actix_web::web::{Json, Path, Query};
@@ -25,9 +26,15 @@ pub struct TagKeyPath {
 
 #[get("/{id:\\d+}/tags")]
 pub async fn get_tree_tags_action(
+    instance: CurrentInstance,
     path: Path<PathInfo>,
+    tree_service: Injected<TreeService>,
     service: Injected<TreeTagService>,
 ) -> Result<Json<TreeTagList>> {
+    tree_service
+        .get_tree_for_instance(path.id, instance.id)
+        .await?;
+
     let tags = service.list(path.id).await?;
 
     Ok(Json(TreeTagList::from_tags(&tags)))
@@ -90,10 +97,16 @@ async fn untagged(
 #[put("/{id:\\d+}/tags/{name}")]
 pub async fn set_tree_tag_action(
     _user: RequirePermission<TreeTag>,
+    instance: CurrentInstance,
     path: Path<TagPath>,
     payload: Json<SetTagPayload>,
+    tree_service: Injected<TreeService>,
     service: Injected<TreeTagService>,
 ) -> Result<Json<TreeTagRead>> {
+    tree_service
+        .get_tree_for_instance(path.id, instance.id)
+        .await?;
+
     let tag = service
         .set(path.id, &path.name, &payload.value, *_user)
         .await?;
@@ -104,9 +117,15 @@ pub async fn set_tree_tag_action(
 #[delete("/{id:\\d+}/tags/{name}")]
 pub async fn delete_tree_tag_action(
     _user: RequirePermission<TreeTag>,
+    instance: CurrentInstance,
     path: Path<TagPath>,
+    tree_service: Injected<TreeService>,
     service: Injected<TreeTagService>,
 ) -> Result<HttpResponse> {
+    tree_service
+        .get_tree_for_instance(path.id, instance.id)
+        .await?;
+
     service.remove(path.id, &path.name).await?;
 
     Ok(HttpResponse::NoContent().finish())

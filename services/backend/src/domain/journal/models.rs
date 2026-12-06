@@ -155,6 +155,7 @@ impl Change {
 #[derive(Clone, Debug)]
 pub struct JournalEntry {
     pub id: u64,
+    pub instance_id: u64,
     pub entity_kind: EntityKind,
     pub entity_id: u64,
     pub action: Action,
@@ -199,6 +200,7 @@ impl JournalEntry {
 
         Ok(Self {
             id: attributes.require_u64("id")?,
+            instance_id: attributes.require_u64("instance_id")?,
             entity_kind,
             entity_id,
             action,

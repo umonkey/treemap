@@ -20,6 +20,7 @@ impl AlertService {
     /// Replace the description of an alert the user is allowed to edit.
     pub async fn update_description(
         &self,
+        instance_id: u64,
         alert_id: u64,
         user_id: u64,
         description: &str,
@@ -29,6 +30,10 @@ impl AlertService {
             .get(alert_id)
             .await?
             .ok_or(Error::AlertNotFound)?;
+
+        if alert.instance_id != instance_id {
+            return Err(Error::AlertNotFound);
+        }
 
         let rights = self.iam.get_user_rights(user_id).await?;
 

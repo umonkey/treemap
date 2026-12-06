@@ -15,14 +15,18 @@ pub struct HeatmapService {
 
 impl HeatmapService {
     /// Counts one journal entry per event, across every entity kind and action.
-    pub async fn get_total(&self) -> Result<Vec<HeatmapItem>> {
+    pub async fn get_total(&self, instance_id: u64) -> Result<Vec<HeatmapItem>> {
         let (after, before) = Self::get_dates();
 
         let rows = self
             .db
             .fetch_sql(
-                "SELECT DATE(occurred_at, 'unixepoch') AS date, COUNT(1) AS count FROM journal_entries WHERE occurred_at >= ?1 AND occurred_at < ?2 GROUP BY date ORDER BY date",
-                &[Value::from(after), Value::from(before)],
+                "SELECT DATE(occurred_at, 'unixepoch') AS date, COUNT(1) AS count FROM journal_entries WHERE instance_id = ?1 AND occurred_at >= ?2 AND occurred_at < ?3 GROUP BY date ORDER BY date",
+                &[
+                    Value::from(instance_id as i64),
+                    Value::from(after),
+                    Value::from(before),
+                ],
             )
             .await?;
 
@@ -190,7 +194,7 @@ mod tests {
         insert_entry(&service.db, 3, "tree", 2, today_ts + 7200, 1).await;
         insert_entry(&service.db, 4, "water_source", 2, today_ts + 7200, 1).await;
 
-        let res = service.get_total().await.expect("Error getting heatmap.");
+        let res = service.get_total(1).await.expect("Error getting heatmap.");
 
         let yesterday_str = DateTime::from_timestamp(yesterday_ts as i64, 0)
             .unwrap()

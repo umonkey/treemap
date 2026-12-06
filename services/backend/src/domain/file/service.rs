@@ -29,6 +29,7 @@ impl FileService {
     /// Create a pending file record and a presigned upload URL.
     pub async fn create_ticket(
         &self,
+        instance_id: u64,
         user_id: u64,
         size: u64,
         content_type: &str,
@@ -50,6 +51,7 @@ impl FileService {
         self.files
             .add(&File {
                 id,
+                instance_id,
                 kind,
                 status: FileStatus::Pending,
                 is_visible: true,
@@ -78,10 +80,10 @@ impl FileService {
     }
 
     /// Mark an upload as complete and enqueue processing.
-    pub async fn finish(&self, user_id: u64, id: u64) -> Result<()> {
+    pub async fn finish(&self, instance_id: u64, user_id: u64, id: u64) -> Result<()> {
         let file = self.files.get(id).await?.ok_or(Error::FileNotFound)?;
 
-        if file.is_deleted() {
+        if file.is_deleted() || file.instance_id != instance_id {
             return Err(Error::FileNotFound);
         }
 
@@ -105,8 +107,14 @@ impl FileService {
         Ok(())
     }
 
-    pub async fn get(&self, id: u64) -> Result<Option<File>> {
-        self.files.get(id).await
+    pub async fn get_in_instance(&self, instance_id: u64, id: u64) -> Result<File> {
+        let file = self.files.get(id).await?.ok_or(Error::FileNotFound)?;
+
+        if file.instance_id != instance_id {
+            return Err(Error::FileNotFound);
+        }
+
+        Ok(file)
     }
 
     pub async fn list_by_user(
@@ -131,10 +139,10 @@ impl FileService {
     }
 
     /// Soft-delete a file owned by the caller.
-    pub async fn delete(&self, user_id: u64, id: u64) -> Result<()> {
+    pub async fn delete(&self, instance_id: u64, user_id: u64, id: u64) -> Result<()> {
         let file = self.files.get(id).await?.ok_or(Error::FileNotFound)?;
 
-        if file.is_deleted() {
+        if file.is_deleted() || file.instance_id != instance_id {
             return Err(Error::FileNotFound);
         }
 
@@ -347,7 +355,7 @@ mod tests {
         let service = setup().await;
 
         let result = service
-            .create_ticket(1, 100, "image/heic", FileKind::Photo)
+            .create_ticket(1, 1, 100, "image/heic", FileKind::Photo)
             .await;
 
         assert!(matches!(result, Err(Error::BadRequestMessage(_))));

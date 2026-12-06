@@ -199,6 +199,24 @@ mod tests {
     async fn test_geojson_routes_match_expected_handlers() {
         let state = Arc::new(AppState::new().await.expect("Error creating app state."));
 
+        state
+            .database()
+            .execute_sql(
+                "INSERT OR REPLACE INTO instances (id, domain, name, email, enabled) VALUES (1, 'example.com', 'Example', 'test@example.com', 1)",
+                &[],
+            )
+            .await
+            .expect("Error seeding test instance.");
+
+        state
+            .database()
+            .execute_sql(
+                "INSERT OR REPLACE INTO panoramas (id, instance_id, storage_key, created_at, created_by, status, title) VALUES (123, 1, '123', 0, 1, 'SUCCESS', 'Test')",
+                &[],
+            )
+            .await
+            .expect("Error seeding test panorama.");
+
         let app = test::init_service(
             App::new()
                 .app_data(web::Data::from(state))
@@ -217,7 +235,10 @@ mod tests {
         ];
 
         for uri in ok_routes {
-            let req = test::TestRequest::get().uri(uri).to_request();
+            let req = test::TestRequest::get()
+                .uri(uri)
+                .insert_header(("Host", "example.com"))
+                .to_request();
             let resp = test::call_service(&app, req).await;
             assert_eq!(resp.status(), StatusCode::OK, "expected 200 for {uri}");
         }
@@ -227,6 +248,7 @@ mod tests {
         // `PanoEdit` and returns 401 when unauthenticated).
         let geo_req = test::TestRequest::get()
             .uri("/api/panoramas/123.geojson")
+            .insert_header(("Host", "example.com"))
             .to_request();
         let geo_resp = test::call_service(&app, geo_req).await;
         assert_ne!(
@@ -237,6 +259,7 @@ mod tests {
 
         let pano_req = test::TestRequest::get()
             .uri("/api/panoramas/123")
+            .insert_header(("Host", "example.com"))
             .to_request();
         let pano_resp = test::call_service(&app, pano_req).await;
         assert_eq!(pano_resp.status(), StatusCode::UNAUTHORIZED);

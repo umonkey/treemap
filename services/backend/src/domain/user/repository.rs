@@ -15,8 +15,9 @@ pub struct UserRepository {
 }
 
 impl UserRepository {
-    pub async fn all(&self) -> Result<Vec<User>> {
+    pub async fn all(&self, instance_id: u64) -> Result<Vec<User>> {
         let query = SelectQuery::new(TABLE)
+            .with_condition("instance_id", Value::from(instance_id as i64))
             .with_order_desc("last_active_at")
             .with_order_desc("id");
         self.query_multiple(query).await
@@ -27,8 +28,10 @@ impl UserRepository {
         self.query_single(query).await
     }
 
-    pub async fn get_by_email(&self, email: &str) -> Result<Option<User>> {
-        let query = SelectQuery::new(TABLE).with_condition("email", Value::from(email.to_string()));
+    pub async fn get_by_email(&self, instance_id: u64, email: &str) -> Result<Option<User>> {
+        let query = SelectQuery::new(TABLE)
+            .with_condition("instance_id", Value::from(instance_id as i64))
+            .with_condition("email", Value::from(email.to_string()));
         self.query_single(query).await
     }
 

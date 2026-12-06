@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Deserialize, Serialize)]
 pub struct AddWaterRequest {
+    pub instance_id: u64,
     pub lat: f64,
     pub lon: f64,
     pub user_id: u64,
@@ -10,6 +11,7 @@ pub struct AddWaterRequest {
 #[derive(Debug, Deserialize, Serialize)]
 pub struct UpdateWaterRequest {
     pub id: u64,
+    pub instance_id: u64,
     pub lat: f64,
     pub lon: f64,
     pub user_id: u64,
