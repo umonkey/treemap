@@ -1,6 +1,6 @@
-//! Access to the `trees_tags` table.
+//! Access to the `tags` table.
 
-use super::models::TreeTag;
+use super::models::Tag;
 use super::MAX_TAGS_PER_TREE;
 use crate::infra::database::{CountQuery, Database, DeleteQuery, SelectQuery, Value};
 use crate::services::{Context, Injectable};
@@ -8,47 +8,57 @@ use crate::types::*;
 use std::collections::HashSet;
 use std::sync::Arc;
 
-const TABLE: &str = "trees_tags";
+const TABLE: &str = "tags";
 
 pub struct TagRepository {
     db: Arc<Database>,
 }
 
 impl TagRepository {
-    /// List the tags of a tree, ordered by key.
-    pub async fn find_by_tree(&self, tree_id: u64) -> Result<Vec<TreeTag>> {
+    /// List the tags of an entity, ordered by key.
+    pub async fn find_by_entity(&self, entity_type: &str, entity_id: u64) -> Result<Vec<Tag>> {
         let query = SelectQuery::new(TABLE)
-            .with_condition("tree_id", Value::from(tree_id))
+            .with_condition("entity_type", Value::from(entity_type))
+            .with_condition("entity_id", Value::from(entity_id))
             .with_order("key");
 
         let records = self.db.get_records(query).await?;
 
-        records.iter().map(TreeTag::from_attributes).collect()
+        records.iter().map(Tag::from_attributes).collect()
     }
 
-    /// List all tags with a given key, across every tree.
-    pub async fn find_by_key(&self, key: &str) -> Result<Vec<TreeTag>> {
-        let query = SelectQuery::new(TABLE).with_condition("key", Value::from(key));
+    /// List all tags with a given key for an entity type.
+    pub async fn find_by_key(&self, entity_type: &str, key: &str) -> Result<Vec<Tag>> {
+        let query = SelectQuery::new(TABLE)
+            .with_condition("entity_type", Value::from(entity_type))
+            .with_condition("key", Value::from(key));
 
         let records = self.db.get_records(query).await?;
 
-        records.iter().map(TreeTag::from_attributes).collect()
+        records.iter().map(Tag::from_attributes).collect()
     }
 
-    /// List `(tree_id, value)` pairs for a key, paged by ascending tree id.
-    pub async fn find_tree_values(
+    /// List `(entity_id, value)` pairs for an entity type and key, paged by ascending entity id.
+    pub async fn find_entity_values(
         &self,
+        entity_type: &str,
         key: &str,
         after: u64,
         limit: u64,
     ) -> Result<Vec<(u64, String)>> {
-        let sql = "SELECT `tree_id`, `value` FROM `trees_tags` WHERE `key` = ? AND `tree_id` > ? ORDER BY `tree_id` LIMIT ?";
-        let params = &[Value::from(key), Value::from(after), Value::from(limit)];
+        let sql = "SELECT `entity_id`, `value` FROM `tags` WHERE `entity_type` = ? AND `key` = ? AND `entity_id` > ? ORDER BY `entity_id` LIMIT ?";
+
+        let params = &[
+            Value::from(entity_type),
+            Value::from(key),
+            Value::from(after),
+            Value::from(limit),
+        ];
 
         let rows = self.db.fetch_sql(sql, params).await?;
 
         rows.iter()
-            .map(|row| Ok((row.require_u64("tree_id")?, row.require_string("value")?)))
+            .map(|row| Ok((row.require_u64("entity_id")?, row.require_string("value")?)))
             .collect()
     }
 
@@ -59,7 +69,7 @@ impl TagRepository {
         after: u64,
         limit: u64,
     ) -> Result<Vec<u64>> {
-        let sql = "SELECT `id` FROM `trees` WHERE `id` > ? AND NOT EXISTS (SELECT 1 FROM `trees_tags` tt WHERE tt.`tree_id` = `trees`.`id` AND tt.`key` = ?) ORDER BY `id` LIMIT ?";
+        let sql = "SELECT `id` FROM `trees` WHERE `id` > ? AND NOT EXISTS (SELECT 1 FROM `tags` tt WHERE tt.`entity_type` = 'tree' AND tt.`entity_id` = `trees`.`id` AND tt.`key` = ?) ORDER BY `id` LIMIT ?";
         let params = &[Value::from(after), Value::from(key), Value::from(limit)];
 
         let rows = self.db.fetch_sql(sql, params).await?;
@@ -67,24 +77,28 @@ impl TagRepository {
         rows.iter().map(|row| row.require_u64("id")).collect()
     }
 
-    pub async fn count(&self, tree_id: u64) -> Result<u64> {
-        let query = CountQuery::new(TABLE).with_condition("tree_id", Value::from(tree_id));
+    pub async fn count(&self, entity_type: &str, entity_id: u64) -> Result<u64> {
+        let query = CountQuery::new(TABLE)
+            .with_condition("entity_type", Value::from(entity_type))
+            .with_condition("entity_id", Value::from(entity_id));
 
         self.db.count(query).await
     }
 
     /// Insert a tag, or replace the value of an existing key. The original
-    /// `added_at` and `added_by` are preserved on conflict.
-    pub async fn upsert(&self, tag: &TreeTag) -> Result<()> {
-        let sql = "INSERT INTO `trees_tags` (`tree_id`, `key`, `value`, `added_at`, `added_by`) \
-                   VALUES (?, ?, ?, ?, ?) \
-                   ON CONFLICT(`tree_id`, `key`) DO UPDATE SET `value` = excluded.`value`";
+    /// `instance_id`, `added_at`, and `added_by` are preserved on conflict.
+    pub async fn upsert(&self, tag: &Tag) -> Result<()> {
+        let sql = "INSERT INTO `tags` (`entity_type`, `entity_id`, `instance_id`, `key`, `value`, `added_at`, `added_by`) \
+                   VALUES (?, ?, ?, ?, ?, ?, ?) \
+                   ON CONFLICT(`entity_type`, `entity_id`, `key`) DO UPDATE SET `value` = excluded.`value`";
 
         self.db
             .execute_sql(
                 sql,
                 &[
-                    Value::from(tag.tree_id),
+                    Value::from(tag.entity_type.as_str()),
+                    Value::from(tag.entity_id),
+                    Value::from(tag.instance_id),
                     Value::from(tag.key.as_str()),
                     Value::from(tag.value.as_str()),
                     Value::from(tag.added_at),
@@ -97,23 +111,24 @@ impl TagRepository {
     }
 
     /// Delete a tag and return the number of affected rows.
-    pub async fn delete(&self, tree_id: u64, key: &str) -> Result<u64> {
+    pub async fn delete(&self, entity_type: &str, entity_id: u64, key: &str) -> Result<u64> {
         let query = DeleteQuery::new(TABLE)
-            .with_condition("tree_id", Value::from(tree_id))
+            .with_condition("entity_type", Value::from(entity_type))
+            .with_condition("entity_id", Value::from(entity_id))
             .with_condition("key", Value::from(key));
 
         self.db.delete(query).await
     }
 
-    /// Move every tag of `from_id` to `to_id` and return the source tags that
-    /// were dropped.
+    /// Move every tag of `from_id` to `to_id` for `entity_type` and return the
+    /// source tags that were dropped.
     ///
     /// A source tag is dropped when the target already has its key or the
     /// target has reached [`MAX_TAGS_PER_TREE`]. On a key collision the
     /// target's value is kept. The source rows are deleted at the end.
-    pub async fn move_all(&self, from_id: u64, to_id: u64) -> Result<Vec<TreeTag>> {
-        let source = self.find_by_tree(from_id).await?;
-        let target = self.find_by_tree(to_id).await?;
+    pub async fn move_all(&self, entity_type: &str, from_id: u64, to_id: u64) -> Result<Vec<Tag>> {
+        let source = self.find_by_entity(entity_type, from_id).await?;
+        let target = self.find_by_entity(entity_type, to_id).await?;
 
         let mut keys: HashSet<String> = target.iter().map(|tag| tag.key.clone()).collect();
         let mut capacity = MAX_TAGS_PER_TREE.saturating_sub(target.len());
@@ -125,7 +140,7 @@ impl TagRepository {
                 continue;
             }
 
-            tag.tree_id = to_id;
+            tag.entity_id = to_id;
             self.upsert(&tag).await?;
             keys.insert(tag.key.clone());
             capacity -= 1;
@@ -133,8 +148,8 @@ impl TagRepository {
 
         self.db
             .execute_sql(
-                "DELETE FROM `trees_tags` WHERE `tree_id` = ?",
-                &[Value::from(from_id)],
+                "DELETE FROM `tags` WHERE `entity_type` = ? AND `entity_id` = ?",
+                &[Value::from(entity_type), Value::from(from_id)],
             )
             .await?;
 
@@ -150,6 +165,7 @@ impl Injectable for TagRepository {
 
 #[cfg(test)]
 mod tests {
+    use super::super::ENTITY_TYPE_TREE;
     use super::*;
     use crate::services::{AppState, ContextExt};
 
@@ -168,9 +184,11 @@ mod tests {
         )
     }
 
-    fn make_tag(tree_id: u64, key: &str, value: &str, added_at: u64, added_by: u64) -> TreeTag {
-        TreeTag {
-            tree_id,
+    fn make_tag(tree_id: u64, key: &str, value: &str, added_at: u64, added_by: u64) -> Tag {
+        Tag {
+            entity_type: ENTITY_TYPE_TREE.to_string(),
+            entity_id: tree_id,
+            instance_id: 1,
             key: key.to_string(),
             value: value.to_string(),
             added_at,
@@ -196,20 +214,25 @@ mod tests {
             .await
             .expect("Error inserting tag.");
 
-        repo.upsert(&make_tag(1, "osm:id", "200", 200, 9))
-            .await
-            .expect("Error updating tag.");
+        let mut updated = make_tag(1, "osm:id", "200", 200, 9);
+        updated.instance_id = 2;
 
-        let tags = repo.find_by_tree(1).await.expect("Error finding tags.");
+        repo.upsert(&updated).await.expect("Error updating tag.");
+
+        let tags = repo
+            .find_by_entity(ENTITY_TYPE_TREE, 1)
+            .await
+            .expect("Error finding tags.");
 
         assert_eq!(tags.len(), 1);
+        assert_eq!(tags[0].instance_id, 1);
         assert_eq!(tags[0].value, "200");
         assert_eq!(tags[0].added_at, 100);
         assert_eq!(tags[0].added_by, 7);
     }
 
     #[tokio::test]
-    async fn test_find_by_tree_is_sorted() {
+    async fn test_find_by_entity_is_sorted() {
         let repo = setup().await;
 
         repo.upsert(&make_tag(1, "osm:z", "1", 1, 1))
@@ -220,7 +243,11 @@ mod tests {
             .await
             .expect("Error inserting tag.");
 
-        let tags = repo.find_by_tree(1).await.expect("Error finding tags.");
+        let tags = repo
+            .find_by_entity(ENTITY_TYPE_TREE, 1)
+            .await
+            .expect("Error finding tags.");
+
         let keys: Vec<&str> = tags.iter().map(|tag| tag.key.as_str()).collect();
 
         assert_eq!(keys, vec!["osm:a", "osm:z"]);
@@ -235,17 +262,21 @@ mod tests {
             .expect("Error inserting tag.");
 
         assert_eq!(
-            repo.delete(1, "osm:id").await.expect("Error deleting tag."),
+            repo.delete(ENTITY_TYPE_TREE, 1, "osm:id")
+                .await
+                .expect("Error deleting tag."),
             1
         );
         assert_eq!(
-            repo.delete(1, "osm:id").await.expect("Error deleting tag."),
+            repo.delete(ENTITY_TYPE_TREE, 1, "osm:id")
+                .await
+                .expect("Error deleting tag."),
             0
         );
     }
 
     #[tokio::test]
-    async fn test_find_tree_values_pages_by_tree_id() {
+    async fn test_find_entity_values_pages_by_entity_id() {
         let repo = setup().await;
 
         for id in 1..=3 {
@@ -259,14 +290,14 @@ mod tests {
         }
 
         let first = repo
-            .find_tree_values("osm:id", 0, 2)
+            .find_entity_values(ENTITY_TYPE_TREE, "osm:id", 0, 2)
             .await
             .expect("Error listing tag values.");
 
         assert_eq!(first, vec![(1, "100".to_string()), (2, "200".to_string())]);
 
         let second = repo
-            .find_tree_values("osm:id", 2, 2)
+            .find_entity_values(ENTITY_TYPE_TREE, "osm:id", 2, 2)
             .await
             .expect("Error listing tag values.");
 
@@ -313,18 +344,25 @@ mod tests {
             .await
             .expect("Error inserting tag.");
 
-        let dropped = repo.move_all(10, 11).await.expect("Error moving tags.");
+        let dropped = repo
+            .move_all(ENTITY_TYPE_TREE, 10, 11)
+            .await
+            .expect("Error moving tags.");
 
         assert_eq!(dropped.len(), 1);
         assert_eq!(dropped[0].key, "osm:id");
         assert_eq!(dropped[0].value, "100");
         assert!(repo
-            .find_by_tree(10)
+            .find_by_entity(ENTITY_TYPE_TREE, 10)
             .await
             .expect("Error finding tags.")
             .is_empty());
 
-        let target = repo.find_by_tree(11).await.expect("Error finding tags.");
+        let target = repo
+            .find_by_entity(ENTITY_TYPE_TREE, 11)
+            .await
+            .expect("Error finding tags.");
+
         assert_eq!(target.len(), 2);
 
         let id = target
@@ -349,12 +387,17 @@ mod tests {
             .await
             .expect("Error inserting tag.");
 
-        let dropped = repo.move_all(21, 20).await.expect("Error moving tags.");
+        let dropped = repo
+            .move_all(ENTITY_TYPE_TREE, 21, 20)
+            .await
+            .expect("Error moving tags.");
 
         assert_eq!(dropped.len(), 1);
         assert_eq!(dropped[0].key, "osm:extra");
         assert_eq!(
-            repo.count(20).await.expect("Error counting tags."),
+            repo.count(ENTITY_TYPE_TREE, 20)
+                .await
+                .expect("Error counting tags."),
             MAX_TAGS_PER_TREE as u64
         );
     }

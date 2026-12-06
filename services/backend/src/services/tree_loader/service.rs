@@ -1,7 +1,7 @@
 use super::schemas::*;
 use crate::actions::file::FileRead;
 use crate::domain::file::{file_url, FileRepository};
-use crate::domain::tag::TagRepository;
+use crate::domain::tag::{TagRepository, ENTITY_TYPE_TREE};
 use crate::domain::tree::Tree;
 use crate::domain::tree_file::TreeFileRepository;
 use crate::domain::user::{User, UserRepository};
@@ -57,7 +57,7 @@ impl TreeLoader {
 
         let user_ids = self.collect_user_ids(tree, &files).await?;
         let users = self.users.get_multiple(&user_ids).await?;
-        let tags = self.tags.find_by_tree(tree.id).await?;
+        let tags = self.tags.find_by_entity(ENTITY_TYPE_TREE, tree.id).await?;
 
         let mut response = SingleTreeResponse::from_tree(tree, &files, &users, &tags);
         response.thumbnail_url = thumbnail_url(&self.base_url(), tree.thumbnail_file_id);

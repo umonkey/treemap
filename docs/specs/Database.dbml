@@ -50,18 +50,21 @@ Table trees {
   }
 }
 
-// Free-form key/value tags per tree: one value per key, keyed by tree.
-// Writes require the tree:tag permission.
-Table trees_tags {
-  tree_id int [not null]
+// Free-form key/value tags per entity: one value per key, keyed by (entity_type, entity_id).
+// Writes require the tree:tag permission for tree entities.
+Table tags {
+  instance_id int [not null, default: 1]
+  entity_type text [not null]
+  entity_id int [not null]
   key text [not null, note: 'Namespaced tag key, e.g. osm:id']
   value text [not null]
   added_at int [not null]
   added_by int [not null]
 
   Indexes {
-    (tree_id, key) [pk]
-    (key, value)
+    (entity_type, entity_id, key) [pk]
+    (entity_type, key, value)
+    (instance_id, entity_type, key, value)
   }
 }
 
@@ -493,8 +496,7 @@ Ref: likes.user_id > users.id
 Ref: observations.created_by > users.id
 Ref: panoramas.created_by > users.id
 
-Ref: trees_tags.tree_id > trees.id
-Ref: trees_tags.added_by > users.id
+Ref: tags.added_by > users.id
 Ref: water_source.created_by > users.id
 Ref: journal_entries.actor_id > users.id [note: 'Logical only; no SQL FK']
 
@@ -527,6 +529,7 @@ Ref: water_source_files.water_source_id > water_source.id
 Ref: water_source_files.file_id > files.id
 Ref: water_source_files.added_by > users.id
 Ref: trees.instance_id > instances.id
+Ref: tags.instance_id > instances.id
 Ref: users.instance_id > instances.id
 Ref: water_source.instance_id > instances.id
 Ref: files.instance_id > instances.id

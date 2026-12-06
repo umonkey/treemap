@@ -34,6 +34,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "005-add-instance-id.sql",
         sql: include_str!("../../../dev/migrations/005-add-instance-id.sql"),
     },
+    Migration {
+        version: 6,
+        name: "006-generalize-tags.sql",
+        sql: include_str!("../../../dev/migrations/006-generalize-tags.sql"),
+    },
 ];
 
 /// Runs any pending SQLite migrations using `PRAGMA user_version`.
@@ -293,5 +298,82 @@ mod tests {
             err.to_string().contains("journal_entries is append-only"),
             "unexpected error: {err}"
         );
+    }
+
+    #[tokio::test]
+    async fn test_migration_006_generalizes_trees_tags_to_tags() {
+        let path = SqliteDatabase::get_temporary_path().expect("temporary database path");
+        let db = Builder::new_local(&path).build().await.expect("db");
+        let conn = db.connect().expect("conn");
+
+        apply_migrations(&conn, &MIGRATIONS[..5])
+            .await
+            .expect("apply migrations 1..=5");
+
+        conn.execute(
+            "INSERT INTO trees (id, instance_id, lat, lon, species, added_at, updated_at, updated_by, added_by)
+             VALUES (124, 2, 40.18, 44.51, 'Quercus', 1700000000, 1700000000, 7, 7);",
+            params_from_iter(std::iter::empty::<Value>()),
+        )
+        .await
+        .expect("insert tree row before migration 6");
+
+        conn.execute(
+            "INSERT INTO trees_tags (tree_id, key, value, added_at, added_by)
+             VALUES
+                 (123, 'osm:id', '456', 1700000000, 7),
+                 (124, 'osm:id', '789', 1700000001, 8);",
+            params_from_iter(std::iter::empty::<Value>()),
+        )
+        .await
+        .expect("insert trees_tags rows before migration 6");
+
+        run_migrations(&conn)
+            .await
+            .expect("apply migration 6 on non-empty trees_tags");
+
+        assert_eq!(
+            read_user_version(&conn).await.expect("migrated version"),
+            MIGRATIONS.len() as u32
+        );
+
+        let mut old_table = conn
+            .query(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'trees_tags';",
+                params_from_iter(std::iter::empty::<Value>()),
+            )
+            .await
+            .expect("check dropped trees_tags");
+        assert!(old_table.next().await.expect("row").is_none());
+
+        let mut rows = conn
+            .query(
+                "SELECT instance_id, entity_type, entity_id, key, value, added_at, added_by
+                 FROM tags
+                 ORDER BY entity_id;",
+                params_from_iter(std::iter::empty::<Value>()),
+            )
+            .await
+            .expect("query migrated tags");
+
+        let orphaned_row = rows.next().await.expect("row").expect("orphaned tag row");
+        assert_eq!(orphaned_row.get::<i64>(0).expect("instance_id"), 1);
+        assert_eq!(orphaned_row.get::<String>(1).expect("entity_type"), "tree");
+        assert_eq!(orphaned_row.get::<i64>(2).expect("entity_id"), 123);
+        assert_eq!(orphaned_row.get::<String>(3).expect("key"), "osm:id");
+        assert_eq!(orphaned_row.get::<String>(4).expect("value"), "456");
+        assert_eq!(orphaned_row.get::<i64>(5).expect("added_at"), 1700000000);
+        assert_eq!(orphaned_row.get::<i64>(6).expect("added_by"), 7);
+
+        let tree_row = rows.next().await.expect("row").expect("tree tag row");
+        assert_eq!(tree_row.get::<i64>(0).expect("instance_id"), 2);
+        assert_eq!(tree_row.get::<String>(1).expect("entity_type"), "tree");
+        assert_eq!(tree_row.get::<i64>(2).expect("entity_id"), 124);
+        assert_eq!(tree_row.get::<String>(3).expect("key"), "osm:id");
+        assert_eq!(tree_row.get::<String>(4).expect("value"), "789");
+        assert_eq!(tree_row.get::<i64>(5).expect("added_at"), 1700000001);
+        assert_eq!(tree_row.get::<i64>(6).expect("added_by"), 8);
+
+        assert!(rows.next().await.expect("no extra rows").is_none());
     }
 }

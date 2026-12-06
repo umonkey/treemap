@@ -1,6 +1,6 @@
 use crate::domain::file::FileRepository;
 use crate::domain::observation::ObservationRepository;
-use crate::domain::tag::TagRepository;
+use crate::domain::tag::{TagRepository, ENTITY_TYPE_TREE};
 use crate::domain::tree::TreeRepository;
 use crate::domain::tree_file::TreeFileRepository;
 use crate::domain::water::WaterRepository;
@@ -30,14 +30,14 @@ pub async fn export_database_command() -> Result<()> {
     let client = ExportClient::new().await?;
 
     let osm_ids: HashMap<u64, u64> = tags
-        .find_by_key("osm:id")
+        .find_by_key(ENTITY_TYPE_TREE, "osm:id")
         .await?
         .iter()
         .filter_map(|tag| {
             tag.value
                 .parse::<u64>()
                 .ok()
-                .map(|osm_id| (tag.tree_id, osm_id))
+                .map(|osm_id| (tag.entity_id, osm_id))
         })
         .collect();
 

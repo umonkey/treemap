@@ -1,4 +1,4 @@
-use crate::domain::tag::TreeTag;
+use crate::domain::tag::Tag;
 use crate::domain::tree::{LatLon, TreeState};
 use serde::{Deserialize, Serialize};
 
@@ -100,8 +100,8 @@ pub struct TreeTagRead {
     pub value: String,
 }
 
-impl From<&TreeTag> for TreeTagRead {
-    fn from(tag: &TreeTag) -> Self {
+impl From<&Tag> for TreeTagRead {
+    fn from(tag: &Tag) -> Self {
         Self {
             key: tag.key.clone(),
             value: tag.value.clone(),
@@ -115,7 +115,7 @@ pub struct TreeTagList {
 }
 
 impl TreeTagList {
-    pub fn from_tags(tags: &[TreeTag]) -> Self {
+    pub fn from_tags(tags: &[Tag]) -> Self {
         Self {
             tags: tags.iter().map(TreeTagRead::from).collect(),
         }

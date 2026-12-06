@@ -3,7 +3,7 @@ use serde::Serialize;
 use crate::actions::file::FileRead;
 use crate::actions::tree::TreeTagRead;
 use crate::actions::user::UserRead;
-use crate::domain::tag::TreeTag;
+use crate::domain::tag::Tag;
 use crate::domain::tree::Tree;
 use crate::domain::user::User;
 
@@ -120,7 +120,7 @@ impl SingleTreeResponse {
         tree: &Tree,
         files: &[FileRead],
         users: &[User],
-        tags: &[TreeTag],
+        tags: &[Tag],
     ) -> SingleTreeResponse {
         let users = users.iter().map(UserRead::from).collect();
         let tags = tags.iter().map(TreeTagRead::from).collect();

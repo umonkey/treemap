@@ -1,6 +1,6 @@
 use super::schemas::*;
 use crate::domain::journal::{Action, Change, EntityKind, JournalService};
-use crate::domain::tag::{TagRepository, TreeTag};
+use crate::domain::tag::{Tag, TagRepository, ENTITY_TYPE_TREE};
 use crate::domain::tree::{Tree, TreeRepository, TreeState};
 use crate::domain::user::UserRepository;
 use crate::infra::database::{Database, Value};
@@ -212,7 +212,7 @@ impl TreeService {
             .await?;
 
         // Move tags; the target keeps its value on a key collision.
-        let dropped = self.tags.move_all(old.id, new.id).await?;
+        let dropped = self.tags.move_all(ENTITY_TYPE_TREE, old.id, new.id).await?;
 
         self.log_dropped_tags(&dropped, new.id).await?;
 
@@ -689,12 +689,16 @@ impl TreeService {
     }
 
     // Log the tags that could not follow the tree replacement.
-    async fn log_dropped_tags(&self, dropped: &[TreeTag], target_id: u64) -> Result<()> {
+    async fn log_dropped_tags(&self, dropped: &[Tag], target_id: u64) -> Result<()> {
         if dropped.is_empty() {
             return Ok(());
         }
 
-        let kept = self.tags.find_by_tree(target_id).await?;
+        let kept = self
+            .tags
+            .find_by_entity(ENTITY_TYPE_TREE, target_id)
+            .await?;
+
         let keys: HashSet<&str> = kept.iter().map(|tag| tag.key.as_str()).collect();
 
         for tag in dropped {
@@ -706,7 +710,7 @@ impl TreeService {
 
             warn!(
                 "Dropped tag '{}' = '{}' from tree {} while replacing with tree {}: {}.",
-                tag.key, tag.value, tag.tree_id, target_id, reason
+                tag.key, tag.value, tag.entity_id, target_id, reason
             );
         }
 
@@ -968,7 +972,7 @@ mod tests {
 
         service
             .db
-            .execute_sql("DELETE FROM trees_tags", &[])
+            .execute_sql("DELETE FROM tags", &[])
             .await
             .expect("Error clearing tags.");
 
@@ -980,7 +984,7 @@ mod tests {
 
         service
             .db
-            .execute_sql("INSERT INTO trees_tags (tree_id, key, value, added_at, added_by) VALUES (4711, 'osm:id', '777', 1, 1)", &[])
+            .execute_sql("INSERT INTO tags (entity_type, entity_id, key, value, added_at, added_by) VALUES ('tree', 4711, 'osm:id', '777', 1, 1)", &[])
             .await
             .expect("Error adding tag.");
 
@@ -1007,14 +1011,14 @@ mod tests {
 
         assert!(service
             .tags
-            .find_by_tree(4711)
+            .find_by_entity(ENTITY_TYPE_TREE, 4711)
             .await
             .expect("Error finding tags.")
             .is_empty());
 
         let tags = service
             .tags
-            .find_by_tree(new_id)
+            .find_by_entity(ENTITY_TYPE_TREE, new_id)
             .await
             .expect("Error finding tags.");
 

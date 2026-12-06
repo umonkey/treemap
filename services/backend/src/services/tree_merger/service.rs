@@ -3,7 +3,7 @@ use crate::domain::comment::CommentRepository;
 use crate::domain::journal::{Action, Change};
 use crate::domain::like::LikeRepository;
 use crate::domain::observation::ObservationRepository;
-use crate::domain::tag::{TagRepository, TreeTag};
+use crate::domain::tag::{Tag, TagRepository, ENTITY_TYPE_TREE};
 use crate::domain::tree::{TreeLocation, TreeRepository, TreeState};
 use crate::domain::tree_file::TreeFileRepository;
 use crate::infra::secrets::{get_secret_parsed, EnvVar};
@@ -269,7 +269,7 @@ impl TreeMergerService {
         self.observations.reassign_all(from.id, to.id).await?;
 
         // Move tags; the target keeps its value on a key collision.
-        let dropped = self.tags.move_all(from.id, to.id).await?;
+        let dropped = self.tags.move_all(ENTITY_TYPE_TREE, from.id, to.id).await?;
 
         self.log_dropped_tags(&dropped, to.id).await?;
 
@@ -287,12 +287,16 @@ impl TreeMergerService {
     }
 
     /// Log the tags that could not follow the merge into the target tree.
-    async fn log_dropped_tags(&self, dropped: &[TreeTag], target_id: u64) -> Result<()> {
+    async fn log_dropped_tags(&self, dropped: &[Tag], target_id: u64) -> Result<()> {
         if dropped.is_empty() {
             return Ok(());
         }
 
-        let kept = self.tags.find_by_tree(target_id).await?;
+        let kept = self
+            .tags
+            .find_by_entity(ENTITY_TYPE_TREE, target_id)
+            .await?;
+
         let keys: HashSet<&str> = kept.iter().map(|tag| tag.key.as_str()).collect();
 
         for tag in dropped {
@@ -304,7 +308,7 @@ impl TreeMergerService {
 
             warn!(
                 "Dropped tag '{}' = '{}' from tree {} while merging into tree {}: {}.",
-                tag.key, tag.value, tag.tree_id, target_id, reason
+                tag.key, tag.value, tag.entity_id, target_id, reason
             );
         }
 
@@ -551,7 +555,7 @@ mod tests {
         let (service, db) = setup().await;
 
         db.execute_sql("DELETE FROM trees", &[]).await.unwrap();
-        db.execute_sql("DELETE FROM trees_tags", &[]).await.unwrap();
+        db.execute_sql("DELETE FROM tags", &[]).await.unwrap();
 
         let target = Tree {
             id: 5,
@@ -573,10 +577,10 @@ mod tests {
         service.trees.add(&source).await.unwrap();
 
         db.execute_sql(
-            "INSERT INTO trees_tags (tree_id, key, value, added_at, added_by) VALUES \
-             (10, 'osm:id', 'source', 1, 1), \
-             (10, 'erp:asset_id', 'A-1', 1, 1), \
-             (5, 'osm:id', 'target', 1, 1)",
+            "INSERT INTO tags (entity_type, entity_id, key, value, added_at, added_by) VALUES \
+             ('tree', 10, 'osm:id', 'source', 1, 1), \
+             ('tree', 10, 'erp:asset_id', 'A-1', 1, 1), \
+             ('tree', 5, 'osm:id', 'target', 1, 1)",
             &[],
         )
         .await
@@ -585,10 +589,19 @@ mod tests {
         service.merge_pair(10, 5).await.unwrap();
 
         // The source lost every tag row.
-        assert!(service.tags.find_by_tree(10).await.unwrap().is_empty());
+        assert!(service
+            .tags
+            .find_by_entity(ENTITY_TYPE_TREE, 10)
+            .await
+            .unwrap()
+            .is_empty());
 
         // The target kept its own value and gained the non-conflicting tag.
-        let tags = service.tags.find_by_tree(5).await.unwrap();
+        let tags = service
+            .tags
+            .find_by_entity(ENTITY_TYPE_TREE, 5)
+            .await
+            .unwrap();
         assert_eq!(tags.len(), 2);
 
         let osm = tags

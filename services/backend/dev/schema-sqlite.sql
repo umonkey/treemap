@@ -45,18 +45,21 @@ CREATE INDEX IF NOT EXISTS trees_images_updated_at ON trees (images_updated_at);
 CREATE INDEX IF NOT EXISTS trees_observations_updated_at ON trees (observations_updated_at);
 
 
--- Free-form tags keyed by tree: one value per key. The `(key, value)` index
--- supports reverse lookups.
-CREATE TABLE IF NOT EXISTS `trees_tags` (
-    `tree_id` INT NOT NULL,
+-- Free-form tags keyed by (entity_type, entity_id): one value per key.
+-- The `(entity_type, key, value)` and `(instance_id, entity_type, key, value)` indexes support reverse lookups.
+CREATE TABLE IF NOT EXISTS `tags` (
+    `instance_id` INT NOT NULL DEFAULT 1,
+    `entity_type` TEXT NOT NULL,
+    `entity_id` INT NOT NULL,
     `key` TEXT NOT NULL,
     `value` TEXT NOT NULL,
     `added_at` INT NOT NULL,
     `added_by` INT NOT NULL,
-    PRIMARY KEY(`tree_id`, `key`)
+    PRIMARY KEY(`entity_type`, `entity_id`, `key`)
 );
 
-CREATE INDEX IF NOT EXISTS `trees_tags_lookup` ON `trees_tags` (`key`, `value`);
+CREATE INDEX IF NOT EXISTS `tags_lookup` ON `tags` (`entity_type`, `key`, `value`);
+CREATE INDEX IF NOT EXISTS `tags_instance_lookup` ON `tags` (`instance_id`, `entity_type`, `key`, `value`);
 
 
 -- Append-only history of changes to tree entities. New tree property changes

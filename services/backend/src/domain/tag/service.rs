@@ -1,9 +1,9 @@
 //! Tag validation and the tree-existence check.
 
-use super::models::TreeTag;
+use super::models::Tag;
 use super::repository::TagRepository;
-use super::MAX_TAGS_PER_TREE;
-use crate::domain::tree::TreeRepository;
+use super::{ENTITY_TYPE_TREE, MAX_TAGS_PER_TREE};
+use crate::domain::tree::{Tree, TreeRepository};
 use crate::services::{Context, Injectable};
 use crate::types::{Error, Result};
 use crate::utils::get_timestamp;
@@ -19,10 +19,10 @@ pub struct TreeTagService {
 }
 
 impl TreeTagService {
-    pub async fn list(&self, tree_id: u64) -> Result<Vec<TreeTag>> {
+    pub async fn list(&self, tree_id: u64) -> Result<Vec<Tag>> {
         self.ensure_tree(tree_id).await?;
 
-        self.tags.find_by_tree(tree_id).await
+        self.tags.find_by_entity(ENTITY_TYPE_TREE, tree_id).await
     }
 
     /// List `(tree_id, value)` pairs for a key, paged by tree id.
@@ -34,7 +34,9 @@ impl TreeTagService {
     ) -> Result<Vec<(u64, String)>> {
         Self::validate_key(key)?;
 
-        self.tags.find_tree_values(key, after, limit).await
+        self.tags
+            .find_entity_values(ENTITY_TYPE_TREE, key, after, limit)
+            .await
     }
 
     /// List the ids of trees without a tag for a key, paged by tree id.
@@ -45,27 +47,31 @@ impl TreeTagService {
     }
 
     /// Insert or overwrite a tag, preserving the provenance of an existing key.
-    pub async fn set(&self, tree_id: u64, key: &str, value: &str, user_id: u64) -> Result<TreeTag> {
+    pub async fn set(&self, tree_id: u64, key: &str, value: &str, user_id: u64) -> Result<Tag> {
         Self::validate_key(key)?;
         Self::validate_value(value)?;
 
-        self.ensure_tree(tree_id).await?;
+        let tree = self.ensure_tree(tree_id).await?;
 
         let existing = self
             .tags
-            .find_by_tree(tree_id)
+            .find_by_entity(ENTITY_TYPE_TREE, tree_id)
             .await?
             .into_iter()
             .find(|tag| tag.key == key);
 
-        if existing.is_none() && self.tags.count(tree_id).await? >= MAX_TAGS_PER_TREE as u64 {
+        if existing.is_none()
+            && self.tags.count(ENTITY_TYPE_TREE, tree_id).await? >= MAX_TAGS_PER_TREE as u64
+        {
             return Err(Error::BadRequestMessage(format!(
                 "A tree can have at most {MAX_TAGS_PER_TREE} tags."
             )));
         }
 
-        let tag = TreeTag {
-            tree_id,
+        let tag = Tag {
+            entity_type: ENTITY_TYPE_TREE.to_string(),
+            entity_id: tree_id,
+            instance_id: tree.instance_id,
             key: key.to_string(),
             value: value.to_string(),
             added_at: existing
@@ -85,15 +91,13 @@ impl TreeTagService {
 
         self.ensure_tree(tree_id).await?;
 
-        self.tags.delete(tree_id, key).await?;
+        self.tags.delete(ENTITY_TYPE_TREE, tree_id, key).await?;
 
         Ok(())
     }
 
-    async fn ensure_tree(&self, tree_id: u64) -> Result<()> {
-        self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
-
-        Ok(())
+    async fn ensure_tree(&self, tree_id: u64) -> Result<Tree> {
+        self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)
     }
 
     fn validate_key(key: &str) -> Result<()> {
@@ -163,14 +167,17 @@ mod tests {
     async fn test_set_and_list() {
         let (_state, service) = setup().await;
 
-        service
+        let created = service
             .set(1, "osm:id", "12345", 7)
             .await
             .expect("Error setting tag.");
 
+        assert_eq!(created.instance_id, 1);
+
         let tags = service.list(1).await.expect("Error listing tags.");
 
         assert_eq!(tags.len(), 1);
+        assert_eq!(tags[0].instance_id, 1);
         assert_eq!(tags[0].key, "osm:id");
         assert_eq!(tags[0].value, "12345");
         assert_eq!(tags[0].added_by, 7);
