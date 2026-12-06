@@ -18,7 +18,11 @@ impl WaterRepository {
         self.query_single(query).await
     }
 
-    pub async fn get_by_bounds(&self, instance_id: u64, bounds: Bounds) -> Result<Vec<WaterSource>> {
+    pub async fn get_by_bounds(
+        &self,
+        instance_id: u64,
+        bounds: Bounds,
+    ) -> Result<Vec<WaterSource>> {
         let query = "SELECT * FROM `water_source` WHERE `instance_id` = ? AND `lat` <= ? AND lat >= ? AND lon <= ? AND lon >= ?";
 
         let params = &[
@@ -32,9 +36,8 @@ impl WaterRepository {
         self.fetch(query, params).await
     }
 
-    pub async fn all(&self, instance_id: u64) -> Result<Vec<WaterSource>> {
-        let query =
-            SelectQuery::new(TABLE).with_condition("instance_id", Value::from(instance_id as i64));
+    pub async fn all(&self) -> Result<Vec<WaterSource>> {
+        let query = SelectQuery::new(TABLE);
         self.query_multiple(query).await
     }
 

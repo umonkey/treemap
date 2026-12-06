@@ -24,7 +24,8 @@ impl TreeRepository {
     }
 
     pub async fn all_by_instance(&self, instance_id: u64) -> Result<Vec<Tree>> {
-        let query = SelectQuery::new(TABLE).with_condition("instance_id", Value::from(instance_id as i64));
+        let query =
+            SelectQuery::new(TABLE).with_condition("instance_id", Value::from(instance_id as i64));
         self.query_multiple(query).await
     }
 
@@ -1169,6 +1170,7 @@ mod tests {
         let entries = [
             JournalEntry {
                 id: 200,
+                instance_id: 1,
                 entity_kind: EntityKind::Tree,
                 entity_id: 42,
                 action: Action::Updated,
@@ -1183,6 +1185,7 @@ mod tests {
             },
             JournalEntry {
                 id: 100,
+                instance_id: 1,
                 entity_kind: EntityKind::Tree,
                 entity_id: 42,
                 action: Action::Updated,
@@ -1251,6 +1254,7 @@ mod tests {
         journal
             .append(&JournalEntry {
                 id: 9000,
+                instance_id: 1,
                 entity_kind: EntityKind::Tree,
                 entity_id: 42,
                 action: Action::Imported,
@@ -1266,6 +1270,7 @@ mod tests {
         journal
             .append(&JournalEntry {
                 id: 1,
+                instance_id: 1,
                 entity_kind: EntityKind::Tree,
                 entity_id: 42,
                 action: Action::Updated,

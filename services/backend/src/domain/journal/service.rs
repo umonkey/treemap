@@ -102,7 +102,13 @@ impl JournalService {
         };
 
         self.entries
-            .list_since(instance_id, Some(kind), cursor.occurred_at, cursor.id, limit)
+            .list_since(
+                instance_id,
+                Some(kind),
+                cursor.occurred_at,
+                cursor.id,
+                limit,
+            )
             .await
     }
 

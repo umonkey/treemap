@@ -227,7 +227,7 @@ mod tests {
             .expect("Error encoding legacy token.");
 
         let legacy_req = TestRequest::default()
-            .app_data(Data::new(state))
+            .app_data(Data::new(state.clone()))
             .insert_header(("Host", "alpha.example.com"))
             .insert_header(("Authorization", format!("Bearer {legacy_token}")))
             .to_http_request();
@@ -271,7 +271,7 @@ mod tests {
         assert_eq!(user_id, 101);
 
         let mismatch_req = TestRequest::default()
-            .app_data(Data::new(state))
+            .app_data(Data::new(state.clone()))
             .insert_header(("Host", "beta.example.com"))
             .insert_header(("Authorization", format!("Bearer {plaintext}")))
             .to_http_request();

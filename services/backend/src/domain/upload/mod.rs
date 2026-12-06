@@ -1,3 +1,3 @@
 mod service;
 
-pub use service::UploadService;
+pub use service::{CreateUploadTicketRequest, UploadService};

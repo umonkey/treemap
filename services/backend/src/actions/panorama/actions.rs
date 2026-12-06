@@ -311,9 +311,7 @@ pub async fn get_panoramas_geo_json_action(
 
     let mut panoramas = Vec::new();
     if query.lines {
-        panoramas = service
-            .get_panoramas_by_bounds(instance.id, bounds)
-            .await?;
+        panoramas = service.get_panoramas_by_bounds(instance.id, bounds).await?;
     }
 
     Ok(crate::responders::geo_json::respond_with_panoramas(

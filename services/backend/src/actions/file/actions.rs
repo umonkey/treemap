@@ -18,9 +18,7 @@ pub async fn get_file_status_action(
     file_service: Injected<FileService>,
     path: Path<PathInfo>,
 ) -> Result<Json<FileStatusResponse>> {
-    let file = file_service
-        .get_in_instance(instance.id, path.id)
-        .await?;
+    let file = file_service.get_in_instance(instance.id, path.id).await?;
 
     Ok(Json(file.into()))
 }

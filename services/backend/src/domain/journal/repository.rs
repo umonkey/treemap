@@ -48,7 +48,11 @@ impl JournalRepository {
         Ok(())
     }
 
-    pub async fn resolve_instance_id(&self, kind: EntityKind, entity_id: u64) -> Result<Option<u64>> {
+    pub async fn resolve_instance_id(
+        &self,
+        kind: EntityKind,
+        entity_id: u64,
+    ) -> Result<Option<u64>> {
         let table = match kind {
             EntityKind::Tree => "trees",
             EntityKind::WaterSource => "water_source",

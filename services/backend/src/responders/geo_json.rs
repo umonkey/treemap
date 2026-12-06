@@ -434,6 +434,7 @@ mod tests {
     fn panorama(id: u64, points_json: Option<&str>) -> Panorama {
         Panorama {
             id,
+            instance_id: 1,
             storage_key: id.to_string(),
             created_at: 0,
             created_by: 0,

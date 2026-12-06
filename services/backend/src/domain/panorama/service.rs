@@ -331,11 +331,7 @@ impl PanoramaService {
         Ok(result)
     }
 
-    pub async fn get_image_metadata(
-        &self,
-        instance_id: u64,
-        id: u64,
-    ) -> Result<PanoramaImageRead> {
+    pub async fn get_image_metadata(&self, instance_id: u64, id: u64) -> Result<PanoramaImageRead> {
         let image = self.repo.get_image(id).await?.ok_or(Error::FileNotFound)?;
         let panorama = self
             .get_panorama_in_instance(instance_id, image.panorama_id)

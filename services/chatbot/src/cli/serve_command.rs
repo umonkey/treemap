@@ -17,16 +17,8 @@ pub async fn serve_command() -> anyhow::Result<()> {
     let trees = Arc::new(TreeRepository::new(Arc::clone(&db)));
     let storage = Arc::new(crate::infra::s3::S3FileStorage::new()?);
 
-    crate::services::chatbot::run(
-        instance_id,
-        bot_token,
-        i18n,
-        alerts,
-        photos,
-        trees,
-        storage,
-    )
-    .await;
+    crate::services::chatbot::run(instance_id, bot_token, i18n, alerts, photos, trees, storage)
+        .await;
 
     Ok(())
 }

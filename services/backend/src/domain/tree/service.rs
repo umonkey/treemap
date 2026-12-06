@@ -94,7 +94,10 @@ impl TreeService {
     ) -> Result<Vec<Tree>> {
         debug!("Going to find trees.");
 
-        let mut trees = self.trees.get_by_bounds(instance_id, request.into()).await?;
+        let mut trees = self
+            .trees
+            .get_by_bounds(instance_id, request.into())
+            .await?;
 
         debug!("Found {} trees.", trees.len());
 
@@ -543,7 +546,9 @@ impl TreeService {
     }
 
     pub async fn get_top_by_height(&self, instance_id: u64) -> Result<Vec<Tree>> {
-        self.trees.get_top_height_by_instance(instance_id, 100).await
+        self.trees
+            .get_top_height_by_instance(instance_id, 100)
+            .await
     }
 
     pub async fn get_top_by_diameter(&self, instance_id: u64) -> Result<Vec<Tree>> {

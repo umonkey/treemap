@@ -122,6 +122,7 @@ mod tests {
         trees
             .add(&Tree {
                 id: 42,
+                instance_id: 1,
                 like_count: 0,
                 ..Default::default()
             })
