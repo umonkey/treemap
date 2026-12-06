@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { config } from '$lib/env';
 	import { locale as appLocale } from '$lib/locale';
 	import PageHeader from '$lib/ui/header/PageHeader.svelte';
 	import { locale } from './lang';
 
-	const endpointUrl = $derived(`https://api.treemaps.app/mcp/${page.url.host}`);
+	const apiBase = config.apiRoot.replace(/\/+$/, '');
+	const endpointUrl = $derived(`${apiBase}/mcp/${page.url.host}`);
 </script>
 
 <svelte:head>

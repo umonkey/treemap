@@ -63,7 +63,7 @@ pub async fn authorization_server_metadata_action(
 
     HttpResponse::Ok().json(AuthorizationServerMetadata {
         issuer: format!("{base}/oauth/{domain}"),
-        authorization_endpoint: format!("https://{domain}/oauth/authorize"),
+        authorization_endpoint: authorization_endpoint_url(&req, &domain),
         token_endpoint: format!("{base}/oauth/token"),
         registration_endpoint: format!("{base}/oauth/register"),
         response_types_supported: vec!["code"],
@@ -474,7 +474,7 @@ mod tests {
         let body: serde_json::Value = test::read_body_json(resp).await;
         assert_eq!(
             body["authorization_endpoint"],
-            json!("https://yerevan.example.com/oauth/authorize")
+            json!("http://yerevan.example.com/oauth/authorize")
         );
 
         // 3. Dynamic client registration

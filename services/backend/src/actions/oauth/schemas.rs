@@ -138,6 +138,28 @@ pub fn api_base_url(req: &HttpRequest) -> String {
     format!("{scheme}://{host}")
 }
 
+pub fn authorization_endpoint_url(req: &HttpRequest, domain: &str) -> String {
+    let info = req.connection_info();
+    let scheme = if info.host().is_empty() {
+        "https"
+    } else {
+        info.scheme()
+    };
+
+    let host_port = info
+        .host()
+        .rsplit_once(':')
+        .filter(|(_, port)| !port.is_empty() && port.chars().all(|c| c.is_ascii_digit()))
+        .map(|(_, port)| port);
+
+    match host_port {
+        Some(port) if !domain.contains(':') => {
+            format!("{scheme}://{domain}:{port}/oauth/authorize")
+        }
+        _ => format!("{scheme}://{domain}/oauth/authorize"),
+    }
+}
+
 pub fn is_valid_redirect_uri(uri: &str) -> bool {
     let Ok(parsed) = Url::parse(uri) else {
         return false;
@@ -208,5 +230,27 @@ mod tests {
             "wrong-verifier-that-is-still-long-enough-43-chars",
             challenge
         ));
+    }
+
+    #[test]
+    fn builds_authorization_endpoint_with_scheme_and_port() {
+        use actix_web::test::TestRequest;
+
+        let local_req = TestRequest::default()
+            .insert_header(("Host", "127.0.0.1:8000"))
+            .to_http_request();
+        assert_eq!(
+            authorization_endpoint_url(&local_req, "localhost"),
+            "http://localhost:8000/oauth/authorize"
+        );
+
+        let prod_req = TestRequest::default()
+            .insert_header(("Host", "api.treemaps.app"))
+            .insert_header(("X-Forwarded-Proto", "https"))
+            .to_http_request();
+        assert_eq!(
+            authorization_endpoint_url(&prod_req, "yerevan.treemaps.app"),
+            "https://yerevan.treemaps.app/oauth/authorize"
+        );
     }
 }
