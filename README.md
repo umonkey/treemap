@@ -76,3 +76,10 @@ We have [a ticket](https://github.com/umonkey/treemap/issues/61) for this, pleas
 - [Paris' Tree Map](https://opendata.paris.fr/explore/dataset/les-arbres/map/)
 
 Know more?  Tell us.
+
+
+## License
+
+This project is licensed under the GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`); see [LICENSE](LICENSE) for the full text.
+
+OpenStreetMap-derived and exported data remains subject to the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).

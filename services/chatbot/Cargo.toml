@@ -3,6 +3,7 @@ name = "chatbot"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.97"
+license = "AGPL-3.0-or-later"
 
 [dependencies]
 teloxide = { version = "0.17", features = ["macros"] }
