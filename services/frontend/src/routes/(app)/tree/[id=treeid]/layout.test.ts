@@ -1,6 +1,7 @@
 import { goto } from '$app/navigation';
 import { getObservations } from '$lib/api/observations';
 import { getTree } from '$lib/api/trees';
+import { showError } from '$lib/errors';
 import { routes } from '$lib/routes';
 import type { IObservation, IResponse, ISingleTree } from '$lib/types';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
@@ -18,9 +19,14 @@ vi.mock('$lib/api/observations', () => ({
 	getObservations: vi.fn()
 }));
 
+vi.mock('$lib/errors', () => ({
+	showError: vi.fn()
+}));
+
 const mockedGoto = vi.mocked(goto);
 const mockedGetTree = vi.mocked(getTree);
 const mockedGetObservations = vi.mocked(getObservations);
+const mockedShowError = vi.mocked(showError);
 
 const makeObservation = (treeId: string): IObservation => ({
 	id: `obs-${treeId}`,
@@ -48,6 +54,7 @@ describe('TreeLayoutState', () => {
 		mockedGoto.mockClear();
 		mockedGetTree.mockReset();
 		mockedGetObservations.mockReset();
+		mockedShowError.mockClear();
 	});
 
 	test('handleClose navigates to the home page', async () => {
@@ -142,5 +149,92 @@ describe('TreeLayoutState', () => {
 		await Promise.resolve();
 
 		expect(logic.observations).toEqual(secondObs);
+	});
+
+	test('reload handles 404 without calling showError', async () => {
+		const error = { code: 'TreeNotFound', description: 'Tree not found' };
+		mockedGetTree.mockResolvedValue({ status: 404, error });
+		mockedGetObservations.mockResolvedValue({ status: 404 });
+
+		const logic = new TreeLayoutState();
+		logic.response = { id: 'old-tree', lat: 40, lon: 44 } as ISingleTree;
+
+		logic.reload('missing-tree');
+
+		await vi.waitFor(() => {
+			expect(logic.loading).toBe(false);
+		});
+
+		expect(logic.statusCode).toBe(404);
+		expect(logic.error).toEqual(error);
+		expect(logic.response).toBeUndefined();
+		expect(mockedShowError).not.toHaveBeenCalled();
+	});
+
+	test('reload handles non-404 errors and calls showError', async () => {
+		const error = { code: 'ServerError', description: 'Internal server error' };
+		mockedGetTree.mockResolvedValue({ status: 500, error });
+		mockedGetObservations.mockResolvedValue({ status: 500 });
+
+		const logic = new TreeLayoutState();
+		logic.reload('tree-1');
+
+		await vi.waitFor(() => {
+			expect(logic.loading).toBe(false);
+		});
+
+		expect(logic.statusCode).toBe(500);
+		expect(logic.error).toEqual(error);
+		expect(logic.response).toBeUndefined();
+		expect(mockedShowError).toHaveBeenCalledOnce();
+		expect(mockedShowError).toHaveBeenCalledWith('Internal server error');
+	});
+
+	test('reload clears previous response and statusCode immediately', () => {
+		mockedGetTree.mockReturnValue(new Promise(() => {}));
+		mockedGetObservations.mockReturnValue(new Promise(() => {}));
+
+		const logic = new TreeLayoutState();
+		logic.response = { id: 'old-tree', lat: 40, lon: 44 } as ISingleTree;
+		logic.statusCode = 200;
+		logic.error = { code: 'OldError', description: 'Old error' };
+
+		logic.reload('tree-2');
+
+		expect(logic.response).toBeUndefined();
+		expect(logic.statusCode).toBeUndefined();
+		expect(logic.error).toBeUndefined();
+		expect(logic.loading).toBe(true);
+	});
+
+	test('reload ignores stale getTree response when id changes', async () => {
+		let resolveFirst!: (value: IResponse<ISingleTree>) => void;
+		const firstPromise = new Promise<IResponse<ISingleTree>>((resolve) => {
+			resolveFirst = resolve;
+		});
+		const secondTree = { id: 'tree-2', lat: 40, lon: 44 } as ISingleTree;
+
+		mockedGetTree.mockReturnValueOnce(firstPromise);
+		mockedGetTree.mockResolvedValueOnce({ status: 200, data: secondTree });
+		mockedGetObservations.mockResolvedValue({ status: 404 });
+
+		const logic = new TreeLayoutState();
+		logic.reload('tree-1');
+		logic.reload('tree-2');
+
+		await vi.waitFor(() => {
+			expect(logic.response).toEqual(secondTree);
+		});
+
+		resolveFirst({
+			status: 500,
+			error: { code: 'ServerError', description: 'Stale error' }
+		});
+		await Promise.resolve();
+
+		expect(logic.response).toEqual(secondTree);
+		expect(logic.statusCode).toBe(200);
+		expect(logic.error).toBeUndefined();
+		expect(mockedShowError).not.toHaveBeenCalled();
 	});
 });

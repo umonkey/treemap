@@ -31,26 +31,38 @@ export class TreeLayoutState {
 
 	loading = $state(false);
 	error = $state<IError>();
+	statusCode = $state<number>();
 	observations = $state<IObservation | null>(null);
 	expand = $state(false);
 	query = $state<string>('');
 
 	public reload = (id: string) => {
 		this.id = id;
+		this.response = undefined;
 		this.error = undefined;
+		this.statusCode = undefined;
 		this.observations = null;
 		this.loading = true;
 
 		getTree(id).then((res) => {
+			if (this.id !== id) {
+				return;
+			}
+
+			this.statusCode = res.status;
+
 			if (res.status === 200 && res.data) {
 				this.response = res.data;
 
 				const ll = { lat: res.data.lat, lng: res.data.lon };
 				mapBus.emit('pin', ll);
 				mapBus.emit('move', ll);
-			} else if (res.error) {
+			} else {
+				this.response = undefined;
 				this.error = res.error;
-				showError(res.error.description);
+				if (res.status !== 404 && res.error) {
+					showError(res.error.description);
+				}
 			}
 			this.loading = false;
 		});
