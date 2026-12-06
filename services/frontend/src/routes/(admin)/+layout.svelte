@@ -27,16 +27,16 @@
 
 		:global(h1) {
 			font-weight: 400;
-			font-size: 2rem;
+			font-size: var(--font-size-5);
 			line-height: 1.125;
 		}
 
 		:global(ul li) {
-			margin: 0.5rem 0;
+			margin: var(--space-sm) 0;
 		}
 
 		:global(header) {
-			margin-bottom: 2rem;
+			margin-bottom: var(--space-xl);
 		}
 	}
 
