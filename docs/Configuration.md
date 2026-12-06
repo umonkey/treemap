@@ -64,7 +64,7 @@ The backend supports the following keys (all also accept `<KEY>_FILE`):
 - `SMTP_SECRET`: SMTP password
 - `FROM_EMAIL`: sender address for outgoing email (default `noreply@treemap.am`)
 - `OPENROUTER_API_KEY`: optional OpenRouter API key for automated AI photo classification; when unset, classification is skipped
-- `OPENROUTER_MODEL`: OpenRouter model identifier (default `google/gemini-2.5-flash-lite`)
+- `OPENROUTER_PHOTO_MODEL`: vision model identifier on OpenRouter for automated AI photo classification (default `deepseek/deepseek-v4.1-flash-1017`)
 - `AWS_KEY`: AWS access key ID for Batch/CloudWatch
 - `AWS_REGION`: AWS region for Batch/CloudWatch
 - `AWS_SECRET`: AWS secret access key for Batch/CloudWatch

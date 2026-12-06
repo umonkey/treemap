@@ -355,7 +355,7 @@ mod tests {
             "whole_tree",
             r#"["street_tree","summer"]"#,
             "A mature street tree.",
-            "google/gemini-2.5-flash-lite",
+            "deepseek/deepseek-v4.1-flash-1017",
             300,
         )
         .await
@@ -367,7 +367,7 @@ mod tests {
         assert_eq!(res.ai_description.as_deref(), Some("A mature street tree."));
         assert_eq!(
             res.ai_model.as_deref(),
-            Some("google/gemini-2.5-flash-lite")
+            Some("deepseek/deepseek-v4.1-flash-1017")
         );
         assert_eq!(res.ai_tagged_at, Some(300));
     }

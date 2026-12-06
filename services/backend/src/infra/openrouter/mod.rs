@@ -175,7 +175,10 @@ impl Injectable for OpenRouterClient {
     fn inject(_ctx: &dyn Context) -> Result<Self> {
         Ok(Self::new(
             get_secret(EnvVar::OpenrouterApiKey),
-            get_secret_or(EnvVar::OpenrouterModel, "google/gemini-2.5-flash-lite"),
+            get_secret_or(
+                EnvVar::OpenrouterPhotoModel,
+                "deepseek/deepseek-v4.1-flash-1017",
+            ),
         ))
     }
 }
@@ -371,19 +374,20 @@ mod tests {
 
     #[test]
     fn test_is_configured() {
-        let unconfigured = OpenRouterClient::new(None, "google/gemini-2.5-flash-lite".to_string());
+        let unconfigured =
+            OpenRouterClient::new(None, "deepseek/deepseek-v4.1-flash-1017".to_string());
         assert!(!unconfigured.is_configured());
-        assert_eq!(unconfigured.model(), "google/gemini-2.5-flash-lite");
+        assert_eq!(unconfigured.model(), "deepseek/deepseek-v4.1-flash-1017");
 
         let blank = OpenRouterClient::new(
             Some("   ".to_string()),
-            "google/gemini-2.5-flash-lite".to_string(),
+            "deepseek/deepseek-v4.1-flash-1017".to_string(),
         );
         assert!(!blank.is_configured());
 
         let configured = OpenRouterClient::new(
             Some("sk-or-test".to_string()),
-            "google/gemini-2.5-flash-lite".to_string(),
+            "deepseek/deepseek-v4.1-flash-1017".to_string(),
         );
         assert!(configured.is_configured());
     }
@@ -391,7 +395,7 @@ mod tests {
     #[test]
     fn test_parse_structured_json_response() {
         let body = r#"{
-            "model": "google/gemini-2.5-flash-lite",
+            "model": "deepseek/deepseek-v4.1-flash-1017",
             "choices": [
                 {
                     "message": {
@@ -401,7 +405,8 @@ mod tests {
             ]
         }"#;
 
-        let parsed = parse_classification_response(body, "google/gemini-2.5-flash-lite").unwrap();
+        let parsed =
+            parse_classification_response(body, "deepseek/deepseek-v4.1-flash-1017").unwrap();
 
         assert_eq!(parsed.category, ImageCategory::WholeTree);
         assert_eq!(parsed.tags, vec!["street_tree", "summer_foliage"]);
@@ -409,7 +414,7 @@ mod tests {
             parsed.description,
             "A mature deciduous tree growing along a city sidewalk."
         );
-        assert_eq!(parsed.model, "google/gemini-2.5-flash-lite");
+        assert_eq!(parsed.model, "deepseek/deepseek-v4.1-flash-1017");
     }
 
     #[test]
@@ -424,7 +429,8 @@ mod tests {
             ]
         }"#;
 
-        let parsed = parse_classification_response(body, "google/gemini-2.5-flash-lite").unwrap();
+        let parsed =
+            parse_classification_response(body, "deepseek/deepseek-v4.1-flash-1017").unwrap();
 
         assert_eq!(parsed.category, ImageCategory::Damage);
         assert_eq!(parsed.tags, vec!["bark_wound"]);
@@ -432,14 +438,14 @@ mod tests {
             parsed.description,
             "Deep vertical crack on the lower trunk."
         );
-        assert_eq!(parsed.model, "google/gemini-2.5-flash-lite");
+        assert_eq!(parsed.model, "deepseek/deepseek-v4.1-flash-1017");
     }
 
     #[test]
     fn test_build_request_payload_disables_reasoning_and_sets_schema() {
-        let payload = build_request_payload("google/gemini-2.5-flash-lite", b"abc");
+        let payload = build_request_payload("deepseek/deepseek-v4.1-flash-1017", b"abc");
 
-        assert_eq!(payload["model"], "google/gemini-2.5-flash-lite");
+        assert_eq!(payload["model"], "deepseek/deepseek-v4.1-flash-1017");
         assert_eq!(payload["reasoning"]["effort"], "none");
         assert_eq!(payload["response_format"]["type"], "json_schema");
         assert_eq!(

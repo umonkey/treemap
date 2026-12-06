@@ -32,7 +32,7 @@ Each classified photo receives one primary category, a list of secondary tags, a
 
 ## Cost and effort
 
-Using the default Gemini 2.5 Flash-Lite model on 480-pixel thumbnail variants costs roughly $0.00007 to $0.0001 per photo (about $0.07 to $0.10 per 1,000 photos). No local GPU hardware or model maintenance is required, and ongoing staff effort is negligible once the provider key is configured.
+Using the default DeepSeek V4.1 Flash 1017 (`deepseek/deepseek-v4.1-flash-1017`) model on 480-pixel thumbnail variants incurs low per-token API pricing (about $0.075 per million input tokens and $0.30 per million output tokens on OpenRouter). No local GPU hardware or model maintenance is required, and ongoing staff effort is negligible once the provider key is configured.
 
 ## Operations and limitations
 
