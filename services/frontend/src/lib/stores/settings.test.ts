@@ -15,6 +15,7 @@ describe('settingsState', () => {
 		settingsState.name = '';
 		settingsState.description = null;
 		settingsState.bbox = DEFAULT_BBOX;
+		settingsState.isPrivate = false;
 		settingsState.loaded = false;
 
 		mockedGetSettings.mockReset();
@@ -30,7 +31,12 @@ describe('settingsState', () => {
 	it('stores the instance settings once loaded', async () => {
 		mockedGetSettings.mockResolvedValue({
 			status: 200,
-			data: { name: 'Trees of Yerevan', description: 'The map.', bbox: [1, 2, 3, 4] }
+			data: {
+				name: 'Trees of Yerevan',
+				description: 'The map.',
+				bbox: [1, 2, 3, 4],
+				is_private: true
+			}
 		});
 
 		await settingsState.load();
@@ -39,19 +45,21 @@ describe('settingsState', () => {
 		expect(settingsState.description).toBe('The map.');
 		expect(settingsState.bbox).toEqual([1, 2, 3, 4]);
 		expect(settingsState.center).toEqual(bboxCenter([1, 2, 3, 4]));
+		expect(settingsState.isPrivate).toBe(true);
 		expect(settingsState.loaded).toBe(true);
 	});
 
 	it('keeps the default bbox when the instance has none', async () => {
 		mockedGetSettings.mockResolvedValue({
 			status: 200,
-			data: { name: 'No Bbox', description: null, bbox: null }
+			data: { name: 'No Bbox', description: null, bbox: null, is_private: false }
 		});
 
 		await settingsState.load();
 
 		expect(settingsState.name).toBe('No Bbox');
 		expect(settingsState.bbox).toEqual(DEFAULT_BBOX);
+		expect(settingsState.isPrivate).toBe(false);
 		expect(settingsState.loaded).toBe(true);
 	});
 

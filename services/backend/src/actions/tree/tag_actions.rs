@@ -3,7 +3,7 @@ use super::PathInfo;
 use crate::actions::pagination::{parse_u64_cursor, take_page_with_has_more, PaginationQuery};
 use crate::domain::tag::TreeTagService;
 use crate::domain::tree::TreeService;
-use crate::services::app::{CurrentInstance, RequirePermission, TreeTag};
+use crate::services::app::{CurrentInstance, RequireAccess, RequirePermission, TreeRead, TreeTag};
 use crate::services::Injected;
 use crate::types::Result;
 use actix_web::web::{Json, Path, Query};
@@ -26,6 +26,7 @@ pub struct TagKeyPath {
 
 #[get("/{id:\\d+}/tags")]
 pub async fn get_tree_tags_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     path: Path<PathInfo>,
     tree_service: Injected<TreeService>,
@@ -42,6 +43,7 @@ pub async fn get_tree_tags_action(
 
 #[get("/tags/{key}")]
 pub async fn get_tag_values_action(
+    _access: RequireAccess<TreeRead>,
     path: Path<TagKeyPath>,
     query: Query<PaginationQuery>,
     service: Injected<TreeTagService>,
@@ -69,6 +71,7 @@ async fn tag_values(
 
 #[get("/without-tag/{key}")]
 pub async fn get_untagged_action(
+    _access: RequireAccess<TreeRead>,
     path: Path<TagKeyPath>,
     query: Query<PaginationQuery>,
     service: Injected<TreeTagService>,

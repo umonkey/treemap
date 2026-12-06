@@ -37,6 +37,7 @@ impl InstanceService {
 
         let name = req.name.unwrap_or_else(|| instance.name.clone());
         let description = req.description.or_else(|| instance.description.clone());
+        let is_private = req.is_private.unwrap_or(instance.is_private);
 
         if name.trim().is_empty() {
             return Err(Error::BadRequestMessage(
@@ -45,7 +46,7 @@ impl InstanceService {
         }
 
         self.instances
-            .update(instance.id, &name, description.as_deref())
+            .update(instance.id, &name, description.as_deref(), is_private)
             .await?;
 
         if name != instance.name {
@@ -59,6 +60,13 @@ impl InstanceService {
             info!(
                 "User {user_id} changed instance {} description: {:?} -> {:?}.",
                 instance.domain, instance.description, description
+            );
+        }
+
+        if is_private != instance.is_private {
+            info!(
+                "User {user_id} changed instance {} is_private: {} -> {}.",
+                instance.domain, instance.is_private, is_private
             );
         }
 
@@ -122,6 +130,7 @@ mod tests {
 
         assert_eq!(instance.name, "Example Trees");
         assert_eq!(instance.description.as_deref(), Some("A test instance."));
+        assert!(!instance.is_private);
     }
 
     #[tokio::test]
@@ -182,6 +191,52 @@ mod tests {
 
         assert_eq!(instance.name, "Example Trees");
         assert_eq!(instance.description.as_deref(), Some("Only description."));
+        assert!(!instance.is_private);
+    }
+
+    #[tokio::test]
+    async fn test_update_is_private() {
+        let (_state, service) = setup().await;
+
+        service
+            .update(
+                42,
+                "example.com",
+                InstanceUpdate {
+                    is_private: Some(true),
+                    ..Default::default()
+                },
+            )
+            .await
+            .expect("Error updating instance.");
+
+        let instance = service
+            .get("example.com")
+            .await
+            .expect("Error getting instance.");
+
+        assert!(instance.is_private);
+        assert_eq!(instance.name, "Example Trees");
+
+        service
+            .update(
+                42,
+                "example.com",
+                InstanceUpdate {
+                    name: Some("Updated Name".to_string()),
+                    ..Default::default()
+                },
+            )
+            .await
+            .expect("Error updating instance.");
+
+        let instance = service
+            .get("example.com")
+            .await
+            .expect("Error getting instance.");
+
+        assert!(instance.is_private);
+        assert_eq!(instance.name, "Updated Name");
     }
 
     #[tokio::test]

@@ -57,6 +57,12 @@ export interface IUserList {
 	users: IUserWithRights[];
 }
 
+export interface ICreateUserRequest {
+	email: string;
+	name?: string | null;
+	role?: string;
+}
+
 export interface ITopUser {
 	id: string;
 	name: string;

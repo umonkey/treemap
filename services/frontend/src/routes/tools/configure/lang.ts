@@ -4,6 +4,7 @@ interface StringList {
 	title: () => string;
 	name: () => string;
 	description: () => string;
+	isPrivate: () => string;
 	apply: () => string;
 	applying: () => string;
 	loading: () => string;
@@ -14,6 +15,7 @@ class English implements StringList {
 	title = () => 'Configure';
 	name = () => 'Name';
 	description = () => 'Description';
+	isPrivate = () => 'Private instance';
 	apply = () => 'Apply';
 	applying = () => 'Applying...';
 	loading = () => 'Loading...';
@@ -24,6 +26,7 @@ class Russian extends English {
 	title = () => 'Настройки';
 	name = () => 'Название';
 	description = () => 'Описание';
+	isPrivate = () => 'Приватный инстанс';
 	apply = () => 'Применить';
 	applying = () => 'Сохранение...';
 	loading = () => 'Загрузка...';
@@ -34,6 +37,7 @@ class Armenian extends English {
 	title = () => 'Կարգավորումներ';
 	name = () => 'Անուն';
 	description = () => 'Նկարագրություն';
+	isPrivate = () => 'Մասնավոր հարթակ';
 	apply = () => 'Կիրառել';
 	applying = () => 'Պահպանվում է...';
 	loading = () => 'Բեռնվում է...';

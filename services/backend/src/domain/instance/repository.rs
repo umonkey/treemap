@@ -17,14 +17,21 @@ impl InstanceRepository {
         self.query_single(query).await
     }
 
-    pub async fn update(&self, id: u64, name: &str, description: Option<&str>) -> Result<()> {
+    pub async fn update(
+        &self,
+        id: u64,
+        name: &str,
+        description: Option<&str>,
+        is_private: bool,
+    ) -> Result<()> {
         let query = UpdateQuery::new(TABLE)
             .with_condition("id", Value::from(id as i64))
             .with_value("name", Value::from(name.to_string()))
             .with_value(
                 "description",
                 Value::from(description.map(|s| s.to_string())),
-            );
+            )
+            .with_value("is_private", Value::from(if is_private { 1 } else { 0 }));
 
         self.db.update(query).await?;
 

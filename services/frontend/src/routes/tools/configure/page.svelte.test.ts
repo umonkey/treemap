@@ -34,7 +34,8 @@ describe('configure PageState', () => {
 			status: 200,
 			data: {
 				name: 'Example Trees',
-				description: 'A test instance.'
+				description: 'A test instance.',
+				is_private: true
 			}
 		});
 
@@ -44,6 +45,7 @@ describe('configure PageState', () => {
 
 		expect(state.name).toBe('Example Trees');
 		expect(state.description).toBe('A test instance.');
+		expect(state.isPrivate).toBe(true);
 	});
 
 	it('falls back to an empty description when the API returns null', async () => {
@@ -51,7 +53,8 @@ describe('configure PageState', () => {
 			status: 200,
 			data: {
 				name: 'Example Trees',
-				description: null
+				description: null,
+				is_private: false
 			}
 		});
 
@@ -60,6 +63,7 @@ describe('configure PageState', () => {
 		await state.reload();
 
 		expect(state.description).toBe('');
+		expect(state.isPrivate).toBe(false);
 	});
 
 	it('sends the instance settings on apply', async () => {
@@ -68,12 +72,14 @@ describe('configure PageState', () => {
 		const state = new PageState();
 		state.name = 'Example Trees';
 		state.description = 'A test instance.';
+		state.isPrivate = true;
 
 		await state.apply();
 
 		expect(mockedUpdateInstance).toHaveBeenCalledWith({
 			name: 'Example Trees',
-			description: 'A test instance.'
+			description: 'A test instance.',
+			is_private: true
 		});
 	});
 

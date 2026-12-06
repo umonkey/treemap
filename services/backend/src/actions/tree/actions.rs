@@ -15,7 +15,8 @@ use crate::domain::tree::{
 };
 use crate::domain::tree_file::TreeFileService;
 use crate::services::app::{
-    CurrentInstance, OptionalUserId, PhotoCreate, RequirePermission, TreeCreate, UserId,
+    CurrentInstance, OptionalUserId, PhotoCreate, RequireAccess, RequirePermission, TreeCreate,
+    TreeRead, UserId,
 };
 use crate::services::history_loader::{HistoryList, HistoryLoader};
 use crate::services::tree_loader::SingleTreeResponse;
@@ -113,6 +114,7 @@ async fn add_trees(
 
 #[get("/new")]
 pub async fn get_new_trees_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     query: Query<PaginationQuery>,
     service: Injected<TreeService>,
@@ -173,6 +175,7 @@ pub async fn get_liked_trees_action(
 
 #[get("/{id:\\d+}")]
 pub async fn get_tree_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     path: Path<PathInfo>,
     service: Injected<TreeService>,
@@ -195,6 +198,7 @@ pub async fn get_tree_defaults_action(
 
 #[get("/{id:\\d+}/history")]
 pub async fn get_tree_history_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     path: Path<PathInfo>,
     query: Query<PaginationQuery>,
@@ -227,6 +231,7 @@ pub async fn get_tree_history_action(
 
 #[get("/{id:\\d+}/observations")]
 pub async fn get_tree_observations_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     path: Path<PathInfo>,
     tree_service: Injected<TreeService>,
@@ -260,6 +265,7 @@ pub async fn add_tree_observation_action(
 
 #[get("/stats")]
 pub async fn get_tree_stats_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     service: Injected<TreeService>,
 ) -> Result<Json<TreeStats>> {
@@ -269,6 +275,7 @@ pub async fn get_tree_stats_action(
 
 #[get("")]
 pub async fn get_trees_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     query: Query<GetTreesRequest>,
     user_id: OptionalUserId,
@@ -282,6 +289,7 @@ pub async fn get_trees_action(
 
 #[get("/trees.geojson")]
 pub async fn get_trees_json_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     query: Query<GetTreesRequest>,
     user_id: OptionalUserId,
@@ -296,6 +304,7 @@ pub async fn get_trees_json_action(
 
 #[get("/search.csv")]
 pub async fn search_trees_csv_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     query: Query<GetTreesRequest>,
     user_id: OptionalUserId,
@@ -308,6 +317,7 @@ pub async fn search_trees_csv_action(
 
 #[get("/search.geojson")]
 pub async fn search_trees_json_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     query: Query<GetTreesRequest>,
     user_id: OptionalUserId,
@@ -322,6 +332,7 @@ pub async fn search_trees_json_action(
 
 #[get("/updated")]
 pub async fn get_updated_trees_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     query: Query<PaginationQuery>,
     service: Injected<TreeService>,
@@ -461,7 +472,7 @@ mod tests {
         state
             .database
             .execute_sql(
-                "INSERT INTO users (id, email, name, picture, role) VALUES (?, 'u@example.com', 'User', '', 'user')",
+                "INSERT INTO users (id, email, name, picture) VALUES (?, 'u@example.com', 'User', '')",
                 &[Value::from(user_id)],
             )
             .await
@@ -795,5 +806,135 @@ mod tests {
         assert_eq!(res.lat, 40.15);
         assert_eq!(res.lon, 44.52);
         assert_loaded_relations(&res, "5006", "50");
+    }
+
+    async fn seed_private_instance_and_users(state: &AppState) -> (String, String) {
+        use crate::domain::api_token::ApiTokenService;
+        use crate::services::Context;
+
+        state
+            .database()
+            .execute_sql(
+                "INSERT INTO instances (id, domain, name, description, email, enabled, is_private) VALUES (10, 'private.example.com', 'Private', 'Private test instance', 'admin@example.com', 1, 1)",
+                &[],
+            )
+            .await
+            .expect("Error inserting private instance.");
+
+        state
+            .database()
+            .execute_sql("INSERT OR IGNORE INTO roles (id) VALUES ('nobody')", &[])
+            .await
+            .expect("Error inserting nobody role.");
+
+        let tokens = state
+            .build::<ApiTokenService>()
+            .expect("Error creating ApiTokenService.");
+
+        let mut created_tokens = Vec::new();
+
+        for (user_id, email, role_id) in [
+            (101_u64, "nobody@example.com", "nobody"),
+            (102_u64, "user@example.com", "user"),
+        ] {
+            state
+                .database()
+                .execute_sql(
+                    "INSERT INTO users (id, instance_id, email, name, picture) VALUES (?, 10, ?, 'Test User', '')",
+                    &[
+                        Value::from(user_id as i64),
+                        Value::from(email.to_string()),
+                    ],
+                )
+                .await
+                .expect("Error inserting user.");
+
+            state
+                .database()
+                .execute_sql(
+                    "INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)",
+                    &[
+                        Value::from(user_id as i64),
+                        Value::from(role_id.to_string()),
+                    ],
+                )
+                .await
+                .expect("Error assigning role.");
+
+            let (plaintext, _token) = tokens
+                .create(user_id, "test")
+                .await
+                .expect("Error creating API token.");
+
+            created_tokens.push(plaintext);
+        }
+
+        let user_token = created_tokens.pop().expect("Missing user token.");
+        let nobody_token = created_tokens.pop().expect("Missing nobody token.");
+
+        (nobody_token, user_token)
+    }
+
+    #[tokio::test]
+    async fn test_private_instance_tree_read_endpoints_enforce_permissions() {
+        use actix_web::http::StatusCode;
+        use actix_web::{test, web, App};
+        use std::sync::Arc;
+
+        let (state, _service, _loader) = setup().await;
+        let (nobody_token, user_token) = seed_private_instance_and_users(&state).await;
+
+        let app = test::init_service(
+            App::new()
+                .app_data(web::Data::from(Arc::new(state)))
+                .service(get_tree_stats_action)
+                .service(get_trees_json_action),
+        )
+        .await;
+
+        let endpoints = ["/stats", "/trees.geojson?n=1&e=1&s=0&w=0&zoom=10"];
+
+        for uri in endpoints {
+            let unauth_req = test::TestRequest::get()
+                .uri(uri)
+                .insert_header(("Host", "private.example.com"))
+                .to_request();
+
+            let unauth_resp = test::call_service(&app, unauth_req).await;
+
+            assert_eq!(
+                unauth_resp.status(),
+                StatusCode::UNAUTHORIZED,
+                "expected 401 unauthenticated for {uri}"
+            );
+
+            let nobody_req = test::TestRequest::get()
+                .uri(uri)
+                .insert_header(("Host", "private.example.com"))
+                .insert_header(("Authorization", format!("Bearer {nobody_token}")))
+                .to_request();
+
+            let nobody_resp = test::call_service(&app, nobody_req).await;
+
+            assert_eq!(
+                nobody_resp.status(),
+                StatusCode::FORBIDDEN,
+                "expected 403 for nobody role on {uri}"
+            );
+
+            let user_req = test::TestRequest::get()
+                .uri(uri)
+                .insert_header(("Host", "private.example.com"))
+                .insert_header(("Authorization", format!("Bearer {user_token}")))
+                .to_request();
+
+            let user_resp = test::call_service(&app, user_req).await;
+
+            assert_eq!(
+                user_resp.status(),
+                StatusCode::OK,
+                "expected 200 for user role on {uri}"
+            );
+        }
     }
 }

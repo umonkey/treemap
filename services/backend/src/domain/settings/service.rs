@@ -64,14 +64,19 @@ pub struct AppSettingsService {
 }
 
 impl AppSettingsService {
-    pub async fn get(&self, domain: &str) -> Result<Settings> {
+    pub async fn get(&self, domain: &str, is_authenticated: bool) -> Result<Settings> {
         let instance = self.instances.validate_instance(domain).await?;
-        let bbox = self.get_bbox(instance.id).await?;
+        let bbox = if instance.is_private && !is_authenticated {
+            None
+        } else {
+            self.get_bbox(instance.id).await?
+        };
 
         Ok(Settings {
             name: instance.name.clone(),
             description: instance.description.clone(),
             bbox,
+            is_private: instance.is_private,
         })
     }
 
@@ -173,13 +178,14 @@ mod tests {
         }
 
         let settings = service
-            .get("example.com")
+            .get("example.com", false)
             .await
             .expect("Error getting settings.");
 
         assert_eq!(settings.name, "Example Trees");
         assert_eq!(settings.description.as_deref(), Some("A test instance."));
         assert_eq!(settings.bbox, Some([44.5, 40.1, 44.6, 40.2]));
+        assert!(!settings.is_private);
 
         // Small instances (< 20 trees) are not cached, so new trees take effect immediately.
         trees
@@ -195,7 +201,7 @@ mod tests {
             .expect("Error adding tree.");
 
         let updated = service
-            .get("example.com")
+            .get("example.com", false)
             .await
             .expect("Error getting updated settings.");
 
@@ -217,7 +223,7 @@ mod tests {
         }
 
         let before_cache = service
-            .get("example.com")
+            .get("example.com", false)
             .await
             .expect("Error priming bbox cache.");
 
@@ -234,7 +240,7 @@ mod tests {
             .expect("Error adding extra tree.");
 
         let cached = service
-            .get("example.com")
+            .get("example.com", false)
             .await
             .expect("Error getting cached settings.");
 
@@ -245,7 +251,7 @@ mod tests {
     async fn test_get_unknown_instance() {
         let (_state, service) = setup().await;
 
-        let result = service.get("unknown.example.com").await;
+        let result = service.get("unknown.example.com", false).await;
 
         assert!(matches!(result, Err(Error::InstanceNotFound)));
     }
@@ -269,11 +275,71 @@ mod tests {
             .expect("Error inserting an instance.");
 
         let settings = service
-            .get("empty.example.com")
+            .get("empty.example.com", false)
             .await
             .expect("Error getting settings.");
 
         assert_eq!(settings.name, "Empty Instance");
         assert_eq!(settings.bbox, None);
+        assert!(!settings.is_private);
+    }
+
+    #[tokio::test]
+    async fn test_get_settings_private_instance_omits_bbox_when_unauthenticated() {
+        let (state, service) = setup().await;
+
+        state
+            .database()
+            .execute_sql(
+                "INSERT INTO instances (domain, name, description, email, enabled, is_private) VALUES (?, ?, ?, ?, 1, 1)",
+                &[
+                    Value::from("private.example.com".to_string()),
+                    Value::from("Private Trees".to_string()),
+                    Value::from("A private instance.".to_string()),
+                    Value::from("test@example.com".to_string()),
+                ],
+            )
+            .await
+            .expect("Error inserting a private instance.");
+
+        let instance = service
+            .instances
+            .validate_instance("private.example.com")
+            .await
+            .expect("Error loading private instance.");
+
+        let trees = state
+            .build::<TreeRepository>()
+            .expect("Error creating TreeRepository");
+
+        for (id, lat, lon) in [(2001, 40.1, 44.5), (2002, 40.2, 44.6)] {
+            trees
+                .add(&Tree {
+                    id,
+                    instance_id: instance.id,
+                    lat,
+                    lon,
+                    state: TreeState::Alive,
+                    ..Default::default()
+                })
+                .await
+                .expect("Error adding tree.");
+        }
+
+        let guest_settings = service
+            .get("private.example.com", false)
+            .await
+            .expect("Error getting guest settings.");
+
+        assert!(guest_settings.is_private);
+        assert_eq!(guest_settings.bbox, None);
+
+        let auth_settings = service
+            .get("private.example.com", true)
+            .await
+            .expect("Error getting authenticated settings.");
+
+        assert!(auth_settings.is_private);
+        assert_eq!(auth_settings.bbox, Some([44.5, 40.1, 44.6, 40.2]));
     }
 }

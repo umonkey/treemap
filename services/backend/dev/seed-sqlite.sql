@@ -36,8 +36,14 @@ INSERT OR IGNORE INTO permissions (id) VALUES ('photo:read');
 INSERT OR IGNORE INTO permissions (id) VALUES ('photo:create');
 INSERT OR IGNORE INTO permissions (id) VALUES ('photo:manage');
 INSERT OR IGNORE INTO permissions (id) VALUES ('tree:tag');
+INSERT OR IGNORE INTO permissions (id) VALUES ('tree:read');
 INSERT OR IGNORE INTO permissions (id) VALUES ('journal:read');
 
+INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES ('admin', 'tree:read');
+INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES ('editor', 'tree:read');
+INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES ('user', 'tree:read');
+INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES ('viewer', 'tree:read');
+INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES ('service', 'tree:read');
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES ('admin', 'journal:read');
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES ('editor', 'journal:read');
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES ('service', 'tree:create');

@@ -166,7 +166,7 @@ mod tests {
         state
             .database
             .execute_sql(
-                "INSERT OR IGNORE INTO users (id, email, name, picture, role) VALUES (?, 'u@example.com', 'User', '', 'user')",
+                "INSERT OR IGNORE INTO users (id, email, name, picture) VALUES (?, 'u@example.com', 'User', '')",
                 &[Value::from(user_id)],
             )
             .await

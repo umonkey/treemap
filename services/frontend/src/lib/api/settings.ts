@@ -5,6 +5,7 @@ export interface ISettings {
 	name: string;
 	description: string | null;
 	bbox: [number, number, number, number] | null;
+	is_private: boolean;
 }
 
 export async function getSettings(): Promise<IResponse<ISettings>> {

@@ -7,6 +7,7 @@ class SettingsState {
 	description = $state<string | null>(null);
 	bbox = $state<[number, number, number, number]>(DEFAULT_BBOX);
 	center = $derived(bboxCenter(this.bbox));
+	isPrivate = $state(false);
 	loaded = $state(false);
 
 	load = async () => {
@@ -16,6 +17,7 @@ class SettingsState {
 			this.name = res.data.name;
 			this.description = res.data.description;
 			this.bbox = res.data.bbox ?? DEFAULT_BBOX;
+			this.isPrivate = res.data.is_private ?? false;
 		} else {
 			console.warn('[settings] Failed to load instance settings.', res.error);
 		}

@@ -110,7 +110,6 @@ CREATE TABLE IF NOT EXISTS users (
     `email` TEXT NOT NULL,
     `name` TEXT NOT NULL,
     `picture` TEXT NOT NULL,
-    `role` TEXT NOT NULL DEFAULT 'user',
     `trees_count` INT NOT NULL DEFAULT '0',
     `comments_count` INT NOT NULL DEFAULT '0',
     `files_count` INT NOT NULL DEFAULT '0',
@@ -280,7 +279,8 @@ CREATE TABLE IF NOT EXISTS instances (
     name TEXT NOT NULL,
     description TEXT,
     email TEXT NOT NULL,
-    enabled INTEGER NOT NULL DEFAULT 1
+    enabled INTEGER NOT NULL DEFAULT 1,
+    is_private INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS emails (

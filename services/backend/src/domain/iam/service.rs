@@ -26,6 +26,10 @@ impl IamService {
         }
     }
 
+    pub async fn role_has_permission(&self, role_id: &str, permission: &str) -> Result<bool> {
+        self.repo.role_has_permission(role_id, permission).await
+    }
+
     pub async fn assign_default_role(&self, user_id: u64) -> Result<()> {
         self.repo.assign_role(user_id, "user").await
     }
@@ -40,5 +44,40 @@ impl Injectable for IamService {
         Ok(Self {
             repo: Arc::new(ctx.build::<IamRepository>()?),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::services::{AppState, ContextExt};
+
+    #[tokio::test]
+    async fn test_role_has_permission() {
+        let state = AppState::new()
+            .await
+            .expect("Error creating app state.")
+            .session()
+            .await
+            .expect("Error creating session state.");
+
+        let service = state
+            .build::<IamService>()
+            .expect("Error creating IamService.");
+
+        assert!(service
+            .role_has_permission("viewer", "photo:read")
+            .await
+            .expect("Error checking viewer photo:read permission."));
+
+        assert!(!service
+            .role_has_permission("viewer", "tree:create")
+            .await
+            .expect("Error checking viewer tree:create permission."));
+
+        assert!(!service
+            .role_has_permission("nonexistent", "photo:read")
+            .await
+            .expect("Error checking nonexistent role permission."));
     }
 }

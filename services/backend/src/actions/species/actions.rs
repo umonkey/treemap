@@ -6,7 +6,7 @@
 
 use super::schemas::*;
 use crate::domain::species::{CreateSpeciesRequest, SpeciesService, UpdateSpeciesRequest};
-use crate::services::app::{RequirePermission, SpeciesManage, UserId};
+use crate::services::app::{RequireAccess, RequirePermission, SpeciesManage, TreeRead, UserId};
 use crate::services::Injected;
 use crate::types::Result;
 use actix_web::web::{Json, Path, Query};
@@ -30,6 +30,7 @@ pub async fn suggest_species_action(
 
 #[get("/search")]
 pub async fn search_species_action(
+    _access: RequireAccess<TreeRead>,
     species_service: Injected<SpeciesService>,
     query: Query<QueryParams>,
 ) -> Result<Json<SpeciesSearchResponse>> {
@@ -40,6 +41,7 @@ pub async fn search_species_action(
 
 #[get("/list")]
 pub async fn list_species_action(
+    _access: RequireAccess<TreeRead>,
     species_service: Injected<SpeciesService>,
 ) -> Result<Json<SpeciesListResponse>> {
     let species = species_service.list().await?;
@@ -55,6 +57,7 @@ pub async fn list_species_action(
 
 #[get("/{name}")]
 pub async fn get_species_action(
+    _access: RequireAccess<TreeRead>,
     path: Path<NameInfo>,
     species_service: Injected<SpeciesService>,
 ) -> Result<Json<SpeciesDetails>> {

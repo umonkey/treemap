@@ -9,6 +9,7 @@ export class PageState {
 	error = $state<IError | undefined>(undefined);
 	name = $state<string>('');
 	description = $state<string>('');
+	isPrivate = $state<boolean>(false);
 
 	reload = async () => {
 		try {
@@ -19,6 +20,7 @@ export class PageState {
 			if (res.status === 200 && res.data) {
 				this.name = res.data.name;
 				this.description = res.data.description ?? '';
+				this.isPrivate = res.data.is_private ?? false;
 				this.error = undefined;
 			} else {
 				this.error = res.error;
@@ -34,7 +36,8 @@ export class PageState {
 
 			const res = await updateInstance({
 				name: this.name,
-				description: this.description
+				description: this.description,
+				is_private: this.isPrivate
 			});
 
 			if (res.status >= 200 && res.status < 300) {
