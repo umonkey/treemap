@@ -39,6 +39,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "006-generalize-tags.sql",
         sql: include_str!("../../../dev/migrations/006-generalize-tags.sql"),
     },
+    Migration {
+        version: 7,
+        name: "007-add-costs.sql",
+        sql: include_str!("../../../dev/migrations/007-add-costs.sql"),
+    },
 ];
 
 /// Runs any pending SQLite migrations using `PRAGMA user_version`.

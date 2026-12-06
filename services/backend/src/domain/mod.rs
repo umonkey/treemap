@@ -7,6 +7,7 @@ pub mod alert_file;
 pub mod alert_photo;
 pub mod api_token;
 pub mod comment;
+pub mod cost;
 pub mod email;
 pub mod export;
 pub mod file;

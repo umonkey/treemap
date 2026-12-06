@@ -2,6 +2,9 @@
 
 use super::models::{File, FileDetails, FileKind, FileStatus, FileVariant};
 use super::repository::FileRepository;
+use crate::domain::cost::{
+    usd_to_micro_usd, CostRepository, COST_ENTITY_FILE, COST_REASON_PHOTO_TAGGING,
+};
 use crate::infra::openrouter::OpenRouterClient;
 use crate::infra::queue::Queue;
 use crate::infra::secrets::{get_secret_or, EnvVar};
@@ -10,7 +13,7 @@ use crate::services::queue_consumer::{ProcessFileMessage, TagImageMessage};
 use crate::services::{Context, Injectable, ThumbnailerService};
 use crate::types::{Error, Result};
 use crate::utils::{get_timestamp, get_unique_id};
-use log::{debug, info};
+use log::{debug, info, warn};
 use std::sync::Arc;
 
 const SMALL_SIZE: u32 = 480;
@@ -18,6 +21,7 @@ const LARGE_SIZE: u32 = 2000;
 
 pub struct FileService {
     files: Arc<FileRepository>,
+    costs: Arc<CostRepository>,
     storage: Arc<FileBucket>,
     queue: Arc<Queue>,
     thumbnailer: Arc<ThumbnailerService>,
@@ -295,6 +299,27 @@ impl FileService {
             )
             .await?;
 
+        if let Some(usd) = classification.cost {
+            let micro_usd = usd_to_micro_usd(usd);
+
+            if let Err(err) = self
+                .costs
+                .record(
+                    file.instance_id,
+                    micro_usd,
+                    COST_REASON_PHOTO_TAGGING,
+                    Some(COST_ENTITY_FILE),
+                    Some(file.id),
+                )
+                .await
+            {
+                warn!(
+                    "Failed to record image tagging cost for file {id} (instance {}): {err}",
+                    file.instance_id
+                );
+            }
+        }
+
         let cost = match classification.cost {
             Some(c) => format!("${c:.6}"),
             None => "unknown".to_string(),
@@ -314,6 +339,7 @@ impl Injectable for FileService {
     fn inject(ctx: &dyn Context) -> Result<Self> {
         Ok(Self {
             files: Arc::new(ctx.build::<FileRepository>()?),
+            costs: Arc::new(ctx.build::<CostRepository>()?),
             storage: ctx.storage(),
             queue: ctx.queue(),
             thumbnailer: Arc::new(ctx.build::<ThumbnailerService>()?),

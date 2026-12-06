@@ -484,6 +484,21 @@ Table storage_objects {
   }
 }
 
+Table costs {
+  id int [pk]
+  instance_id int [not null]
+  added_at int [not null]
+  cost_micro_usd int [not null]
+  reason text [not null]
+  entity_type text
+  entity_id int
+
+  Indexes {
+    (instance_id, added_at)
+    (entity_type, entity_id)
+  }
+}
+
 // Relationships
 Ref: observations.tree_id > trees.id
 Ref: trees.replaces > trees.id
@@ -536,3 +551,4 @@ Ref: files.instance_id > instances.id
 Ref: panoramas.instance_id > instances.id
 Ref: journal_entries.instance_id > instances.id [note: 'Logical only; no SQL FK']
 Ref: chatbot_alerts.instance_id > instances.id [note: 'Logical only; no SQL FK']
+Ref: costs.instance_id > instances.id
