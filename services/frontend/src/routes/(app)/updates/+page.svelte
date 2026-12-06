@@ -50,8 +50,8 @@
 <style>
 	.tiles {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-		grid-gap: var(--space-sm);
+		grid-template-columns: repeat(3, 1fr);
+		gap: 1px;
 
 		.tile {
 			aspect-ratio: 1/1;
@@ -96,12 +96,6 @@
 				overflow: hidden;
 				text-overflow: ellipsis;
 			}
-		}
-	}
-
-	@media screen and (max-width: 600px) {
-		.tiles {
-			grid-template-columns: repeat(2, 1fr);
 		}
 	}
 </style>

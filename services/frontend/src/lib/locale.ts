@@ -121,8 +121,12 @@ class EnglishLocale {
 		return 'Added';
 	}
 
-	public updatesComments(): string {
-		return 'Comments';
+	public updatesIssues(): string {
+		return 'Issues';
+	}
+
+	public updatesIssuesEmpty(): string {
+		return 'No open issues.';
 	}
 
 	public addressLabel(): string {
@@ -1046,8 +1050,12 @@ class RussianLocale extends EnglishLocale {
 		return 'Новые';
 	}
 
-	public updatesComments(): string {
-		return 'Комментарии';
+	public updatesIssues(): string {
+		return 'Проблемы';
+	}
+
+	public updatesIssuesEmpty(): string {
+		return 'Открытых проблем нет.';
 	}
 
 	public addressUnknown(): string {
@@ -1959,8 +1967,12 @@ class ArmenianLocale extends EnglishLocale {
 		return 'Ավելացված';
 	}
 
-	public updatesComments(): string {
-		return 'Մեկնաբանություններ';
+	public updatesIssues(): string {
+		return 'Խնդիրներ';
+	}
+
+	public updatesIssuesEmpty(): string {
+		return 'Բաց խնդիրներ չկան։';
 	}
 
 	public addressUnknown(): string {
