@@ -97,7 +97,7 @@ pub struct AppState {
 impl AppState {
     pub async fn new() -> Result<Self> {
         let database = Arc::new(Database::new().await?);
-        let queue = Arc::new(Queue::new(&database)?);
+        let queue = Arc::new(Queue::new().await?);
 
         let jwt_secret = require_secret(EnvVar::JwtSecret)?;
         let tokens = Arc::new(TokenService::new(jwt_secret));

@@ -8,7 +8,7 @@ use super::base::DatabaseInterface;
 use super::queries::*;
 use super::sqlite_database::SqliteDatabase;
 use super::value::Value;
-use crate::infra::secrets::{get_secret_or, require_secret, EnvVar};
+use crate::infra::secrets::{get_secret, get_secret_or, require_secret, EnvVar};
 use crate::types::{Error, Result};
 use log::{debug, error};
 use std::sync::Arc;
@@ -78,20 +78,28 @@ impl Database {
         self.db.execute_sql(query, params).await
     }
 
-    #[allow(dead_code)]
     pub async fn execute_batch(&self, query: &str) -> Result<()> {
         self.db.execute_batch(query).await
     }
 }
 
 impl Database {
-    pub async fn new() -> Result<Self> {
+    fn configured_database_mode() -> String {
         #[cfg(test)]
         let default_db = "memory";
         #[cfg(not(test))]
         let default_db = "sqlite";
 
-        let database = get_secret_or(EnvVar::Database, default_db);
+        get_secret_or(EnvVar::Database, default_db)
+    }
+
+    fn data_dir_file(filename: &str) -> String {
+        let data_dir = get_secret_or(EnvVar::DataDir, "var");
+        format!("{}/{}", data_dir.trim_end_matches('/'), filename)
+    }
+
+    pub async fn new() -> Result<Self> {
+        let database = Self::configured_database_mode();
 
         if database == "turso" {
             debug!("Setting up a Turso database.");
@@ -107,7 +115,9 @@ impl Database {
 
             Ok(Self { db: Arc::new(db) })
         } else if database == "sqlite" {
-            let path = get_secret_or(EnvVar::SqlitePath, "var/database.sqlite");
+            let path = get_secret(EnvVar::SqlitePath)
+                .unwrap_or_else(|| Self::data_dir_file("database.sqlite"));
+
             let db = SqliteDatabase::from_local(&path).await?;
 
             Ok(Self { db: Arc::new(db) })
@@ -115,5 +125,18 @@ impl Database {
             error!("Unknown database type: {database}");
             Err(Error::Config("unknown database type".to_string()))
         }
+    }
+
+    pub async fn new_queue() -> Result<Self> {
+        let database = Self::configured_database_mode();
+
+        let db = if database == "memory" {
+            SqliteDatabase::from_memory_unmigrated().await?
+        } else {
+            let path = Self::data_dir_file("queue.sqlite");
+            SqliteDatabase::from_local_unmigrated(&path).await?
+        };
+
+        Ok(Self { db: Arc::new(db) })
     }
 }

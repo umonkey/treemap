@@ -7,7 +7,6 @@ use super::base::BaseQueueInterface;
 use super::database_queue::DatabaseQueue;
 use super::sqs_queue::SqsQueue;
 use super::types::QueueMessage;
-use crate::infra::database::Database;
 use crate::infra::secrets::{get_secret, EnvVar};
 use crate::types::Result;
 use std::sync::Arc;
@@ -17,11 +16,11 @@ pub struct Queue {
 }
 
 impl Queue {
-    pub fn new(database: &Arc<Database>) -> Result<Self> {
+    pub async fn new() -> Result<Self> {
         let queue: Arc<dyn BaseQueueInterface> = if get_secret(EnvVar::SqsUrl).is_some() {
             Arc::new(SqsQueue::new()?)
         } else {
-            Arc::new(DatabaseQueue::new(database.clone()))
+            Arc::new(DatabaseQueue::new().await?)
         };
 
         Ok(Self { queue })

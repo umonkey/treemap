@@ -1,5 +1,8 @@
-//! This is the database based messaging queue.
-//! It uses the whatever database was configured.
+//! Local SQLite messaging queue.
+//!
+//! Uses a dedicated `queue.sqlite` database under `DATA_DIR` (or an isolated
+//! temporary database in tests) so queue writes do not contend with the main
+//! application database.
 
 use super::base::BaseQueueInterface;
 use super::types::QueueMessage;
@@ -13,6 +16,20 @@ use std::sync::Arc;
 
 const TABLE: &str = "queue_messages";
 const DELAY: u64 = 60;
+
+const SCHEMA: &str = "
+CREATE TABLE IF NOT EXISTS queue_messages (
+    `id` INT NOT NULL,
+    `added_at` INT NOT NULL,
+    `available_at` INT NOT NULL,
+    `payload` TEXT NOT NULL,
+    `attempts` INT NOT NULL DEFAULT '0',
+    PRIMARY KEY(`id`)
+);
+CREATE INDEX IF NOT EXISTS queue_messages_added_at ON queue_messages (added_at);
+CREATE INDEX IF NOT EXISTS queue_messages_available_at ON queue_messages (available_at);
+CREATE INDEX IF NOT EXISTS queue_messages_attempts ON queue_messages (attempts);
+";
 
 pub struct DatabaseQueue {
     db: Arc<Database>,
@@ -72,8 +89,10 @@ impl BaseQueueInterface for DatabaseQueue {
 }
 
 impl DatabaseQueue {
-    pub fn new(db: Arc<Database>) -> Self {
-        Self { db }
+    pub async fn new() -> Result<Self> {
+        let db = Arc::new(Database::new_queue().await?);
+        db.execute_batch(SCHEMA).await?;
+        Ok(Self { db })
     }
 
     async fn push_with_delay(&self, payload: &str, delay_secs: u64) -> Result<QueueMessage> {
@@ -94,5 +113,60 @@ impl DatabaseQueue {
         debug!("Message {id} added to queue with {delay_secs}s delay, payload: {payload}");
 
         Ok(msg)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn test_push_and_pop() {
+        let queue = DatabaseQueue::new().await.expect("queue init");
+
+        assert!(queue.pop().await.expect("empty pop").is_none());
+
+        let pushed = queue.push("hello").await.expect("push");
+        assert_eq!(pushed.payload, "hello");
+        assert_eq!(pushed.attempts, 0);
+
+        let popped = queue
+            .pop()
+            .await
+            .expect("pop")
+            .expect("expected pushed message");
+
+        assert_eq!(popped.id, pushed.id);
+        assert_eq!(popped.payload, "hello");
+        assert_eq!(popped.attempts, 0);
+    }
+
+    #[tokio::test]
+    async fn test_push_delayed_not_immediately_available() {
+        let queue = DatabaseQueue::new().await.expect("queue init");
+
+        queue.push_delayed("later", 60).await.expect("push_delayed");
+
+        assert!(queue.pop().await.expect("pop").is_none());
+    }
+
+    #[tokio::test]
+    async fn test_delete_removes_message() {
+        let queue = DatabaseQueue::new().await.expect("queue init");
+
+        let msg = queue.push("to-delete").await.expect("push");
+        queue.delete(&msg).await.expect("delete");
+
+        assert!(queue.pop().await.expect("pop").is_none());
+    }
+
+    #[tokio::test]
+    async fn test_delay_increments_attempts_and_defers_message() {
+        let queue = DatabaseQueue::new().await.expect("queue init");
+
+        let msg = queue.push("retry-me").await.expect("push");
+        queue.delay(&msg).await.expect("delay");
+
+        assert!(queue.pop().await.expect("pop").is_none());
     }
 }

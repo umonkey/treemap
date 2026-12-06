@@ -166,15 +166,46 @@ impl SqliteDatabase {
         })
     }
 
-    // Creates a client for a local database.
+    // Creates a client for a local database and runs migrations.
     pub async fn from_local(path: &str) -> Result<Self> {
+        Self::open_local(path, true).await
+    }
+
+    // Creates a client for a local database without running main migrations.
+    pub async fn from_local_unmigrated(path: &str) -> Result<Self> {
+        Self::open_local(path, false).await
+    }
+
+    // Creates a client for a temporary in-memory-like database and runs migrations.
+    // NB: this creates a new database per connection.
+    pub async fn from_memory() -> Result<Self> {
+        Self::open_memory(true).await
+    }
+
+    // Creates a client for a temporary database without running main migrations.
+    pub async fn from_memory_unmigrated() -> Result<Self> {
+        Self::open_memory(false).await
+    }
+
+    async fn open_local(path: &str, migrate: bool) -> Result<Self> {
+        if let Some(parent) = std::path::Path::new(path).parent() {
+            if !parent.as_os_str().is_empty() && !parent.is_dir() {
+                std::fs::create_dir_all(parent).map_err(|e| {
+                    Error::DatabaseConnect(format!(
+                        "Could not create database directory {}: {e}",
+                        parent.display()
+                    ))
+                })?;
+            }
+        }
+
         let pool = Builder::new_local(path).build().await.map_err(|e| {
             Error::DatabaseConnect(format!("Error opening an SQLite database in {path}: {e}"))
         })?;
 
         info!("Using an SQLite database in {}", path);
 
-        Self::setup_pool(&pool).await?;
+        Self::setup_pool(&pool, migrate).await?;
 
         Ok(Self {
             pool: Arc::new(pool),
@@ -182,9 +213,7 @@ impl SqliteDatabase {
         })
     }
 
-    // Creates a client for a local database.
-    // NB: this creates a new database per connection.
-    pub async fn from_memory() -> Result<Self> {
+    async fn open_memory(migrate: bool) -> Result<Self> {
         let path = Self::get_temporary_path()?;
 
         let pool = Builder::new_local(&path).build().await.map_err(|e| {
@@ -193,9 +222,11 @@ impl SqliteDatabase {
 
         info!("Created a temporary SQLite database in {}.", path);
 
-        Self::setup_pool(&pool).await?;
+        Self::setup_pool(&pool, migrate).await?;
 
-        info!("Database schema initialized.");
+        if migrate {
+            info!("Database schema initialized.");
+        }
 
         Ok(Self {
             pool: Arc::new(pool),
@@ -218,7 +249,7 @@ impl SqliteDatabase {
 
     // Configure the SQLite engine.
     // Note that this does not work for remote connections.
-    async fn setup_pool(pool: &Database) -> Result<()> {
+    async fn setup_pool(pool: &Database, migrate: bool) -> Result<()> {
         let conn = pool
             .connect()
             .map_err(|e| Error::DatabaseConnect(e.to_string()))?;
@@ -234,7 +265,9 @@ impl SqliteDatabase {
 
         Self::enable_wal(&conn).await?;
 
-        run_migrations(&conn).await?;
+        if migrate {
+            run_migrations(&conn).await?;
+        }
 
         Ok(())
     }

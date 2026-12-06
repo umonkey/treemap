@@ -46,9 +46,9 @@ info:
 
     ## Local development
 
-    When `sqs_url` is unset, the backend uses the SQLite `queue_messages`
-    table with the same envelope and the same handler code. That driver stops
-    selecting a message after 10 attempts.
+    When `sqs_url` is unset, the backend uses the `queue_messages` table in
+    `queue.sqlite` with the same envelope and the same handler code. That
+    driver stops selecting a message after 10 attempts.
 
     ## Compatibility
 

@@ -165,20 +165,6 @@ Table comments {
   }
 }
 
-Table queue_messages {
-  id int [pk]
-  added_at int [not null]
-  available_at int [not null]
-  payload text [not null, note: 'JSON']
-  attempts int [not null, default: 0]
-
-  Indexes {
-    added_at
-    available_at
-    attempts
-  }
-}
-
 Table species {
   name text [pk]
   local text [not null]

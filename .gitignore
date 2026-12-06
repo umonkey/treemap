@@ -14,4 +14,5 @@
 /trees.json
 /var/
 /wiki
-/secrets
+/secrets/*.env
+!/secrets/*.env.dist

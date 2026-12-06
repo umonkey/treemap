@@ -54,6 +54,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "009-add-aws-batch-jobs.sql",
         sql: include_str!("../../../dev/migrations/009-add-aws-batch-jobs.sql"),
     },
+    Migration {
+        version: 10,
+        name: "010-drop-queue-messages.sql",
+        sql: include_str!("../../../dev/migrations/010-drop-queue-messages.sql"),
+    },
 ];
 
 /// Runs any pending SQLite migrations using `PRAGMA user_version`.
@@ -441,5 +446,41 @@ mod tests {
             .expect("query preserved instance");
         let row = rows.next().await.expect("row").expect("instance row");
         assert_eq!(row.get::<String>(0).expect("domain"), "test.treemaps.app");
+    }
+
+    #[tokio::test]
+    async fn test_migration_010_drops_queue_messages_table() {
+        let path = SqliteDatabase::get_temporary_path().expect("temporary database path");
+        let db = Builder::new_local(&path).build().await.expect("db");
+        let conn = db.connect().expect("conn");
+
+        apply_migrations(&conn, &MIGRATIONS[..9])
+            .await
+            .expect("apply migrations 1..=9");
+
+        conn.execute(
+            "INSERT INTO queue_messages (id, added_at, available_at, payload, attempts)
+             VALUES (1, 1700000000, 1700000000, '{}', 0);",
+            params_from_iter(std::iter::empty::<Value>()),
+        )
+        .await
+        .expect("insert queue message before migration 10");
+
+        run_migrations(&conn).await.expect("apply migration 10");
+
+        assert_eq!(
+            read_user_version(&conn).await.expect("migrated version"),
+            MIGRATIONS.len() as u32
+        );
+
+        let mut rows = conn
+            .query(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'queue_messages';",
+                params_from_iter(std::iter::empty::<Value>()),
+            )
+            .await
+            .expect("check dropped queue_messages");
+
+        assert!(rows.next().await.expect("row").is_none());
     }
 }

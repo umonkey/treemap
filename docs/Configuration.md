@@ -27,7 +27,7 @@ When running the app in Fly.io, set values using `fly secrets set K1=V K2=V`.
 
 ## Database setup
 
-By default, the backend uses an SQLite database at `var/database.sqlite` (overridable via `SQLITE_PATH`). To use Turso/libSQL instead, set `DATABASE`, `TURSO_URL`, and `TURSO_TOKEN`.
+By default, the backend stores its SQLite files under `DATA_DIR` (default `var`): `var/database.sqlite` for application data (overridable via `SQLITE_PATH`) and `var/queue.sqlite` for the local queue. To use Turso/libSQL instead for application data, set `DATABASE`, `TURSO_URL`, and `TURSO_TOKEN`.
 
 The backend automatically initializes an empty database and applies any pending schema migrations on startup using SQLite's `PRAGMA user_version`. You do not need to run `schema-sqlite.sql` or migration files manually.
 
@@ -43,7 +43,8 @@ The backend supports the following keys (all also accept `<KEY>_FILE`):
 - `APP_CONTACT`: contact URL sent in external HTTP user agents (default `https://github.com/umonkey/treemap`)
 - `BOT_USER_ID`: numeric user ID for automated bot actions (default `0`)
 - `DATABASE`: database backend selector (`sqlite` or `turso`)
-- `SQLITE_PATH`: path to the local SQLite database file (default `var/database.sqlite`)
+- `DATA_DIR`: directory for local SQLite files (`database.sqlite` and `queue.sqlite`, default `var`)
+- `SQLITE_PATH`: path to the local SQLite database file (default `${DATA_DIR}/database.sqlite`)
 - `TURSO_URL`: libSQL/Turso database URL
 - `TURSO_TOKEN`: libSQL/Turso authentication token
 - `JWT_SECRET`: signing secret for authentication tokens
