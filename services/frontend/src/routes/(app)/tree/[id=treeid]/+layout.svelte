@@ -134,7 +134,7 @@
 				value={state.query}
 				onInput={state.handleInput}
 				onSearch={state.handleSearch}
-				onClose={state.handleClose}
+				onClose={() => state.handleClose(page.url.pathname)}
 			/>
 		</div>
 
@@ -147,9 +147,13 @@
 					<span class="state-badge" data-state={badgeState}>{badge}</span>
 				{/if}
 			</div>
-			<button class="close" aria-label={locale.editCancel()} onclick={state.handleClose}
-				><CloseIcon /></button
+			<button
+				class="close"
+				aria-label={locale.editCancel()}
+				onclick={() => state.handleClose(page.url.pathname)}
 			>
+				<CloseIcon />
+			</button>
 		</div>
 
 		<div class="subtitle padded">
@@ -174,7 +178,7 @@
 				value={state.query}
 				onInput={state.handleInput}
 				onSearch={state.handleSearch}
-				onClose={state.handleClose}
+				onClose={() => state.handleClose(page.url.pathname)}
 			/>
 		</div>
 
@@ -186,9 +190,13 @@
 						: (state.error?.description ?? locale.treeNotFound())}</span
 				>
 			</div>
-			<button class="close" aria-label={locale.editCancel()} onclick={state.handleClose}
-				><CloseIcon /></button
+			<button
+				class="close"
+				aria-label={locale.editCancel()}
+				onclick={() => state.handleClose(page.url.pathname)}
 			>
+				<CloseIcon />
+			</button>
 		</div>
 	{/if}
 </div>
