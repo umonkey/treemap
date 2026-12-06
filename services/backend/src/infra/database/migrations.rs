@@ -49,6 +49,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "008-drop-instance-bbox.sql",
         sql: include_str!("../../../dev/migrations/008-drop-instance-bbox.sql"),
     },
+    Migration {
+        version: 9,
+        name: "009-add-aws-batch-jobs.sql",
+        sql: include_str!("../../../dev/migrations/009-add-aws-batch-jobs.sql"),
+    },
 ];
 
 /// Runs any pending SQLite migrations using `PRAGMA user_version`.

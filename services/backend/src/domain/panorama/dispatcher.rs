@@ -1,14 +1,18 @@
 use super::models::{Panorama, PanoramaStatus};
 use super::repository::PanoramaRepository;
 use super::service::PanoramaService;
+use crate::domain::batch::{BatchAttempt, BatchJob, BatchJobRepository};
 use crate::domain::comment::{CommentEntity, CommentService};
+use crate::domain::cost::{
+    usd_to_micro_usd, CostRepository, COST_ENTITY_PANORAMA, COST_REASON_PANORAMA_PROCESSING,
+};
 use crate::domain::email::EmailService;
 use crate::domain::user::UserService;
-use crate::infra::batch::BatchClient;
+use crate::infra::batch::{BatchClient, JobStatus};
 use crate::infra::storage::{PanoramaBucket, PanoramaSourceBucket};
 use crate::services::{Context, Injectable};
 use crate::types::*;
-use crate::utils::get_unique_id;
+use crate::utils::{get_timestamp, get_unique_id};
 use serde_json::json;
 use std::sync::Arc;
 
@@ -18,6 +22,8 @@ pub struct PanoramaDispatcher {
     storage: Arc<PanoramaSourceBucket>,
     panoramas: Arc<PanoramaBucket>,
     batch: Arc<BatchClient>,
+    batch_jobs: Arc<BatchJobRepository>,
+    costs: Arc<CostRepository>,
     users: Arc<UserService>,
     email: Arc<EmailService>,
     comments: Arc<CommentService>,
@@ -55,6 +61,34 @@ impl PanoramaDispatcher {
 
         log::info!("Assigned processing ARN {} to panorama {}", arn, id);
 
+        let now = get_timestamp();
+
+        if let Ok(job_id) = get_unique_id() {
+            let batch_job = BatchJob {
+                id: job_id,
+                instance_id: panorama.instance_id,
+                entity_type: COST_ENTITY_PANORAMA.to_string(),
+                entity_id: panorama.id,
+                job_arn: arn.clone(),
+                status: "SUBMITTED".to_string(),
+                status_reason: None,
+                running_time: 0,
+                cost_micro_usd: 0,
+                cost_recorded: false,
+                attempts_json: "[]".to_string(),
+                created_at: now,
+                updated_at: now,
+            };
+
+            if let Err(e) = self.batch_jobs.add(&batch_job).await {
+                log::warn!(
+                    "Failed to persist batch job {} for panorama {}: {e}",
+                    arn,
+                    id
+                );
+            }
+        }
+
         panorama.processing_arn = Some(arn);
         panorama.processing_status = Some("SUBMITTED".to_string());
         panorama.status = PanoramaStatus::NeedsProcessingFinish;
@@ -87,6 +121,16 @@ impl PanoramaDispatcher {
             log::error!("Error getting processing status for {arn}: {e}");
             e
         })?;
+
+        record_batch_job_and_costs(
+            &self.batch_jobs,
+            &self.costs,
+            panorama.instance_id,
+            panorama.id,
+            &arn,
+            &job_status,
+        )
+        .await?;
 
         let new_status = job_status.status;
         let status_reason = job_status.status_reason;
@@ -396,9 +440,510 @@ impl Injectable for PanoramaDispatcher {
             storage: ctx.panoramas_source(),
             panoramas: ctx.panoramas(),
             batch: ctx.batch(),
+            batch_jobs: Arc::new(ctx.build::<BatchJobRepository>()?),
+            costs: Arc::new(ctx.build::<CostRepository>()?),
             users: Arc::new(ctx.build::<UserService>()?),
             email: Arc::new(ctx.build::<EmailService>()?),
             comments: Arc::new(ctx.build::<CommentService>()?),
         })
+    }
+}
+
+fn calculate_attempt_cost_micro_usd(running_time_secs: u64, hourly_rate_usd: f64) -> u64 {
+    if running_time_secs == 0 || !hourly_rate_usd.is_finite() || hourly_rate_usd <= 0.0 {
+        return 0;
+    }
+
+    let usd = hourly_rate_usd * (running_time_secs as f64 / 3600.0);
+
+    usd_to_micro_usd(usd)
+}
+
+fn merge_attempts(existing: &[BatchAttempt], latest: &[BatchAttempt]) -> Vec<BatchAttempt> {
+    latest
+        .iter()
+        .enumerate()
+        .map(|(idx, attempt)| {
+            let mut merged = attempt.clone();
+
+            if let Some(prev) = existing.get(idx) {
+                if merged.container_instance_arn.is_none() {
+                    merged.container_instance_arn = prev.container_instance_arn.clone();
+                }
+
+                if merged.instance_type.is_none() {
+                    merged.instance_type = prev.instance_type.clone();
+                }
+
+                if merged.hourly_rate_usd.is_none() {
+                    merged.hourly_rate_usd = prev.hourly_rate_usd;
+                }
+
+                merged.cost_recorded = prev.cost_recorded;
+
+                if prev.cost_recorded {
+                    merged.cost_micro_usd = prev.cost_micro_usd;
+                }
+            }
+
+            merged
+        })
+        .collect()
+}
+
+/// Sync `aws_batch_jobs` and record per-attempt costs into `costs`.
+///
+/// Fails with a retryable error if a finished attempt with non-zero runtime
+/// is missing an AWS Pricing hourly rate or if cost persistence fails.
+async fn record_batch_job_and_costs(
+    batch_jobs: &BatchJobRepository,
+    costs: &CostRepository,
+    instance_id: u64,
+    panorama_id: u64,
+    job_arn: &str,
+    job_status: &JobStatus,
+) -> Result<()> {
+    let now = get_timestamp();
+
+    let (is_new, mut batch_job) = match batch_jobs.get_by_job_arn(job_arn).await {
+        Ok(Some(existing)) => (false, existing),
+        Ok(None) => {
+            let id = get_unique_id()?;
+
+            (
+                true,
+                BatchJob {
+                    id,
+                    instance_id,
+                    entity_type: COST_ENTITY_PANORAMA.to_string(),
+                    entity_id: panorama_id,
+                    job_arn: job_arn.to_string(),
+                    status: job_status.status.clone(),
+                    status_reason: job_status.status_reason.clone(),
+                    running_time: job_status.running_time,
+                    cost_micro_usd: 0,
+                    cost_recorded: false,
+                    attempts_json: "[]".to_string(),
+                    created_at: now,
+                    updated_at: now,
+                },
+            )
+        }
+        Err(e) => return Err(e),
+    };
+
+    let existing_attempts = match batch_job.attempts() {
+        Ok(attempts) => attempts,
+        Err(e) => {
+            log::warn!("Failed to parse attempts_json for batch job {job_arn}: {e}");
+            Vec::new()
+        }
+    };
+
+    let mut merged_attempts = merge_attempts(&existing_attempts, &job_status.attempts);
+    let job_finished = job_status.status == "SUCCEEDED" || job_status.status == "FAILED";
+    let mut pending_error: Option<Error> = None;
+
+    for attempt in &mut merged_attempts {
+        let attempt_stopped = attempt.stopped_at.is_some() || job_finished;
+
+        if !attempt_stopped || attempt.cost_recorded || attempt.running_time == 0 {
+            continue;
+        }
+
+        let Some(rate) = attempt.hourly_rate_usd else {
+            pending_error.get_or_insert_with(|| {
+                Error::Config(format!(
+                    "Missing AWS Pricing hourly rate for panorama {panorama_id} batch job {job_arn}"
+                ))
+            });
+            continue;
+        };
+
+        let cost_micro_usd = calculate_attempt_cost_micro_usd(attempt.running_time, rate);
+
+        match costs
+            .record(
+                instance_id,
+                cost_micro_usd,
+                COST_REASON_PANORAMA_PROCESSING,
+                Some(COST_ENTITY_PANORAMA),
+                Some(panorama_id),
+            )
+            .await
+        {
+            Ok(_) => {
+                attempt.cost_micro_usd = cost_micro_usd;
+                attempt.cost_recorded = true;
+            }
+            Err(e) => {
+                pending_error.get_or_insert(e);
+            }
+        }
+    }
+
+    if merged_attempts.is_empty()
+        && job_finished
+        && !batch_job.cost_recorded
+        && job_status.running_time > 0
+    {
+        pending_error.get_or_insert_with(|| {
+            Error::Config(format!(
+                "Missing attempt pricing info for panorama {panorama_id} batch job {job_arn}"
+            ))
+        });
+    }
+
+    batch_job.cost_micro_usd = merged_attempts.iter().map(|a| a.cost_micro_usd).sum();
+    batch_job.cost_recorded = job_finished
+        && !merged_attempts.is_empty()
+        && merged_attempts
+            .iter()
+            .all(|a| a.running_time == 0 || a.cost_recorded);
+
+    batch_job.status = job_status.status.clone();
+    batch_job.status_reason = job_status.status_reason.clone();
+    batch_job.running_time = job_status.running_time;
+    batch_job.updated_at = now;
+
+    batch_job.set_attempts(&merged_attempts)?;
+
+    if is_new {
+        batch_jobs.add(&batch_job).await?;
+    } else {
+        batch_jobs.update(batch_job.id, &batch_job).await?;
+    }
+
+    if let Some(err) = pending_error {
+        return Err(err);
+    }
+
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::services::{AppState, ContextExt};
+
+    async fn setup_repos() -> (Arc<BatchJobRepository>, Arc<CostRepository>) {
+        let state = AppState::new()
+            .await
+            .expect("Error creating app state.")
+            .session()
+            .await
+            .expect("Error creating session state.");
+
+        let batch_jobs = Arc::new(
+            state
+                .build::<BatchJobRepository>()
+                .expect("Error creating batch job repository."),
+        );
+        let costs = Arc::new(
+            state
+                .build::<CostRepository>()
+                .expect("Error creating cost repository."),
+        );
+
+        (batch_jobs, costs)
+    }
+
+    #[test]
+    fn test_calculate_attempt_cost_micro_usd() {
+        assert_eq!(calculate_attempt_cost_micro_usd(3600, 0.40), 400_000);
+        assert_eq!(calculate_attempt_cost_micro_usd(1800, 0.526), 263_000);
+        assert_eq!(calculate_attempt_cost_micro_usd(0, 0.40), 0);
+        assert_eq!(calculate_attempt_cost_micro_usd(100, -1.0), 0);
+        assert_eq!(calculate_attempt_cost_micro_usd(100, f64::NAN), 0);
+    }
+
+    #[test]
+    fn test_merge_attempts_preserves_resolved_pricing_and_recorded_flag() {
+        let existing = vec![BatchAttempt {
+            container_instance_arn: Some("ci-1".to_string()),
+            instance_type: Some("g4dn.xlarge".to_string()),
+            hourly_rate_usd: Some(0.526),
+            started_at: Some(1_000),
+            stopped_at: None,
+            running_time: 0,
+            cost_micro_usd: 0,
+            cost_recorded: false,
+        }];
+
+        let latest = vec![BatchAttempt {
+            container_instance_arn: Some("ci-1".to_string()),
+            instance_type: None,
+            hourly_rate_usd: None,
+            started_at: Some(1_000),
+            stopped_at: Some(1_801_000),
+            running_time: 1800,
+            cost_micro_usd: 0,
+            cost_recorded: false,
+        }];
+
+        let merged = merge_attempts(&existing, &latest);
+        assert_eq!(merged.len(), 1);
+        assert_eq!(merged[0].instance_type.as_deref(), Some("g4dn.xlarge"));
+        assert_eq!(merged[0].hourly_rate_usd, Some(0.526));
+        assert_eq!(merged[0].running_time, 1800);
+    }
+
+    #[tokio::test]
+    async fn test_record_batch_job_and_costs_retry_and_idempotency() {
+        let (batch_jobs, costs) = setup_repos().await;
+
+        let panorama_id = 555;
+        let instance_id = 77;
+        let arn = "arn:aws:batch:us-east-1:123:job/pano-555";
+
+        // Poll 1: RUNNING on attempt 0 with resolved pricing.
+        let status_running = JobStatus {
+            status: "RUNNING".to_string(),
+            status_reason: None,
+            running_time: 0,
+            log_stream: None,
+            attempts: vec![BatchAttempt {
+                container_instance_arn: Some("ci-1".to_string()),
+                instance_type: Some("g4dn.xlarge".to_string()),
+                hourly_rate_usd: Some(0.526),
+                started_at: Some(1_000),
+                stopped_at: None,
+                running_time: 0,
+                cost_micro_usd: 0,
+                cost_recorded: false,
+            }],
+        };
+
+        record_batch_job_and_costs(
+            &batch_jobs,
+            &costs,
+            instance_id,
+            panorama_id,
+            arn,
+            &status_running,
+        )
+        .await
+        .expect("running poll succeeds");
+
+        let recorded_costs = costs.list_by_instance(77).await.expect("list costs");
+        assert!(recorded_costs.is_empty());
+
+        let saved_job = batch_jobs
+            .get_by_job_arn(arn)
+            .await
+            .expect("get job")
+            .expect("job exists");
+        assert!(!saved_job.cost_recorded);
+        assert_eq!(
+            saved_job.attempts().expect("attempts")[0].hourly_rate_usd,
+            Some(0.526)
+        );
+
+        // Poll 2: Attempt 0 stopped (spot interruption) without ECS info on poll 2, attempt 1 running.
+        let status_retry = JobStatus {
+            status: "RUNNING".to_string(),
+            status_reason: None,
+            running_time: 1800,
+            log_stream: None,
+            attempts: vec![
+                BatchAttempt {
+                    container_instance_arn: Some("ci-1".to_string()),
+                    instance_type: None,
+                    hourly_rate_usd: None,
+                    started_at: Some(1_000),
+                    stopped_at: Some(1_801_000),
+                    running_time: 1800,
+                    cost_micro_usd: 0,
+                    cost_recorded: false,
+                },
+                BatchAttempt {
+                    container_instance_arn: Some("ci-2".to_string()),
+                    instance_type: Some("g4dn.xlarge".to_string()),
+                    hourly_rate_usd: Some(0.526),
+                    started_at: Some(1_900_000),
+                    stopped_at: None,
+                    running_time: 0,
+                    cost_micro_usd: 0,
+                    cost_recorded: false,
+                },
+            ],
+        };
+
+        record_batch_job_and_costs(
+            &batch_jobs,
+            &costs,
+            instance_id,
+            panorama_id,
+            arn,
+            &status_retry,
+        )
+        .await
+        .expect("retry poll succeeds");
+
+        let recorded_costs = costs.list_by_instance(77).await.expect("list costs");
+        assert_eq!(recorded_costs.len(), 1);
+        assert_eq!(recorded_costs[0].cost_micro_usd, 263_000);
+        assert_eq!(recorded_costs[0].reason, COST_REASON_PANORAMA_PROCESSING);
+        assert_eq!(
+            recorded_costs[0].entity_type.as_deref(),
+            Some(COST_ENTITY_PANORAMA)
+        );
+        assert_eq!(recorded_costs[0].entity_id, Some(555));
+
+        // Poll 3: SUCCEEDED; attempt 0 must not be double-recorded, attempt 1 uses preserved rate.
+        let status_done = JobStatus {
+            status: "SUCCEEDED".to_string(),
+            status_reason: None,
+            running_time: 5400,
+            log_stream: None,
+            attempts: vec![
+                BatchAttempt {
+                    container_instance_arn: Some("ci-1".to_string()),
+                    instance_type: None,
+                    hourly_rate_usd: None,
+                    started_at: Some(1_000),
+                    stopped_at: Some(1_801_000),
+                    running_time: 1800,
+                    cost_micro_usd: 0,
+                    cost_recorded: false,
+                },
+                BatchAttempt {
+                    container_instance_arn: Some("ci-2".to_string()),
+                    instance_type: None,
+                    hourly_rate_usd: None,
+                    started_at: Some(1_900_000),
+                    stopped_at: Some(5_500_000),
+                    running_time: 3600,
+                    cost_micro_usd: 0,
+                    cost_recorded: false,
+                },
+            ],
+        };
+
+        record_batch_job_and_costs(
+            &batch_jobs,
+            &costs,
+            instance_id,
+            panorama_id,
+            arn,
+            &status_done,
+        )
+        .await
+        .expect("terminal poll succeeds");
+
+        // Re-running on same terminal status must be a no-op for costs.
+        record_batch_job_and_costs(
+            &batch_jobs,
+            &costs,
+            instance_id,
+            panorama_id,
+            arn,
+            &status_done,
+        )
+        .await
+        .expect("repeat terminal poll succeeds");
+
+        let recorded_costs = costs.list_by_instance(77).await.expect("list costs");
+        assert_eq!(recorded_costs.len(), 2);
+        assert_eq!(recorded_costs[0].cost_micro_usd, 263_000);
+        assert_eq!(recorded_costs[1].cost_micro_usd, 526_000);
+
+        let final_job = batch_jobs
+            .get_by_job_arn(arn)
+            .await
+            .expect("get final job")
+            .expect("final job exists");
+        assert!(final_job.cost_recorded);
+        assert_eq!(final_job.cost_micro_usd, 263_000 + 526_000);
+        assert_eq!(final_job.status, "SUCCEEDED");
+    }
+
+    #[tokio::test]
+    async fn test_record_batch_job_and_costs_fails_without_price_and_retries() {
+        let (batch_jobs, costs) = setup_repos().await;
+
+        let panorama_id = 556;
+        let instance_id = 78;
+        let arn = "arn:aws:batch:us-east-1:123:job/pano-556";
+
+        let status_missing_price = JobStatus {
+            status: "FAILED".to_string(),
+            status_reason: Some("Out of memory".to_string()),
+            running_time: 3600,
+            log_stream: None,
+            attempts: vec![BatchAttempt {
+                container_instance_arn: Some("ci-3".to_string()),
+                instance_type: Some("g4dn.xlarge".to_string()),
+                hourly_rate_usd: None,
+                started_at: Some(1_000),
+                stopped_at: Some(3_601_000),
+                running_time: 3600,
+                cost_micro_usd: 0,
+                cost_recorded: false,
+            }],
+        };
+
+        let err = record_batch_job_and_costs(
+            &batch_jobs,
+            &costs,
+            instance_id,
+            panorama_id,
+            arn,
+            &status_missing_price,
+        )
+        .await
+        .expect_err("missing price must fail so dispatcher retries");
+        assert!(matches!(err, Error::Config(_)));
+
+        let recorded_costs = costs.list_by_instance(78).await.expect("list costs");
+        assert!(recorded_costs.is_empty());
+
+        let saved_job = batch_jobs
+            .get_by_job_arn(arn)
+            .await
+            .expect("get saved job")
+            .expect("saved job exists");
+        assert!(!saved_job.cost_recorded);
+
+        // Retry once AWS Pricing returns the rate.
+        let status_with_price = JobStatus {
+            status: "FAILED".to_string(),
+            status_reason: Some("Out of memory".to_string()),
+            running_time: 3600,
+            log_stream: None,
+            attempts: vec![BatchAttempt {
+                container_instance_arn: Some("ci-3".to_string()),
+                instance_type: Some("g4dn.xlarge".to_string()),
+                hourly_rate_usd: Some(0.526),
+                started_at: Some(1_000),
+                stopped_at: Some(3_601_000),
+                running_time: 3600,
+                cost_micro_usd: 0,
+                cost_recorded: false,
+            }],
+        };
+
+        record_batch_job_and_costs(
+            &batch_jobs,
+            &costs,
+            instance_id,
+            panorama_id,
+            arn,
+            &status_with_price,
+        )
+        .await
+        .expect("retry with price succeeds");
+
+        let recorded_costs = costs.list_by_instance(78).await.expect("list costs");
+        assert_eq!(recorded_costs.len(), 1);
+        assert_eq!(recorded_costs[0].cost_micro_usd, 526_000);
+
+        let final_job = batch_jobs
+            .get_by_job_arn(arn)
+            .await
+            .expect("get final job")
+            .expect("final job exists");
+        assert!(final_job.cost_recorded);
+        assert_eq!(final_job.cost_micro_usd, 526_000);
     }
 }

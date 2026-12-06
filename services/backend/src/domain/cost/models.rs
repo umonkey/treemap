@@ -8,8 +8,14 @@ use crate::types::Result;
 /// Cost reason recorded when classifying an uploaded photo via OpenRouter.
 pub const COST_REASON_PHOTO_TAGGING: &str = "photo tagging";
 
+/// Cost reason recorded when processing a panorama via AWS Batch.
+pub const COST_REASON_PANORAMA_PROCESSING: &str = "panorama processing";
+
 /// Cost entity type for file-related costs.
 pub const COST_ENTITY_FILE: &str = "file";
+
+/// Cost entity type for panorama-related costs.
+pub const COST_ENTITY_PANORAMA: &str = "panorama";
 
 /// A single recorded cost entry for an instance.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

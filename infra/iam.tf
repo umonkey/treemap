@@ -15,6 +15,8 @@ resource "aws_iam_user_policy" "treemap_batch" {
           "batch:SubmitJob",
           "batch:DescribeJobs",
           "batch:TerminateJob",
+          "ecs:DescribeContainerInstances",
+          "pricing:GetProducts",
           "logs:GetLogEvents",
           "logs:DescribeLogStreams",
           "logs:FilterLogEvents"
