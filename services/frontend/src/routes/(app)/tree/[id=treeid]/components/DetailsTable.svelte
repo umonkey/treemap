@@ -119,30 +119,30 @@
 		width: 100%;
 		border-collapse: separate;
 		border-spacing: 0;
-		border: 1px solid var(--sep-color);
-		border-radius: 0.5rem;
+		border: 1px solid var(--color-sep);
+		border-radius: var(--radius-md);
 		overflow: hidden;
 		font-size: 0.875rem;
 	}
 
 	tr:not(:last-child) th,
 	tr:not(:last-child) td {
-		border-bottom: 1px solid var(--sep-color);
+		border-bottom: 1px solid var(--color-sep);
 	}
 
 	th {
-		padding: 8px 12px;
+		padding: var(--space-sm) 12px;
 		text-align: left;
 		font-weight: 500;
-		color: var(--text-color-inactive);
+		color: var(--color-text-muted);
 		white-space: nowrap;
 		vertical-align: top;
 	}
 
 	td {
-		padding: 8px 12px;
+		padding: var(--space-sm) 12px;
 		text-align: right;
-		color: var(--text-color);
+		color: var(--color-text);
 		vertical-align: top;
 	}
 

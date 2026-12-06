@@ -72,7 +72,7 @@
 		opacity: 0.7;
 		display: flex;
 		flex-direction: column;
-		gap: 5px;
+		gap: var(--space-xs);
 
 		.line {
 			white-space: nowrap;
@@ -82,7 +82,7 @@
 			display: flex;
 			flex-direction: row;
 			align-items: center;
-			gap: var(--gap);
+			gap: var(--space-sm);
 
 			.icon {
 				width: 20px;

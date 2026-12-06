@@ -221,9 +221,9 @@
 		align-items: center;
 		justify-content: center;
 		border: none;
-		border-radius: 5px;
+		border-radius: var(--radius-md);
 		background: rgba(0, 0, 0, 0.4);
-		color: #fff;
+		color: var(--color-primary-fg);
 		cursor: pointer;
 	}
 
@@ -236,9 +236,9 @@
 		max-width: 80vw;
 		margin: 0;
 		padding: 4px 8px;
-		border-radius: 4px;
+		border-radius: var(--radius-sm);
 		background-color: rgba(0, 0, 0, 0.5);
-		color: #fff;
+		color: var(--color-primary-fg);
 		font-size: 1rem;
 		line-height: 1.3;
 		text-align: center;

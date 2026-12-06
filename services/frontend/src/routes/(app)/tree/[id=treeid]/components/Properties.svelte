@@ -120,11 +120,11 @@
 		position: relative;
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		gap: var(--space-xs);
 		padding: 10px 12px;
 		box-sizing: border-box;
-		border: 1px solid var(--sep-color);
-		border-radius: 0.5rem;
+		border: 1px solid var(--color-sep);
+		border-radius: var(--radius-md);
 		background-color: transparent;
 		min-width: 0;
 	}
@@ -136,14 +136,14 @@
 
 		&:hover .edit-icon,
 		&:focus-visible .edit-icon {
-			color: var(--text-color);
+			color: var(--color-text);
 		}
 	}
 
 	.label {
 		font-size: 0.75rem;
 		line-height: 1.3;
-		color: var(--text-color-inactive);
+		color: var(--color-text-muted);
 		padding-right: 22px;
 		white-space: nowrap;
 		overflow: hidden;
@@ -153,17 +153,17 @@
 	.value-row {
 		display: flex;
 		align-items: baseline;
-		gap: 4px;
+		gap: var(--space-xs);
 	}
 
 	.value {
 		font-size: 1.25rem;
 		font-weight: 700;
 		line-height: 1.2;
-		color: var(--text-color);
+		color: var(--color-text);
 
 		&.empty {
-			color: var(--text-color-inactive);
+			color: var(--color-text-muted);
 			font-weight: 500;
 		}
 	}
@@ -172,19 +172,19 @@
 	.sep {
 		font-size: 0.75rem;
 		font-weight: 400;
-		color: var(--text-color-inactive);
+		color: var(--color-text-muted);
 	}
 
 	.edit-icon {
 		position: absolute;
-		top: 8px;
-		right: 8px;
+		top: var(--space-sm);
+		right: var(--space-sm);
 		width: 20px;
 		height: 20px;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		color: var(--text-color-inactive);
+		color: var(--color-text-muted);
 
 		:global(svg) {
 			width: 14px;

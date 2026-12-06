@@ -46,7 +46,7 @@
 	.picker {
 		display: flex;
 		flex-direction: row;
-		gap: 10px;
+		gap: var(--space-sm);
 	}
 
 	.tile {
@@ -55,12 +55,16 @@
 		justify-content: center;
 		height: 34px;
 		margin: 0;
-		padding: 6px 12px;
+		padding: var(--space-xs) var(--space-md);
 		box-sizing: border-box;
-		border-radius: 6px;
-		background-color: var(--map-primary-background);
-		color: #fff;
+		border-radius: var(--radius-md);
+		background-color: var(--color-primary);
+		color: var(--color-primary-fg);
 		cursor: pointer;
+
+		&:hover:not(.disabled) {
+			background-color: var(--color-primary-hover);
+		}
 
 		&.disabled {
 			cursor: default;

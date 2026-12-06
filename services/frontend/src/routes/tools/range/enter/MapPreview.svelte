@@ -53,9 +53,9 @@
 	.map-preview-wrapper {
 		width: 100%;
 		height: 350px;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		overflow: hidden;
-		border: 1px solid var(--pico-muted-border-color, #ccc);
+		border: 1px solid var(--color-border);
 		position: relative;
 	}
 

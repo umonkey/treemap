@@ -77,6 +77,6 @@
 	}
 
 	tr:hover {
-		background-color: rgba(128, 128, 128, 0.1);
+		background-color: var(--color-surface-2);
 	}
 </style>

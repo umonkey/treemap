@@ -45,7 +45,7 @@
 		align-items: center;
 		height: 50px;
 		padding: 0;
-		gap: var(--gap);
+		gap: var(--space-sm);
 
 		/* hot-fix the extra padding on the tree details page */
 		margin-top: -1rem;
@@ -71,7 +71,7 @@
 			border: none;
 			background-color: transparent;
 			cursor: pointer;
-			color: var(--icon-color-secondary);
+			color: var(--color-text-muted);
 
 			height: 50px;
 			width: 50px;
@@ -80,6 +80,6 @@
 	}
 
 	.padded {
-		padding: 0 var(--gap);
+		padding: 0 var(--space-sm);
 	}
 </style>

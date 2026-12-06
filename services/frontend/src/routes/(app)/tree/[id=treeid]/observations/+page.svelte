@@ -84,7 +84,7 @@
 		}
 
 		td {
-			padding: calc(var(--gap) / 2) 0;
+			padding: var(--space-xs) 0;
 			vertical-align: middle;
 		}
 	}
@@ -108,20 +108,20 @@
 
 	.badge {
 		display: inline-block;
-		border-radius: 999px;
+		border-radius: var(--radius-round);
 		font-size: 0.75rem;
 		font-weight: 500;
-		padding: 0.125rem 0.5rem;
+		padding: 0.125rem var(--space-sm);
 		white-space: nowrap;
 
 		&.defect {
-			background-color: rgba(220, 38, 38, 0.12);
-			color: #dc2626;
+			background-color: color-mix(in srgb, var(--color-danger) 12%, transparent);
+			color: var(--color-danger);
 		}
 
 		&.ecology {
-			background-color: rgba(22, 163, 74, 0.12);
-			color: #16a34a;
+			background-color: color-mix(in srgb, var(--color-success) 12%, transparent);
+			color: var(--color-success);
 		}
 	}
 </style>

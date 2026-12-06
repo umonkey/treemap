@@ -77,7 +77,7 @@
 
 	.user-pic-large {
 		max-width: 200px;
-		border-radius: 8px;
-		margin-bottom: 20px;
+		border-radius: var(--radius-md);
+		margin-bottom: var(--space-md);
 	}
 </style>

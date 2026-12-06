@@ -42,10 +42,10 @@
 	.panorama-header {
 		display: flex;
 		align-items: center;
-		background: var(--form-background);
-		border-radius: 12px;
+		background: var(--color-surface-1);
+		border-radius: var(--radius-lg);
 		padding: 0.75rem 1rem;
-		gap: 1rem;
+		gap: var(--space-md);
 	}
 
 	.left-cell {
@@ -53,8 +53,8 @@
 		height: 48px;
 		min-width: 48px;
 		min-height: 48px;
-		background: var(--background-color);
-		border-radius: 8px;
+		background: var(--color-bg);
+		border-radius: var(--radius-md);
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -83,7 +83,7 @@
 
 	.subtitle {
 		font-size: 0.85rem;
-		color: var(--pico-muted-color, var(--secondary-color, #707070));
+		color: var(--color-text-muted);
 	}
 
 	.right-cell {

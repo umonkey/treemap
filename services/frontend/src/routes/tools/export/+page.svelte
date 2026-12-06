@@ -96,8 +96,8 @@
 
 	th,
 	td {
-		border: 1px solid rgba(128, 128, 128, 0.5);
-		padding: 0.5rem 1rem;
+		border: 1px solid var(--color-border);
+		padding: var(--space-sm) var(--space-md);
 	}
 
 	th.l,
@@ -111,6 +111,6 @@
 	}
 
 	tr:hover {
-		background-color: rgba(128, 128, 128, 0.1);
+		background-color: var(--color-surface-2);
 	}
 </style>

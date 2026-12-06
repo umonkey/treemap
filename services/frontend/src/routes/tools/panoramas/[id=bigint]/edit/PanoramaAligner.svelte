@@ -103,16 +103,16 @@
 		display: flex;
 		flex-direction: column;
 		width: 100%;
-		margin-bottom: var(--pico-spacing);
+		margin-bottom: var(--space-md);
 	}
 
 	.map-wrapper {
 		position: relative;
 		width: 100%;
 		height: 450px;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		overflow: hidden;
-		border: 1px solid var(--pico-muted-border-color, #ccc);
+		border: 1px solid var(--color-border);
 	}
 
 	:global(.map) {
@@ -127,12 +127,12 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 4px;
+		gap: var(--space-xs);
 		z-index: 10;
-		background: rgba(255, 255, 255, 0.9);
-		padding: 8px;
-		border-radius: 8px;
-		box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+		background: var(--color-surface-1);
+		padding: var(--space-sm);
+		border-radius: var(--radius-md);
+		box-shadow: var(--shadow-md);
 	}
 
 	.nudge-middle {
@@ -141,10 +141,10 @@
 	}
 
 	.nudge-btn {
-		background: #007aff;
-		color: white;
+		background: var(--color-primary);
+		color: var(--color-primary-fg);
 		border: none;
-		border-radius: 4px;
+		border-radius: var(--radius-sm);
 		width: 32px;
 		height: 32px;
 		display: flex;
@@ -154,12 +154,12 @@
 		font-size: 1rem;
 		padding: 0;
 		margin: 0;
-		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+		box-shadow: var(--shadow-sm);
 		transition: background 0.2s;
 	}
 
 	.nudge-btn:hover {
-		background: #0056b3;
+		background: var(--color-primary-hover);
 	}
 
 	.nudge-btn:active {

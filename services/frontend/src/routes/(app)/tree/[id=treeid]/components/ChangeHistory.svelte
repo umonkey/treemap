@@ -51,7 +51,7 @@
 	h2 {
 		font-size: 125%;
 		font-weight: 400;
-		margin: var(--gap) 0;
+		margin: var(--space-sm) 0;
 	}
 
 	table {

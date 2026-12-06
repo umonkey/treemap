@@ -68,9 +68,9 @@
 
 		display: flex;
 		flex-direction: column;
-		gap: var(--gap);
+		gap: var(--space-sm);
 
-		padding: var(--gap);
+		padding: var(--space-sm);
 		line-height: 1.5em;
 
 		position: fixed;
@@ -81,10 +81,10 @@
 		max-height: 80dvh;
 		overflow-y: auto;
 		box-sizing: border-box;
-		background-color: var(--map-menu-background);
-		border-top-left-radius: 8px;
-		border-top-right-radius: 8px;
-		border-right: 1px solid var(--color-dialog-border);
+		background-color: var(--color-surface-1);
+		border-top-left-radius: var(--radius-lg);
+		border-top-right-radius: var(--radius-lg);
+		border-right: 1px solid var(--color-border);
 
 		.header {
 			display: flex;
@@ -101,7 +101,7 @@
 
 				background-color: transparent;
 				border: none;
-				color: light-dark(black, white);
+				color: var(--color-text);
 				opacity: 0.5;
 			}
 		}
@@ -121,7 +121,7 @@
 			display: flex;
 			flex-direction: row;
 			align-items: center;
-			gap: 10px;
+			gap: var(--space-sm);
 		}
 	}
 
@@ -134,10 +134,10 @@
 			height: 100vh;
 			max-height: none;
 			border-radius: 0px;
-			border-right: 1px solid var(--sep-color);
+			border-right: 1px solid var(--color-sep);
 
 			.header {
-				margin-bottom: var(--gap);
+				margin-bottom: var(--space-sm);
 			}
 		}
 	}

@@ -90,9 +90,9 @@
 		-webkit-touch-callout: none;
 
 		.menu {
-			background-color: var(--map-menu-background);
-			border-radius: 8px;
-			box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+			background-color: var(--color-surface-1);
+			border-radius: var(--radius-md);
+			box-shadow: var(--shadow-md);
 
 			position: fixed;
 
@@ -106,7 +106,7 @@
 				display: flex;
 				flex-direction: row;
 				align-items: center;
-				gap: var(--gap);
+				gap: var(--space-sm);
 				width: 100%;
 				margin: 0;
 				padding: 10px 20px;
@@ -123,12 +123,12 @@
 				font-size: 1rem;
 
 				&:hover:not(:disabled) {
-					background-color: rgba(128, 128, 128, 0.2);
+					background-color: var(--color-surface-2);
 				}
 
 				&.separator {
 					margin-top: 5px;
-					border-top: 1px solid rgba(128, 128, 128, 0.2);
+					border-top: 1px solid var(--color-sep);
 				}
 
 				:global(svg) {

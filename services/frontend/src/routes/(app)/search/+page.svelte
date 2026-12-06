@@ -63,14 +63,14 @@
 <style>
 	hr {
 		border: none;
-		border-top: 1px solid var(--sep-color);
+		border-top: 1px solid var(--color-sep);
 		height: 0;
-		margin: var(--gap) 0;
+		margin: var(--space-sm) 0;
 	}
 
 	.form {
 		display: flex;
 		flex-direction: column;
-		gap: calc(2 * var(--gap));
+		gap: var(--space-md);
 	}
 </style>

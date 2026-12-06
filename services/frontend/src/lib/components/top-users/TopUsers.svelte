@@ -37,14 +37,14 @@
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: 1rem;
+		gap: var(--space-md);
 	}
 
 	.cell {
 		display: grid;
 		grid-template-rows: auto auto auto;
 		justify-items: center;
-		gap: 0.5rem;
+		gap: var(--space-sm);
 		min-width: 0;
 		text-align: center;
 		line-height: 1.5em;
@@ -68,7 +68,7 @@
 	}
 
 	.count {
-		color: var(--pico-muted-color, #666);
+		color: var(--color-text-muted);
 		font-size: 0.9em;
 		white-space: nowrap;
 	}

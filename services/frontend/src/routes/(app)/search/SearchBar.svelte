@@ -38,11 +38,11 @@
 
 <style>
 	div.search {
-		background-color: var(--form-background);
+		background-color: var(--color-surface-1);
 		display: flex;
 		flex-direction: row;
 		height: 40px;
-		border-radius: 8px;
+		border-radius: var(--radius-lg);
 	}
 
 	.icon {
@@ -50,8 +50,8 @@
 		width: 40px;
 		align-content: center;
 		text-align: center;
-		color: var(--icon-color-secondary);
-		padding-top: 4px;
+		color: var(--color-text-muted);
+		padding-top: var(--space-xs);
 		box-sizing: border-box;
 
 		flex-basis: 40px;
@@ -64,7 +64,7 @@
 
 		background-color: transparent;
 		border: none;
-		color: #fff;
+		color: var(--color-text);
 		height: 40px;
 		line-height: 40px;
 

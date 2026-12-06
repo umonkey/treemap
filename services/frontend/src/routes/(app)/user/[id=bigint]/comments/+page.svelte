@@ -44,6 +44,6 @@
 	.comments {
 		display: flex;
 		flex-direction: column;
-		gap: var(--gap);
+		gap: var(--space-sm);
 	}
 </style>

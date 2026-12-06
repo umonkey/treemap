@@ -60,9 +60,9 @@
 	.range-enter {
 		display: flex;
 		flex-direction: column;
-		gap: 1.5rem;
-		background: var(--color-dialog-background);
-		color: var(--color-dialog-text);
+		gap: var(--space-lg);
+		background: var(--color-surface-2);
+		color: var(--color-text);
 	}
 
 	h1 {
@@ -73,7 +73,7 @@
 
 	.intro {
 		margin: 0;
-		color: var(--pico-muted-color);
+		color: var(--color-text-muted);
 		font-size: 0.95rem;
 		line-height: 1.4;
 	}
@@ -85,13 +85,13 @@
 	.inputs-list {
 		display: flex;
 		flex-direction: column;
-		gap: 1rem;
+		gap: var(--space-md);
 	}
 
 	.actions {
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		margin-top: 1rem;
+		margin-top: var(--space-md);
 	}
 </style>

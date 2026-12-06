@@ -58,7 +58,7 @@
 			display: flex;
 			flex-direction: row;
 			align-items: center;
-			gap: var(--gap);
+			gap: var(--space-sm);
 
 			.icon {
 				width: 20px;
@@ -68,7 +68,7 @@
 	}
 
 	.error {
-		color: var(--color-error);
+		color: var(--color-danger);
 		margin: 0;
 		font-size: 0.9rem;
 	}

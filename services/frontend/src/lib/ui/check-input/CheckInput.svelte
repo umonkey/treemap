@@ -69,9 +69,9 @@
 		left: 0;
 		right: 0;
 		bottom: 0;
-		background-color: light-dark(#bfc7d9, #333c4e);
+		background-color: var(--color-surface-3);
 		transition: 0.3s;
-		border-radius: 24px;
+		border-radius: var(--radius-round);
 	}
 
 	.slider:before {
@@ -81,18 +81,18 @@
 		width: 20px;
 		left: 2px;
 		bottom: 2px;
-		background-color: white;
+		background-color: var(--color-primary-fg);
 		transition: 0.3s;
 		border-radius: 50%;
-		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+		box-shadow: var(--shadow-sm);
 	}
 
 	input:checked + .slider {
-		background-color: #4cd964; /* iOS Green */
+		background-color: var(--color-primary);
 	}
 
 	input:focus + .slider {
-		box-shadow: 0 0 1px #4cd964;
+		box-shadow: 0 0 0 2px var(--color-border-focus);
 	}
 
 	input:checked + .slider:before {

@@ -54,13 +54,13 @@
 		left: 0;
 		right: 0;
 		height: 6px;
-		background: var(--color-progress-bg, rgba(0, 0, 0, 0.3));
+		background: var(--color-progress-bg);
 		z-index: 1;
 	}
 
 	.progress-bar {
 		height: 100%;
-		background: var(--color-progress-fg, #95d237);
+		background: var(--color-progress-fg);
 		transition: width 0.3s ease;
 	}
 
@@ -69,8 +69,8 @@
 		aspect-ratio: 1 / 1;
 		width: 100%;
 		overflow: hidden;
-		border-radius: 4px;
-		border: 1px solid rgba(128, 128, 128, 0.5);
+		border-radius: var(--radius-sm);
+		border: 1px solid var(--color-border);
 	}
 
 	.link {
@@ -93,8 +93,8 @@
 		left: 0;
 		right: 0;
 		background: rgba(0, 0, 0, 0.5);
-		color: white;
-		padding: 4px 8px;
+		color: var(--color-primary-fg);
+		padding: var(--space-xs) var(--space-sm);
 		font-size: 0.8rem;
 		white-space: nowrap;
 		overflow: hidden;
@@ -110,8 +110,8 @@
 		height: 30px;
 		background: rgba(0, 0, 0, 0.7);
 		border: none;
-		border-radius: 0 0 0 8px;
-		color: #fff;
+		border-radius: 0 0 0 var(--radius-md);
+		color: var(--color-primary-fg);
 		cursor: pointer;
 		display: flex;
 		align-items: center;

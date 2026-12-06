@@ -33,10 +33,7 @@
 		<PageHeader text="Species Editor" />
 
 		<Form onSubmit={pageState.handleSave}>
-			<div class="field">
-				<label for="name">Name</label>
-				<input id="name" type="text" value={pageState.name} disabled />
-			</div>
+			<TextInput label="Name" value={pageState.name} onChange={() => {}} disabled />
 
 			<TextInput
 				label="Local Name"
@@ -73,29 +70,6 @@
 
 <style>
 	.error {
-		color: red;
-	}
-
-	.field {
-		margin-bottom: 15px;
-	}
-
-	.field label {
-		display: block;
-		margin-bottom: 5px;
-		font-weight: bold;
-	}
-
-	.field input {
-		width: 100%;
-		padding: 8px;
-		border: 1px solid var(--input-border);
-		border-radius: 4px;
-		box-sizing: border-box;
-	}
-
-	.field input:disabled {
-		background-color: var(--disabled-input-bg);
-		color: var(--disabled-input-fg);
+		color: var(--color-danger);
 	}
 </style>

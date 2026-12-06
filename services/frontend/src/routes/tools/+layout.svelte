@@ -19,7 +19,7 @@
 <style>
 	.tools-layout {
 		min-height: 100dvh;
-		background-color: var(--color-dialog-background);
+		background-color: var(--color-surface-2);
 		box-sizing: border-box;
 
 		.content {
@@ -42,8 +42,8 @@
 	.content {
 		max-width: 800px;
 		margin: 0 auto;
-		padding: var(--gap);
-		padding-bottom: calc(var(--gap) + env(safe-area-inset-bottom));
+		padding: var(--space-sm);
+		padding-bottom: calc(var(--space-sm) + env(safe-area-inset-bottom));
 		overflow: scroll;
 	}
 
@@ -55,7 +55,9 @@
 
 	@media screen and (max-width: 1023px) {
 		.content {
-			padding-bottom: calc(var(--bottom-nav-height) + var(--gap) + env(safe-area-inset-bottom));
+			padding-bottom: calc(
+				var(--bottom-nav-height) + var(--space-sm) + env(safe-area-inset-bottom)
+			);
 		}
 	}
 </style>

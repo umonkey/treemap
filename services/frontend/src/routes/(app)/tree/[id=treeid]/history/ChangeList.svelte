@@ -57,7 +57,7 @@
 	.change-list {
 		display: flex;
 		flex-direction: column;
-		margin-top: 1rem;
+		margin-top: var(--space-md);
 	}
 
 	.commit-item {
@@ -78,7 +78,7 @@
 		width: 10px;
 		height: 10px;
 		border-radius: 50%;
-		background-color: var(--pico-primary, currentColor);
+		background-color: var(--color-primary);
 		margin-top: 0.25rem;
 		flex-shrink: 0;
 	}
@@ -86,12 +86,12 @@
 	.line {
 		width: 2px;
 		flex: 1;
-		background-color: var(--pico-muted-border-color, #ccc);
+		background-color: var(--color-border);
 		margin-top: 0.25rem;
 	}
 
 	.content {
-		padding-bottom: 1rem;
+		padding-bottom: var(--space-md);
 		min-width: 0;
 	}
 

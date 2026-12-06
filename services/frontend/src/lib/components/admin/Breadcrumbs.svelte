@@ -23,10 +23,10 @@
 
 <style>
 	nav[aria-label='breadcrumb'] {
-		background-color: rgba(128, 128, 128, 0.1);
-		padding: 0 0.5rem;
-		border-radius: 0.25rem;
-		margin-bottom: 1rem;
+		background-color: var(--color-surface-2);
+		padding: 0 var(--space-sm);
+		border-radius: var(--radius-sm);
+		margin-bottom: var(--space-md);
 	}
 
 	nav[aria-label='breadcrumb'] ul {
@@ -44,8 +44,8 @@
 
 	nav[aria-label='breadcrumb'] ul li:not(:last-child)::after {
 		content: '>';
-		margin: 0 calc(1rem * 0.5);
-		color: var(--pico-muted-color);
+		margin: 0 var(--space-sm);
+		color: var(--color-text-muted);
 		opacity: 0.5;
 	}
 

@@ -47,20 +47,20 @@
 		left: 0;
 		box-sizing: border-box;
 
-		background-color: var(--map-menu-background);
+		background-color: var(--color-surface-1);
 
 		display: flex;
 		flex-direction: column;
-		gap: calc(var(--gap) * 2);
+		gap: var(--space-md);
 
-		padding: var(--gap);
-		padding-bottom: calc(2 * var(--gap));
-		border-right: 1px solid var(--sep-color);
+		padding: var(--space-sm);
+		padding-bottom: var(--space-md);
+		border-right: 1px solid var(--color-sep);
 
 		text-align: left;
 		font-size: 18px;
 
-		color: var(--text-color);
+		color: var(--color-text);
 
 		h2 {
 			font-size: 1.25rem;
@@ -102,22 +102,22 @@
 			top: auto;
 			bottom: 0;
 			border-right: none;
-			border-radius: 16px 16px 0 0;
-			padding: var(--gap);
-			padding-bottom: calc(2 * var(--gap));
+			border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+			padding: var(--space-sm);
+			padding-bottom: var(--space-md);
 			animation: slideUp 0.2s ease-out;
 
 			.mobile-header {
 				position: absolute;
-				top: var(--gap);
-				right: var(--gap);
+				top: var(--space-sm);
+				right: var(--space-sm);
 				z-index: 1;
 				display: block;
 
 				.close-btn {
 					background-color: transparent;
 					border: none;
-					color: light-dark(black, white);
+					color: var(--color-text);
 					width: 30px;
 					height: 30px;
 					padding: 0 4px;

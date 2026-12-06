@@ -39,12 +39,12 @@
 		display: flex;
 		width: fit-content;
 		margin: 0;
-		gap: 4px;
-		padding: 4px;
-		background: var(--sep-color);
-		border-radius: 999px;
-		box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
-		color: var(--text-color);
+		gap: var(--space-xs);
+		padding: var(--space-xs);
+		background: var(--color-sep);
+		border-radius: var(--radius-round);
+		box-shadow: var(--shadow-sm);
+		color: var(--color-text);
 	}
 
 	.tool-selector button {
@@ -54,8 +54,9 @@
 		width: 40px;
 		height: 40px;
 		border: none;
-		border-radius: 50%;
+		border-radius: var(--radius-round);
 		background: transparent;
+		color: var(--color-text);
 		cursor: pointer;
 	}
 
@@ -65,7 +66,7 @@
 	}
 
 	.tool-selector button.active {
-		background-color: #2e7d32;
-		color: #fff;
+		background-color: var(--color-primary);
+		color: var(--color-primary-fg);
 	}
 </style>

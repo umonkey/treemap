@@ -30,7 +30,7 @@
 	.queue {
 		display: flex;
 		flex-direction: row;
-		gap: 10px;
+		gap: var(--space-sm);
 		width: 100%;
 		overflow-x: auto;
 		scrollbar-width: none;
@@ -45,10 +45,10 @@
 		height: 100%;
 		aspect-ratio: 1;
 		box-sizing: border-box;
-		border-radius: 8px;
+		border-radius: var(--radius-lg);
 		overflow: hidden;
-		border: 1px solid rgba(128, 128, 128, 0.5);
-		background-color: var(--color-dialog-header);
+		border: 1px solid var(--color-border);
+		background-color: var(--color-surface-3);
 	}
 
 	img {
@@ -72,7 +72,7 @@
 		border: none;
 		border-radius: 50%;
 		background-color: rgba(0, 0, 0, 0.6);
-		color: #fff;
+		color: var(--color-primary-fg);
 		cursor: pointer;
 
 		:global(svg) {

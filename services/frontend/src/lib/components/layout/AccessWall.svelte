@@ -42,19 +42,19 @@
 		justify-content: center;
 		min-height: 100dvh;
 		width: 100%;
-		padding: var(--gap);
+		padding: var(--space-sm);
 		box-sizing: border-box;
-		background-color: var(--color-dialog-background);
+		background-color: var(--color-surface-2);
 	}
 
 	.card {
 		max-width: 440px;
 		width: 100%;
-		padding: calc(2 * var(--gap));
+		padding: var(--space-md);
 		text-align: center;
 		display: flex;
 		flex-direction: column;
-		gap: calc(1.5 * var(--gap));
+		gap: 0.75rem;
 	}
 
 	h1 {
@@ -73,12 +73,12 @@
 		margin: 0;
 		font-size: 0.95rem;
 		line-height: 1.5;
-		color: var(--text-color-inactive);
+		color: var(--color-text-muted);
 	}
 
 	.actions {
 		display: flex;
 		justify-content: center;
-		margin-top: var(--gap);
+		margin-top: var(--space-sm);
 	}
 </style>

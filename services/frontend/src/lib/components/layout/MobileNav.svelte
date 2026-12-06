@@ -58,8 +58,8 @@
 		display: flex;
 		flex-direction: row;
 
-		background-color: var(--background-color);
-		border-top: 1px solid var(--sep-color);
+		background-color: var(--color-bg);
+		border-top: 1px solid var(--color-sep);
 
 		z-index: var(--z-mobile-nav);
 
@@ -97,9 +97,10 @@
 			transform: translate(-50%, -50%);
 
 			font-size: 0.8rem;
-			background-color: #080;
+			background-color: var(--color-primary);
+			color: var(--color-primary-fg);
 			padding: 0 0.5rem;
-			border-radius: 5px;
+			border-radius: var(--radius-md);
 		}
 	}
 

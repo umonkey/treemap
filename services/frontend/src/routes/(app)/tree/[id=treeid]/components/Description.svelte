@@ -12,8 +12,8 @@
 
 <style>
 	.description {
-		padding: 0 var(--gap);
-		border-top: 1px solid var(--sep-color);
+		padding: 0 var(--space-sm);
+		border-top: 1px solid var(--color-sep);
 
 		p.formatted {
 			white-space: pre-wrap;

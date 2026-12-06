@@ -61,13 +61,13 @@
 <style>
 	.signed-out {
 		text-align: center;
-		padding: 2rem;
+		padding: var(--space-xl);
 	}
 
 	.tiles {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-		grid-gap: var(--gap);
+		grid-gap: var(--space-sm);
 
 		.tile {
 			aspect-ratio: 1/1;
@@ -103,7 +103,7 @@
 			width: 100%;
 
 			div {
-				padding: 0 4px;
+				padding: 0 var(--space-xs);
 				vertical-align: bottom;
 				height: 20px;
 				line-height: 20px;

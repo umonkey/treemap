@@ -58,8 +58,8 @@
 		gap: 0;
 		font-size: 1rem;
 
-		background-color: rgba(128, 128, 128, 0.5);
-		border-radius: 8px;
+		background-color: var(--color-surface-2);
+		border-radius: var(--radius-lg);
 
 		:global(svg) {
 			width: 20px;
@@ -71,11 +71,11 @@
 			min-width: 0;
 			height: 40px;
 			box-sizing: border-box;
-			padding: 0 10px;
-			margin: 0 10px 0 0;
+			padding: 0 var(--space-sm);
+			margin: 0 var(--space-sm) 0 0;
 
 			background-color: transparent;
-			color: var(--text-color);
+			color: var(--color-text);
 			border: none;
 			font: inherit;
 
@@ -97,7 +97,7 @@
 
 			background-color: transparent;
 			border: none;
-			color: light-dark(black, white);
+			color: var(--color-text);
 			opacity: 0.5;
 
 			&:not(:disabled):hover {

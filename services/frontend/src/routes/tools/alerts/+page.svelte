@@ -81,8 +81,8 @@
 
 	.alert-list th,
 	.alert-list td {
-		padding: 0.5rem;
-		border-bottom: 1px solid light-dark(#ddd, #444);
+		padding: var(--space-sm);
+		border-bottom: 1px solid var(--color-sep);
 		text-align: left;
 		vertical-align: top;
 	}
@@ -124,7 +124,7 @@
 	}
 
 	.error {
-		color: red;
+		color: var(--color-danger);
 	}
 
 	@media screen and (max-width: 600px) {

@@ -135,14 +135,14 @@
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: 8px;
+		gap: var(--space-sm);
 		box-sizing: border-box;
-		padding: 16px;
+		padding: var(--space-md);
 		text-align: center;
-		border: 2px dashed var(--form-border);
-		border-radius: 8px;
-		background-color: rgba(128, 128, 128, 0.9);
-		color: #fff;
+		border: 2px dashed var(--color-border-focus);
+		border-radius: var(--radius-md);
+		background-color: color-mix(in srgb, var(--color-surface-3) 90%, transparent);
+		color: var(--color-text);
 		font-weight: 600;
 		pointer-events: none;
 
@@ -177,7 +177,7 @@
 		display: block;
 		aspect-ratio: 1/1;
 		overflow: hidden;
-		background-color: rgba(128, 128, 128, 0.2);
+		background-color: var(--color-surface-2);
 		border: none;
 		padding: 0;
 		font: inherit;
@@ -218,9 +218,9 @@
 		bottom: 4px;
 		left: 4px;
 		padding: 2px 6px;
-		border-radius: 4px;
+		border-radius: var(--radius-sm);
 		background-color: rgba(0, 0, 0, 0.55);
-		color: #fff;
+		color: var(--color-primary-fg);
 		font-size: 0.8rem;
 		line-height: 1.2;
 	}

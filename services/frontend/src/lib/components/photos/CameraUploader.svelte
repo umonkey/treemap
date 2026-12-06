@@ -41,14 +41,14 @@
 		box-sizing: border-box;
 		border-radius: 50%;
 		overflow: hidden;
-		background-color: var(--link-color);
-		color: #fff;
+		background-color: var(--color-primary);
+		color: var(--color-primary-fg);
 		cursor: pointer;
-		box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+		box-shadow: var(--shadow-md);
 		transition: box-shadow 0.15s ease;
 
 		&:hover {
-			box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+			box-shadow: var(--shadow-lg);
 		}
 
 		:global(svg) {
@@ -63,9 +63,9 @@
 		height: 34px;
 		padding: 6px 12px;
 		gap: 6px;
-		border-radius: 6px;
-		background-color: var(--map-primary-background);
-		color: #fff;
+		border-radius: var(--radius-md);
+		background-color: var(--color-primary);
+		color: var(--color-primary-fg);
 		font-size: 0.9rem;
 		line-height: 1;
 		white-space: nowrap;

@@ -42,10 +42,10 @@
 		height: 30px;
 		padding: 0 10px;
 		box-sizing: border-box;
-		border-radius: 0.5rem;
-		border: 1px solid var(--sep-color);
-		background-color: rgba(128, 128, 128, 0.1);
-		color: var(--text-color);
+		border-radius: var(--radius-md);
+		border: 1px solid var(--color-border);
+		background-color: var(--color-surface-1);
+		color: var(--color-text);
 		font: inherit;
 		font-size: 0.8125rem;
 		font-weight: 500;
@@ -53,7 +53,7 @@
 		cursor: pointer;
 
 		&:hover:not(:disabled) {
-			background-color: rgba(128, 128, 128, 0.2);
+			background-color: var(--color-surface-2);
 		}
 
 		&:disabled {
@@ -62,8 +62,8 @@
 		}
 
 		&.liked {
-			color: #ff3040;
-			border-color: rgba(255, 48, 64, 0.35);
+			color: var(--color-danger);
+			border-color: color-mix(in srgb, var(--color-danger) 35%, transparent);
 		}
 	}
 

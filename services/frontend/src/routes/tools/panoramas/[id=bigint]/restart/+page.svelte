@@ -43,7 +43,7 @@
 
 <style>
 	.error {
-		color: red;
+		color: var(--color-danger);
 	}
 
 	article {

@@ -29,26 +29,26 @@
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: var(--gap);
+		gap: var(--space-sm);
 		align-content: start;
 
 		a {
 			display: flex;
 			flex-direction: column;
 			align-items: center;
-			gap: calc(var(--gap) / 2);
+			gap: var(--space-xs);
 
 			min-width: 0;
 			color: inherit;
 			text-decoration: none;
 			text-align: center;
-			padding: var(--gap) calc(var(--gap) / 2);
-			border-radius: 8px;
+			padding: var(--space-sm) var(--space-xs);
+			border-radius: var(--radius-md);
 			cursor: pointer;
 
 			&:hover,
 			&.active {
-				background-color: var(--sep-color);
+				background-color: var(--color-sep);
 			}
 		}
 
@@ -70,7 +70,7 @@
 			min-width: 0;
 			font-size: 12px;
 			line-height: 1.2;
-			margin-top: 0.5rem;
+			margin-top: var(--space-sm);
 			opacity: 0.75;
 
 			display: -webkit-box;

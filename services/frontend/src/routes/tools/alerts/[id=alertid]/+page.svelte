@@ -126,7 +126,7 @@
 
 <style>
 	.error {
-		color: red;
+		color: var(--color-danger);
 	}
 
 	.details {
@@ -156,21 +156,21 @@
 	}
 
 	section {
-		margin-top: 1.5rem;
+		margin-top: var(--space-lg);
 	}
 
 	.photo-grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-		gap: var(--gap);
+		gap: var(--space-sm);
 	}
 
 	.photo-grid a {
 		display: block;
 		aspect-ratio: 1;
 		overflow: hidden;
-		border-radius: 4px;
-		background-color: light-dark(#eee, #333);
+		border-radius: var(--radius-sm);
+		background-color: var(--color-surface-2);
 	}
 
 	.photo-grid img {
@@ -181,7 +181,7 @@
 	}
 
 	.actions {
-		margin-top: 1.5rem;
+		margin-top: var(--space-lg);
 	}
 
 	@media screen and (max-width: 600px) {

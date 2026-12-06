@@ -64,6 +64,6 @@
 
 <style>
 	.report {
-		padding: 0 var(--gap);
+		padding: 0 var(--space-sm);
 	}
 </style>

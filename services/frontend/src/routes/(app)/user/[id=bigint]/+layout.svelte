@@ -105,9 +105,9 @@
 
 		display: flex;
 		flex-direction: column;
-		gap: var(--gap);
+		gap: var(--space-sm);
 
-		padding: var(--gap) 0;
+		padding: var(--space-sm) 0;
 		line-height: 1.5em;
 
 		/* Default positioning for small phones */
@@ -117,10 +117,10 @@
 		width: 100%;
 		min-height: 132px;
 		box-sizing: border-box;
-		background-color: var(--map-menu-background);
-		border-top-left-radius: 8px;
-		border-top-right-radius: 8px;
-		border-right: 1px solid var(--color-dialog-border);
+		background-color: var(--color-surface-1);
+		border-top-left-radius: var(--radius-md);
+		border-top-right-radius: var(--radius-md);
+		border-right: 1px solid var(--color-border);
 
 		.loading-state {
 			display: flex;
@@ -144,7 +144,7 @@
 			display: flex;
 			flex-direction: row;
 			align-items: center;
-			gap: 4px;
+			gap: var(--space-xs);
 
 			.close {
 				flex-basis: 30px;
@@ -157,7 +157,7 @@
 
 				background-color: transparent;
 				border: none;
-				color: light-dark(black, white);
+				color: var(--color-text);
 				opacity: 0.5;
 			}
 		}
@@ -169,7 +169,7 @@
 			display: flex;
 			flex-direction: row;
 			align-items: center;
-			gap: 10px;
+			gap: var(--space-sm);
 			font-size: 120%;
 			line-height: 30px;
 
@@ -191,13 +191,13 @@
 	}
 
 	.padded {
-		padding: 0 var(--gap);
+		padding: 0 var(--space-sm);
 	}
 
 	.content {
 		display: flex;
 		flex-direction: column;
-		gap: var(--gap);
+		gap: var(--space-sm);
 		min-height: 0;
 		scrollbar-width: none;
 	}
@@ -225,7 +225,7 @@
 			border-left: 0;
 
 			.title {
-				margin-bottom: var(--gap);
+				margin-bottom: var(--space-sm);
 			}
 
 			/* The header icon actions move to the search row on desktop. */
@@ -235,7 +235,7 @@
 
 			.search {
 				display: block;
-				margin-bottom: 1rem;
+				margin-bottom: var(--space-md);
 			}
 		}
 
@@ -253,7 +253,7 @@
 			position: fixed;
 			bottom: var(--bottom-nav-height);
 			height: 50dvh;
-			padding-bottom: var(--gap);
+			padding-bottom: var(--space-sm);
 			border-width: 0;
 			overflow: hidden;
 

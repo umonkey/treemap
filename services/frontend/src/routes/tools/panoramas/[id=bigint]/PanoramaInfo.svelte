@@ -66,19 +66,19 @@
 
 <style>
 	.error {
-		color: red;
+		color: var(--color-danger);
 	}
 
 	.panorama-details table {
 		width: 100%;
 		border-collapse: collapse;
-		margin-bottom: 2rem;
+		margin-bottom: var(--space-xl);
 	}
 
 	.panorama-details th,
 	.panorama-details td {
-		padding: 0.5rem 1rem;
-		border-bottom: 1px solid light-dark(#ddd, #444);
+		padding: var(--space-sm) var(--space-md);
+		border-bottom: 1px solid var(--color-sep);
 		text-align: left;
 		vertical-align: top;
 	}
@@ -92,7 +92,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 1rem;
+		gap: var(--space-md);
 	}
 
 	button.clear-link {
@@ -103,7 +103,7 @@
 		font: inherit;
 		font-size: 0.9rem;
 		line-height: inherit;
-		color: var(--link-color);
+		color: var(--color-link);
 		text-decoration: underline;
 		cursor: pointer;
 	}

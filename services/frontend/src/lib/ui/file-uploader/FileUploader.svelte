@@ -71,7 +71,7 @@
 
 <style>
 	.label {
-		margin: 0 0 var(--gap) 0;
+		margin: 0 0 var(--space-sm) 0;
 		opacity: 0.75;
 	}
 
@@ -96,10 +96,11 @@
 		margin: 0;
 		padding: 0;
 
-		background-color: #444;
+		background-color: var(--color-surface-3);
+		color: var(--color-text);
 		padding: 10px;
 		cursor: pointer;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		box-sizing: border-box;
 
 		input {

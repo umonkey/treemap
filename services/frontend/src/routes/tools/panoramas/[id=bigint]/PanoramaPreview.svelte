@@ -88,7 +88,7 @@
 	.panorama-preview {
 		display: flex;
 		flex-direction: column;
-		gap: 1rem;
+		gap: var(--space-md);
 		width: 100%;
 
 		&:fullscreen {
@@ -118,7 +118,7 @@
 		flex-direction: column;
 		background-color: white;
 		color: black;
-		border-radius: 4px;
+		border-radius: var(--radius-sm);
 		overflow: hidden;
 		box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
 		z-index: 1;
@@ -149,7 +149,7 @@
 	.panes-container {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		gap: 1rem;
+		gap: var(--space-md);
 		width: 100%;
 	}
 
@@ -160,7 +160,7 @@
 		overflow: hidden;
 		border: none;
 		position: relative;
-		background-color: var(--pico-card-background-color, #fff);
+		background-color: var(--color-surface-1);
 	}
 
 	.placeholder {
@@ -169,7 +169,7 @@
 		justify-content: center;
 		width: 100%;
 		height: 100%;
-		color: var(--pico-muted-color, #666);
+		color: var(--color-text-muted);
 	}
 
 	:global(.map),
