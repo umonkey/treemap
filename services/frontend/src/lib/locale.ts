@@ -910,6 +910,10 @@ class EnglishLocale {
 		return 'User not found.';
 	}
 
+	public treeNotFound(): string {
+		return 'Tree not found.';
+	}
+
 	public noPhotosUploaded(): string {
 		return 'No photos uploaded yet.';
 	}
@@ -1823,6 +1827,10 @@ class RussianLocale extends EnglishLocale {
 		return 'Пользователь не найден.';
 	}
 
+	public treeNotFound(): string {
+		return 'Дерево не найдено.';
+	}
+
 	public noPhotosUploaded(): string {
 		return 'Фотографии ещё не загружены.';
 	}
@@ -2618,6 +2626,10 @@ class ArmenianLocale extends EnglishLocale {
 
 	public userNotFound(): string {
 		return 'Օգտատերը չի գտնվել։';
+	}
+
+	public treeNotFound(): string {
+		return 'Ծառը չի գտնվել։';
 	}
 
 	public noPhotosUploaded(): string {

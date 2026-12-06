@@ -162,13 +162,35 @@
 		</div>
 
 		<ClipboardUploader treeId={id} />
+
+		<div class="content padded">
+			{@render children()}
+		</div>
 	{:else if state.loading}
 		<div class="loading-state"><SpinnerIcon /></div>
-	{/if}
+	{:else if state.error || (state.statusCode !== undefined && state.statusCode !== 200)}
+		<div class="search padded">
+			<SidebarSearchInput
+				value={state.query}
+				onInput={state.handleInput}
+				onSearch={state.handleSearch}
+				onClose={state.handleClose}
+			/>
+		</div>
 
-	<div class="content padded">
-		{@render children()}
-	</div>
+		<div class="header padded">
+			<div class="title">
+				<span
+					>{state.statusCode === 404
+						? locale.treeNotFound()
+						: (state.error?.description ?? locale.treeNotFound())}</span
+				>
+			</div>
+			<button class="close" aria-label={locale.editCancel()} onclick={state.handleClose}
+				><CloseIcon /></button
+			>
+		</div>
+	{/if}
 </div>
 
 <style>
