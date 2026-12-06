@@ -66,18 +66,25 @@ impl ImageCategory {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ImageClassification {
     pub category: ImageCategory,
     pub tags: Vec<String>,
     pub description: String,
     pub model: String,
+    pub cost: Option<f64>,
 }
 
 #[derive(Debug, Deserialize)]
 struct ChatCompletionResponse {
     choices: Vec<ChatChoice>,
     model: Option<String>,
+    usage: Option<ChatUsage>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ChatUsage {
+    cost: Option<f64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -131,7 +138,6 @@ impl OpenRouterClient {
         self.api_key.is_some()
     }
 
-    #[cfg(test)]
     pub fn model(&self) -> &str {
         &self.model
     }
@@ -289,11 +295,14 @@ fn parse_classification_response(body: &str, default_model: &str) -> Result<Imag
         .filter(|m| !m.trim().is_empty())
         .unwrap_or_else(|| default_model.to_string());
 
+    let cost = completion.usage.and_then(|u| u.cost);
+
     Ok(ImageClassification {
         category: parsed.category,
         tags,
         description: parsed.description.trim().to_string(),
         model,
+        cost,
     })
 }
 
@@ -396,6 +405,9 @@ mod tests {
     fn test_parse_structured_json_response() {
         let body = r#"{
             "model": "deepseek/deepseek-v4.1-flash-1017",
+            "usage": {
+                "cost": 0.000015
+            },
             "choices": [
                 {
                     "message": {
@@ -415,6 +427,7 @@ mod tests {
             "A mature deciduous tree growing along a city sidewalk."
         );
         assert_eq!(parsed.model, "deepseek/deepseek-v4.1-flash-1017");
+        assert_eq!(parsed.cost, Some(0.000015));
     }
 
     #[test]
@@ -439,6 +452,7 @@ mod tests {
             "Deep vertical crack on the lower trunk."
         );
         assert_eq!(parsed.model, "deepseek/deepseek-v4.1-flash-1017");
+        assert_eq!(parsed.cost, None);
     }
 
     #[test]

@@ -36,7 +36,10 @@ pub async fn tag_images_command() -> Result<()> {
     let ids = files_repo.find_untagged_photos(limit).await?;
     let total = ids.len();
 
-    info!("Found {total} untagged photos (limit={limit}).");
+    info!(
+        "Found {total} untagged photos (limit={limit}, model={}).",
+        openrouter.model()
+    );
 
     let mut tagged = 0usize;
 

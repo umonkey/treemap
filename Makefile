@@ -82,10 +82,13 @@ load-prod:
 	vegeta attack -targets=dev/loadtest-prod.txt -rate=30 -duration=30s | vegeta report
 
 logs:
-	ssh -t $(REMOTE_HOST) cd repo \; lazydocker
+	ssh -t $(REMOTE_HOST) cd treemap \; lazydocker
+
+console:
+	ssh -t $(REMOTE_HOST) bash
 
 shell:
-	ssh -t $(REMOTE_HOST) bash
+	ssh -t $(REMOTE_HOST) cd treemap \; docker compose -f compose.prod.yaml -p trees exec backend bash
 
 rebuild-backend:
 	docker compose build backend

@@ -295,8 +295,13 @@ impl FileService {
             )
             .await?;
 
+        let cost = match classification.cost {
+            Some(c) => format!("${c:.6}"),
+            None => "unknown".to_string(),
+        };
+
         info!(
-            "File {id} tagged as {} (model={}).",
+            "File {id} tagged as {} (model={}), cost={cost}.",
             classification.category.as_str(),
             classification.model
         );

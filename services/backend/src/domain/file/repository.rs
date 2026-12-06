@@ -122,7 +122,7 @@ impl FileRepository {
 
     pub async fn find_untagged_photos(&self, limit: u64) -> Result<Vec<u64>> {
         let sql = format!(
-            "SELECT id FROM `{FILES}` WHERE kind = ?1 AND status = ?2 AND deleted_at IS NULL AND ai_category IS NULL ORDER BY id DESC LIMIT ?3"
+            "SELECT f.id FROM `{FILES}` f INNER JOIN `{VARIANTS}` v ON v.file_id = f.id AND v.name = 'small' WHERE f.kind = ?1 AND f.status = ?2 AND f.deleted_at IS NULL AND f.ai_category IS NULL ORDER BY f.id DESC LIMIT ?3"
         );
 
         let params = [
@@ -386,23 +386,43 @@ mod tests {
             ..Default::default()
         };
 
-        repo.add(&ready_photo(1)).await.unwrap();
-        repo.add(&ready_photo(2)).await.unwrap();
-        repo.add(&ready_photo(3)).await.unwrap();
+        let small_variant = |file_id: u64, name: &str| FileVariant {
+            file_id,
+            name: name.to_string(),
+            key: format!("files/{file_id}/{name}.jpg"),
+            mime_type: "image/jpeg".to_string(),
+            size_bytes: 10,
+            width: Some(100),
+            height: Some(50),
+            created_at: 100,
+        };
+
+        for id in [1, 2, 3] {
+            repo.add(&ready_photo(id)).await.unwrap();
+            repo.add_variant(&small_variant(id, "small")).await.unwrap();
+        }
 
         let mut tagged = ready_photo(4);
         tagged.ai_category = Some("bark".to_string());
         repo.add(&tagged).await.unwrap();
+        repo.add_variant(&small_variant(4, "small")).await.unwrap();
 
         repo.add(&file(5)).await.unwrap();
 
         let mut deleted = ready_photo(6);
         deleted.deleted_at = Some(200);
         repo.add(&deleted).await.unwrap();
+        repo.add_variant(&small_variant(6, "small")).await.unwrap();
 
         let mut video = ready_photo(7);
         video.kind = FileKind::Video;
         repo.add(&video).await.unwrap();
+        repo.add_variant(&small_variant(7, "small")).await.unwrap();
+
+        repo.add(&ready_photo(8)).await.unwrap();
+
+        repo.add(&ready_photo(9)).await.unwrap();
+        repo.add_variant(&small_variant(9, "large")).await.unwrap();
 
         let ids = repo.find_untagged_photos(2).await.unwrap();
         assert_eq!(ids, vec![3, 2]);
