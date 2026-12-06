@@ -2,6 +2,7 @@ import { localize } from '$lib/locale';
 
 interface StringList {
 	authTitle: () => string;
+	authLoading: () => string;
 	authError: () => string;
 	authTryAgain: () => string;
 	authContinueAnonymously: () => string;
@@ -9,6 +10,7 @@ interface StringList {
 
 class English implements StringList {
 	authTitle = () => 'Authentication';
+	authLoading = () => 'Authenticating...';
 	authError = () => 'Could not authenticate you, please try again in a while.';
 	authTryAgain = () => 'Try again';
 	authContinueAnonymously = () => 'Continue anonymously';
@@ -16,6 +18,7 @@ class English implements StringList {
 
 class Russian extends English {
 	authTitle = () => 'Аутентификация';
+	authLoading = () => 'Аутентификация...';
 	authError = () => 'Не удалось войти в систему, пожалуйста, попробуйте позже.';
 	authTryAgain = () => 'Попробовать снова';
 	authContinueAnonymously = () => 'Продолжить анонимно';
@@ -23,6 +26,7 @@ class Russian extends English {
 
 class Armenian extends English {
 	authTitle = () => 'Նույնականացում';
+	authLoading = () => 'Նույնականացում...';
 	authError = () => 'Հնարավոր չէր նույնականացնել Ձեզ, խնդրում ենք փորձել մի փոքր ուշ:';
 	authTryAgain = () => 'Փորձել կրկին';
 	authContinueAnonymously = () => 'Շարունակել անանուն';
