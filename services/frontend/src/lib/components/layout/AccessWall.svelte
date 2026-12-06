@@ -1,27 +1,42 @@
 <script lang="ts">
 	import { settingsState } from '$lib/stores/settings.svelte';
 	import SignInButton from '$lib/ui/sign-in-button/SignInButton.svelte';
-	import { locale } from './PrivateLoginWall.lang';
+	import SignOutButton from '../../../routes/(app)/profile/SignOutButton.svelte';
+	import { locale } from './AccessWall.lang';
+
+	const { mode }: { mode: 'unauthenticated' | 'forbidden' } = $props();
+
+	const title = $derived(
+		settingsState.name ||
+			(mode === 'unauthenticated' ? locale.fallbackTitle() : locale.forbiddenTitle())
+	);
+	const prompt = $derived(
+		mode === 'unauthenticated' ? locale.unauthenticatedPrompt() : locale.forbiddenPrompt()
+	);
 </script>
 
-<div class="login-wall">
+<div class="access-wall">
 	<div class="card">
-		<h1>{settingsState.name || locale.fallbackTitle()}</h1>
+		<h1>{title}</h1>
 
 		{#if settingsState.description}
 			<p class="description">{settingsState.description}</p>
 		{/if}
 
-		<p class="prompt">{locale.prompt()}</p>
+		<p class="prompt">{prompt}</p>
 
 		<div class="actions">
-			<SignInButton />
+			{#if mode === 'unauthenticated'}
+				<SignInButton />
+			{:else}
+				<SignOutButton />
+			{/if}
 		</div>
 	</div>
 </div>
 
 <style>
-	.login-wall {
+	.access-wall {
 		display: flex;
 		align-items: center;
 		justify-content: center;

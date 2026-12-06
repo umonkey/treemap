@@ -8,7 +8,7 @@ import { derived, writable } from 'svelte/store';
 const STORAGE_KEY = 'auth_state';
 
 /** Read-only permissions mirrored from the backend's `viewer` role. */
-const VIEWER_PERMISSIONS = ['photo:read', 'comment:read'];
+const VIEWER_PERMISSIONS = ['tree:read', 'photo:read', 'comment:read'];
 
 export const authStore = writable<ILoginResponse | undefined>(ls.read(STORAGE_KEY));
 

@@ -24,6 +24,7 @@ describe('authStore hasPermission', () => {
 		settingsState.isPrivate = false;
 		const check = get(hasPermission);
 
+		expect(check('tree:read')).toBe(true);
 		expect(check('photo:read')).toBe(true);
 		expect(check('comment:read')).toBe(true);
 		expect(check('tree:create')).toBe(false);
@@ -33,6 +34,7 @@ describe('authStore hasPermission', () => {
 		settingsState.isPrivate = true;
 		const check = get(hasPermission);
 
+		expect(check('tree:read')).toBe(false);
 		expect(check('photo:read')).toBe(false);
 		expect(check('comment:read')).toBe(false);
 		expect(check('tree:create')).toBe(false);
@@ -61,5 +63,29 @@ describe('authStore hasPermission', () => {
 		expect(check('photo:read')).toBe(true);
 		expect(check('tree:create')).toBe(true);
 		expect(check('instance:manage')).toBe(false);
+	});
+
+	it('denies all permissions to authenticated users with empty permissions', () => {
+		settingsState.isPrivate = false;
+		authStore.set({
+			token: 'tok',
+			user: {
+				id: '2',
+				name: 'Bob',
+				email: 'bob@example.com',
+				picture: '',
+				trees_count: 0,
+				comments_count: 0,
+				files_count: 0,
+				last_active_at: 0
+			},
+			roles: [],
+			permissions: []
+		});
+
+		const check = get(hasPermission);
+		expect(check('tree:read')).toBe(false);
+		expect(check('photo:read')).toBe(false);
+		expect(check('comment:read')).toBe(false);
 	});
 });

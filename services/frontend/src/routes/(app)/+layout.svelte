@@ -1,7 +1,7 @@
 <script lang="ts">
+	import AccessWall from '$lib/components/layout/AccessWall.svelte';
 	import Layout from '$lib/components/layout/Layout.svelte';
-	import PrivateLoginWall from '$lib/components/layout/PrivateLoginWall.svelte';
-	import { isAuthenticated } from '$lib/stores/authStore';
+	import { hasPermission, isAuthenticated } from '$lib/stores/authStore';
 	import { settingsState } from '$lib/stores/settings.svelte';
 	import { onMount } from 'svelte';
 
@@ -18,7 +18,9 @@
 {#if !settingsState.loaded}
 	<div class="loading" aria-busy="true"></div>
 {:else if settingsState.isPrivate && !$isAuthenticated}
-	<PrivateLoginWall />
+	<AccessWall mode="unauthenticated" />
+{:else if !$hasPermission('tree:read')}
+	<AccessWall mode="forbidden" />
 {:else}
 	<Layout>
 		{@render children()}
