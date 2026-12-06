@@ -27,14 +27,8 @@ pub fn tree_router(cfg: &mut ServiceConfig) {
         .service(search_trees_csv_action)
         .service(search_trees_json_action)
         .service(get_updated_trees_action)
-        .service(move_tree_action)
         .service(replace_tree_action)
         .service(set_tree_tag_action)
-        .service(update_tree_action)
-        .service(update_tree_circumference_action)
-        .service(update_tree_diameter_action)
-        .service(update_tree_height_action)
-        .service(update_tree_location_action)
         .service(update_tree_partial_action)
         .service(update_tree_thumbnail_action);
 }

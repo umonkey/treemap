@@ -176,7 +176,7 @@ pub struct AddTreePayload {
     pub files: Vec<String>,
 }
 
-/// The body accepted by `PUT /api/trees/{id}`. Missing fields mean "no change".
+/// The body accepted by `PATCH /api/trees/{id}`. Missing fields mean "no change".
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct UpdateTreePayload {
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -25,12 +25,6 @@ pub struct AddTreePayload {
 }
 
 #[derive(Debug, Deserialize)]
-pub struct MoveRequestPayload {
-    pub lat: f64,
-    pub lon: f64,
-}
-
-#[derive(Debug, Deserialize)]
 pub struct ReplaceTreeRequestPayload {
     pub species: String,
     pub notes: Option<String>,
@@ -43,8 +37,8 @@ pub struct ReplaceTreeRequestPayload {
     pub files: Vec<String>,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct UpdateTreeRequestPayload {
+#[derive(Debug, Default, Deserialize)]
+pub struct UpdateTreePartialPayload {
     pub lat: Option<f64>,
     pub lon: Option<f64>,
     pub species: Option<String>,
@@ -55,33 +49,6 @@ pub struct UpdateTreeRequestPayload {
     pub state: Option<TreeState>,
     pub year: Option<i64>,
     pub address: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct UpdateTreePartialPayload {
-    pub species: Option<String>,
-    pub state: Option<TreeState>,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct UpdateCircumferencePayload {
-    pub value: f64,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct UpdateDiameterPayload {
-    pub value: f64,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct UpdateHeightPayload {
-    pub value: f64,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct UpdateLocationPayload {
-    pub lat: f64,
-    pub lon: f64,
 }
 
 #[derive(Debug, Deserialize)]

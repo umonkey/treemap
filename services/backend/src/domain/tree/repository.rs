@@ -472,34 +472,38 @@ impl TreeRepository {
             .await
     }
 
-    pub async fn r#move(&self, tree: &Tree, lat: f64, lon: f64, user_id: u64) -> Result<()> {
-        let old = tree.clone();
+    pub async fn update_measurement_timestamps(&self, tree: &Tree, old: &Tree) -> Result<()> {
+        let mut query = UpdateQuery::new(TABLE).with_condition("id", Value::from(tree.id as i64));
+        let mut has_updates = false;
 
-        let query = UpdateQuery::new(TABLE)
-            .with_condition("id", Value::from(tree.id as i64))
-            .with_value("updated_at", Value::from(get_timestamp() as i64))
-            .with_value("updated_by", Value::from(user_id as i64))
-            .with_value("lat", Value::from(lat))
-            .with_value("lon", Value::from(lon));
+        for (column, new_ts, old_ts) in [
+            (
+                "height_updated_at",
+                tree.height_updated_at,
+                old.height_updated_at,
+            ),
+            (
+                "diameter_updated_at",
+                tree.diameter_updated_at,
+                old.diameter_updated_at,
+            ),
+            (
+                "circumference_updated_at",
+                tree.circumference_updated_at,
+                old.circumference_updated_at,
+            ),
+        ] {
+            if new_ts != old_ts {
+                query = query.with_value(column, Value::from(new_ts as i64));
+                has_updates = true;
+            }
+        }
 
-        self.db.update(query).await?;
+        if has_updates {
+            self.db.update(query).await?;
+        }
 
-        let new = Tree {
-            lat,
-            lon,
-            ..tree.clone()
-        };
-
-        self.journal
-            .record(
-                EntityKind::Tree,
-                tree.id,
-                Action::Updated,
-                user_id,
-                None,
-                new.tracked_changes(&old),
-            )
-            .await
+        Ok(())
     }
 
     pub async fn update_address(&self, tree_id: u64, address: &str, user_id: u64) -> Result<()> {
@@ -965,39 +969,6 @@ mod tests {
         let entries = entries_for(&repo, 12).await;
 
         assert_eq!(entries, vec![("created".to_string(), None)]);
-    }
-
-    #[tokio::test]
-    async fn test_move_records_lat_and_lon() {
-        let repo = setup().await;
-
-        repo.add(&Tree {
-            id: 13,
-            lat: 40.0,
-            lon: 44.0,
-            ..Default::default()
-        })
-        .await
-        .expect("Error adding tree.");
-
-        let tree = repo.get(13).await.unwrap().unwrap();
-        repo.r#move(&tree, 40.5, 44.5, 1)
-            .await
-            .expect("Error moving tree.");
-
-        let changes = changes_for(&repo, 13).await;
-        let newest = changes
-            .iter()
-            .map(|change| change.entry_id)
-            .max()
-            .expect("Missing journal changes.");
-        let fields: Vec<&str> = changes
-            .iter()
-            .filter(|change| change.entry_id == newest)
-            .map(|change| change.field.as_str())
-            .collect();
-
-        assert_eq!(fields, vec!["lat", "lon"]);
     }
 
     #[tokio::test]

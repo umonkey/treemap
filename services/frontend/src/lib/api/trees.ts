@@ -156,9 +156,9 @@ export async function replaceTree(
 	return res;
 }
 
-export async function updateTree(id: string, props: ITreeUpdatePayload): Promise<IResponse<ITree>> {
-	const res = await request<ITree>('PUT', `api/trees/${id}`, {
-		body: JSON.stringify(props),
+async function patchTree(id: string, payload: ITreeUpdatePayload): Promise<IResponse<ITree>> {
+	const res = await request<ITree>('PATCH', `api/trees/${id}`, {
+		body: JSON.stringify(payload),
 		headers: {
 			'Content-Type': 'application/json',
 			...getAuthHeaders()
@@ -173,36 +173,16 @@ export async function updateTree(id: string, props: ITreeUpdatePayload): Promise
 	return res;
 }
 
+export async function updateTree(id: string, props: ITreeUpdatePayload): Promise<IResponse<ITree>> {
+	return await patchTree(id, props);
+}
+
 export async function updateTreeHeight(id: string, value: number): Promise<IResponse<ITree>> {
-	const res = await request<ITree>('PUT', `api/trees/${id}/height`, {
-		body: JSON.stringify({ value }),
-		headers: {
-			'Content-Type': 'application/json',
-			...getAuthHeaders()
-		}
-	});
-
-	if (res.status === 200 && res.data) {
-		addTrees([res.data]);
-	}
-
-	return res;
+	return await patchTree(id, { height: value });
 }
 
 export async function updateTreeSpecies(id: string, species: string): Promise<IResponse<ITree>> {
-	const res = await request<ITree>('PATCH', `api/trees/${id}`, {
-		body: JSON.stringify({ species }),
-		headers: {
-			'Content-Type': 'application/json',
-			...getAuthHeaders()
-		}
-	});
-
-	if (res.status === 200 && res.data) {
-		addTrees([res.data]);
-	}
-
-	return res;
+	return await patchTree(id, { species });
 }
 
 export async function updateTreeLocation(
@@ -210,70 +190,22 @@ export async function updateTreeLocation(
 	lat: number,
 	lon: number
 ): Promise<IResponse<ITree>> {
-	const res = await request<ITree>('PUT', `api/trees/${id}/location`, {
-		body: JSON.stringify({ lat, lon }),
-		headers: {
-			'Content-Type': 'application/json',
-			...getAuthHeaders()
-		}
-	});
-
-	if (res.status === 200 && res.data) {
-		addTrees([res.data]);
-	}
-
-	return res;
+	return await patchTree(id, { lat, lon });
 }
 
 export async function updateTreeDiameter(id: string, value: number): Promise<IResponse<ITree>> {
-	const res = await request<ITree>('PUT', `api/trees/${id}/diameter`, {
-		body: JSON.stringify({ value }),
-		headers: {
-			'Content-Type': 'application/json',
-			...getAuthHeaders()
-		}
-	});
-
-	if (res.status === 200 && res.data) {
-		addTrees([res.data]);
-	}
-
-	return res;
+	return await patchTree(id, { diameter: value });
 }
 
 export async function updateTreeCircumference(
 	id: string,
 	value: number
 ): Promise<IResponse<ITree>> {
-	const res = await request<ITree>('PUT', `api/trees/${id}/circumference`, {
-		body: JSON.stringify({ value }),
-		headers: {
-			'Content-Type': 'application/json',
-			...getAuthHeaders()
-		}
-	});
-
-	if (res.status === 200 && res.data) {
-		addTrees([res.data]);
-	}
-
-	return res;
+	return await patchTree(id, { circumference: value });
 }
 
 export async function updateTreeState(id: string, state: string): Promise<IResponse<ITree>> {
-	const res = await request<ITree>('PATCH', `api/trees/${id}`, {
-		body: JSON.stringify({ state }),
-		headers: {
-			'Content-Type': 'application/json',
-			...getAuthHeaders()
-		}
-	});
-
-	if (res.status === 200 && res.data) {
-		addTrees([res.data]);
-	}
-
-	return res;
+	return await patchTree(id, { state });
 }
 
 export async function getTreeHistory(id: string): Promise<IResponse<IChangeList>> {

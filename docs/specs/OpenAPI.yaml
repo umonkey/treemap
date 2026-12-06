@@ -503,34 +503,15 @@ paths:
                 $ref: "#/components/schemas/SingleTreeResponse"
         "404":
           $ref: "#/components/responses/NotFound"
-    put:
-      tags: [Trees]
-      summary: Update tree properties
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateTreeRequestPayload"
-      responses:
-        "200":
-          description: Updated tree details
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SingleTreeResponse"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
     patch:
       tags: [Trees]
-      summary: Partially update tree (species, state)
-      description: Updates `state` (authenticated user) and/or `species` (requires permission `tree:create`). Returns 400 if neither is provided.
+      summary: Update tree properties
+      description: |
+        Updates any subset of tree properties (`lat`, `lon`, `species`, `notes`, `height`, `circumference`, `diameter`, `state`, `year`, `address`).
+        Requires permission `tree:create`. Returns 400 if no fields are provided.
+        `lat` and `lon` must be provided together (returns 400 if only one is supplied); changing coordinates without providing `address` enqueues an address update.
+        Setting `height`, `circumference`, or `diameter` to `0` (or `<= 0`) clears that measurement.
+        Providing an unchanged non-clearing value for `species`, `state`, `lat`/`lon`, `height`, `circumference`, or `diameter` records a confirmation in the journal without emitting a duplicate update, and refreshes measurement `*_updated_at` timestamps.
       security:
         - bearerAuth: []
       requestBody:
@@ -678,62 +659,6 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /api/trees/{id}/position:
-    parameters:
-      - $ref: "#/components/parameters/NumericId"
-    put:
-      tags: [Trees]
-      summary: Move tree position
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/LatLon"
-      responses:
-        "200":
-          description: Updated tree details
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SingleTreeResponse"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/trees/{id}/location:
-    parameters:
-      - $ref: "#/components/parameters/NumericId"
-    put:
-      tags: [Trees]
-      summary: Update tree location
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/LatLon"
-      responses:
-        "200":
-          description: Updated tree details
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SingleTreeResponse"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
   /api/trees/{id}/replace:
     parameters:
       - $ref: "#/components/parameters/NumericId"
@@ -757,84 +682,6 @@ paths:
                 $ref: "#/components/schemas/TreeList"
         "400":
           $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/trees/{id}/circumference:
-    parameters:
-      - $ref: "#/components/parameters/NumericId"
-    put:
-      tags: [Trees]
-      summary: Update tree trunk circumference
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateNumericValuePayload"
-      responses:
-        "200":
-          description: Updated tree details
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SingleTreeResponse"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/trees/{id}/diameter:
-    parameters:
-      - $ref: "#/components/parameters/NumericId"
-    put:
-      tags: [Trees]
-      summary: Update tree crown diameter
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateNumericValuePayload"
-      responses:
-        "200":
-          description: Updated tree details
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SingleTreeResponse"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/trees/{id}/height:
-    parameters:
-      - $ref: "#/components/parameters/NumericId"
-    put:
-      tags: [Trees]
-      summary: Update tree height
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateNumericValuePayload"
-      responses:
-        "200":
-          description: Updated tree details
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SingleTreeResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -3058,7 +2905,7 @@ components:
             type: string
           default: []
 
-    UpdateTreeRequestPayload:
+    UpdateTreePartialPayload:
       type: object
       properties:
         lat:
@@ -3074,12 +2921,15 @@ components:
         height:
           type: [number, "null"]
           format: double
+          description: Tree height in meters. Set to 0 (or <= 0) to clear.
         circumference:
           type: [number, "null"]
           format: double
+          description: Trunk circumference in meters. Set to 0 (or <= 0) to clear.
         diameter:
           type: [number, "null"]
           format: double
+          description: Crown diameter in meters. Set to 0 (or <= 0) to clear.
         state:
           oneOf:
             - $ref: "#/components/schemas/TreeState"
@@ -3088,14 +2938,6 @@ components:
           type: [integer, "null"]
         address:
           type: [string, "null"]
-
-    UpdateTreePartialPayload:
-      type: object
-      properties:
-        species:
-          type: [string, "null"]
-        state:
-          $ref: "#/components/schemas/TreeState"
 
     ReplaceTreeRequestPayload:
       type: object
@@ -3123,14 +2965,6 @@ components:
           items:
             type: string
           default: []
-
-    UpdateNumericValuePayload:
-      type: object
-      required: [value]
-      properties:
-        value:
-          type: number
-          format: double
 
     UpdatePhotos:
       type: object

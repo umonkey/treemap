@@ -142,7 +142,7 @@ operations:
     summary: Enqueue tree address resolution
     description: |
       Sent on tree creation (`POST /api/trees`) and on a tree update that
-      clears the address (`PUT /api/trees/{id}`). The tree row is written
+      clears the address (`PATCH /api/trees/{id}`). The tree row is written
       before the message is sent.
     tags:
       - name: Trees

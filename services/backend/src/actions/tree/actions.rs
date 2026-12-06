@@ -5,7 +5,6 @@ use crate::actions::pagination::{
 };
 use crate::actions::tree::schemas::ObservationRead;
 use crate::domain::file::parse_file_ids;
-use crate::domain::iam::IamService;
 use crate::domain::journal::JournalService;
 use crate::domain::observation::ObservationService;
 use crate::domain::panorama::PanoramaService;
@@ -16,8 +15,8 @@ use crate::domain::tree::{
 };
 use crate::domain::tree_file::TreeFileService;
 use crate::services::app::{
-    CurrentInstance, OptionalUserId, Permission, PhotoCreate, PhotoManage, RequirePermission,
-    TreeCreate, UserId,
+    CurrentInstance, OptionalUserId, PhotoCreate, PhotoManage, RequirePermission, TreeCreate,
+    UserId,
 };
 use crate::services::history_loader::{HistoryList, HistoryLoader};
 use crate::services::tree_loader::SingleTreeResponse;
@@ -351,24 +350,6 @@ pub async fn get_updated_trees_action(
     Ok(Json(res))
 }
 
-#[put("/{id:\\d+}/position")]
-pub async fn move_tree_action(
-    user_id: UserId,
-    instance: CurrentInstance,
-    path: Path<PathInfo>,
-    payload: Json<MoveRequestPayload>,
-    service: Injected<TreeService>,
-    loader: Injected<TreeLoader>,
-) -> Result<Json<SingleTreeResponse>> {
-    let tree = service
-        .move_tree(instance.id, path.id, *user_id, payload.lat, payload.lon)
-        .await?;
-
-    let res = loader.load_single(&tree).await?;
-
-    Ok(Json(res))
-}
-
 #[put("/{id:\\d+}/replace")]
 pub async fn replace_tree_action(
     user_id: UserId,
@@ -396,48 +377,13 @@ pub async fn replace_tree_action(
     Ok(Json(TreeList::from_trees(&trees)))
 }
 
-#[put("/{id:\\d+}")]
-pub async fn update_tree_action(
-    user_id: UserId,
-    instance: CurrentInstance,
-    path: Path<PathInfo>,
-    payload: Json<UpdateTreeRequestPayload>,
-    service: Injected<TreeService>,
-    loader: Injected<TreeLoader>,
-) -> Result<Json<SingleTreeResponse>> {
-    let tree = service
-        .update_tree(
-            instance.id,
-            UpdateTreeRequest {
-                id: path.id,
-                lat: payload.lat,
-                lon: payload.lon,
-                species: payload.species.clone(),
-                notes: payload.notes.clone(),
-                height: payload.height,
-                circumference: payload.circumference,
-                diameter: payload.diameter,
-                state: payload.state,
-                user_id: *user_id,
-                year: payload.year,
-                address: payload.address.clone(),
-            },
-        )
-        .await?;
-
-    let res = loader.load_single(&tree).await?;
-
-    Ok(Json(res))
-}
-
 #[patch("/{id:\\d+}")]
 pub async fn update_tree_partial_action(
-    user_id: UserId,
+    user_id: RequirePermission<TreeCreate>,
     instance: CurrentInstance,
     path: Path<PathInfo>,
     payload: Json<UpdateTreePartialPayload>,
     service: Injected<TreeService>,
-    iam: Injected<IamService>,
     loader: Injected<TreeLoader>,
 ) -> Result<Json<SingleTreeResponse>> {
     let res = update_tree_partial(
@@ -446,7 +392,6 @@ pub async fn update_tree_partial_action(
         *user_id,
         payload.into_inner(),
         &service,
-        &iam,
         &loader,
     )
     .await?;
@@ -460,107 +405,29 @@ async fn update_tree_partial(
     user_id: u64,
     payload: UpdateTreePartialPayload,
     service: &TreeService,
-    iam: &IamService,
     loader: &TreeLoader,
 ) -> Result<SingleTreeResponse> {
-    let tree = match (payload.species, payload.state) {
-        (None, None) => return Err(Error::BadRequest),
-        (Some(species), state) => {
-            iam.require_permission(user_id, TreeCreate::NAME).await?;
-
-            let updated = service
-                .update_species(instance_id, tree_id, species, user_id)
-                .await?;
-
-            match state {
-                Some(state) => {
-                    service
-                        .update_state(instance_id, tree_id, state, user_id)
-                        .await?
-                }
-                None => updated,
-            }
-        }
-        (None, Some(state)) => {
-            service
-                .update_state(instance_id, tree_id, state, user_id)
-                .await?
-        }
-    };
+    let tree = service
+        .update_tree(
+            instance_id,
+            UpdateTreeRequest {
+                id: tree_id,
+                lat: payload.lat,
+                lon: payload.lon,
+                species: payload.species,
+                notes: payload.notes,
+                height: payload.height,
+                circumference: payload.circumference,
+                diameter: payload.diameter,
+                state: payload.state,
+                user_id,
+                year: payload.year,
+                address: payload.address,
+            },
+        )
+        .await?;
 
     loader.load_single(&tree).await
-}
-
-#[put("/{id:\\d+}/circumference")]
-pub async fn update_tree_circumference_action(
-    user_id: UserId,
-    instance: CurrentInstance,
-    path: Path<PathInfo>,
-    payload: Json<UpdateCircumferencePayload>,
-    service: Injected<TreeService>,
-    loader: Injected<TreeLoader>,
-) -> Result<Json<SingleTreeResponse>> {
-    let tree = service
-        .update_circumference(instance.id, path.id, payload.value, *user_id)
-        .await?;
-
-    let res = loader.load_single(&tree).await?;
-
-    Ok(Json(res))
-}
-
-#[put("/{id:\\d+}/diameter")]
-pub async fn update_tree_diameter_action(
-    user_id: UserId,
-    instance: CurrentInstance,
-    path: Path<PathInfo>,
-    payload: Json<UpdateDiameterPayload>,
-    service: Injected<TreeService>,
-    loader: Injected<TreeLoader>,
-) -> Result<Json<SingleTreeResponse>> {
-    let tree = service
-        .update_diameter(instance.id, path.id, payload.value, *user_id)
-        .await?;
-
-    let res = loader.load_single(&tree).await?;
-
-    Ok(Json(res))
-}
-
-#[put("/{id:\\d+}/height")]
-pub async fn update_tree_height_action(
-    user_id: UserId,
-    instance: CurrentInstance,
-    path: Path<PathInfo>,
-    payload: Json<UpdateHeightPayload>,
-    service: Injected<TreeService>,
-    loader: Injected<TreeLoader>,
-) -> Result<Json<SingleTreeResponse>> {
-    let tree = service
-        .update_height(instance.id, path.id, payload.value, *user_id)
-        .await?;
-
-    let res = loader.load_single(&tree).await?;
-
-    Ok(Json(res))
-}
-
-#[put("/{id:\\d+}/location")]
-pub async fn update_tree_location_action(
-    user_id: UserId,
-    instance: CurrentInstance,
-    path: Path<PathInfo>,
-    payload: Json<UpdateLocationPayload>,
-    service: Injected<TreeService>,
-    loader: Injected<TreeLoader>,
-) -> Result<Json<SingleTreeResponse>> {
-    let tree = service
-        .update_location(instance.id, path.id, payload.lat, payload.lon, *user_id)
-        .await?;
-
-    let res = loader.load_single(&tree).await?;
-
-    Ok(Json(res))
 }
 
 #[put("/{id:\\d+}/thumbnail")]
@@ -589,11 +456,13 @@ pub async fn update_tree_thumbnail_action(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::journal::repository::JournalRepository;
+    use crate::domain::journal::{Action, EntityKind};
     use crate::domain::tree::TreeState;
     use crate::infra::database::Value;
     use crate::services::{AppState, ContextExt};
 
-    async fn setup() -> (AppState, TreeService, IamService, TreeLoader) {
+    async fn setup() -> (AppState, TreeService, TreeLoader) {
         let state = AppState::new()
             .await
             .expect("Error creating app state.")
@@ -604,14 +473,11 @@ mod tests {
         let service = state
             .build::<TreeService>()
             .expect("Error creating TreeService");
-        let iam = state
-            .build::<IamService>()
-            .expect("Error creating IamService");
         let loader = state
             .build::<TreeLoader>()
             .expect("Error creating TreeLoader");
 
-        (state, service, iam, loader)
+        (state, service, loader)
     }
 
     async fn seed_tree_and_user(state: &AppState, tree_id: u64, user_id: u64) {
@@ -636,18 +502,14 @@ mod tests {
 
     #[tokio::test]
     async fn test_update_tree_partial_rejects_empty_payload() {
-        let (_state, service, iam, loader) = setup().await;
+        let (_state, service, loader) = setup().await;
 
         let err = update_tree_partial(
             1,
             1,
             1,
-            UpdateTreePartialPayload {
-                species: None,
-                state: None,
-            },
+            UpdateTreePartialPayload::default(),
             &service,
-            &iam,
             &loader,
         )
         .await
@@ -657,63 +519,47 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_update_tree_partial_updates_state_without_tree_create() {
-        let (state, service, iam, loader) = setup().await;
+    async fn test_update_tree_partial_rejects_unpaired_lat_lon() {
+        let (state, service, loader) = setup().await;
         seed_tree_and_user(&state, 1001, 42).await;
 
-        let res = update_tree_partial(
+        let err_lat = update_tree_partial(
             1,
             1001,
             42,
             UpdateTreePartialPayload {
-                species: None,
-                state: Some(TreeState::Dead),
+                lat: Some(40.1),
+                ..Default::default()
             },
             &service,
-            &iam,
             &loader,
         )
         .await
-        .expect("State update should succeed for any authenticated user.");
+        .expect_err("lat without lon should fail.");
 
-        assert_eq!(res.state, "dead");
-    }
+        assert!(matches!(err_lat, Error::BadRequest));
 
-    #[tokio::test]
-    async fn test_update_tree_partial_rejects_species_without_permission() {
-        let (state, service, iam, loader) = setup().await;
-        seed_tree_and_user(&state, 1002, 43).await;
-
-        let err = update_tree_partial(
+        let err_lon = update_tree_partial(
             1,
-            1002,
-            43,
+            1001,
+            42,
             UpdateTreePartialPayload {
-                species: Some("Oak".to_string()),
-                state: Some(TreeState::Dead),
+                lon: Some(44.1),
+                ..Default::default()
             },
             &service,
-            &iam,
             &loader,
         )
         .await
-        .expect_err("Species update without tree:create should fail.");
+        .expect_err("lon without lat should fail.");
 
-        assert!(matches!(err, Error::AccessDenied));
-
-        let tree = service.get_tree(1002).await.expect("Tree should exist.");
-
-        assert_eq!(tree.state, TreeState::Alive);
-        assert_eq!(tree.species, "Birch");
+        assert!(matches!(err_lon, Error::BadRequest));
     }
 
     #[tokio::test]
-    async fn test_update_tree_partial_updates_species_and_state_with_permission() {
-        let (state, service, iam, loader) = setup().await;
+    async fn test_update_tree_partial_updates_species_and_state() {
+        let (state, service, loader) = setup().await;
         seed_tree_and_user(&state, 1003, 44).await;
-        iam.assign_role(44, "admin")
-            .await
-            .expect("Error assigning role.");
 
         let res = update_tree_partial(
             1,
@@ -722,16 +568,90 @@ mod tests {
             UpdateTreePartialPayload {
                 species: Some("Oak".to_string()),
                 state: Some(TreeState::Stump),
+                ..Default::default()
             },
             &service,
-            &iam,
             &loader,
         )
         .await
-        .expect("Species and state update should succeed with tree:create.");
+        .expect("Species and state update should succeed.");
 
         assert_eq!(res.species, "Oak");
         assert_eq!(res.state, "stump");
+    }
+
+    #[tokio::test]
+    async fn test_update_tree_partial_clears_measurements_with_zero() {
+        let (state, service, loader) = setup().await;
+        seed_tree_and_user(&state, 1004, 45).await;
+
+        update_tree_partial(
+            1,
+            1004,
+            45,
+            UpdateTreePartialPayload {
+                height: Some(12.5),
+                diameter: Some(0.45),
+                circumference: Some(125.0),
+                ..Default::default()
+            },
+            &service,
+            &loader,
+        )
+        .await
+        .expect("Initial measurement update should succeed.");
+
+        let cleared = update_tree_partial(
+            1,
+            1004,
+            45,
+            UpdateTreePartialPayload {
+                height: Some(0.0),
+                diameter: Some(0.0),
+                circumference: Some(0.0),
+                ..Default::default()
+            },
+            &service,
+            &loader,
+        )
+        .await
+        .expect("Clearing measurements with 0 should succeed.");
+
+        assert_eq!(cleared.height, None);
+        assert_eq!(cleared.diameter, None);
+        assert_eq!(cleared.circumference, None);
+
+        // Sending 0.0 when already None should not emit Action::Confirmed.
+        let journal = state
+            .build::<JournalRepository>()
+            .expect("Error creating JournalRepository");
+        let before_count = journal
+            .find_changes(EntityKind::Tree, 1004, None, None)
+            .await
+            .expect("Error reading journal.")
+            .len();
+
+        update_tree_partial(
+            1,
+            1004,
+            45,
+            UpdateTreePartialPayload {
+                height: Some(0.0),
+                ..Default::default()
+            },
+            &service,
+            &loader,
+        )
+        .await
+        .expect("Zero on already-empty measurement should succeed.");
+
+        let after_count = journal
+            .find_changes(EntityKind::Tree, 1004, None, None)
+            .await
+            .expect("Error reading journal.")
+            .len();
+
+        assert_eq!(before_count, after_count);
     }
 
     async fn seed_file_and_tag(state: &AppState, tree_id: u64, file_id: u64, user_id: u64) {
@@ -763,57 +683,6 @@ mod tests {
             .expect("Error inserting tag.");
     }
 
-    #[tokio::test]
-    async fn test_update_diameter_and_load_single_succeeds() {
-        let (state, service, _iam, loader) = setup().await;
-        seed_tree_and_user(&state, 1004, 45).await;
-        seed_file_and_tag(&state, 1004, 5001, 45).await;
-
-        let updated = service
-            .update_diameter(1, 1004, 0.45, 45)
-            .await
-            .expect("Diameter update should succeed.");
-
-        let res = loader
-            .load_single(&updated)
-            .await
-            .expect("TreeLoader::load_single should succeed.");
-
-        assert_eq!(res.diameter, Some(0.45));
-        assert_eq!(res.files.len(), 1);
-        assert_eq!(res.files[0].id, "5001");
-        assert_eq!(res.tags.len(), 1);
-        assert_eq!(res.tags[0].key, "osm:id");
-        assert_eq!(res.tags[0].value, "123");
-        assert!(res.users.iter().any(|u| u.id == "45"));
-    }
-
-    #[tokio::test]
-    async fn test_update_diameter_confirmation_and_load_single_succeeds() {
-        let (state, service, _iam, loader) = setup().await;
-        seed_tree_and_user(&state, 1005, 46).await;
-        seed_file_and_tag(&state, 1005, 5002, 46).await;
-
-        service
-            .update_diameter(1, 1005, 0.5, 46)
-            .await
-            .expect("Initial diameter update should succeed.");
-
-        let confirmed = service
-            .update_diameter(1, 1005, 0.5, 46)
-            .await
-            .expect("Confirming existing diameter should succeed.");
-
-        let res = loader
-            .load_single(&confirmed)
-            .await
-            .expect("TreeLoader::load_single should succeed after confirmation.");
-
-        assert_eq!(res.diameter, Some(0.5));
-        assert_eq!(res.files.len(), 1);
-        assert_eq!(res.tags.len(), 1);
-    }
-
     fn assert_loaded_relations(res: &SingleTreeResponse, file_id: &str, user_id: &str) {
         assert_eq!(res.files.len(), 1);
         assert_eq!(res.files[0].id, file_id);
@@ -824,20 +693,77 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_update_circumference_and_load_single_succeeds() {
-        let (state, service, _iam, loader) = setup().await;
+    async fn test_update_diameter_confirmation_records_only_confirmed() {
+        let (state, service, loader) = setup().await;
+        seed_tree_and_user(&state, 1005, 46).await;
+        seed_file_and_tag(&state, 1005, 5002, 46).await;
+
+        update_tree_partial(
+            1,
+            1005,
+            46,
+            UpdateTreePartialPayload {
+                diameter: Some(0.5),
+                ..Default::default()
+            },
+            &service,
+            &loader,
+        )
+        .await
+        .expect("Initial diameter update should succeed.");
+
+        let confirmed = update_tree_partial(
+            1,
+            1005,
+            46,
+            UpdateTreePartialPayload {
+                diameter: Some(0.5),
+                ..Default::default()
+            },
+            &service,
+            &loader,
+        )
+        .await
+        .expect("Confirming existing diameter should succeed.");
+
+        assert_eq!(confirmed.diameter, Some(0.5));
+        assert_loaded_relations(&confirmed, "5002", "46");
+
+        let journal = state
+            .build::<JournalRepository>()
+            .expect("Error creating JournalRepository");
+        let entries: Vec<_> = journal
+            .list_since(1, Some(EntityKind::Tree), 0, 0, 100)
+            .await
+            .expect("Error reading journal.")
+            .into_iter()
+            .filter(|entry| entry.entity_id == 1005)
+            .collect();
+
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0].action, Action::Updated);
+        assert_eq!(entries[1].action, Action::Confirmed);
+    }
+
+    #[tokio::test]
+    async fn test_update_circumference_fixes_cm_and_loads_relations() {
+        let (state, service, loader) = setup().await;
         seed_tree_and_user(&state, 1006, 47).await;
         seed_file_and_tag(&state, 1006, 5003, 47).await;
 
-        let updated = service
-            .update_circumference(1, 1006, 1.25, 47)
-            .await
-            .expect("Circumference update should succeed.");
-
-        let res = loader
-            .load_single(&updated)
-            .await
-            .expect("TreeLoader::load_single should succeed.");
+        let res = update_tree_partial(
+            1,
+            1006,
+            47,
+            UpdateTreePartialPayload {
+                circumference: Some(125.0),
+                ..Default::default()
+            },
+            &service,
+            &loader,
+        )
+        .await
+        .expect("Circumference update should succeed.");
 
         assert_eq!(res.circumference, Some(1.25));
         assert_loaded_relations(&res, "5003", "47");
@@ -845,82 +771,52 @@ mod tests {
 
     #[tokio::test]
     async fn test_update_height_and_load_single_succeeds() {
-        let (state, service, _iam, loader) = setup().await;
+        let (state, service, loader) = setup().await;
         seed_tree_and_user(&state, 1007, 48).await;
         seed_file_and_tag(&state, 1007, 5004, 48).await;
 
-        let updated = service
-            .update_height(1, 1007, 12.5, 48)
-            .await
-            .expect("Height update should succeed.");
-
-        let res = loader
-            .load_single(&updated)
-            .await
-            .expect("TreeLoader::load_single should succeed.");
+        let res = update_tree_partial(
+            1,
+            1007,
+            48,
+            UpdateTreePartialPayload {
+                height: Some(12.5),
+                ..Default::default()
+            },
+            &service,
+            &loader,
+        )
+        .await
+        .expect("Height update should succeed.");
 
         assert_eq!(res.height, Some(12.5));
         assert_loaded_relations(&res, "5004", "48");
     }
 
     #[tokio::test]
-    async fn test_update_species_and_load_single_succeeds() {
-        let (state, service, _iam, loader) = setup().await;
-        seed_tree_and_user(&state, 1008, 49).await;
-        seed_file_and_tag(&state, 1008, 5005, 49).await;
-
-        let updated = service
-            .update_species(1, 1008, "Oak".to_string(), 49)
-            .await
-            .expect("Species update should succeed.");
-
-        let res = loader
-            .load_single(&updated)
-            .await
-            .expect("TreeLoader::load_single should succeed.");
-
-        assert_eq!(res.species, "Oak");
-        assert_loaded_relations(&res, "5005", "49");
-    }
-
-    #[tokio::test]
     async fn test_update_location_and_load_single_succeeds() {
-        let (state, service, _iam, loader) = setup().await;
+        let (state, service, loader) = setup().await;
         seed_tree_and_user(&state, 1009, 50).await;
         seed_file_and_tag(&state, 1009, 5006, 50).await;
 
-        let updated = service
-            .update_location(1, 1009, 40.15, 44.52, 50)
-            .await
-            .expect("Location update should succeed.");
-
-        let res = loader
-            .load_single(&updated)
-            .await
-            .expect("TreeLoader::load_single should succeed.");
+        let res = update_tree_partial(
+            1,
+            1009,
+            50,
+            UpdateTreePartialPayload {
+                lat: Some(40.15),
+                lon: Some(44.52),
+                address: Some("123 Main St".to_string()),
+                ..Default::default()
+            },
+            &service,
+            &loader,
+        )
+        .await
+        .expect("Location update should succeed.");
 
         assert_eq!(res.lat, 40.15);
         assert_eq!(res.lon, 44.52);
         assert_loaded_relations(&res, "5006", "50");
-    }
-
-    #[tokio::test]
-    async fn test_update_state_and_load_single_succeeds() {
-        let (state, service, _iam, loader) = setup().await;
-        seed_tree_and_user(&state, 1010, 51).await;
-        seed_file_and_tag(&state, 1010, 5007, 51).await;
-
-        let updated = service
-            .update_state(1, 1010, TreeState::Dead, 51)
-            .await
-            .expect("State update should succeed.");
-
-        let res = loader
-            .load_single(&updated)
-            .await
-            .expect("TreeLoader::load_single should succeed.");
-
-        assert_eq!(res.state, "dead");
-        assert_loaded_relations(&res, "5007", "51");
     }
 }

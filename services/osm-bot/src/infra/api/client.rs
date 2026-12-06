@@ -104,7 +104,7 @@ impl AppClient {
     ) -> anyhow::Result<TreeRecord> {
         let request = self
             .client
-            .put(self.url(&format!("/api/trees/{id}")))
+            .patch(self.url(&format!("/api/trees/{id}")))
             .json(payload);
 
         let (status, body) = self.send(request).await?;

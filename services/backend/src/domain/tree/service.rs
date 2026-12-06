@@ -159,25 +159,6 @@ impl TreeService {
             .await
     }
 
-    pub async fn move_tree(
-        &self,
-        instance_id: u64,
-        tree_id: u64,
-        user_id: u64,
-        lat: f64,
-        lon: f64,
-    ) -> Result<Tree> {
-        let tree = self.get_tree_for_instance(tree_id, instance_id).await?;
-
-        self.trees.r#move(&tree, lat, lon, user_id).await?;
-
-        info!("Tree {tree_id} moved to ({lat},{lon})");
-
-        self.users.touch_last_active(user_id).await?;
-
-        self.get_tree(tree_id).await
-    }
-
     pub async fn replace_tree(&self, req: ReplaceTreeRequest) -> Result<Vec<Tree>> {
         let now = get_timestamp();
 
@@ -236,309 +217,110 @@ impl TreeService {
         Ok(trees)
     }
 
-    pub async fn update_circumference(
-        &self,
-        instance_id: u64,
-        tree_id: u64,
-        value: f64,
-        user_id: u64,
-    ) -> Result<Tree> {
-        let tree = self.get_tree_for_instance(tree_id, instance_id).await?;
+    pub async fn update_tree(&self, instance_id: u64, req: UpdateTreeRequest) -> Result<Tree> {
+        validate_update_request(&req)?;
 
-        info!("User {user_id} setting circumference for tree {tree_id} to {value}.");
+        let now = get_timestamp();
+        let old = self.get_tree_for_instance(req.id, instance_id).await?;
+        let mut confirmations = Vec::new();
 
-        let mut new_tree = tree.clone();
-        new_tree.circumference = Some(value);
-        new_tree.circumference_updated_at = get_timestamp();
-
-        let updated = self.trees.update(&new_tree, user_id).await?;
-
-        self.users.touch_last_active(user_id).await?;
-
-        Ok(updated)
-    }
-
-    pub async fn update_diameter(
-        &self,
-        instance_id: u64,
-        tree_id: u64,
-        value: f64,
-        user_id: u64,
-    ) -> Result<Tree> {
-        // Validate that tree exists.
-        let tree = self.get_tree_for_instance(tree_id, instance_id).await?;
-
-        info!("User {user_id} setting diameter for tree {tree_id} to {value}.");
-
-        let is_confirmation = tree.diameter == Some(value);
-
-        let mut new_tree = tree.clone();
-        new_tree.diameter = Some(value);
-        new_tree.diameter_updated_at = get_timestamp();
-
-        let updated = self.trees.update(&new_tree, user_id).await?;
-
-        if is_confirmation {
-            self.journal
-                .record(
-                    EntityKind::Tree,
-                    tree_id,
-                    Action::Confirmed,
-                    user_id,
-                    None,
-                    vec![Change::number("diameter", Some(value), value)],
-                )
-                .await?;
+        if let Some(ref species) = req.species {
+            if *species == old.species {
+                confirmations.push(Change::text("species", Some(species), species));
+            }
         }
 
-        self.users.touch_last_active(user_id).await?;
-
-        Ok(updated)
-    }
-
-    pub async fn update_height(
-        &self,
-        instance_id: u64,
-        tree_id: u64,
-        value: f64,
-        user_id: u64,
-    ) -> Result<Tree> {
-        // Make sure the tree exists.
-        let tree = self.get_tree_for_instance(tree_id, instance_id).await?;
-
-        info!("User {user_id} setting height for tree {tree_id} to {value}.");
-
-        let is_confirmation = tree.height == Some(value);
-
-        let mut new_tree = tree.clone();
-        new_tree.height = Some(value);
-        new_tree.height_updated_at = get_timestamp();
-
-        let updated = self.trees.update(&new_tree, user_id).await?;
-
-        if is_confirmation {
-            self.journal
-                .record(
-                    EntityKind::Tree,
-                    tree_id,
-                    Action::Confirmed,
-                    user_id,
-                    None,
-                    vec![Change::number("height", Some(value), value)],
-                )
-                .await?;
+        if let Some(state) = req.state {
+            if state == old.state {
+                confirmations.push(Change::text("state", Some(state.as_str()), state.as_str()));
+            }
         }
 
-        self.users.touch_last_active(user_id).await?;
-
-        Ok(updated)
-    }
-
-    pub async fn update_species(
-        &self,
-        instance_id: u64,
-        tree_id: u64,
-        species: String,
-        user_id: u64,
-    ) -> Result<Tree> {
-        // Make sure the tree exists.
-        let tree = self.get_tree_for_instance(tree_id, instance_id).await?;
-
-        info!("User {user_id} setting species for tree {tree_id} to {species}.");
-
-        let is_confirmation = tree.species == species;
-
-        let updated = self
-            .trees
-            .update(
-                &Tree {
-                    species: species.clone(),
-                    ..tree.clone()
-                },
-                user_id,
-            )
-            .await?;
-
-        if is_confirmation {
-            self.journal
-                .record(
-                    EntityKind::Tree,
-                    tree_id,
-                    Action::Confirmed,
-                    user_id,
-                    None,
-                    vec![Change::text("species", Some(&species), &species)],
-                )
-                .await?;
+        if let (Some(lat), Some(lon)) = (req.lat, req.lon) {
+            if lat == old.lat && lon == old.lon {
+                confirmations.push(Change::number("lat", Some(lat), lat));
+                confirmations.push(Change::number("lon", Some(lon), lon));
+            }
         }
 
-        self.users.touch_last_active(user_id).await?;
-
-        Ok(updated)
-    }
-
-    pub async fn update_location(
-        &self,
-        instance_id: u64,
-        tree_id: u64,
-        lat: f64,
-        lon: f64,
-        user_id: u64,
-    ) -> Result<Tree> {
-        // Make sure the tree exists.
-        let tree = self.get_tree_for_instance(tree_id, instance_id).await?;
-
-        info!("User {user_id} setting location for tree {tree_id} to {lat},{lon}.");
-
-        let is_confirmation = tree.lat == lat && tree.lon == lon;
-
-        let updated = self
-            .trees
-            .update(
-                &Tree {
-                    lat,
-                    lon,
-                    ..tree.clone()
-                },
-                user_id,
-            )
-            .await?;
-
-        if is_confirmation {
-            self.journal
-                .record(
-                    EntityKind::Tree,
-                    tree_id,
-                    Action::Confirmed,
-                    user_id,
-                    None,
-                    vec![
-                        Change::number("lat", Some(lat), lat),
-                        Change::number("lon", Some(lon), lon),
-                    ],
-                )
-                .await?;
-        }
-
-        self.users.touch_last_active(user_id).await?;
-
-        Ok(updated)
-    }
-
-    pub async fn update_state(
-        &self,
-        instance_id: u64,
-        tree_id: u64,
-        value: TreeState,
-        user_id: u64,
-    ) -> Result<Tree> {
-        // Validate that tree exists.
-        let tree = self.get_tree_for_instance(tree_id, instance_id).await?;
-
-        info!(
-            "User {user_id} setting state for tree {tree_id} to {}.",
-            value.as_str()
+        let (height, height_updated_at) = apply_measurement(
+            "height",
+            normalize_measurement(req.height),
+            old.height,
+            old.height_updated_at,
+            now,
+            &mut confirmations,
         );
 
-        // The update method only logs changes, but for this explicit handler
-        // we need to save all data, even if no changes were made (confirm the value).
-        let is_confirmation = tree.state == value;
+        let (diameter, diameter_updated_at) = apply_measurement(
+            "diameter",
+            normalize_measurement(req.diameter),
+            old.diameter,
+            old.diameter_updated_at,
+            now,
+            &mut confirmations,
+        );
 
-        let updated = self
-            .trees
-            .update(
-                &Tree {
-                    state: value,
-                    ..tree.clone()
-                },
-                user_id,
-            )
-            .await?;
+        let (circumference, circumference_updated_at) = apply_measurement(
+            "circumference",
+            normalize_measurement(req.circumference).map(fix_circumference),
+            old.circumference,
+            old.circumference_updated_at,
+            now,
+            &mut confirmations,
+        );
 
-        if is_confirmation {
-            self.journal
-                .record(
-                    EntityKind::Tree,
-                    tree_id,
-                    Action::Confirmed,
-                    user_id,
-                    None,
-                    vec![Change::text("state", Some(value.as_str()), value.as_str())],
-                )
-                .await?;
-        }
-
-        self.users.touch_last_active(user_id).await?;
-
-        Ok(updated)
-    }
-
-    pub async fn update_tree(&self, instance_id: u64, req: UpdateTreeRequest) -> Result<Tree> {
-        let now = get_timestamp();
-
-        let old = self.get_tree_for_instance(req.id, instance_id).await?;
+        let address_provided = req.address.is_some();
 
         let new = Tree {
             id: req.id,
-            species: req.species.unwrap_or(old.species),
+            species: req.species.unwrap_or_else(|| old.species.clone()),
             lat: req.lat.unwrap_or(old.lat),
             lon: req.lon.unwrap_or(old.lon),
-            notes: match req.notes {
-                Some(value) => Some(value),
-                None => old.notes,
-            },
-            height: match req.height {
-                Some(value) => Some(value),
-                None => old.height,
-            },
-            height_updated_at: if req.height.is_some() {
-                now
-            } else {
-                old.height_updated_at
-            },
-            circumference: match fix_circumference(req.circumference) {
-                Some(value) => Some(value),
-                None => old.circumference,
-            },
-            circumference_updated_at: if req.circumference.is_some() {
-                now
-            } else {
-                old.circumference_updated_at
-            },
-            diameter: match req.diameter {
-                Some(value) => Some(value),
-                None => old.diameter,
-            },
-            diameter_updated_at: if req.diameter.is_some() {
-                now
-            } else {
-                old.diameter_updated_at
-            },
-            state: match req.state {
-                Some(value) => value,
-                None => old.state,
-            },
-            added_at: old.added_at,
-            updated_at: now,
-            updated_by: req.user_id,
-            added_by: old.added_by,
-            year: match req.year {
-                Some(value) => Some(value),
-                None => old.year,
-            },
-            address: match req.address {
-                Some(value) => Some(value),
-                None => old.address,
-            },
-            ..old
+            notes: req.notes.or_else(|| old.notes.clone()),
+            height,
+            height_updated_at,
+            circumference,
+            circumference_updated_at,
+            diameter,
+            diameter_updated_at,
+            state: req.state.unwrap_or(old.state),
+            year: req.year.or(old.year),
+            address: req.address.or_else(|| old.address.clone()),
+            ..old.clone()
         };
 
-        info!("Updating tree: {new:?}");
+        let has_changes = !new.tracked_changes(&old).is_empty();
+        let coords_changed = new.lat != old.lat || new.lon != old.lon;
 
-        let updated = self.trees.update(&new, req.user_id).await?;
+        let updated = if has_changes {
+            let mut changed = new;
+            changed.updated_at = now;
+            changed.updated_by = req.user_id;
 
-        if new.address.is_none() {
-            self.schedule_address_update(new.id).await?;
+            info!("Updating tree: {changed:?}");
+
+            self.trees.update(&changed, req.user_id).await?
+        } else {
+            self.trees.update_measurement_timestamps(&new, &old).await?;
+            new
+        };
+
+        if !confirmations.is_empty() {
+            self.journal
+                .record(
+                    EntityKind::Tree,
+                    req.id,
+                    Action::Confirmed,
+                    req.user_id,
+                    None,
+                    confirmations,
+                )
+                .await?;
+        }
+
+        if coords_changed && !address_provided {
+            self.schedule_address_update(updated.id).await?;
         }
 
         self.users.touch_last_active(req.user_id).await?;
@@ -837,6 +619,57 @@ impl TreeService {
     }
 }
 
+fn validate_update_request(req: &UpdateTreeRequest) -> Result<()> {
+    let all_empty = req.lat.is_none()
+        && req.lon.is_none()
+        && req.species.is_none()
+        && req.notes.is_none()
+        && req.height.is_none()
+        && req.circumference.is_none()
+        && req.diameter.is_none()
+        && req.state.is_none()
+        && req.year.is_none()
+        && req.address.is_none();
+
+    if all_empty {
+        return Err(Error::BadRequest);
+    }
+
+    if req.lat.is_some() != req.lon.is_some() {
+        return Err(Error::BadRequest);
+    }
+
+    Ok(())
+}
+
+fn normalize_measurement(value: Option<f64>) -> Option<Option<f64>> {
+    value.map(|v| if v <= 0.0 { None } else { Some(v) })
+}
+
+fn apply_measurement(
+    field: &str,
+    input: Option<Option<f64>>,
+    old_val: Option<f64>,
+    old_ts: u64,
+    now: u64,
+    confirmations: &mut Vec<Change>,
+) -> (Option<f64>, u64) {
+    match input {
+        None => (old_val, old_ts),
+        Some(None) => {
+            let ts = if old_val.is_some() { now } else { old_ts };
+            (None, ts)
+        }
+        Some(Some(val)) => {
+            if old_val == Some(val) {
+                confirmations.push(Change::number(field, Some(val), val));
+            }
+
+            (Some(val), now)
+        }
+    }
+}
+
 impl Injectable for TreeService {
     fn inject(ctx: &dyn Context) -> Result<Self> {
         Ok(Self {
@@ -954,7 +787,23 @@ mod tests {
             .expect("Error adding tree.");
 
         let tree = service
-            .update_species(1, 296296, "New Species".to_string(), 1)
+            .update_tree(
+                1,
+                UpdateTreeRequest {
+                    id: 296296,
+                    lat: None,
+                    lon: None,
+                    species: Some("New Species".to_string()),
+                    notes: None,
+                    height: None,
+                    circumference: None,
+                    diameter: None,
+                    state: None,
+                    user_id: 1,
+                    year: None,
+                    address: None,
+                },
+            )
             .await
             .expect("Error updating species.");
 
@@ -1131,7 +980,23 @@ mod tests {
             .expect("Error adding tree.");
 
         let tree = service
-            .update_state(1, 296297, TreeState::Dead, 1)
+            .update_tree(
+                1,
+                UpdateTreeRequest {
+                    id: 296297,
+                    lat: None,
+                    lon: None,
+                    species: None,
+                    notes: None,
+                    height: None,
+                    circumference: None,
+                    diameter: None,
+                    state: Some(TreeState::Dead),
+                    user_id: 1,
+                    year: None,
+                    address: None,
+                },
+            )
             .await
             .expect("Error updating state.");
 
