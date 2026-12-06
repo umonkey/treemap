@@ -33,18 +33,6 @@ export class PageState {
 		this.updated.species = value;
 	};
 
-	handleHeightChange = (value: number) => {
-		this.updated.height = value;
-	};
-
-	handleDiameterChange = (value: number) => {
-		this.updated.diameter = value;
-	};
-
-	handleCircumferenceChange = (value: number) => {
-		this.updated.circumference = value;
-	};
-
 	handleStateChange = (value: string) => {
 		this.updated.state = value;
 	};
@@ -67,15 +55,6 @@ export class PageState {
 
 		if (this.updated.species !== this.tree.species) {
 			payload.species = this.updated.species;
-		}
-		if (this.updated.height !== this.tree.height) {
-			payload.height = this.updated.height;
-		}
-		if (this.updated.diameter !== this.tree.diameter) {
-			payload.diameter = this.updated.diameter;
-		}
-		if (this.updated.circumference !== this.tree.circumference) {
-			payload.circumference = this.updated.circumference;
 		}
 		if (this.updated.state !== this.tree.state) {
 			payload.state = this.updated.state;

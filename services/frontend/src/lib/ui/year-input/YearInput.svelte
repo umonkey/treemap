@@ -8,9 +8,4 @@
 	}>();
 </script>
 
-<NumberInput
-	label={locale.yearLabel()}
-	{value}
-	{onChange}
-	help="https://github.com/KanachYerevan/kb/wiki/Year-Planted"
-/>
+<NumberInput label={locale.yearLabel()} {value} {onChange} />

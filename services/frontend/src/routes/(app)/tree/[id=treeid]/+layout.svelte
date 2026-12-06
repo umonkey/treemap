@@ -56,7 +56,8 @@
 		routes.treeDelete(id),
 		routes.treeDiameter(id),
 		routes.treeHeight(id),
-		routes.treeEditSpecies(id)
+		routes.treeEditSpecies(id),
+		routes.treeEdit(id)
 	]);
 
 	$effect(() => {
