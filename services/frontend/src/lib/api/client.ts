@@ -14,9 +14,17 @@ export async function request<T>(
 	const start = performance.now();
 
 	try {
+		const headers = new Headers(getAuthHeaders());
+		if (options?.headers) {
+			new Headers(options.headers).forEach((value, key) => {
+				headers.set(key, value);
+			});
+		}
+
 		const request = new Request(root + path, {
 			method,
-			...options
+			...options,
+			headers
 		});
 
 		const response = await fetch(request);

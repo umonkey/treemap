@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { request } from './client';
+import { authStore } from '$lib/stores/authStore';
 import { recordRequestDuration } from '$lib/utils/network';
 
 vi.mock('$lib/utils/network', () => ({
@@ -16,6 +17,7 @@ describe('API Client request', () => {
 	});
 
 	afterEach(() => {
+		authStore.set(undefined);
 		global.fetch = originalFetch;
 		console.warn = originalWarn;
 		vi.restoreAllMocks();
@@ -108,5 +110,39 @@ describe('API Client request', () => {
 		});
 		expect(console.warn).toHaveBeenCalledTimes(1);
 		expect(recordRequestDuration).toHaveBeenCalledTimes(1);
+	});
+
+	it('should attach Authorization header when authenticated and preserve custom headers', async () => {
+		authStore.set({
+			token: 'my-jwt-token',
+			user: {
+				id: '1',
+				name: 'Alice',
+				email: 'alice@example.com',
+				picture: '',
+				trees_count: 0,
+				comments_count: 0,
+				files_count: 0,
+				last_active_at: 0
+			},
+			roles: [],
+			permissions: []
+		});
+
+		const mockResponse = {
+			ok: true,
+			status: 200,
+			json: async () => ({ ok: true })
+		};
+		vi.mocked(fetch).mockResolvedValueOnce(mockResponse as unknown as Response);
+
+		await request<{ ok: boolean }>('POST', 'api/test', {
+			headers: { 'Content-Type': 'application/json' },
+			body: '{}'
+		});
+
+		const sentRequest = vi.mocked(fetch).mock.calls[0][0] as Request;
+		expect(sentRequest.headers.get('Authorization')).toBe('Bearer my-jwt-token');
+		expect(sentRequest.headers.get('Content-Type')).toBe('application/json');
 	});
 });
