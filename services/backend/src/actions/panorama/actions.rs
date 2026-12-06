@@ -7,7 +7,7 @@ use super::schemas::{
 };
 use crate::domain::panorama::{CreatePanorama, PanoramaHint, PanoramaService, UpdatePanorama};
 use crate::domain::tree::Bounds;
-use crate::services::app::{CurrentInstance, PanoEdit, RequirePermission};
+use crate::services::app::{CurrentInstance, PanoEdit, RequireAccess, RequirePermission, TreeRead};
 use crate::services::Injected;
 use crate::types::*;
 use actix_web::web::{Json, Path, Query};
@@ -66,6 +66,7 @@ pub async fn list_panorama_files_action(
 
 #[get("/{id}.geojson")]
 pub async fn get_panorama_geo_json_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     service: Injected<PanoramaService>,
     path: Path<u64>,
@@ -118,6 +119,7 @@ pub async fn export_panorama_action(
 
 #[get("/images/{id}")]
 pub async fn get_panorama_image_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     service: Injected<PanoramaService>,
     path: Path<u64>,
@@ -247,6 +249,7 @@ pub async fn verify_track_upload_action(
 
 #[get("/{id}/track.json")]
 pub async fn get_panorama_track_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     service: Injected<PanoramaService>,
     path: Path<u64>,
@@ -291,6 +294,7 @@ pub async fn get_panorama_track_action(
 
 #[get("/panoramas.geojson")]
 pub async fn get_panoramas_geo_json_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     service: Injected<PanoramaService>,
     query: Query<GetPanoramasGeoJSONRequest>,
@@ -321,6 +325,7 @@ pub async fn get_panoramas_geo_json_action(
 
 #[get("/hints.geojson")]
 pub async fn get_panorama_hints_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     service: Injected<PanoramaService>,
     query: Query<GetPanoramaHintsRequest>,
@@ -341,6 +346,7 @@ pub async fn get_panorama_hints_action(
 
 #[get("/{id}/hints.geojson")]
 pub async fn get_panorama_hints_by_id_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     service: Injected<PanoramaService>,
     path: Path<u64>,
@@ -355,6 +361,7 @@ pub async fn get_panorama_hints_by_id_action(
 
 #[get("/images/{id}/hints")]
 pub async fn get_panorama_image_hints_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     service: Injected<PanoramaService>,
     path: Path<u64>,

@@ -1,7 +1,7 @@
 use super::schemas::{StreetRead, StreetSearchResponse};
 use crate::domain::street::{StreetReport, StreetService};
 use crate::responders::csv::trees_to_csv;
-use crate::services::app::CurrentInstance;
+use crate::services::app::{CurrentInstance, RequireAccess, TreeRead};
 use crate::services::Injected;
 
 use crate::types::Result;
@@ -26,6 +26,7 @@ pub struct CsvReportQuery {
 
 #[get("/search")]
 pub async fn search_streets_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     street_service: Injected<StreetService>,
     query: Query<SearchQuery>,
@@ -38,6 +39,7 @@ pub async fn search_streets_action(
 
 #[get("/report")]
 pub async fn get_street_report_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     street_service: Injected<StreetService>,
     query: Query<ReportQuery>,
@@ -50,6 +52,7 @@ pub async fn get_street_report_action(
 
 #[get("/report.csv")]
 pub async fn get_street_csv_report_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     street_service: Injected<StreetService>,
     query: Query<CsvReportQuery>,

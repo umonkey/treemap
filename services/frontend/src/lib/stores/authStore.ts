@@ -1,5 +1,6 @@
 import { showError } from '$lib/errors';
 import { locale } from '$lib/locale';
+import { settingsState } from '$lib/stores/settings.svelte';
 import type { ILoginResponse } from '$lib/types';
 import { ls } from '$lib/utils/localStorage';
 import { derived, writable } from 'svelte/store';
@@ -21,7 +22,10 @@ export const isAuthenticated = derived(authStore, ($authStore) => !!$authStore);
 
 export const hasPermission = derived(authStore, ($authStore) => {
 	return (permission: string) => {
-		if (!$authStore) return VIEWER_PERMISSIONS.includes(permission);
+		if (!$authStore) {
+			if (settingsState.isPrivate) return false;
+			return VIEWER_PERMISSIONS.includes(permission);
+		}
 		if (!Array.isArray($authStore.permissions)) return false;
 		return $authStore.permissions.includes(permission);
 	};

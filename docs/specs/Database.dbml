@@ -295,6 +295,7 @@ Table instances {
   description text
   email text [not null]
   enabled int [not null, default: 1]
+  is_private int [not null, default: 0]
 }
 
 Table emails {

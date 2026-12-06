@@ -2,7 +2,9 @@ use super::schemas::*;
 use crate::domain::file::parse_file_ids;
 use crate::domain::water::{AddWaterRequest, GetWaterRequest, UpdateWaterRequest, WaterService};
 use crate::domain::water_file::WaterFileService;
-use crate::services::app::{CurrentInstance, RequirePermission, WaterManage};
+use crate::services::app::{
+    CurrentInstance, RequireAccess, RequirePermission, TreeRead, WaterManage,
+};
 use crate::services::Injected;
 use crate::types::Result;
 use actix_web::web::{Json, Path, Query};
@@ -62,6 +64,7 @@ pub async fn update_water_action(
 
 #[get("/water.geojson")]
 pub async fn get_water_json_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     query: Query<GetWaterRequest>,
     service: Injected<WaterService>,
@@ -73,6 +76,7 @@ pub async fn get_water_json_action(
 
 #[get("/{id:\\d+}")]
 pub async fn get_water_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     path: Path<PathInfo>,
     service: Injected<WaterService>,

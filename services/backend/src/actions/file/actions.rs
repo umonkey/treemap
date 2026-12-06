@@ -3,7 +3,9 @@ use serde::Deserialize;
 
 use super::schemas::FileStatusResponse;
 use crate::domain::file::FileService;
-use crate::services::app::{CurrentInstance, PhotoManage, RequirePermission};
+use crate::services::app::{
+    CurrentInstance, PhotoManage, PhotoRead, RequireAccess, RequirePermission,
+};
 use crate::services::Injected;
 use crate::types::Result;
 
@@ -14,6 +16,7 @@ pub struct PathInfo {
 
 #[get("/{id:\\d+}/status")]
 pub async fn get_file_status_action(
+    _access: RequireAccess<PhotoRead>,
     instance: CurrentInstance,
     file_service: Injected<FileService>,
     path: Path<PathInfo>,

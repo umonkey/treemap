@@ -9,8 +9,10 @@ use crate::types::*;
 use actix_web::http::header::{CacheControl, CacheDirective, Expires};
 use actix_web::web::Path;
 use actix_web::{get, HttpRequest, HttpResponse};
+use log::error;
 use serde::Deserialize;
 use std::time::{Duration, SystemTime};
+use tokio::fs;
 
 #[derive(Debug, Deserialize)]
 pub struct PathInfo {
@@ -46,6 +48,24 @@ async fn serve_tree_meta(
     meta_service: Injected<MetaService>,
     id: u64,
 ) -> Result<HttpResponse> {
+    if instance.is_private {
+        let body = fs::read_to_string("static/index.html").await.map_err(|e| {
+            error!("Error reading file: {e:?}");
+            Error::FileNotFound
+        })?;
+
+        let html = meta_service.inject_robots(&body, path);
+        let cache_control = CacheControl(vec![
+            CacheDirective::NoCache,
+            CacheDirective::MustRevalidate,
+        ]);
+
+        return Ok(HttpResponse::Ok()
+            .content_type("text/html")
+            .insert_header(cache_control)
+            .body(html));
+    }
+
     let tree = tree_service.get_tree_for_instance(id, instance.id).await?;
 
     let html = meta_service.get_tree(&tree, &instance.domain).await?;

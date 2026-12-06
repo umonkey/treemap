@@ -2,6 +2,7 @@
 	import { locale as appLocale } from '$lib/locale';
 	import Button from '$lib/ui/button/Button.svelte';
 	import Buttons from '$lib/ui/buttons/Buttons.svelte';
+	import CheckInput from '$lib/ui/check-input/CheckInput.svelte';
 	import Form from '$lib/ui/form/Form.svelte';
 	import PageHeader from '$lib/ui/header/PageHeader.svelte';
 	import TextInput from '$lib/ui/text-input/TextInput.svelte';
@@ -39,6 +40,12 @@
 				value={pageState.description}
 				multiline
 				onChange={(value) => (pageState.description = value)}
+			/>
+
+			<CheckInput
+				label={locale.isPrivate()}
+				value={pageState.isPrivate}
+				onChange={(value) => (pageState.isPrivate = value)}
 			/>
 
 			<Buttons>

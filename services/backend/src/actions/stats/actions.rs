@@ -4,7 +4,7 @@ use crate::domain::species::{DiversityReport, SpeciesService};
 use crate::domain::stats::StatsService;
 use crate::domain::tree::TreeService;
 use crate::domain::user::UserService;
-use crate::services::app::CurrentInstance;
+use crate::services::app::{CurrentInstance, RequireAccess, TreeRead};
 use crate::services::tree_loader::{TreeList, TreeLoader};
 use crate::services::Injected;
 use crate::types::*;
@@ -15,6 +15,7 @@ const MAX_MISMATCH_LIMIT: u64 = 500;
 
 #[get("/height")]
 pub async fn get_top_height_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     tree_service: Injected<TreeService>,
     tree_loader: Injected<TreeLoader>,
@@ -26,6 +27,7 @@ pub async fn get_top_height_action(
 
 #[get("/state")]
 pub async fn get_state_stats_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     stats_service: Injected<StatsService>,
 ) -> Result<Json<StateStatsList>> {
@@ -35,6 +37,7 @@ pub async fn get_state_stats_action(
 
 #[get("/species")]
 pub async fn get_species_stats_action(
+    _access: RequireAccess<TreeRead>,
     species_service: Injected<SpeciesService>,
 ) -> Result<Json<SpeciesStatsList>> {
     let stats = species_service.get_stats().await?;
@@ -42,13 +45,17 @@ pub async fn get_species_stats_action(
 }
 
 #[get("/top-users")]
-pub async fn get_top_users(user_service: Injected<UserService>) -> Result<Json<TopUserList>> {
+pub async fn get_top_users(
+    _access: RequireAccess<TreeRead>,
+    user_service: Injected<UserService>,
+) -> Result<Json<TopUserList>> {
     let res = user_service.get_top_users().await?;
     Ok(Json(res.into()))
 }
 
 #[get("/diameter")]
 pub async fn get_top_diameter_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     tree_service: Injected<TreeService>,
     tree_loader: Injected<TreeLoader>,
@@ -60,6 +67,7 @@ pub async fn get_top_diameter_action(
 
 #[get("/species/mismatch")]
 pub async fn get_species_mismatch_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     tree_service: Injected<TreeService>,
     tree_loader: Injected<TreeLoader>,
@@ -88,6 +96,7 @@ pub async fn get_species_mismatch_action(
 
 #[get("/streets")]
 pub async fn get_top_streets_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     stats_service: Injected<StatsService>,
 ) -> Result<Json<StreetStatsList>> {
@@ -97,6 +106,7 @@ pub async fn get_top_streets_action(
 
 #[get("/circumference")]
 pub async fn get_top_circumference_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     tree_service: Injected<TreeService>,
     tree_loader: Injected<TreeLoader>,
@@ -108,6 +118,7 @@ pub async fn get_top_circumference_action(
 
 #[get("/diversity")]
 pub async fn get_diversity_index_action(
+    _access: RequireAccess<TreeRead>,
     species_service: Injected<SpeciesService>,
 ) -> Result<Json<DiversityReport>> {
     let report = species_service.get_diversity_index().await?;

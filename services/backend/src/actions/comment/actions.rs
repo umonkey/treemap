@@ -1,5 +1,7 @@
 use crate::domain::comment::{CommentEntity, CommentService};
-use crate::services::app::{CommentCreate, CurrentInstance, RequirePermission};
+use crate::services::app::{
+    CommentCreate, CurrentInstance, RequireAccess, RequirePermission, TreeRead,
+};
 use crate::services::comment_loader::{CommentList, CommentLoader};
 use crate::services::Injected;
 use crate::types::{Error, Result};
@@ -21,6 +23,7 @@ pub struct RequestPayload {
 
 #[get("/{entity_type}/{id:\\d+}")]
 pub async fn get_comments_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     path: Path<CommentPath>,
     service: Injected<CommentService>,
@@ -65,6 +68,7 @@ pub async fn add_comment_action(
 
 #[get("")]
 pub async fn get_new_comments_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     comments_service: Injected<CommentService>,
     loader: Injected<CommentLoader>,

@@ -4,6 +4,13 @@ import { getAuthHeaders, request } from './client';
 export interface IInstance {
 	name: string;
 	description: string | null;
+	is_private: boolean;
+}
+
+export interface IInstanceUpdate {
+	name?: string;
+	description?: string | null;
+	is_private?: boolean;
 }
 
 export async function getInstance(): Promise<IResponse<IInstance>> {
@@ -12,10 +19,7 @@ export async function getInstance(): Promise<IResponse<IInstance>> {
 	});
 }
 
-export async function updateInstance(props: {
-	name?: string;
-	description?: string | null;
-}): Promise<IResponse<void>> {
+export async function updateInstance(props: IInstanceUpdate): Promise<IResponse<void>> {
 	return await request<void>('PATCH', 'api/instance', {
 		body: JSON.stringify(props),
 		headers: { 'Content-Type': 'application/json', ...getAuthHeaders() }

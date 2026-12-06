@@ -1,4 +1,4 @@
-use super::{Injected, UserId};
+use super::{CurrentInstance, Injected, OptionalUserId, UserId};
 use crate::domain::iam::IamService;
 use crate::types::{Error, Result};
 use actix_web::dev::Payload;
@@ -40,6 +40,52 @@ impl<P: Permission + 'static> FromRequest for RequirePermission<P> {
             iam_service.require_permission(*user_id, P::NAME).await?;
 
             Ok(RequirePermission(*user_id, PhantomData))
+        })
+    }
+}
+
+/// An extractor that requires a specific permission, allowing unauthenticated
+/// guests on public instances if the `viewer` role holds the permission.
+pub struct RequireAccess<P: Permission>(pub u64, PhantomData<P>);
+
+impl<P: Permission> Deref for RequireAccess<P> {
+    type Target = u64;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl<P: Permission + 'static> FromRequest for RequireAccess<P> {
+    type Error = Error;
+    type Future = LocalBoxFuture<'static, Result<Self>>;
+
+    fn from_request(req: &HttpRequest, payload: &mut Payload) -> Self::Future {
+        let req = req.clone();
+
+        let instance_fut = CurrentInstance::from_request(&req, payload);
+        let user_id_fut = OptionalUserId::from_request(&req, payload);
+        let iam_service_fut = Injected::<IamService>::from_request(&req, payload);
+
+        Box::pin(async move {
+            let instance = instance_fut.await?;
+            let user_id = user_id_fut.await?;
+            let iam_service = iam_service_fut.await?;
+
+            if *user_id != 0 {
+                iam_service.require_permission(*user_id, P::NAME).await?;
+                return Ok(RequireAccess(*user_id, PhantomData));
+            }
+
+            if instance.is_private {
+                return Err(Error::MissingAuthorizationHeader);
+            }
+
+            if iam_service.role_has_permission("viewer", P::NAME).await? {
+                Ok(RequireAccess(0, PhantomData))
+            } else {
+                Err(Error::MissingAuthorizationHeader)
+            }
         })
     }
 }
@@ -122,7 +168,17 @@ impl Permission for TreeDelete {
     const NAME: &'static str = "tree:delete";
 }
 
+pub struct TreeRead;
+impl Permission for TreeRead {
+    const NAME: &'static str = "tree:read";
+}
+
 pub struct TreeTag;
 impl Permission for TreeTag {
     const NAME: &'static str = "tree:tag";
 }
+
+// `RequireAccess` and `TreeRead` are consumed by downstream handler scopes.
+const _: () = {
+    let _ = TreeRead;
+};

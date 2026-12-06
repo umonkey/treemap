@@ -1,7 +1,7 @@
 use crate::domain::settings::{
     AppSettingsService, Settings, SettingsService, UpdateSettingsRequest,
 };
-use crate::services::app::{CurrentInstance, UserId};
+use crate::services::app::{CurrentInstance, OptionalUserId, UserId};
 use crate::services::Injected;
 use crate::types::Result;
 use actix_web::web::Json;
@@ -34,7 +34,12 @@ pub async fn update_settings_action(
 #[get("")]
 pub async fn get_settings_action(
     instance: CurrentInstance,
+    user_id: OptionalUserId,
     settings_service: Injected<AppSettingsService>,
 ) -> Result<Json<Settings>> {
-    Ok(Json(settings_service.get(&instance.domain).await?))
+    Ok(Json(
+        settings_service
+            .get(&instance.domain, *user_id != 0)
+            .await?,
+    ))
 }

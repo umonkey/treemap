@@ -15,7 +15,8 @@ use crate::domain::tree::{
 };
 use crate::domain::tree_file::TreeFileService;
 use crate::services::app::{
-    CurrentInstance, OptionalUserId, PhotoCreate, RequirePermission, TreeCreate, UserId,
+    CurrentInstance, OptionalUserId, PhotoCreate, RequireAccess, RequirePermission, TreeCreate,
+    TreeRead, UserId,
 };
 use crate::services::history_loader::{HistoryList, HistoryLoader};
 use crate::services::tree_loader::SingleTreeResponse;
@@ -113,6 +114,7 @@ async fn add_trees(
 
 #[get("/new")]
 pub async fn get_new_trees_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     query: Query<PaginationQuery>,
     service: Injected<TreeService>,
@@ -173,6 +175,7 @@ pub async fn get_liked_trees_action(
 
 #[get("/{id:\\d+}")]
 pub async fn get_tree_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     path: Path<PathInfo>,
     service: Injected<TreeService>,
@@ -195,6 +198,7 @@ pub async fn get_tree_defaults_action(
 
 #[get("/{id:\\d+}/history")]
 pub async fn get_tree_history_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     path: Path<PathInfo>,
     query: Query<PaginationQuery>,
@@ -227,6 +231,7 @@ pub async fn get_tree_history_action(
 
 #[get("/{id:\\d+}/observations")]
 pub async fn get_tree_observations_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     path: Path<PathInfo>,
     tree_service: Injected<TreeService>,
@@ -260,6 +265,7 @@ pub async fn add_tree_observation_action(
 
 #[get("/stats")]
 pub async fn get_tree_stats_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     service: Injected<TreeService>,
 ) -> Result<Json<TreeStats>> {
@@ -269,6 +275,7 @@ pub async fn get_tree_stats_action(
 
 #[get("")]
 pub async fn get_trees_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     query: Query<GetTreesRequest>,
     user_id: OptionalUserId,
@@ -282,6 +289,7 @@ pub async fn get_trees_action(
 
 #[get("/trees.geojson")]
 pub async fn get_trees_json_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     query: Query<GetTreesRequest>,
     user_id: OptionalUserId,
@@ -296,6 +304,7 @@ pub async fn get_trees_json_action(
 
 #[get("/search.csv")]
 pub async fn search_trees_csv_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     query: Query<GetTreesRequest>,
     user_id: OptionalUserId,
@@ -308,6 +317,7 @@ pub async fn search_trees_csv_action(
 
 #[get("/search.geojson")]
 pub async fn search_trees_json_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     query: Query<GetTreesRequest>,
     user_id: OptionalUserId,
@@ -322,6 +332,7 @@ pub async fn search_trees_json_action(
 
 #[get("/updated")]
 pub async fn get_updated_trees_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     query: Query<PaginationQuery>,
     service: Injected<TreeService>,

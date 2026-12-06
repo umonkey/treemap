@@ -59,6 +59,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "010-drop-queue-messages.sql",
         sql: include_str!("../../../dev/migrations/010-drop-queue-messages.sql"),
     },
+    Migration {
+        version: 11,
+        name: "011-add-instance-is-private.sql",
+        sql: include_str!("../../../dev/migrations/011-add-instance-is-private.sql"),
+    },
 ];
 
 /// Runs any pending SQLite migrations using `PRAGMA user_version`.

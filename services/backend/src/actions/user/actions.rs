@@ -9,13 +9,16 @@ use crate::domain::file::FileService;
 use crate::domain::heatmap::HeatmapService;
 use crate::domain::iam::IamService;
 use crate::domain::journal::JournalService;
-use crate::domain::user::{User, UserService, UserUpdate};
-use crate::services::app::{CurrentInstance, RequirePermission, UserManage};
+use crate::domain::user::{User, UserCreate, UserService, UserUpdate};
+use crate::services::app::{
+    CurrentInstance, RequireAccess, RequirePermission, TreeRead, UserManage,
+};
 use crate::services::comment_loader::{CommentList, CommentLoader};
 use crate::services::history_loader::UserHistoryList;
 use crate::services::Injected;
 use crate::types::*;
-use actix_web::{get, patch, web::Json, web::Path, web::Query, HttpResponse};
+use crate::utils::get_unique_id;
+use actix_web::{get, patch, post, web::Json, web::Path, web::Query, HttpResponse};
 use serde::Deserialize;
 
 const DEFAULT_PAGE_SIZE: u64 = 50;
@@ -60,8 +63,77 @@ pub async fn get_users(
     Ok(Json(UserList { users: records }))
 }
 
+#[post("")]
+pub async fn create_user_action(
+    _user: RequirePermission<UserManage>,
+    instance: CurrentInstance,
+    user_service: Injected<UserService>,
+    iam_service: Injected<IamService>,
+    body: Json<UserCreate>,
+) -> Result<HttpResponse> {
+    let created =
+        create_instance_user(&user_service, &iam_service, instance.id, body.into_inner()).await?;
+
+    Ok(HttpResponse::Created().json(created))
+}
+
+async fn create_instance_user(
+    user_service: &UserService,
+    iam_service: &IamService,
+    instance_id: u64,
+    payload: UserCreate,
+) -> Result<UserReadWithRights> {
+    let email = payload.email.trim().to_string();
+
+    if email.is_empty() {
+        return Err(Error::BadRequestMessage("Email is required.".to_string()));
+    }
+
+    let role = payload.role.as_deref().unwrap_or("user");
+
+    if !matches!(role, "viewer" | "user" | "editor" | "admin") {
+        return Err(Error::BadRequestMessage("Invalid role.".to_string()));
+    }
+
+    match user_service.get_user_by_email(instance_id, &email).await {
+        Ok(_) => return Err(Error::DuplicateRecord),
+        Err(Error::UserNotFound) => {}
+        Err(e) => return Err(e),
+    }
+
+    let name = payload
+        .name
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| {
+            email
+                .split('@')
+                .next()
+                .filter(|s| !s.is_empty())
+                .unwrap_or(&email)
+                .to_string()
+        });
+
+    let user = User {
+        id: get_unique_id()?,
+        instance_id,
+        email,
+        name,
+        ..Default::default()
+    };
+
+    user_service.add_user(&user).await?;
+    iam_service.assign_role(user.id, role).await?;
+
+    let rights = iam_service.get_user_rights(user.id).await?;
+    Ok(UserReadWithRights::from_domain(user, rights))
+}
+
 #[get("/{id}")]
 pub async fn get_user(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     user_service: Injected<UserService>,
     iam_service: Injected<IamService>,
@@ -75,6 +147,7 @@ pub async fn get_user(
 
 #[get("/{id}/heatmap")]
 pub async fn get_user_heatmap(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     user_service: Injected<UserService>,
     heatmap_service: Injected<HeatmapService>,
@@ -87,6 +160,7 @@ pub async fn get_user_heatmap(
 
 #[get("/{id}/files")]
 pub async fn get_user_files(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     user_service: Injected<UserService>,
     path: Path<PathInfo>,
@@ -119,6 +193,7 @@ pub async fn get_user_files(
 
 #[get("/{id}/comments")]
 pub async fn get_user_comments(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     user_service: Injected<UserService>,
     path: Path<PathInfo>,
@@ -148,6 +223,7 @@ pub async fn get_user_comments(
 
 #[get("/{id}/history")]
 pub async fn get_user_history(
+    _access: RequireAccess<TreeRead>,
     path: Path<PathInfo>,
     query: Query<PaginationQuery>,
     service: Injected<JournalService>,
@@ -270,5 +346,81 @@ mod tests {
 
         assert_eq!(second_page.props.len(), 5);
         assert_eq!(second_page.next_cursor, None);
+    }
+
+    #[tokio::test]
+    async fn test_create_instance_user_defaults_and_validation() {
+        let state = AppState::new()
+            .await
+            .expect("Error creating app state.")
+            .session()
+            .await
+            .expect("Error creating session state.");
+
+        let user_service = state
+            .build::<UserService>()
+            .expect("Error building UserService.");
+        let iam_service = state
+            .build::<IamService>()
+            .expect("Error building IamService.");
+
+        let created = create_instance_user(
+            &user_service,
+            &iam_service,
+            1,
+            UserCreate {
+                email: "bob.smith@example.com".to_string(),
+                name: None,
+                role: None,
+            },
+        )
+        .await
+        .expect("Should create user with defaults");
+
+        assert_eq!(created.user.email, "bob.smith@example.com");
+        assert_eq!(created.user.name, "bob.smith");
+        assert_eq!(created.roles, vec!["user"]);
+
+        let duplicate = create_instance_user(
+            &user_service,
+            &iam_service,
+            1,
+            UserCreate {
+                email: "bob.smith@example.com".to_string(),
+                name: Some("Bob".to_string()),
+                role: Some("editor".to_string()),
+            },
+        )
+        .await;
+
+        assert!(matches!(duplicate, Err(Error::DuplicateRecord)));
+
+        let invalid_role = create_instance_user(
+            &user_service,
+            &iam_service,
+            1,
+            UserCreate {
+                email: "other@example.com".to_string(),
+                name: None,
+                role: Some("superadmin".to_string()),
+            },
+        )
+        .await;
+
+        assert!(matches!(invalid_role, Err(Error::BadRequestMessage(_))));
+
+        let empty_email = create_instance_user(
+            &user_service,
+            &iam_service,
+            1,
+            UserCreate {
+                email: "   ".to_string(),
+                name: None,
+                role: None,
+            },
+        )
+        .await;
+
+        assert!(matches!(empty_email, Err(Error::BadRequestMessage(_))));
     }
 }

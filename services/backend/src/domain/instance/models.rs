@@ -12,6 +12,7 @@ pub struct Instance {
     pub description: Option<String>,
     pub email: String,
     pub enabled: bool,
+    pub is_private: bool,
 }
 
 impl Instance {
@@ -23,6 +24,7 @@ impl Instance {
             description: attributes.get_string("description")?,
             email: attributes.require_string("email")?,
             enabled: attributes.require_i64("enabled")? != 0,
+            is_private: attributes.get_i64("is_private")?.unwrap_or(0) != 0,
         })
     }
 
@@ -40,6 +42,10 @@ impl Instance {
             (
                 "enabled".to_string(),
                 Value::from(if self.enabled { 1 } else { 0 }),
+            ),
+            (
+                "is_private".to_string(),
+                Value::from(if self.is_private { 1 } else { 0 }),
             ),
         ])
     }

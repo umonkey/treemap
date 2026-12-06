@@ -1,5 +1,6 @@
 import type {
 	ICommentList,
+	ICreateUserRequest,
 	IHeatMapList,
 	ILikeList,
 	IMeResponse,
@@ -124,6 +125,16 @@ export async function getUsers(): Promise<IResponse<IUserList>> {
 
 export async function getUser(id: string): Promise<IResponse<IUserWithRights>> {
 	return await request('GET', `api/users/${id}`, {
+		headers: {
+			'Content-Type': 'application/json',
+			...getAuthHeaders()
+		}
+	});
+}
+
+export async function createUser(props: ICreateUserRequest): Promise<IResponse<IUserWithRights>> {
+	return await request('POST', 'api/users', {
+		body: JSON.stringify(props),
 		headers: {
 			'Content-Type': 'application/json',
 			...getAuthHeaders()

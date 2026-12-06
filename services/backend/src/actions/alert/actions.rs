@@ -5,7 +5,8 @@ use crate::domain::iam::IamService;
 use crate::infra::secrets::{get_secret_or, EnvVar};
 use crate::services::alert_loader::{AlertFull, AlertList, AlertLoader};
 use crate::services::app::{
-    AlertCreate, AlertManage, CurrentInstance, OptionalUserId, RequirePermission, UserId,
+    AlertCreate, AlertManage, CurrentInstance, OptionalUserId, PhotoRead, RequireAccess,
+    RequirePermission, TreeRead, UserId,
 };
 use crate::services::Injected;
 use crate::types::{Error, Result};
@@ -74,6 +75,7 @@ pub async fn get_alert_full_action(
 
 #[get("/active.geojson")]
 pub async fn get_active_alerts_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     alerts: Injected<AlertRepository>,
 ) -> Result<HttpResponse> {
@@ -86,6 +88,7 @@ pub async fn get_active_alerts_action(
 
 #[get("/{id:\\d+}")]
 pub async fn get_alert_action(
+    _access: RequireAccess<TreeRead>,
     instance: CurrentInstance,
     user_id: OptionalUserId,
     path: Path<PathInfo>,
@@ -125,6 +128,7 @@ pub async fn update_alert_action(
 
 #[get("/{id:\\d+}/photos")]
 pub async fn get_alert_photos_action(
+    _access: RequireAccess<PhotoRead>,
     instance: CurrentInstance,
     path: Path<PathInfo>,
     photos: Injected<AlertFileService>,

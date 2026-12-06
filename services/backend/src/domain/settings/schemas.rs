@@ -12,4 +12,5 @@ pub struct Settings {
     pub name: String,
     pub description: Option<String>,
     pub bbox: Option<[f64; 4]>,
+    pub is_private: bool,
 }
