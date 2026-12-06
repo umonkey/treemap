@@ -51,7 +51,7 @@
 	h2 {
 		font-size: 125%;
 		font-weight: 400;
-		margin: var(--gap) 0;
+		margin: var(--space-sm) 0;
 	}
 
 	table {
@@ -59,7 +59,7 @@
 		border-spacing: 0;
 
 		td {
-			padding: 5px 20px 5px 0;
+			padding: var(--space-xs) var(--size-4) var(--space-xs) 0;
 		}
 	}
 

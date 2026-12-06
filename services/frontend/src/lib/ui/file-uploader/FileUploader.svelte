@@ -71,14 +71,14 @@
 
 <style>
 	.label {
-		margin: 0 0 var(--gap) 0;
+		margin: 0 0 var(--space-sm) 0;
 		opacity: 0.75;
 	}
 
 	.uploader {
 		display: flex;
 		flex-direction: row;
-		gap: 10px;
+		gap: var(--space-sm);
 		justify-content: normal;
 
 		height: 100px;
@@ -96,10 +96,11 @@
 		margin: 0;
 		padding: 0;
 
-		background-color: #444;
-		padding: 10px;
+		background-color: var(--color-surface-3);
+		color: var(--color-text);
+		padding: var(--space-sm);
 		cursor: pointer;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		box-sizing: border-box;
 
 		input {

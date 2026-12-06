@@ -31,7 +31,7 @@ const comment = (overrides: Partial<IComment> = {}): IComment => ({
 	...overrides
 });
 
-describe('updates comments PageState', () => {
+describe('updates issues PageState', () => {
 	beforeEach(() => {
 		mockedGetRecentComments.mockReset();
 		mockedAddUsers.mockReset();

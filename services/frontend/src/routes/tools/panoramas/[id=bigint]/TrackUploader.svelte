@@ -75,51 +75,51 @@
 
 <style>
 	section {
-		margin-top: var(--gap);
-		padding-top: var(--gap);
-		border-top: 1px solid var(--sep-color);
+		margin-top: var(--space-sm);
+		padding-top: var(--space-sm);
+		border-top: 1px solid var(--color-sep);
 	}
 
 	.error {
-		color: var(--color-learn-wrong-bg, red);
+		color: var(--color-danger);
 	}
 
 	.upload-progress {
-		margin-top: var(--gap);
+		margin-top: var(--space-sm);
 		width: 100%;
 	}
 
 	.upload-status {
 		display: flex;
 		justify-content: space-between;
-		margin-bottom: calc(var(--gap) * 0.5);
-		font-size: 0.9rem;
-		color: var(--text-color-inactive);
+		margin-bottom: var(--space-xs);
+		font-size: var(--text-sm);
+		color: var(--color-text-muted);
 	}
 
 	progress {
 		display: block;
 		width: 100%;
 		height: 16px;
-		border-radius: 8px;
-		background-color: var(--color-progress-bg, #eee);
+		border-radius: var(--radius-md);
+		background-color: var(--color-progress-bg);
 		border: none;
 		appearance: none;
 		-webkit-appearance: none;
 	}
 
 	progress::-webkit-progress-bar {
-		background-color: var(--color-progress-bg, #eee);
-		border-radius: 8px;
+		background-color: var(--color-progress-bg);
+		border-radius: var(--radius-md);
 	}
 
 	progress::-webkit-progress-value {
-		background-color: var(--color-progress-fg, #333);
-		border-radius: 8px;
+		background-color: var(--color-progress-fg);
+		border-radius: var(--radius-md);
 	}
 
 	progress::-moz-progress-bar {
-		background-color: var(--color-progress-fg, #333);
-		border-radius: 8px;
+		background-color: var(--color-progress-fg);
+		border-radius: var(--radius-md);
 	}
 </style>

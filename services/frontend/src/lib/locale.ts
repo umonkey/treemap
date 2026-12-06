@@ -22,7 +22,7 @@ class EnglishLocale {
 	}
 
 	public sideSaved(): string {
-		return 'Saved trees';
+		return 'Bookmarks';
 	}
 
 	public sideStats(): string {
@@ -114,15 +114,19 @@ class EnglishLocale {
 	}
 
 	public savedTitle(): string {
-		return 'Saved Trees';
+		return 'Bookmarked trees';
 	}
 
 	public updatesAdded(): string {
 		return 'Added';
 	}
 
-	public updatesComments(): string {
-		return 'Comments';
+	public updatesIssues(): string {
+		return 'Issues';
+	}
+
+	public updatesIssuesEmpty(): string {
+		return 'No open issues.';
 	}
 
 	public addressLabel(): string {
@@ -642,6 +646,10 @@ class EnglishLocale {
 		return `Distance: ${value}`;
 	}
 
+	public moveHint(): string {
+		return 'Point to where you think the tree should really be.';
+	}
+
 	public contextHeight(): string {
 		return 'Update height';
 	}
@@ -779,7 +787,7 @@ class EnglishLocale {
 	}
 
 	public replaceHint(): string {
-		return 'You are about to replace a tree with a new one. The old tree will be marked as gone, the new one will be added at the exact location. The trees will be linekd to track planting history.';
+		return 'The old tree will be marked as gone, the new one will be added at the exact location. The trees will be linked to track planting history.';
 	}
 
 	public photosAdded(): string {
@@ -947,7 +955,7 @@ class RussianLocale extends EnglishLocale {
 	}
 
 	public sideSaved(): string {
-		return 'Сохранённые';
+		return 'Закладки';
 	}
 
 	public sideTools(): string {
@@ -1035,15 +1043,19 @@ class RussianLocale extends EnglishLocale {
 	}
 
 	public savedTitle(): string {
-		return 'Сохранённые деревья';
+		return 'Деревья в закладках';
 	}
 
 	public updatesAdded(): string {
 		return 'Новые';
 	}
 
-	public updatesComments(): string {
-		return 'Комментарии';
+	public updatesIssues(): string {
+		return 'Проблемы';
+	}
+
+	public updatesIssuesEmpty(): string {
+		return 'Открытых проблем нет.';
 	}
 
 	public addressUnknown(): string {
@@ -1687,8 +1699,12 @@ class RussianLocale extends EnglishLocale {
 		return `Расстояние: ${value}`;
 	}
 
+	public override moveHint(): string {
+		return 'Укажите, где, по вашему мнению, должно находиться дерево.';
+	}
+
 	public replaceHint(): string {
-		return 'Вы собираетесь заменить дерево на новое. Старое дерево будет помечено как удалённое, новое будет добавлено в том же месте. Деревья будут связаны, чтобы отслеживать историю посадки.';
+		return 'Старое дерево будет помечено как удалённое, новое будет добавлено в том же месте. Деревья будут связаны, чтобы отслеживать историю посадки.';
 	}
 
 	public photosAdded(): string {
@@ -1864,7 +1880,7 @@ class ArmenianLocale extends EnglishLocale {
 	}
 
 	public sideSaved(): string {
-		return 'Պահպանված';
+		return 'Էջանիշեր';
 	}
 
 	public sideTools(): string {
@@ -1944,15 +1960,19 @@ class ArmenianLocale extends EnglishLocale {
 	}
 
 	public savedTitle(): string {
-		return 'Պահպանված ծառեր';
+		return 'Էջանիշված ծառեր';
 	}
 
 	public updatesAdded(): string {
 		return 'Ավելացված';
 	}
 
-	public updatesComments(): string {
-		return 'Մեկնաբանություններ';
+	public updatesIssues(): string {
+		return 'Խնդիրներ';
+	}
+
+	public updatesIssuesEmpty(): string {
+		return 'Բաց խնդիրներ չկան։';
 	}
 
 	public addressUnknown(): string {

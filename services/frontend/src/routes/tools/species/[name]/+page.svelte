@@ -86,17 +86,17 @@
 
 <style>
 	.error {
-		color: red;
+		color: var(--color-danger);
 	}
 
 	.actions {
-		margin-top: 20px;
+		margin-top: var(--size-4);
 	}
 
 	.species-details dl {
 		display: grid;
 		grid-template-columns: max-content auto;
-		gap: 10px 20px;
+		gap: var(--space-sm) var(--size-4);
 	}
 
 	.species-details dd {
@@ -105,7 +105,7 @@
 
 	.species-details ul {
 		margin: 0;
-		padding-left: 1.25rem;
+		padding-left: var(--size-4);
 	}
 
 	.wiki-icon {

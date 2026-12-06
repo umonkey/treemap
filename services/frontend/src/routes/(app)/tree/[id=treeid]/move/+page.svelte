@@ -2,7 +2,6 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { locale } from '$lib/locale';
-	import Ruler from '$lib/icons/Ruler.svelte';
 	import Button from '$lib/ui/button/Button.svelte';
 	import Buttons from '$lib/ui/buttons/Buttons.svelte';
 	import { PageState } from './page.svelte';
@@ -18,16 +17,9 @@
 </script>
 
 {#if pageState.tree}
-	<div class="props">
-		<div class="line">
-			<div class="icon">
-				<Ruler />
-			</div>
-			<div class="value">
-				{locale.distanceLabel(locale.meters(pageState.distance.toFixed(1)))}
-			</div>
-		</div>
-	</div>
+	<p>{locale.moveHint()}</p>
+
+	<p>{locale.distanceLabel(locale.meters(pageState.distance.toFixed(1)))}</p>
 
 	{#if pageState.error}
 		<p class="error">{pageState.error}</p>
@@ -44,32 +36,9 @@
 {/if}
 
 <style>
-	.props {
-		opacity: 0.7;
-		display: flex;
-		flex-direction: column;
-		gap: 5px;
-
-		.line {
-			white-space: nowrap;
-			overflow: hidden;
-			text-overflow: ellipsis;
-
-			display: flex;
-			flex-direction: row;
-			align-items: center;
-			gap: var(--gap);
-
-			.icon {
-				width: 20px;
-				height: 20px;
-			}
-		}
-	}
-
 	.error {
-		color: var(--color-error);
+		color: var(--color-danger);
 		margin: 0;
-		font-size: 0.9rem;
+		font-size: var(--text-sm);
 	}
 </style>

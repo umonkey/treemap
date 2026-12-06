@@ -63,14 +63,14 @@
 	.uploads-grid {
 		display: grid;
 		grid-template-columns: repeat(2, 1fr);
-		gap: 10px;
-		margin-top: 1rem;
+		gap: var(--space-sm);
+		margin-top: var(--space-md);
 	}
 
 	.hint {
-		font-size: 0.8rem;
+		font-size: var(--text-xs);
 		opacity: 0.8;
-		margin-bottom: 1rem;
+		margin-bottom: var(--space-md);
 		line-height: 1.4;
 	}
 

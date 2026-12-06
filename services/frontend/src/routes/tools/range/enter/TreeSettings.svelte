@@ -21,21 +21,21 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		padding: 0.75rem 1rem;
-		background: var(--color-dialog-background, #fff);
-		border: 1px solid var(--pico-muted-border-color, #ccc);
-		border-radius: 8px;
-		gap: 1rem;
+		padding: var(--space-sm) var(--space-md);
+		background: var(--color-surface-2);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+		gap: var(--space-md);
 
 		.info {
-			font-size: 0.95rem;
+			font-size: var(--text-sm);
 			font-weight: 500;
 			font-family: monospace;
 		}
 
 		.actions {
 			display: flex;
-			gap: 0.5rem;
+			gap: var(--space-sm);
 		}
 	}
 </style>

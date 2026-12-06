@@ -47,21 +47,21 @@
 	.range-setup {
 		display: flex;
 		flex-direction: column;
-		gap: 1.5rem;
-		background: var(--color-dialog-background);
-		color: var(--color-dialog-text);
+		gap: var(--space-lg);
+		background: var(--color-surface-2);
+		color: var(--color-text);
 	}
 
 	h1 {
 		margin: 0;
-		font-size: 1.5rem;
+		font-size: var(--text-xl);
 		font-weight: 500;
 	}
 
 	.intro {
 		margin: 0;
-		color: var(--pico-muted-color);
-		font-size: 0.95rem;
+		color: var(--color-text-muted);
+		font-size: var(--text-sm);
 		line-height: 1.4;
 	}
 
@@ -72,6 +72,6 @@
 	.gcp-list {
 		display: flex;
 		flex-direction: column;
-		gap: 1rem;
+		gap: var(--space-md);
 	}
 </style>

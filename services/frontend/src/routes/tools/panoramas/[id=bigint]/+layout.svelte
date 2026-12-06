@@ -89,10 +89,10 @@
 
 <style>
 	.tabs {
-		margin-top: 1rem;
+		margin-top: var(--space-md);
 	}
 
 	.error {
-		color: red;
+		color: var(--color-danger);
 	}
 </style>

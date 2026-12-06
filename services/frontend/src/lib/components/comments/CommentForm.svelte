@@ -73,18 +73,22 @@
 	.input-row {
 		display: flex;
 		align-items: stretch;
-		gap: var(--gap);
+		gap: var(--space-sm);
 	}
 
 	input {
 		flex: 1;
 		min-width: 0;
 		margin: 0;
-		padding: 0 0.5rem;
-		border-radius: 0.5rem;
+		padding: 0 var(--space-sm);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+		background-color: var(--input-bg);
+		color: var(--color-text);
 		outline: none;
 
 		&:focus {
+			border-color: var(--color-border-focus);
 			outline: none;
 		}
 	}
@@ -93,14 +97,22 @@
 		flex-shrink: 0;
 		width: auto;
 		margin: 0;
-		padding: 0.5rem 0.75rem;
-		border-radius: 0.5rem;
+		padding: var(--space-sm) var(--space-md);
+		border: none;
+		border-radius: var(--radius-md);
+		background-color: var(--color-primary);
+		color: var(--color-primary-fg);
 		cursor: pointer;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 
+		&:hover:not(:disabled) {
+			background-color: var(--color-primary-hover);
+		}
+
 		&:disabled {
+			opacity: 0.5;
 			cursor: default;
 		}
 	}

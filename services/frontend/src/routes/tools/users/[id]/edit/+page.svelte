@@ -3,6 +3,8 @@
 	import PageHeader from '$lib/ui/header/PageHeader.svelte';
 	import Button from '$lib/ui/button/Button.svelte';
 	import Buttons from '$lib/ui/buttons/Buttons.svelte';
+	import Form from '$lib/ui/form/Form.svelte';
+	import TextInput from '$lib/ui/text-input/TextInput.svelte';
 	import { PageState } from './page.svelte';
 
 	const pageState = new PageState();
@@ -12,11 +14,6 @@
 			pageState.reload(page.params.id);
 		}
 	});
-
-	const handleSubmit = (e: Event) => {
-		e.preventDefault();
-		pageState.handleSave();
-	};
 </script>
 
 <svelte:head>
@@ -33,21 +30,16 @@
 	{:else if pageState.user}
 		<PageHeader text="User Editor" />
 
-		<form onsubmit={handleSubmit} class="user-edit-form">
-			<div class="field">
-				<label for="id">ID</label>
-				<input type="text" id="id" value={pageState.user.id} disabled />
-			</div>
+		<Form onSubmit={pageState.handleSave}>
+			<TextInput label="ID" value={pageState.user.id} onChange={() => {}} disabled />
 
-			<div class="field">
-				<label for="name">Name</label>
-				<input type="text" id="name" bind:value={pageState.name} />
-			</div>
+			<TextInput
+				label="Name"
+				value={pageState.name}
+				onChange={(value) => (pageState.name = value)}
+			/>
 
-			<div class="field">
-				<label for="email">Email</label>
-				<input type="text" id="email" value={pageState.user.email} disabled />
-			</div>
+			<TextInput label="Email" value={pageState.user.email} onChange={() => {}} disabled />
 
 			<Buttons>
 				<Button type="submit" disabled={pageState.saving}>
@@ -55,31 +47,6 @@
 				</Button>
 				<Button link="/tools/users/{pageState.user.id}" type="cancel">Cancel</Button>
 			</Buttons>
-		</form>
+		</Form>
 	{/if}
 </article>
-
-<style>
-	.user-edit-form .field {
-		margin-bottom: 15px;
-	}
-
-	.user-edit-form label {
-		display: block;
-		margin-bottom: 5px;
-		font-weight: bold;
-	}
-
-	.user-edit-form input {
-		width: 100%;
-		padding: 8px;
-		border: 1px solid var(--input-border);
-		border-radius: 4px;
-		box-sizing: border-box;
-	}
-
-	.user-edit-form input:disabled {
-		background-color: var(--disabled-input-bg);
-		color: var(--disabled-input-fg);
-	}
-</style>

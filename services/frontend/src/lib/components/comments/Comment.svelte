@@ -47,12 +47,12 @@
 
 <style>
 	.comment {
-		border: 1px solid var(--sep-color);
-		border-radius: 0.5rem;
-		padding: var(--gap);
+		border: 1px solid var(--color-sep);
+		border-radius: var(--radius-md);
+		padding: var(--space-sm);
 		display: flex;
 		flex-direction: column;
-		gap: calc(var(--gap) / 2);
+		gap: var(--space-xs);
 	}
 
 	.message {
@@ -65,7 +65,7 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		gap: var(--gap);
+		gap: var(--space-sm);
 		font-size: 0.8em;
 		opacity: 0.7;
 	}

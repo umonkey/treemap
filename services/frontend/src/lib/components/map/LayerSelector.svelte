@@ -106,8 +106,8 @@
 
 <style>
 	.button {
-		padding: 4px;
-		color: #000;
+		padding: var(--space-xs);
+		color: var(--gray-12);
 	}
 
 	.backdrop {
@@ -127,21 +127,21 @@
 		max-height: calc(100vh - 2rem);
 		overflow-y: auto;
 
-		font-size: 1rem;
+		font-size: var(--text-sm);
 
 		padding: 0;
 		background-color: var(--map-menu-background);
-		border-radius: 10px;
-		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+		border-radius: var(--radius-md);
+		box-shadow: var(--shadow-md);
 
 		display: flex;
 		flex-direction: column;
 
 		.base-layers {
 			display: flex;
-			gap: 0.5rem;
+			gap: var(--space-sm);
 			width: 100%;
-			padding: 1rem 1rem 0.5rem;
+			padding: var(--space-md) var(--space-md) var(--space-sm);
 			box-sizing: border-box;
 
 			:global(button) {
@@ -150,13 +150,13 @@
 		}
 
 		.sep {
-			border-top: 1px solid rgba(128, 128, 128, 0.2);
-			padding: 0.5rem 20px;
-			margin-top: 0.5rem;
+			border-top: 1px solid var(--color-sep);
+			padding: var(--space-sm) var(--size-4);
+			margin-top: var(--space-sm);
 			box-sizing: border-box;
 
 			&:last-child {
-				padding-bottom: 1rem;
+				padding-bottom: var(--space-md);
 			}
 		}
 	}
@@ -165,6 +165,6 @@
 	.other-options {
 		display: flex;
 		flex-direction: column;
-		gap: 1rem;
+		gap: var(--space-md);
 	}
 </style>

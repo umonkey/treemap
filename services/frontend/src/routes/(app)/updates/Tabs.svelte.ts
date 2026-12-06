@@ -14,10 +14,10 @@ export class TabsLogic {
 				active: path === routes.treeUpdates()
 			},
 			{
-				id: 'comments',
-				title: locale.updatesComments(),
-				link: routes.comments(),
-				active: path === routes.comments()
+				id: 'issues',
+				title: locale.updatesIssues(),
+				link: routes.issues(),
+				active: path === routes.issues()
 			}
 		];
 	});

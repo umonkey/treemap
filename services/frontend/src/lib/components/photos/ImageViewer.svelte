@@ -129,7 +129,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		background: rgba(0, 0, 0, 0.9);
+		background: var(--color-scrim-viewer);
 		animation: fadeIn 0.2s ease-out;
 		overflow: hidden;
 		touch-action: none;
@@ -155,7 +155,7 @@
 	}
 
 	.track.transitioning {
-		transition: transform 0.2s ease-out;
+		transition: transform 0.2s var(--ease-standard);
 	}
 
 	@media (prefers-reduced-motion: reduce) {
@@ -216,14 +216,14 @@
 		right: 1rem;
 		width: 32px;
 		height: 32px;
-		padding: 4px;
+		padding: var(--space-xs);
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		border: none;
-		border-radius: 5px;
-		background: rgba(0, 0, 0, 0.4);
-		color: #fff;
+		border-radius: var(--radius-md);
+		background: var(--color-scrim);
+		color: var(--color-primary-fg);
 		cursor: pointer;
 	}
 
@@ -235,11 +235,11 @@
 		transform: translateX(-50%);
 		max-width: 80vw;
 		margin: 0;
-		padding: 4px 8px;
-		border-radius: 4px;
-		background-color: rgba(0, 0, 0, 0.5);
-		color: #fff;
-		font-size: 1rem;
+		padding: var(--space-xs) var(--space-sm);
+		border-radius: var(--radius-sm);
+		background-color: var(--color-scrim);
+		color: var(--color-primary-fg);
+		font-size: var(--text-sm);
 		line-height: 1.3;
 		text-align: center;
 		pointer-events: none;

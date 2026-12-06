@@ -52,7 +52,6 @@ export class SearchResultsSidebarLogic {
 		this.query = query;
 		this.error = null;
 
-		const initialBounds = this.bounds;
 		const effective = combineQuery(query, get(missingQuery));
 
 		if (!effective) {
@@ -74,24 +73,6 @@ export class SearchResultsSidebarLogic {
 				if (this.selectedTreeId && !this.trees.some((t) => t.id === this.selectedTreeId)) {
 					this.selectedTreeId = null;
 					mapBus.emit('pin', undefined);
-				}
-				if (!initialBounds && this.trees.length > 0) {
-					let minLat = Number.POSITIVE_INFINITY;
-					let maxLat = Number.NEGATIVE_INFINITY;
-					let minLon = Number.POSITIVE_INFINITY;
-					let maxLon = Number.NEGATIVE_INFINITY;
-					for (const t of this.trees) {
-						if (t.lat < minLat) minLat = t.lat;
-						if (t.lat > maxLat) maxLat = t.lat;
-						if (t.lon < minLon) minLon = t.lon;
-						if (t.lon > maxLon) maxLon = t.lon;
-					}
-					if (minLat !== Number.POSITIVE_INFINITY) {
-						mapBus.emit('fit', {
-							start: { lat: minLat, lng: minLon },
-							end: { lat: maxLat, lng: maxLon }
-						});
-					}
 				}
 			} else {
 				this.trees = [];

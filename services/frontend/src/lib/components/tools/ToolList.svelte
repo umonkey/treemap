@@ -25,7 +25,7 @@
 	ul {
 		display: flex;
 		flex-direction: column;
-		gap: var(--gap);
+		gap: var(--space-sm);
 		list-style: none;
 		padding: 0;
 		margin: 0;
@@ -35,14 +35,14 @@
 		position: relative;
 		display: flex;
 		align-items: flex-start;
-		gap: var(--gap);
-		padding: var(--gap);
-		border-radius: 8px;
+		gap: var(--space-sm);
+		padding: var(--space-sm);
+		border-radius: var(--radius-md);
 		cursor: pointer;
 
 		&:hover,
 		&.active {
-			background-color: var(--sep-color);
+			background-color: var(--color-sep);
 		}
 	}
 
@@ -61,7 +61,7 @@
 	.text {
 		display: flex;
 		flex-direction: column;
-		gap: calc(var(--gap) / 4);
+		gap: var(--space-xs);
 		min-width: 0;
 	}
 

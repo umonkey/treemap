@@ -144,7 +144,7 @@
 		&:fullscreen {
 			width: 100vw;
 			height: 100vh;
-			background-color: #000;
+			background-color: var(--color-media-bg);
 		}
 	}
 
@@ -167,15 +167,15 @@
 		transform: translateY(-50%);
 		display: flex;
 		flex-direction: column;
-		background-color: white;
-		color: black;
-		border-radius: 4px;
+		background-color: var(--color-surface-1);
+		color: var(--color-text);
+		border-radius: var(--radius-sm);
 		overflow: hidden;
-		box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
+		box-shadow: var(--shadow-sm);
 		z-index: 1;
 
 		.control + .control {
-			border-top: 1px solid #ddd;
+			border-top: 1px solid var(--color-sep);
 		}
 	}
 
@@ -183,11 +183,11 @@
 	.top-right {
 		display: flex;
 		flex-direction: column;
-		background-color: white;
-		color: black;
-		border-radius: 4px;
+		background-color: var(--color-surface-1);
+		color: var(--color-text);
+		border-radius: var(--radius-sm);
 		overflow: hidden;
-		box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
+		box-shadow: var(--shadow-sm);
 	}
 
 	.control {
@@ -203,7 +203,7 @@
 		padding: 0;
 
 		&:hover {
-			background-color: rgba(0, 0, 0, 0.05);
+			background-color: var(--color-surface-2);
 		}
 
 		&:disabled {
@@ -226,8 +226,8 @@
 		width: 50px;
 		height: 50px;
 		pointer-events: none;
-		color: white;
-		filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.5));
+		color: var(--color-primary-fg);
+		filter: drop-shadow(0 0 2px var(--color-scrim));
 
 		:global(svg) {
 			width: 100%;
@@ -244,18 +244,18 @@
 		width: 100%;
 		height: 100%;
 		min-height: 200px;
-		background-color: #000;
+		background-color: var(--color-media-bg);
 		overflow: hidden;
 	}
 
 	:global(.pnlm-container) {
-		background-color: #000;
+		background-color: var(--color-media-bg);
 	}
 
 	:global(.tree-marker) {
 		width: 2px;
 		height: 2000px;
-		background-color: rgba(34, 197, 94, 0.8) !important;
+		background-color: color-mix(in srgb, var(--green-5) 80%, transparent) !important;
 		border: none !important;
 		pointer-events: none;
 		background-image: none !important;
@@ -269,8 +269,8 @@
 		width: 30px;
 		height: 30px;
 		border-radius: 50%;
-		background-color: #22c55e !important;
-		border: 2px solid #ffffff !important;
+		background-color: var(--green-5) !important;
+		border: 2px solid var(--color-primary-fg) !important;
 		background-image: none !important;
 		box-sizing: border-box;
 		display: flex;
@@ -282,15 +282,15 @@
 	:global(.tree-marker-disc svg) {
 		width: 16px;
 		height: 16px;
-		color: #000000;
+		color: var(--gray-12);
 	}
 
 	:global(.pnlm-hotspot-base.image-marker-disc) {
 		width: 30px;
 		height: 30px;
 		border-radius: 50%;
-		background-color: #60a5fa !important;
-		border: 2px solid #ffffff !important;
+		background-color: var(--blue-4) !important;
+		border: 2px solid var(--color-primary-fg) !important;
 		background-image: none !important;
 		box-sizing: border-box;
 		display: flex;
@@ -302,6 +302,6 @@
 	:global(.image-marker-disc svg) {
 		width: 16px;
 		height: 16px;
-		color: #000000;
+		color: var(--gray-12);
 	}
 </style>

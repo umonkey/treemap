@@ -74,12 +74,12 @@
 	.merge-form {
 		display: flex;
 		flex-direction: column;
-		gap: 1rem;
+		gap: var(--space-md);
 	}
 
 	h1 {
 		margin: 0;
-		font-size: 1.5rem;
+		font-size: var(--text-xl);
 		font-weight: 500;
 	}
 
@@ -88,6 +88,6 @@
 	}
 
 	.error {
-		color: red;
+		color: var(--color-danger);
 	}
 </style>

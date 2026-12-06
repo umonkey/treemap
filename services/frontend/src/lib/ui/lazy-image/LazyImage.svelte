@@ -30,6 +30,6 @@
 		object-fit: cover;
 		object-position: center;
 		opacity: 0;
-		transition: opacity 0.1s ease-in-out;
+		transition: opacity 0.1s var(--ease-standard);
 	}
 </style>

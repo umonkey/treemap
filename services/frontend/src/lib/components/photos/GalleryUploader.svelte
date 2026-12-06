@@ -42,14 +42,14 @@
 		box-sizing: border-box;
 		border-radius: 50%;
 		overflow: hidden;
-		background-color: var(--link-color);
-		color: #fff;
+		background-color: var(--color-primary);
+		color: var(--color-primary-fg);
 		cursor: pointer;
-		box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-		transition: box-shadow 0.15s ease;
+		box-shadow: var(--shadow-md);
+		transition: box-shadow 0.15s var(--ease-standard);
 
 		&:hover {
-			box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+			box-shadow: var(--shadow-lg);
 		}
 
 		:global(svg) {
@@ -62,12 +62,12 @@
 	.tile.inline {
 		width: auto;
 		height: 34px;
-		padding: 6px 12px;
-		gap: 6px;
-		border-radius: 6px;
-		background-color: var(--map-primary-background);
-		color: #fff;
-		font-size: 0.9rem;
+		padding: var(--space-xs) var(--space-sm);
+		gap: var(--space-xs);
+		border-radius: var(--radius-md);
+		background-color: var(--color-primary);
+		color: var(--color-primary-fg);
+		font-size: var(--text-sm);
 		line-height: 1;
 		white-space: nowrap;
 		box-shadow: none;

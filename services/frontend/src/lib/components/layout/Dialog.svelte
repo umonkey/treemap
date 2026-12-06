@@ -32,10 +32,6 @@
 
 	const state = new DialogState();
 
-	$effect(() => {
-		return state.init();
-	});
-
 	const close = () => {
 		if (onCancel) {
 			onCancel();
@@ -282,8 +278,8 @@
 			left: 0;
 			transform: none;
 			margin-left: 0;
-			width: 50vw;
-			max-width: 700px;
+			width: var(--sidebar-width-desktop);
+			max-width: var(--sidebar-width-desktop);
 			height: 100%;
 			border-radius: 0;
 			box-shadow: none;

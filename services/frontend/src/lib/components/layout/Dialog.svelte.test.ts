@@ -1,7 +1,6 @@
 import { goto } from '$app/navigation';
 import { routes } from '$lib/routes';
-import { sidebarState } from '$lib/stores/sidebar.svelte';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { DialogState } from './Dialog.svelte.ts';
 
 vi.mock('$app/navigation', () => ({
@@ -13,20 +12,6 @@ const mockedGoto = vi.mocked(goto);
 describe('DialogState', () => {
 	beforeEach(() => {
 		mockedGoto.mockClear();
-	});
-
-	afterEach(() => {
-		sidebarState.wide = false;
-	});
-
-	test('init widens the sidebar while open and resets it on cleanup', () => {
-		const logic = new DialogState();
-
-		const cleanup = logic.init();
-		expect(sidebarState.wide).toBe(true);
-
-		cleanup();
-		expect(sidebarState.wide).toBe(false);
 	});
 
 	test('handleSearch navigates to the search results', async () => {

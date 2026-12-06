@@ -63,10 +63,10 @@
 
 <style>
 	.error {
-		color: red;
+		color: var(--color-danger);
 	}
 
 	article {
-		margin-top: 1rem;
+		margin-top: var(--space-md);
 	}
 </style>

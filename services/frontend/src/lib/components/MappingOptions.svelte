@@ -9,8 +9,8 @@
 
 <style>
 	fieldset {
-		margin: 1rem 0;
-		padding: 0.5rem 1rem;
-		border-radius: 5px;
+		margin: var(--space-md) 0;
+		padding: var(--space-sm) var(--space-md);
+		border-radius: var(--radius-md);
 	}
 </style>

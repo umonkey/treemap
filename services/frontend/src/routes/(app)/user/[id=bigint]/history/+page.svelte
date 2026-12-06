@@ -71,13 +71,13 @@
 	.change-list {
 		display: flex;
 		flex-direction: column;
-		margin-top: 1rem;
+		margin-top: var(--space-md);
 	}
 
 	.commit-item {
 		display: flex;
 		flex-direction: row;
-		gap: 0.75rem;
+		gap: var(--space-sm);
 	}
 
 	.timeline {
@@ -92,20 +92,20 @@
 		width: 10px;
 		height: 10px;
 		border-radius: 50%;
-		background-color: var(--pico-primary, currentColor);
-		margin-top: 0.25rem;
+		background-color: var(--color-primary);
+		margin-top: var(--space-xs);
 		flex-shrink: 0;
 	}
 
 	.line {
 		width: 2px;
 		flex: 1;
-		background-color: var(--pico-muted-border-color, #ccc);
-		margin-top: 0.25rem;
+		background-color: var(--color-border);
+		margin-top: var(--space-xs);
 	}
 
 	.content {
-		padding-bottom: 1rem;
+		padding-bottom: var(--space-md);
 		min-width: 0;
 	}
 
@@ -116,13 +116,13 @@
 	.lines {
 		display: flex;
 		flex-direction: column;
-		gap: 0.15rem;
+		gap: var(--space-2xs);
 	}
 
 	.attribution {
 		font-size: 0.85em;
 		opacity: 0.7;
-		margin-top: 0.25rem;
+		margin-top: var(--space-xs);
 	}
 
 	.attribution a {

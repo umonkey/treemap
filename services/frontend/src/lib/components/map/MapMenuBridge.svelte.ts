@@ -7,7 +7,6 @@ const POI_LAYERS = [
 	'tree-trunks',
 	'panoramas-images',
 	'panoramas-sequences',
-	'water-source-discs',
 	'water-source-dots',
 	'chatbot-alerts'
 ];

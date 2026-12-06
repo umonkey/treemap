@@ -107,23 +107,23 @@
 
 <style>
 	.invite-section {
-		margin-bottom: calc(3 * var(--gap));
-		padding-bottom: calc(2 * var(--gap));
-		border-bottom: 1px solid var(--sep-color);
+		margin-bottom: var(--space-lg);
+		padding-bottom: var(--space-md);
+		border-bottom: 1px solid var(--color-sep);
 	}
 
 	.invite-section select {
 		width: 100%;
-		padding: var(--gap);
-		border: 1px solid var(--sep-color);
-		border-radius: 6px;
+		padding: var(--space-sm);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
 		background-color: transparent;
-		color: var(--form-color);
+		color: var(--color-text);
 		box-sizing: border-box;
 	}
 
 	.error {
-		color: red;
+		color: var(--color-danger);
 	}
 
 	.user-list table {
@@ -133,8 +133,8 @@
 
 	.user-list th,
 	.user-list td {
-		padding: 8px;
-		border-bottom: 1px solid light-dark(#ddd, #444);
+		padding: var(--space-sm);
+		border-bottom: 1px solid var(--color-sep);
 		text-align: left;
 	}
 
@@ -149,15 +149,15 @@
 
 	.roles {
 		display: flex;
-		gap: 4px;
+		gap: var(--space-xs);
 	}
 
 	.role {
-		background-color: #eee;
-		padding: 2px 6px;
-		border-radius: 4px;
-		font-size: 12px;
+		background-color: var(--color-surface-2);
+		padding: var(--space-2xs) var(--space-sm);
+		border-radius: var(--radius-sm);
+		font-size: var(--text-xs);
 		white-space: nowrap;
-		color: #333;
+		color: var(--color-text);
 	}
 </style>

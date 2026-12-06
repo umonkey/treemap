@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { locale } from '$lib/locale';
-	import SelectButton from '$lib/ui/SelectButton.svelte';
+	import DropdownInput from '$lib/ui/dropdown-input/DropdownInput.svelte';
 	import FormElement from '$lib/ui/form-element/FormElement.svelte';
 
 	const { value, onChange } = $props<{
@@ -18,22 +18,5 @@
 </script>
 
 <FormElement label={locale.ageLabel()} hint={locale.ageHint()}>
-	<div class="buttons">
-		{#each options as option}
-			<SelectButton
-				value={option.id}
-				label={option.label}
-				active={value.toString() === option.id}
-				onClick={onChange}
-			/>
-		{/each}
-	</div>
+	<DropdownInput value={value.toString()} {options} ariaLabel={locale.ageLabel()} {onChange} />
 </FormElement>
-
-<style>
-	.buttons {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-	}
-</style>

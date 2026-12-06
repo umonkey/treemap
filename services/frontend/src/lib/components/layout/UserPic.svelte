@@ -46,8 +46,8 @@
 			display: flex;
 			align-items: center;
 			justify-content: center;
-			background-color: #6b7280;
-			color: #fff;
+			background-color: var(--color-surface-3);
+			color: var(--color-text);
 			font-weight: 600;
 			line-height: 1;
 			user-select: none;

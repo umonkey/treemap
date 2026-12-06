@@ -45,15 +45,15 @@
 		align-items: center;
 		height: 50px;
 		padding: 0;
-		gap: var(--gap);
+		gap: var(--space-sm);
 
 		/* hot-fix the extra padding on the tree details page */
-		margin-top: -1rem;
+		margin-top: calc(var(--space-md) * -1);
 
 		h1 {
 			flex-grow: 1;
 
-			font-size: 1rem;
+			font-size: var(--text-sm);
 			font-weight: 400;
 			line-height: 50px;
 			margin: 0;
@@ -71,15 +71,15 @@
 			border: none;
 			background-color: transparent;
 			cursor: pointer;
-			color: var(--icon-color-secondary);
+			color: var(--color-text-muted);
 
 			height: 50px;
 			width: 50px;
-			padding: 10px;
+			padding: var(--space-sm);
 		}
 	}
 
 	.padded {
-		padding: 0 var(--gap);
+		padding: 0 var(--space-sm);
 	}
 </style>

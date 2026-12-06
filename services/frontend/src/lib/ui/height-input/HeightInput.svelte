@@ -9,11 +9,4 @@
 	}>();
 </script>
 
-<NumberInput
-	label={locale.heightLabel()}
-	{value}
-	{onChange}
-	{autofocus}
-	placeholder="0.0"
-	help="https://github.com/KanachYerevan/kb/wiki/Measuring-tree-height"
-/>
+<NumberInput label={locale.heightLabel()} {value} {onChange} {autofocus} placeholder="0.0" />

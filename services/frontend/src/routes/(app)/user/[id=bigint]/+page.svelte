@@ -70,7 +70,7 @@
 	.action-row {
 		display: flex;
 		flex-direction: row;
-		gap: 1rem;
+		gap: var(--space-md);
 	}
 
 	.action-btn {
@@ -80,22 +80,22 @@
 		flex-direction: row;
 		align-items: center;
 		justify-content: center;
-		gap: 6px;
+		gap: var(--space-xs);
 		height: 30px;
-		padding: 0 10px;
+		padding: 0 var(--space-sm);
 		box-sizing: border-box;
-		border-radius: 0.5rem;
-		border: 1px solid var(--sep-color);
-		background-color: rgba(128, 128, 128, 0.1);
-		color: var(--text-color);
+		border-radius: var(--radius-md);
+		border: 1px solid var(--color-sep);
+		background-color: var(--color-surface-2);
+		color: var(--color-text);
 		font: inherit;
-		font-size: 0.8125rem;
+		font-size: var(--text-xs);
 		font-weight: 500;
 		text-decoration: none;
 		cursor: pointer;
 
 		&:hover:not(:disabled) {
-			background-color: rgba(128, 128, 128, 0.2);
+			background-color: var(--color-surface-3);
 		}
 
 		&:disabled {
@@ -117,30 +117,30 @@
 		width: 100%;
 		border-collapse: separate;
 		border-spacing: 0;
-		border: 1px solid var(--sep-color);
-		border-radius: 0.5rem;
+		border: 1px solid var(--color-sep);
+		border-radius: var(--radius-md);
 		overflow: hidden;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 	}
 
 	tr:not(:last-child) th,
 	tr:not(:last-child) td {
-		border-bottom: 1px solid var(--sep-color);
+		border-bottom: 1px solid var(--color-sep);
 	}
 
 	th {
-		padding: 8px 12px;
+		padding: var(--space-sm) var(--space-md);
 		text-align: left;
 		font-weight: 500;
-		color: var(--text-color-inactive);
+		color: var(--color-text-muted);
 		white-space: nowrap;
 		vertical-align: top;
 	}
 
 	td {
-		padding: 8px 12px;
+		padding: var(--space-sm) var(--space-md);
 		text-align: right;
-		color: var(--text-color);
+		color: var(--color-text);
 		vertical-align: top;
 	}
 

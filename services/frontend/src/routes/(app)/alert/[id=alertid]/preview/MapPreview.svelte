@@ -84,9 +84,9 @@
 
 		display: flex;
 		flex-direction: column;
-		gap: var(--gap);
+		gap: var(--space-sm);
 
-		padding: var(--gap);
+		padding: var(--space-sm);
 		line-height: 1.5em;
 
 		position: fixed;
@@ -95,12 +95,10 @@
 		width: 100%;
 		min-height: 132px;
 		box-sizing: border-box;
-		background-color: var(--map-menu-background);
-		border-top-left-radius: 8px;
-		border-top-right-radius: 8px;
-		border-right: 1px solid var(--color-dialog-border);
-
-		padding: var(--gap);
+		background-color: var(--color-surface-1);
+		border-top-left-radius: var(--radius-lg);
+		border-top-right-radius: var(--radius-lg);
+		border-right: 1px solid var(--color-border);
 
 		.loading-state {
 			display: flex;
@@ -131,7 +129,7 @@
 
 				background-color: transparent;
 				border: none;
-				color: light-dark(black, white);
+				color: var(--color-text);
 				opacity: 0.5;
 
 				&:hover {
@@ -149,7 +147,7 @@
 				height: 30px;
 				cursor: pointer;
 
-				color: light-dark(black, white);
+				color: var(--color-text);
 				opacity: 0.5;
 
 				:global(svg) {
@@ -179,24 +177,24 @@
 			opacity: 0.7;
 			display: flex;
 			flex-direction: column;
-			gap: 5px;
+			gap: var(--space-xs);
 
 			.line {
 				display: flex;
 				flex-direction: row;
 				align-items: flex-start;
-				gap: var(--gap);
+				gap: var(--space-sm);
 
 				&.date {
 					font-size: 85%;
-					margin-left: calc(20px + var(--gap));
+					margin-left: calc(20px + var(--space-sm));
 				}
 
 				.icon {
 					width: 20px;
 					height: 20px;
 					flex-shrink: 0;
-					margin-top: 2px;
+					margin-top: var(--space-2xs);
 				}
 
 				.value {
@@ -208,12 +206,12 @@
 		.gallery {
 			height: 75px;
 			line-height: 75px;
-			margin-top: 5px;
+			margin-top: var(--space-xs);
 
 			.images {
 				display: flex;
 				flex-direction: row;
-				gap: var(--gap);
+				gap: var(--space-sm);
 
 				overflow-x: auto;
 				scroll-snap-type: x mandatory;
@@ -222,11 +220,11 @@
 				.tile {
 					width: 75px;
 					height: 75px;
-					border-radius: 4px;
+					border-radius: var(--radius-sm);
 					overflow: hidden;
 					flex-shrink: 0;
 					flex-grow: 0;
-					background-color: var(--color-dialog-header);
+					background-color: var(--color-surface-3);
 
 					a {
 						display: block;
@@ -254,13 +252,13 @@
 			width: var(--sidebar-width-desktop);
 			height: 100vh;
 			border-radius: 0px;
-			border-left: 1px solid var(--sep-color);
+			border-left: 1px solid var(--color-sep);
 
 			.title {
 				display: flex;
 				flex-direction: column;
-				gap: var(--gap);
-				margin-bottom: var(--gap);
+				gap: var(--space-sm);
+				margin-bottom: var(--space-sm);
 			}
 		}
 	}
@@ -271,7 +269,7 @@
 			bottom: var(--bottom-nav-height);
 			height: auto;
 			max-height: 80dvh;
-			padding-bottom: var(--gap);
+			padding-bottom: var(--space-sm);
 			border-width: 0;
 			animation: slideUp 0.2s ease-out;
 		}

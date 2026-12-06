@@ -103,7 +103,11 @@ export class TreeLayoutState {
 		await goto(routes.searchQuery(value));
 	};
 
-	public handleClose = async () => {
+	public handleClose = async (pathname?: string) => {
+		if (this.id && pathname === routes.treeEdit(this.id)) {
+			await goto(routes.treeDetails(this.id));
+			return;
+		}
 		await goto(routes.home());
 	};
 

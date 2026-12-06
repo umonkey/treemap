@@ -21,7 +21,7 @@
 	article {
 		display: flex;
 		flex-direction: column;
-		gap: calc(var(--gap) * 2);
+		gap: var(--space-md);
 	}
 
 	.description {

@@ -27,7 +27,7 @@
 	.header {
 		display: flex;
 		flex-direction: row;
-		gap: 1rem;
+		gap: var(--space-md);
 	}
 
 	:global(.userpic-header) {
@@ -35,7 +35,7 @@
 		height: 90px;
 		border-radius: 50%;
 		display: block;
-		box-shadow: 2px 2px 5px 0px rgba(0, 0, 0, 1);
+		box-shadow: var(--shadow-md);
 		z-index: 2;
 		object-position: center;
 		object-fit: cover;
@@ -48,19 +48,19 @@
 
 	h1 {
 		font-weight: 800;
-		font-size: 24px;
+		font-size: var(--text-xl);
 		margin: 0;
 	}
 
 	.data {
 		display: flex;
 		flex-direction: column;
-		gap: 1rem;
+		gap: var(--space-md);
 	}
 
 	@media (max-width: 1023px) {
 		h1 {
-			font-size: 1.25rem;
+			font-size: var(--text-lg);
 			margin: 0;
 		}
 	}

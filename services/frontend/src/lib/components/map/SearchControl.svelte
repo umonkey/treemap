@@ -51,10 +51,10 @@
 		display: flex;
 		align-items: center;
 		height: 30px;
-		padding: 0 8px;
-		background: #fff;
-		border-radius: 4px;
-		box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
+		padding: 0 var(--space-sm);
+		background: var(--color-surface-1);
+		border-radius: var(--radius-md);
+		box-shadow: var(--shadow-sm);
 	}
 
 	.search-icon {
@@ -63,19 +63,19 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		color: #666;
-		margin-right: 4px;
+		color: var(--color-text-muted);
+		margin-right: var(--space-xs);
 		flex-shrink: 0;
 	}
 
 	.search-input {
 		border: none;
 		outline: none;
-		font-size: 14px;
+		font-size: var(--text-sm);
 		width: 100%;
 		height: 100%;
 		background: transparent;
-		color: #333;
+		color: var(--color-text);
 	}
 
 	.clear-button {
@@ -87,13 +87,13 @@
 		background: none;
 		border: none;
 		cursor: pointer;
-		color: #999;
+		color: var(--color-text-muted);
 		padding: 0;
 		flex-shrink: 0;
 	}
 
 	.clear-button:hover {
-		color: #333;
+		color: var(--color-text);
 	}
 
 	:global(.search-icon svg),

@@ -65,18 +65,18 @@
 	}
 
 	tr.genus {
-		margin-top: 10px;
+		margin-top: var(--space-sm);
 	}
 
 	tr.species {
 		opacity: 0.8;
 
 		& > td.name {
-			padding-left: 20px;
+			padding-left: var(--size-4);
 		}
 	}
 
 	tr:hover {
-		background-color: rgba(128, 128, 128, 0.1);
+		background-color: var(--color-surface-2);
 	}
 </style>

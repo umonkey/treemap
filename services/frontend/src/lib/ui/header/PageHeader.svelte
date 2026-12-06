@@ -27,7 +27,7 @@
 	h1 {
 		margin: 0;
 		font-weight: 400;
-		font-size: 2rem;
+		font-size: var(--font-size-5);
 		line-height: 1.125;
 	}
 
@@ -43,7 +43,7 @@
 		background-color: var(--background-color);
 		color: var(--color);
 		text-decoration: none;
-		font-size: 1rem;
+		font-size: var(--text-sm);
 		line-height: 1.5;
 		cursor: pointer;
 		transition:

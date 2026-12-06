@@ -14,11 +14,11 @@
 
 <style>
 	button {
-		padding: 4px;
-		color: #000;
+		padding: var(--space-xs);
+		color: var(--gray-12);
 	}
 
 	.active {
-		background-color: rgba(0 128 0 / 0.5);
+		background-color: color-mix(in srgb, var(--color-primary) 50%, transparent);
 	}
 </style>

@@ -11,17 +11,6 @@
 {#if componentState.enabled && componentState.markers}
 	<GeoJSON data={componentState.markers}>
 		<CircleLayer
-			id="water-source-discs"
-			filter={['==', ['get', 'status'], 'operational']}
-			paint={{
-				'circle-color': '#1a73e8',
-				'circle-opacity': 0.25,
-				'circle-radius': componentState.radius50m,
-				'circle-pitch-alignment': 'map',
-				'circle-pitch-scale': 'map'
-			}}
-		/>
-		<CircleLayer
 			id="water-source-dots"
 			paint={{
 				'circle-color': '#1a73e8',

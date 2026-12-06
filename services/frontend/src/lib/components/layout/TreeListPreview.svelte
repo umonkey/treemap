@@ -28,9 +28,9 @@
 	.tree {
 		display: flex;
 		flex-direction: row;
-		gap: var(--gap);
+		gap: var(--space-sm);
 		height: 50px;
-		padding: var(--gap) 0;
+		padding: var(--space-sm) 0;
 		line-height: 50px;
 	}
 

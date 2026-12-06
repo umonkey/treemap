@@ -50,8 +50,8 @@
 <style>
 	.tiles {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-		grid-gap: var(--gap);
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--space-2xs);
 
 		.tile {
 			aspect-ratio: 1/1;
@@ -76,18 +76,18 @@
 		.meta {
 			position: absolute;
 			bottom: 0;
-			padding-top: 10px;
+			padding-top: var(--space-sm);
 			background: linear-gradient(
 				to bottom,
 				rgba(0, 0, 0, 0) 0%,
 				rgba(0, 0, 0, 0.75) 10%,
 				rgba(0, 0, 0, 1) 100%
 			);
-			font-size: 0.8rem;
+			font-size: var(--text-xs);
 			width: 100%;
 
 			div {
-				padding: 0 4px;
+				padding: 0 var(--space-xs);
 				vertical-align: bottom;
 				height: 20px;
 				line-height: 20px;
@@ -96,12 +96,6 @@
 				overflow: hidden;
 				text-overflow: ellipsis;
 			}
-		}
-	}
-
-	@media screen and (max-width: 600px) {
-		.tiles {
-			grid-template-columns: repeat(2, 1fr);
 		}
 	}
 </style>

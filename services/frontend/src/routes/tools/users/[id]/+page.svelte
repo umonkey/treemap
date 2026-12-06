@@ -72,12 +72,12 @@
 	.user-details dl {
 		display: grid;
 		grid-template-columns: max-content auto;
-		gap: 10px 20px;
+		gap: var(--space-sm) var(--size-4);
 	}
 
 	.user-pic-large {
 		max-width: 200px;
-		border-radius: 8px;
-		margin-bottom: 20px;
+		border-radius: var(--radius-md);
+		margin-bottom: var(--space-md);
 	}
 </style>

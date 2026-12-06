@@ -25,7 +25,7 @@ const build = (path: string, params: Params) => {
 export const routes = {
 	treeUpdates: () => '/updates',
 	treeSaved: () => '/saved',
-	comments: () => '/updates/comments',
+	issues: () => '/updates/issues',
 	home: () => '/',
 	map: () => '/',
 	alertPreview: (id: string) => `/alert/${id}/preview`,

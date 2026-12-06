@@ -112,7 +112,7 @@
 	.properties-grid {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 0.75rem;
+		gap: var(--space-sm);
 		box-sizing: border-box;
 	}
 
@@ -120,11 +120,11 @@
 		position: relative;
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
-		padding: 10px 12px;
+		gap: var(--space-xs);
+		padding: var(--space-sm) var(--space-md);
 		box-sizing: border-box;
-		border: 1px solid var(--sep-color);
-		border-radius: 0.5rem;
+		border: 1px solid var(--color-sep);
+		border-radius: var(--radius-md);
 		background-color: transparent;
 		min-width: 0;
 	}
@@ -136,15 +136,15 @@
 
 		&:hover .edit-icon,
 		&:focus-visible .edit-icon {
-			color: var(--text-color);
+			color: var(--color-text);
 		}
 	}
 
 	.label {
-		font-size: 0.75rem;
+		font-size: var(--text-xs);
 		line-height: 1.3;
-		color: var(--text-color-inactive);
-		padding-right: 22px;
+		color: var(--color-text-muted);
+		padding-right: var(--space-lg);
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -153,38 +153,38 @@
 	.value-row {
 		display: flex;
 		align-items: baseline;
-		gap: 4px;
+		gap: var(--space-xs);
 	}
 
 	.value {
-		font-size: 1.25rem;
+		font-size: var(--text-lg);
 		font-weight: 700;
 		line-height: 1.2;
-		color: var(--text-color);
+		color: var(--color-text);
 
 		&.empty {
-			color: var(--text-color-inactive);
+			color: var(--color-text-muted);
 			font-weight: 500;
 		}
 	}
 
 	.unit,
 	.sep {
-		font-size: 0.75rem;
+		font-size: var(--text-xs);
 		font-weight: 400;
-		color: var(--text-color-inactive);
+		color: var(--color-text-muted);
 	}
 
 	.edit-icon {
 		position: absolute;
-		top: 8px;
-		right: 8px;
+		top: var(--space-sm);
+		right: var(--space-sm);
 		width: 20px;
 		height: 20px;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		color: var(--text-color-inactive);
+		color: var(--color-text-muted);
 
 		:global(svg) {
 			width: 14px;

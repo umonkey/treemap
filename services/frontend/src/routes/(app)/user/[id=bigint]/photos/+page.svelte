@@ -78,7 +78,7 @@
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(3, 1fr);
-		gap: 8px;
+		gap: var(--space-sm);
 	}
 
 	.tile {
@@ -86,7 +86,7 @@
 		display: block;
 		aspect-ratio: 1/1;
 		overflow: hidden;
-		background-color: rgba(128, 128, 128, 0.2);
+		background-color: var(--color-surface-2);
 		border: none;
 		padding: 0;
 		font: inherit;
@@ -99,20 +99,20 @@
 		height: 100%;
 		object-fit: cover;
 		color: transparent;
-		background-color: rgba(0, 0, 0, 0.2);
+		background-color: var(--color-surface-3);
 		opacity: 0;
-		transition: opacity 0.1s ease-in-out;
+		transition: opacity 0.1s var(--ease-standard);
 	}
 
 	.tile .badge {
 		position: absolute;
 		bottom: 4px;
 		left: 4px;
-		padding: 2px 6px;
-		border-radius: 4px;
-		background-color: rgba(0, 0, 0, 0.55);
-		color: #fff;
-		font-size: 0.8rem;
+		padding: var(--space-2xs) var(--space-sm);
+		border-radius: var(--radius-sm);
+		background-color: var(--color-scrim);
+		color: var(--color-primary-fg);
+		font-size: var(--text-xs);
 		line-height: 1.2;
 	}
 </style>

@@ -27,18 +27,28 @@
 	--bottom-nav-height: 50px;
 	--narrow-width: 600px;
 	--sidebar-width-desktop: 400px;
-	--sidebar-width-desktop-wide: min(700px, 50vw);
 
 	/* Dialog Sizes */
 	--dialog-header-size: 40px;
 	--dialog-footer-size: 60px;
 
 	/* Spacing (backed by Open Props) */
+	--space-2xs: 2px;
 	--space-xs: var(--size-1);
 	--space-sm: var(--size-2);
 	--space-md: var(--size-3);
 	--space-lg: var(--size-5);
 	--space-xl: var(--size-7);
+
+	/* Typography (backed by Open Props) */
+	--text-xs: var(--font-size-0);
+	--text-sm: var(--font-size-1);
+	--text-md: var(--font-size-2);
+	--text-lg: var(--font-size-3);
+	--text-xl: var(--font-size-4);
+
+	/* Motion (backed by Open Props) */
+	--ease-standard: var(--ease-3);
 
 	/* Radii (backed by Open Props) */
 	--radius-sm: var(--radius-1);

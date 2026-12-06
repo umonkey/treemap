@@ -47,7 +47,7 @@
 
 <style>
 	article {
-		margin-top: 1rem;
+		margin-top: var(--space-md);
 	}
 
 	table {
@@ -58,14 +58,14 @@
 
 	th,
 	td {
-		padding: 0.5rem;
-		border-bottom: 1px solid light-dark(#ddd, #444);
+		padding: var(--space-sm);
+		border-bottom: 1px solid var(--color-sep);
 		text-align: left;
 		vertical-align: top;
 	}
 
 	th {
-		font-size: 0.85rem;
+		font-size: var(--text-xs);
 		font-weight: 600;
 		opacity: 0.7;
 		text-transform: uppercase;
@@ -77,6 +77,6 @@
 	}
 
 	.error {
-		color: red;
+		color: var(--color-danger);
 	}
 </style>

@@ -34,7 +34,7 @@
 
 	pre {
 		overflow-x: auto;
-		background-color: rgba(128, 128, 128, 0.2);
-		padding: 1rem;
+		background-color: var(--color-surface-2);
+		padding: var(--space-md);
 	}
 </style>

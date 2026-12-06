@@ -119,9 +119,9 @@
 
 		display: flex;
 		flex-direction: column;
-		gap: var(--gap);
+		gap: var(--space-sm);
 
-		padding: var(--gap);
+		padding: var(--space-sm);
 		line-height: 1.5em;
 
 		/* Default positioning for small phones */
@@ -131,16 +131,16 @@
 		width: 100%;
 		min-height: 132px;
 		box-sizing: border-box;
-		background-color: var(--map-menu-background);
-		border-top-left-radius: 8px;
-		border-top-right-radius: 8px;
-		border-right: 1px solid var(--color-dialog-border);
+		background-color: var(--color-surface-1);
+		border-top-left-radius: var(--radius-lg);
+		border-top-right-radius: var(--radius-lg);
+		border-right: 1px solid var(--color-border);
 
 		.loading-state {
 			display: flex;
 			align-items: center;
 			justify-content: center;
-			gap: var(--gap);
+			gap: var(--space-sm);
 			height: 100%;
 			min-height: 60px;
 
@@ -170,7 +170,7 @@
 
 				background-color: transparent;
 				border: none;
-				color: light-dark(black, white);
+				color: var(--color-text);
 				opacity: 0.5;
 				text-decoration: none;
 
@@ -200,7 +200,7 @@
 			opacity: 0.7;
 			display: flex;
 			flex-direction: column;
-			gap: 5px;
+			gap: var(--space-xs);
 
 			.line {
 				white-space: nowrap;
@@ -210,7 +210,7 @@
 				display: flex;
 				flex-direction: row;
 				align-items: center;
-				gap: var(--gap);
+				gap: var(--space-sm);
 
 				.value {
 					word-break: break-word;
@@ -229,7 +229,7 @@
 			list-style: none;
 			display: flex;
 			flex-direction: column;
-			gap: var(--gap);
+			gap: var(--space-sm);
 
 			.tree-item {
 				.tree-card {
@@ -237,34 +237,34 @@
 					flex-direction: row;
 					align-items: center;
 					justify-content: space-between;
-					gap: var(--gap);
+					gap: var(--space-sm);
 					color: inherit;
 					text-decoration: none;
-					padding: 6px 8px;
-					border-radius: 4px;
+					padding: var(--space-xs) var(--space-sm);
+					border-radius: var(--radius-sm);
 					border: 1px solid transparent;
 					border-left: 4px solid transparent;
-					background-color: light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.06));
+					background-color: var(--color-surface-2);
 					cursor: pointer;
 
 					&.selected {
-						border-color: rgba(128, 128, 128, 0.5);
+						border-color: var(--color-border);
 					}
 
 					&.state-alive {
-						border-left-color: green;
+						border-left-color: var(--color-success);
 					}
 
 					&.state-error {
-						border-left-color: red;
+						border-left-color: var(--color-danger);
 					}
 
 					&.state-dead {
-						border-left-color: gray;
+						border-left-color: var(--color-text-muted);
 					}
 
 					&.state-stump {
-						border-left-color: black;
+						border-left-color: var(--color-text);
 					}
 
 					&.state-gone,
@@ -273,7 +273,7 @@
 					}
 
 					&:hover {
-						background-color: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.12));
+						background-color: var(--color-surface-3);
 					}
 
 					.tree-info {
@@ -281,7 +281,7 @@
 						min-width: 0;
 						display: flex;
 						flex-direction: column;
-						gap: 2px;
+						gap: var(--space-2xs);
 
 						.primary {
 							font-weight: 500;
@@ -359,12 +359,12 @@
 			width: var(--sidebar-width-desktop);
 			height: 100vh;
 			border-radius: 0px;
-			border-left: 1px solid var(--sep-color);
+			border-left: 1px solid var(--color-sep);
 
 			.title {
 				display: flex;
 				flex-direction: column;
-				gap: var(--gap);
+				gap: var(--space-sm);
 			}
 		}
 	}
@@ -375,7 +375,7 @@
 			position: fixed;
 			bottom: var(--bottom-nav-height);
 			height: 40vh;
-			padding-bottom: var(--gap);
+			padding-bottom: var(--space-sm);
 			border-width: 0;
 
 			animation: slideUp 0.2s ease-out;

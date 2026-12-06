@@ -20,5 +20,4 @@
 	placeholder="0.0"
 	onChange={(value: number) => onChange(value / 100)}
 	hint={locale.circumferenceHint()}
-	help={locale.helpCircumference()}
 />

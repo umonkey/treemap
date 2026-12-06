@@ -126,13 +126,13 @@
 
 <style>
 	.error {
-		color: red;
+		color: var(--color-danger);
 	}
 
 	.details {
 		display: grid;
 		grid-template-columns: max-content minmax(0, 1fr);
-		gap: 0.75rem 1.25rem;
+		gap: var(--space-sm) var(--size-4);
 	}
 
 	.details dt {
@@ -151,26 +151,26 @@
 
 	.coord-links {
 		display: inline-flex;
-		gap: 0.75rem;
-		margin-left: 0.75rem;
+		gap: var(--space-sm);
+		margin-left: var(--space-sm);
 	}
 
 	section {
-		margin-top: 1.5rem;
+		margin-top: var(--space-lg);
 	}
 
 	.photo-grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-		gap: var(--gap);
+		gap: var(--space-sm);
 	}
 
 	.photo-grid a {
 		display: block;
 		aspect-ratio: 1;
 		overflow: hidden;
-		border-radius: 4px;
-		background-color: light-dark(#eee, #333);
+		border-radius: var(--radius-sm);
+		background-color: var(--color-surface-2);
 	}
 
 	.photo-grid img {
@@ -181,17 +181,17 @@
 	}
 
 	.actions {
-		margin-top: 1.5rem;
+		margin-top: var(--space-lg);
 	}
 
 	@media screen and (max-width: 600px) {
 		.details {
 			grid-template-columns: 1fr;
-			gap: 0.25rem;
+			gap: var(--space-xs);
 		}
 
 		.details dd {
-			margin-bottom: 0.75rem;
+			margin-bottom: var(--space-sm);
 		}
 	}
 </style>

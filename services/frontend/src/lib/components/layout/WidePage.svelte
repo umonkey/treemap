@@ -27,22 +27,22 @@
 <style>
 	.wide-page {
 		&.padded {
-			padding: var(--gap);
+			padding: var(--space-sm);
 		}
 	}
 
 	@media (max-width: 600px) {
 		.wide-page {
-			padding-top: var(--gap);
-			padding-bottom: var(--gap);
+			padding-top: var(--space-sm);
+			padding-bottom: var(--space-sm);
 
 			&.padded {
-				padding-left: var(--gap);
-				padding-right: var(--gap);
+				padding-left: var(--space-sm);
+				padding-right: var(--space-sm);
 			}
 
 			&.hastitle {
-				padding-top: 50px;
+				padding-top: var(--size-8);
 			}
 		}
 	}

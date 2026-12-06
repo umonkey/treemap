@@ -66,6 +66,16 @@ describe('TreeLayoutState', () => {
 		expect(mockedGoto).toHaveBeenCalledWith(routes.home());
 	});
 
+	test('handleClose on the edit page navigates to the tree details page', async () => {
+		const logic = new TreeLayoutState();
+		logic.id = '42';
+
+		await logic.handleClose(routes.treeEdit('42'));
+
+		expect(mockedGoto).toHaveBeenCalledOnce();
+		expect(mockedGoto).toHaveBeenCalledWith(routes.treeDetails('42'));
+	});
+
 	test('handleSearch navigates to the search results', async () => {
 		const logic = new TreeLayoutState();
 

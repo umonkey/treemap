@@ -41,6 +41,7 @@
 			{/if}
 			{#if item.error}
 				<button
+					type="button"
 					class="retry"
 					onclick={(e) => {
 						e.stopPropagation();
@@ -61,7 +62,7 @@
 	.items {
 		display: flex;
 		flex-direction: row;
-		gap: 10px;
+		gap: var(--space-sm);
 
 		width: 100%;
 		overflow-x: auto;
@@ -88,10 +89,10 @@
 
 		aspect-ratio: 1;
 		box-sizing: border-box;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		overflow: hidden;
 
-		border: 1px solid rgba(128, 128, 128, 0.5);
+		border: 1px solid var(--color-border);
 
 		display: block;
 		text-decoration: none;
@@ -117,14 +118,14 @@
 		cursor: pointer;
 
 		box-sizing: border-box;
-		padding: 10px;
+		padding: var(--space-sm);
 	}
 
 	.retry {
 		background-color: transparent;
 		outline: none;
 		border: none;
-		color: #fff;
+		color: var(--color-primary-fg);
 	}
 
 	@media (max-width: 1023px) {

@@ -19,21 +19,21 @@
 <style>
 	.tools-layout {
 		min-height: 100dvh;
-		background-color: var(--color-dialog-background);
+		background-color: var(--color-surface-2);
 		box-sizing: border-box;
 
 		.content {
 			:global(h1) {
 				font-weight: 400;
-				font-size: 2rem;
-				margin: 0.5rem 0;
+				font-size: var(--font-size-5);
+				margin: var(--space-sm) 0;
 				opacity: 0.8;
 			}
 
 			:global(h2) {
 				font-weight: 400;
-				font-size: 1.5rem;
-				margin: 2rem 0 0.5rem;
+				font-size: var(--text-xl);
+				margin: var(--space-xl) 0 var(--space-sm);
 				opacity: 0.8;
 			}
 		}
@@ -42,8 +42,8 @@
 	.content {
 		max-width: 800px;
 		margin: 0 auto;
-		padding: var(--gap);
-		padding-bottom: calc(var(--gap) + env(safe-area-inset-bottom));
+		padding: var(--space-sm);
+		padding-bottom: calc(var(--space-sm) + env(safe-area-inset-bottom));
 		overflow: scroll;
 	}
 
@@ -55,7 +55,9 @@
 
 	@media screen and (max-width: 1023px) {
 		.content {
-			padding-bottom: calc(var(--bottom-nav-height) + var(--gap) + env(safe-area-inset-bottom));
+			padding-bottom: calc(
+				var(--bottom-nav-height) + var(--space-sm) + env(safe-area-inset-bottom)
+			);
 		}
 	}
 </style>
