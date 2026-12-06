@@ -54,47 +54,28 @@ pub fn get_user_agent(request: &HttpRequest) -> Option<String> {
 }
 
 pub fn get_request_domain(request: &HttpRequest) -> Result<String> {
-    if let Some(header) = request.headers().get("origin") {
-        let value = header
-            .to_str()
-            .map_err(|_| Error::BadRequestMessage("Invalid Origin header.".to_string()))?
-            .trim();
-
-        if !value.is_empty() && value != "null" {
-            let url = Url::parse(value)
-                .map_err(|_| Error::BadRequestMessage("Invalid Origin URL.".to_string()))?;
-
-            if let Some(host) = url.host_str() {
-                if !host.is_empty() {
-                    return Ok(host.to_lowercase());
-                }
-            }
-        }
-    }
-
-    let header = request
-        .headers()
-        .get("host")
-        .ok_or_else(|| Error::BadRequestMessage("Missing Host header.".to_string()))?;
+    let header = request.headers().get("origin").ok_or_else(|| {
+        Error::BadRequestMessage("Origin header is required to identify the instance.".to_string())
+    })?;
 
     let value = header
         .to_str()
-        .map_err(|_| Error::BadRequestMessage("Invalid Host header.".to_string()))?
+        .map_err(|_| Error::BadRequestMessage("Invalid Origin header.".to_string()))?
         .trim();
 
-    let host = if value.starts_with('[') {
-        if let Some(end) = value.find(']') {
-            &value[..=end]
-        } else {
-            value
-        }
-    } else {
-        value.split(':').next().unwrap_or(value)
-    };
-
-    if host.is_empty() {
-        return Err(Error::BadRequestMessage("Invalid Host header.".to_string()));
+    if value.is_empty() || value == "null" {
+        return Err(Error::BadRequestMessage(
+            "Origin header is required to identify the instance.".to_string(),
+        ));
     }
+
+    let url = Url::parse(value)
+        .map_err(|_| Error::BadRequestMessage("Invalid Origin URL.".to_string()))?;
+
+    let host = url
+        .host_str()
+        .filter(|h| !h.is_empty())
+        .ok_or_else(|| Error::BadRequestMessage("Invalid Origin URL.".to_string()))?;
 
     Ok(host.to_lowercase())
 }
@@ -105,7 +86,7 @@ mod tests {
     use actix_web::test::TestRequest;
 
     #[test]
-    fn test_get_request_domain_prefers_origin_over_host() {
+    fn test_get_request_domain_uses_origin() {
         let req = TestRequest::default()
             .insert_header(("Origin", "https://Example.COM:8443"))
             .insert_header(("Host", "other.example.com:8000"))
@@ -116,31 +97,54 @@ mod tests {
     }
 
     #[test]
-    fn test_get_request_domain_falls_back_to_host_and_strips_port() {
+    fn test_get_request_domain_rejects_host_only() {
         let req = TestRequest::default()
             .insert_header(("Host", "localhost:8000"))
             .to_http_request();
 
-        let domain = get_request_domain(&req).expect("Error getting domain.");
-        assert_eq!(domain, "localhost");
+        let err = get_request_domain(&req).expect_err("Expected error without Origin header.");
+        assert!(matches!(
+            err,
+            Error::BadRequestMessage(ref msg) if msg == "Origin header is required to identify the instance."
+        ));
     }
 
     #[test]
-    fn test_get_request_domain_ignores_null_origin() {
-        let req = TestRequest::default()
-            .insert_header(("Origin", "null"))
-            .insert_header(("Host", "trees.example.org"))
-            .to_http_request();
+    fn test_get_request_domain_rejects_null_and_empty_origin() {
+        for origin in ["null", "", "   "] {
+            let req = TestRequest::default()
+                .insert_header(("Origin", origin))
+                .insert_header(("Host", "trees.example.org"))
+                .to_http_request();
 
-        let domain = get_request_domain(&req).expect("Error getting domain.");
-        assert_eq!(domain, "trees.example.org");
+            let err = get_request_domain(&req).expect_err("Expected error for invalid Origin.");
+            assert!(matches!(
+                err,
+                Error::BadRequestMessage(ref msg) if msg == "Origin header is required to identify the instance."
+            ));
+        }
     }
 
     #[test]
-    fn test_get_request_domain_requires_origin_or_host() {
+    fn test_get_request_domain_rejects_invalid_origin_url() {
+        for origin in ["not-a-url", "mailto:user@example.com"] {
+            let req = TestRequest::default()
+                .insert_header(("Origin", origin))
+                .to_http_request();
+
+            let err = get_request_domain(&req).expect_err("Expected error for invalid Origin URL.");
+            assert!(matches!(err, Error::BadRequestMessage(_)));
+        }
+    }
+
+    #[test]
+    fn test_get_request_domain_requires_origin() {
         let req = TestRequest::default().to_http_request();
 
         let err = get_request_domain(&req).expect_err("Expected error without headers.");
-        assert!(matches!(err, Error::BadRequestMessage(_)));
+        assert!(matches!(
+            err,
+            Error::BadRequestMessage(ref msg) if msg == "Origin header is required to identify the instance."
+        ));
     }
 }

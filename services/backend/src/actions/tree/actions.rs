@@ -897,7 +897,7 @@ mod tests {
         for uri in endpoints {
             let unauth_req = test::TestRequest::get()
                 .uri(uri)
-                .insert_header(("Host", "private.example.com"))
+                .insert_header(("Origin", "https://private.example.com"))
                 .to_request();
 
             let unauth_resp = test::call_service(&app, unauth_req).await;
@@ -910,7 +910,7 @@ mod tests {
 
             let nobody_req = test::TestRequest::get()
                 .uri(uri)
-                .insert_header(("Host", "private.example.com"))
+                .insert_header(("Origin", "https://private.example.com"))
                 .insert_header(("Authorization", format!("Bearer {nobody_token}")))
                 .to_request();
 
@@ -924,7 +924,7 @@ mod tests {
 
             let user_req = test::TestRequest::get()
                 .uri(uri)
-                .insert_header(("Host", "private.example.com"))
+                .insert_header(("Origin", "https://private.example.com"))
                 .insert_header(("Authorization", format!("Bearer {user_token}")))
                 .to_request();
 

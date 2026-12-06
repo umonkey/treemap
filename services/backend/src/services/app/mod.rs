@@ -185,14 +185,13 @@ impl AppState {
             None => return Err(Error::BadAuthorizationHeader),
         };
 
-        let instance_id =
-            if req.headers().contains_key("origin") || req.headers().contains_key("host") {
-                let domain = get_request_domain(req)?;
-                let instances = self.build::<InstanceService>()?;
-                Some(instances.validate_instance(&domain).await?.id)
-            } else {
-                None
-            };
+        let instance_id = if req.headers().contains_key("origin") {
+            let domain = get_request_domain(req)?;
+            let instances = self.build::<InstanceService>()?;
+            Some(instances.validate_instance(&domain).await?.id)
+        } else {
+            None
+        };
 
         if payload.starts_with("tm_") {
             let tokens = self.build::<ApiTokenService>()?;
