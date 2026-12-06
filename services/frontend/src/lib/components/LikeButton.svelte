@@ -43,8 +43,8 @@
 		padding: 0 10px;
 		box-sizing: border-box;
 		border-radius: var(--radius-md);
-		border: 1px solid var(--color-border);
-		background-color: var(--color-surface-1);
+		border: 1px solid var(--color-sep);
+		background-color: var(--color-surface-2);
 		color: var(--color-text);
 		font: inherit;
 		font-size: 0.8125rem;
@@ -53,7 +53,7 @@
 		cursor: pointer;
 
 		&:hover:not(:disabled) {
-			background-color: var(--color-surface-2);
+			background-color: var(--color-surface-3);
 		}
 
 		&:disabled {
