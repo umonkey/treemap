@@ -19,8 +19,7 @@
 		header,
 		nopadding,
 		onCancel,
-		variant = 'standard',
-		narrow = false
+		variant = 'standard'
 	} = $props<{
 		title: string;
 		children: Snippet;
@@ -29,14 +28,9 @@
 		header?: Snippet;
 		onCancel?: () => void;
 		variant?: 'standard' | 'bottom';
-		narrow?: boolean;
 	}>();
 
 	const state = new DialogState();
-
-	$effect(() => {
-		return state.init(!narrow);
-	});
 
 	const close = () => {
 		if (onCancel) {
@@ -52,7 +46,7 @@
 </svelte:head>
 
 <Overlay onClick={close} backdrop="none">
-	<form class="dialog" class:variant-bottom={variant === 'bottom'} class:narrow>
+	<form class="dialog" class:variant-bottom={variant === 'bottom'}>
 		{#if header}
 			{@render header()}
 		{:else}
@@ -284,16 +278,11 @@
 			left: 0;
 			transform: none;
 			margin-left: 0;
-			width: 50vw;
-			max-width: 700px;
+			width: var(--sidebar-width-desktop);
+			max-width: var(--sidebar-width-desktop);
 			height: 100%;
 			border-radius: 0;
 			box-shadow: none;
-
-			&.narrow {
-				width: var(--sidebar-width-desktop);
-				max-width: var(--sidebar-width-desktop);
-			}
 		}
 
 		.search {

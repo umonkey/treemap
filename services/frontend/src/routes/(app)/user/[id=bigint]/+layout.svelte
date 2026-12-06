@@ -8,7 +8,6 @@
 	import SpinnerIcon from '$lib/icons/SpinnerIcon.svelte';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
-	import { sidebarState } from '$lib/stores/sidebar.svelte';
 	import UserTabs from './components/UserTabs.svelte';
 	import { USER_CONTEXT_KEY, UserLayoutState } from './layout.svelte.ts';
 
@@ -18,13 +17,6 @@
 	setContext(USER_CONTEXT_KEY, state);
 
 	const id = $derived(page.params.id as string);
-
-	$effect(() => {
-		sidebarState.wide = false;
-		return () => {
-			sidebarState.wide = false;
-		};
-	});
 
 	const isRoot = $derived(page.url.pathname === routes.userDetails(id));
 

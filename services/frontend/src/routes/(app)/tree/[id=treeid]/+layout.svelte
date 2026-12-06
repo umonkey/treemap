@@ -9,7 +9,6 @@
 	import { routes } from '$lib/routes';
 	import { hasObservationDefects } from '$lib/utils/observations';
 	import { formatSpecies } from '$lib/utils/trees';
-	import { sidebarState } from '$lib/stores/sidebar.svelte';
 	import { hasPermission } from '$lib/stores/authStore';
 	import { mapPoiStore } from '$lib/stores/mapPoi.svelte';
 	import QuickEdit from '$lib/components/QuickEdit.svelte';
@@ -39,31 +38,6 @@
 	$effect(() => {
 		return () => {
 			mapPoiStore.treeTab = '';
-		};
-	});
-
-	// The sidebar is narrow on all tree tabs and sub-pages.
-	const narrowPaths = $derived([
-		routes.treeDetails(id),
-		routes.treePhotos(id),
-		routes.treeMove(id),
-		routes.treeComments(id),
-		routes.treeObservations(id),
-		routes.treeHistory(id),
-		routes.treeCircumference(id),
-		routes.treeDead(id),
-		routes.treeDelete(id),
-		routes.treeDiameter(id),
-		routes.treeHeight(id),
-		routes.treeEditSpecies(id),
-		routes.treeEdit(id),
-		routes.treeReplace(id)
-	]);
-
-	$effect(() => {
-		sidebarState.wide = !narrowPaths.includes(page.url.pathname);
-		return () => {
-			sidebarState.wide = false;
 		};
 	});
 
@@ -119,7 +93,6 @@
 
 <div
 	class="tree"
-	class:wide={sidebarState.wide}
 	class:loading={state.loading}
 	class:fullscreen={isFullscreenForm}
 	use:mapBottomPadding
@@ -373,10 +346,6 @@
 			height: 100vh;
 			border-radius: 0px;
 			border-left: 0;
-
-			&.wide {
-				width: var(--sidebar-width-desktop-wide);
-			}
 
 			.title {
 				margin-bottom: var(--space-sm);
