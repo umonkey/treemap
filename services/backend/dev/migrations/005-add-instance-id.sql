@@ -72,4 +72,11 @@ UPDATE water_source SET instance_id = COALESCE((SELECT id FROM instances WHERE d
 UPDATE files SET instance_id = COALESCE((SELECT id FROM instances WHERE domain = 'yerevan.treemaps.app'), (SELECT MIN(id) FROM instances), 1);
 UPDATE chatbot_alerts SET instance_id = COALESCE((SELECT id FROM instances WHERE domain = 'yerevan.treemaps.app'), (SELECT MIN(id) FROM instances), 1);
 UPDATE panoramas SET instance_id = COALESCE((SELECT id FROM instances WHERE domain = 'yerevan.treemaps.app'), (SELECT MIN(id) FROM instances), 1);
+
+DROP TRIGGER IF EXISTS `journal_entries_no_update`;
 UPDATE journal_entries SET instance_id = COALESCE((SELECT id FROM instances WHERE domain = 'yerevan.treemaps.app'), (SELECT MIN(id) FROM instances), 1);
+CREATE TRIGGER IF NOT EXISTS `journal_entries_no_update`
+BEFORE UPDATE ON `journal_entries`
+BEGIN
+    SELECT RAISE(ABORT, 'journal_entries is append-only');
+END;
