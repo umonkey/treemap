@@ -51,12 +51,12 @@ export async function addSpecies(payload: {
 export async function updateSpecies(
 	name: string,
 	payload: {
-		local: string;
-		keywords: string[];
-		wikidata_id: string;
+		local?: string;
+		keywords?: string[];
+		wikidata_id?: string;
 	}
 ): Promise<IResponse<ISpeciesDetails>> {
-	return await request<ISpeciesDetails>('PUT', `api/species/${encodeURIComponent(name)}`, {
+	return await request<ISpeciesDetails>('PATCH', `api/species/${encodeURIComponent(name)}`, {
 		body: JSON.stringify(payload),
 		headers: {
 			'Content-Type': 'application/json',

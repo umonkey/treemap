@@ -863,7 +863,7 @@ paths:
                 $ref: "#/components/schemas/SpeciesDetails"
         "404":
           $ref: "#/components/responses/NotFound"
-    put:
+    patch:
       tags: [Species]
       summary: Update species details
       description: Requires permission `species:manage`.
@@ -3205,7 +3205,6 @@ components:
 
     UpdateSpeciesPayload:
       type: object
-      required: [local]
       properties:
         local:
           type: string
@@ -3213,10 +3212,8 @@ components:
           type: array
           items:
             type: string
-          default: []
         wikidata_id:
           type: string
-          default: ""
 
     StreetRead:
       type: object

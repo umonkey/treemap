@@ -116,9 +116,7 @@ pub struct CreateSpeciesPayload {
 
 #[derive(Debug, Deserialize)]
 pub struct UpdateSpeciesPayload {
-    pub local: String,
-    #[serde(default)]
-    pub keywords: Vec<String>,
-    #[serde(default)]
-    pub wikidata_id: String,
+    pub local: Option<String>,
+    pub keywords: Option<Vec<String>>,
+    pub wikidata_id: Option<String>,
 }

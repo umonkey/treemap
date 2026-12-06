@@ -69,7 +69,6 @@ impl SpeciesService {
 
     pub async fn update(&self, name: &str, req: UpdateSpeciesRequest) -> Result<Species> {
         let name = name.trim().to_string();
-        let local = req.local.trim().to_string();
 
         if name.is_empty() {
             return Err(Error::BadRequestMessage(
@@ -77,22 +76,43 @@ impl SpeciesService {
             ));
         }
 
-        if local.is_empty() {
-            return Err(Error::BadRequestMessage(
-                "Species local name cannot be empty.".to_string(),
-            ));
-        }
+        let existing = self.repo.get(&name).await?.ok_or(Error::SpeciesNotFound)?;
 
-        // Ensure the record exists before updating.
-        self.repo.get(&name).await?.ok_or(Error::SpeciesNotFound)?;
+        let local = match req.local {
+            Some(value) => {
+                let trimmed = value.trim().to_string();
 
-        let wikidata_id = req.wikidata_id.trim().to_string();
-        validate_wikidata_id(&wikidata_id)?;
+                if trimmed.is_empty() {
+                    return Err(Error::BadRequestMessage(
+                        "Species local name cannot be empty.".to_string(),
+                    ));
+                }
+
+                trimmed
+            }
+
+            None => existing.local,
+        };
+
+        let keywords = match req.keywords {
+            Some(value) => normalize_keywords(&value),
+            None => existing.keywords,
+        };
+
+        let wikidata_id = match req.wikidata_id {
+            Some(value) => {
+                let trimmed = value.trim().to_string();
+                validate_wikidata_id(&trimmed)?;
+                trimmed
+            }
+
+            None => existing.wikidata_id,
+        };
 
         let species = Species {
             name: name.clone(),
             local,
-            keywords: normalize_keywords(&req.keywords),
+            keywords,
             wikidata_id,
         };
 
@@ -377,9 +397,9 @@ mod tests {
             .update(
                 "Quercus robur",
                 UpdateSpeciesRequest {
-                    local: "Common oak".to_string(),
-                    keywords: "дуб;oak;common".to_string(),
-                    wikidata_id: "".to_string(),
+                    local: Some("Common oak".to_string()),
+                    keywords: Some("дуб;oak;common".to_string()),
+                    wikidata_id: Some("".to_string()),
                     user_id: 2,
                 },
             )
@@ -387,7 +407,119 @@ mod tests {
             .expect("Error updating species.");
 
         assert_eq!(updated.local, "Common oak");
+        assert_eq!(updated.keywords, "дуб;oak;common");
         assert_eq!(updated.wikidata_id, "");
+    }
+
+    #[tokio::test]
+    async fn test_partial_update_preserves_omitted_fields() {
+        let (service, _) = setup().await;
+
+        service
+            .create(CreateSpeciesRequest {
+                name: "Quercus robur".to_string(),
+                local: "Pedunculate oak".to_string(),
+                keywords: "дуб;oak".to_string(),
+                wikidata_id: "Q165145".to_string(),
+                user_id: 1,
+            })
+            .await
+            .expect("Error creating species.");
+
+        let only_local = service
+            .update(
+                "Quercus robur",
+                UpdateSpeciesRequest {
+                    local: Some("  Common oak  ".to_string()),
+                    keywords: None,
+                    wikidata_id: None,
+                    user_id: 2,
+                },
+            )
+            .await
+            .expect("Error updating local name.");
+
+        assert_eq!(only_local.local, "Common oak");
+        assert_eq!(only_local.keywords, "дуб;oak");
+        assert_eq!(only_local.wikidata_id, "Q165145");
+
+        let only_keywords = service
+            .update(
+                "Quercus robur",
+                UpdateSpeciesRequest {
+                    local: None,
+                    keywords: Some(" дуб ; oak ; common ".to_string()),
+                    wikidata_id: None,
+                    user_id: 2,
+                },
+            )
+            .await
+            .expect("Error updating keywords.");
+
+        assert_eq!(only_keywords.local, "Common oak");
+        assert_eq!(only_keywords.keywords, "дуб;oak;common");
+        assert_eq!(only_keywords.wikidata_id, "Q165145");
+
+        let only_wikidata = service
+            .update(
+                "Quercus robur",
+                UpdateSpeciesRequest {
+                    local: None,
+                    keywords: None,
+                    wikidata_id: Some(" Q12345 ".to_string()),
+                    user_id: 2,
+                },
+            )
+            .await
+            .expect("Error updating wikidata_id.");
+
+        assert_eq!(only_wikidata.local, "Common oak");
+        assert_eq!(only_wikidata.keywords, "дуб;oak;common");
+        assert_eq!(only_wikidata.wikidata_id, "Q12345");
+    }
+
+    #[tokio::test]
+    async fn test_partial_update_validation() {
+        let (service, _) = setup().await;
+
+        service
+            .create(CreateSpeciesRequest {
+                name: "Quercus robur".to_string(),
+                local: "Pedunculate oak".to_string(),
+                keywords: "дуб;oak".to_string(),
+                wikidata_id: "Q165145".to_string(),
+                user_id: 1,
+            })
+            .await
+            .expect("Error creating species.");
+
+        let empty_local = service
+            .update(
+                "Quercus robur",
+                UpdateSpeciesRequest {
+                    local: Some("   ".to_string()),
+                    keywords: None,
+                    wikidata_id: None,
+                    user_id: 2,
+                },
+            )
+            .await;
+
+        assert!(matches!(empty_local, Err(Error::BadRequestMessage(_))));
+
+        let invalid_wikidata = service
+            .update(
+                "Quercus robur",
+                UpdateSpeciesRequest {
+                    local: None,
+                    keywords: None,
+                    wikidata_id: Some("invalid".to_string()),
+                    user_id: 2,
+                },
+            )
+            .await;
+
+        assert!(matches!(invalid_wikidata, Err(Error::BadRequestMessage(_))));
     }
 
     #[tokio::test]

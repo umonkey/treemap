@@ -10,7 +10,7 @@ use crate::services::app::{RequirePermission, SpeciesManage, UserId};
 use crate::services::Injected;
 use crate::types::Result;
 use actix_web::web::{Json, Path, Query};
-use actix_web::{get, post, put};
+use actix_web::{get, patch, post};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -81,7 +81,7 @@ pub async fn create_species_action(
     Ok(Json(SpeciesDetails::from(species)))
 }
 
-#[put("/{name}")]
+#[patch("/{name}")]
 pub async fn update_species_action(
     user_id: RequirePermission<SpeciesManage>,
     path: Path<NameInfo>,
@@ -93,7 +93,7 @@ pub async fn update_species_action(
             &path.name,
             UpdateSpeciesRequest {
                 local: payload.local.clone(),
-                keywords: payload.keywords.join(";"),
+                keywords: payload.keywords.as_ref().map(|items| items.join(";")),
                 wikidata_id: payload.wikidata_id.clone(),
                 user_id: *user_id,
             },

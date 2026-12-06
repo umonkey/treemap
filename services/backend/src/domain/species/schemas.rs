@@ -11,9 +11,9 @@ pub struct CreateSpeciesRequest {
 
 #[derive(Debug, Deserialize, Serialize)]
 pub struct UpdateSpeciesRequest {
-    pub local: String,
-    pub keywords: String,
-    pub wikidata_id: String,
+    pub local: Option<String>,
+    pub keywords: Option<String>,
+    pub wikidata_id: Option<String>,
     pub user_id: u64,
 }
 
