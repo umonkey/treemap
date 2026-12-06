@@ -20,8 +20,8 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		gap: 1rem;
-		margin-bottom: 0.5rem;
+		gap: var(--space-md);
+		margin-bottom: var(--space-sm);
 	}
 
 	h1 {
@@ -33,13 +33,13 @@
 
 	[role='button'].outline {
 		--background-color: transparent;
-		--border-color: var(--map-primary-background);
-		--color: var(--map-primary-background);
+		--border-color: var(--color-primary);
+		--color: var(--color-primary);
 
 		display: inline-block;
-		padding: 0.5rem 1rem;
+		padding: var(--space-sm) var(--space-md);
 		border: 1px solid var(--border-color);
-		border-radius: var(--pico-border-radius, 0.25rem);
+		border-radius: var(--radius-md);
 		background-color: var(--background-color);
 		color: var(--color);
 		text-decoration: none;
@@ -50,10 +50,15 @@
 			background-color 0.2s,
 			color 0.2s,
 			border-color 0.2s;
-	}
 
-	[role='button'].outline:hover {
-		--background-color: var(--map-primary-background);
-		--color: #fff;
+		&:hover {
+			--background-color: var(--color-primary);
+			--color: var(--color-primary-fg);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--color-border-focus);
+			outline-offset: 2px;
+		}
 	}
 </style>

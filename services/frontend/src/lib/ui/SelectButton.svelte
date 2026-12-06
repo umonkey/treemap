@@ -21,16 +21,27 @@
 
 <style>
 	button {
-		border: none;
-		padding: 0.5rem 0.75rem;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+		padding: var(--space-sm) var(--space-md);
 		margin: 0;
 		cursor: pointer;
-		background-color: var(--sep-color);
+		background-color: var(--color-secondary);
+		color: var(--color-secondary-fg);
 
-		&.active,
 		&:hover {
-			background-color: var(--text-color-inactive);
-			color: var(--sep-color);
+			background-color: var(--color-secondary-hover);
+		}
+
+		&.active {
+			background-color: var(--color-primary);
+			border-color: var(--color-primary);
+			color: var(--color-primary-fg);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--color-border-focus);
+			outline-offset: 2px;
 		}
 	}
 </style>

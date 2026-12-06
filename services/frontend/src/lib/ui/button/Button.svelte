@@ -48,55 +48,73 @@
 
 <style>
 	.button {
-		background-color: var(--map-primary-background);
+		background-color: var(--color-primary);
 		border: none;
-		color: white;
+		color: var(--color-primary-fg);
 		outline: none;
 		cursor: pointer;
-		border-radius: 6px;
+		border-radius: var(--radius-md);
 		text-decoration: none;
 		font-family: inherit;
 		box-sizing: border-box;
 		display: inline-block;
 
-		font-size: 14px;
-		line-height: 20px;
-		padding: 6px 15px;
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+		padding: 0.375rem var(--space-md);
 
 		/* SVG icons sometimes expand the button. */
-		height: 34px;
+		height: 2.125rem;
 
-		&.cancel {
-			background-color: var(--map-secondary-background);
-			color: white;
+		&:hover:not(:disabled) {
+			background-color: var(--color-primary-hover);
 		}
 
+		&:focus-visible {
+			outline: 2px solid var(--color-border-focus);
+			outline-offset: 2px;
+		}
+
+		&.cancel,
 		&.secondary {
-			background-color: var(--map-secondary-background);
-			color: white;
+			background-color: var(--color-secondary);
+			color: var(--color-secondary-fg);
+
+			&:hover:not(:disabled) {
+				background-color: var(--color-secondary-hover);
+			}
 		}
 
 		&.danger {
-			background-color: var(--color-learn-wrong-bg);
-			color: var(--color-learn-wrong-fg);
+			background-color: var(--color-danger);
+			color: var(--color-danger-fg);
+
+			&:hover:not(:disabled) {
+				background-color: var(--color-danger-hover);
+			}
 		}
 
-		&.tretiary {
-			background-color: var(--map-secondary-background);
-			color: white;
+		&.tertiary {
+			background-color: var(--color-secondary);
+			color: var(--color-secondary-fg);
 			text-decoration: underline;
+
+			&:hover:not(:disabled) {
+				background-color: var(--color-secondary-hover);
+			}
 		}
 
 		&:disabled {
 			opacity: 0.5;
+			cursor: not-allowed;
 		}
 
 		&.square {
 			aspect-ratio: 1 / 1;
 			flex-shrink: 0;
-			width: 34px;
-			height: 34px;
-			padding: 8px;
+			width: 2.125rem;
+			height: 2.125rem;
+			padding: var(--space-sm);
 			display: flex;
 			align-items: center;
 			justify-content: center;

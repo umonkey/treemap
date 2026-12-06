@@ -34,4 +34,4 @@
 
 <Story name="Secondary" args={{ label: 'Click Me', type: 'secondary' }} />
 
-<Story name="Tretiary" args={{ label: 'Click Me', type: 'tretiary' }} />
+<Story name="Tertiary" args={{ label: 'Click Me', type: 'tertiary' }} />

@@ -39,8 +39,8 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		padding: 0 var(--gap);
-		border-bottom: 1px solid var(--sep-color);
+		padding: 0 var(--space-sm);
+		border-bottom: 1px solid var(--color-sep);
 		font-weight: 800;
 		height: 40px;
 
@@ -60,9 +60,14 @@
 	button {
 		background: transparent;
 		border: none;
-		color: var(--text-color);
+		color: var(--color-text);
 		display: block;
 		cursor: pointer;
+
+		&:focus-visible {
+			outline: 2px solid var(--color-border-focus);
+			outline-offset: 2px;
+		}
 	}
 
 	button.icon {
@@ -82,7 +87,7 @@
 			left: 0;
 			width: 100%;
 			box-sizing: border-box;
-			background-color: var(--background-color);
+			background-color: var(--color-bg);
 			z-index: 5;
 		}
 	}

@@ -29,17 +29,27 @@
 	--sidebar-width-desktop: 400px;
 	--sidebar-width-desktop-wide: min(700px, 50vw);
 
-	/* Other sizes */
-	--gap: 10px;
-
-	/* Form Inputs */
-	--input-bg: light-dark(#fff, #1e2936);
-	--input-border: light-dark(#ccc, #444);
-	--input-focus: light-dark(#bbb, #555);
-	--disabled-input-bg: light-dark(#f8f9fa, #000);
-	--disabled-input-fg: light-dark(#6c757d, #ccc);
-
-	/** Dialog Sizes **/
+	/* Dialog Sizes */
 	--dialog-header-size: 40px;
 	--dialog-footer-size: 60px;
+
+	/* Spacing (backed by Open Props) */
+	--space-xs: var(--size-1);
+	--space-sm: var(--size-2);
+	--space-md: var(--size-3);
+	--space-lg: var(--size-5);
+	--space-xl: var(--size-7);
+
+	/* Radii (backed by Open Props) */
+	--radius-sm: var(--radius-1);
+	--radius-md: var(--radius-2);
+	--radius-lg: var(--radius-3);
+
+	/* Elevation (backed by Open Props) */
+	--shadow-sm: var(--shadow-1);
+	--shadow-md: var(--shadow-2);
+	--shadow-lg: var(--shadow-4);
+
+	/* Legacy size aliases */
+	--gap: var(--space-sm);
 }

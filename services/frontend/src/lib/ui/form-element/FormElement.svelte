@@ -36,22 +36,22 @@
 	.form-element {
 		display: flex;
 		flex-direction: column;
-		gap: var(--gap);
+		gap: var(--space-sm);
 
 		label {
 			display: block;
 
 			& > span {
 				display: block;
-				margin-bottom: var(--gap);
-				opacity: 0.75;
+				margin-bottom: var(--space-sm);
+				color: var(--color-text-muted);
 			}
 		}
 
 		.group {
 			display: flex;
 			flex-direction: row;
-			gap: var(--gap);
+			gap: var(--space-sm);
 
 			.inner {
 				flex-grow: 1;
@@ -59,18 +59,27 @@
 		}
 
 		:global(input),
-		:global(textarea) {
+		:global(textarea),
+		:global(select) {
 			width: 100%;
-			padding: var(--gap);
-			border: 1px solid var(--border);
-			border-radius: var(--radius);
+			padding: var(--space-sm);
+			border: 1px solid var(--color-border);
+			border-radius: var(--radius-md);
 			box-sizing: border-box;
-			background-color: transparent;
-			border: 1px solid var(--sep-color);
-			border-radius: 6px;
-			color: var(--form-color);
+			background-color: var(--input-bg);
+			color: var(--color-text);
 			outline: none;
 			line-height: 1.25em;
+
+			&:focus,
+			&:focus-visible {
+				border-color: var(--color-border-focus);
+			}
+
+			&:disabled {
+				background-color: var(--disabled-input-bg);
+				color: var(--disabled-input-fg);
+			}
 		}
 
 		:global(textarea) {
@@ -80,7 +89,7 @@
 		}
 
 		.hint {
-			color: var(--text-color-inactive);
+			color: var(--color-text-muted);
 			font-size: 0.85em;
 			line-height: 125%;
 			margin: 0;

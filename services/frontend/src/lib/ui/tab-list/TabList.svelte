@@ -26,8 +26,8 @@
 
 <style>
 	.tab-list {
-		border-bottom: solid 1px var(--sep-color);
-		font-size: 14px;
+		border-bottom: solid 1px var(--color-sep);
+		font-size: 0.875rem;
 		font-weight: 400;
 
 		ul {
@@ -40,30 +40,35 @@
 			li {
 				line-height: 30px;
 				cursor: pointer;
-				color: var(--text-color-inactive);
-				padding: 0 calc(1.5 * var(--gap));
+				color: var(--color-text-muted);
+				padding: 0 var(--space-md);
 
 				a {
 					display: flex;
 					align-items: center;
-					gap: 6px;
+					gap: var(--space-xs);
 					text-decoration: none;
 					color: inherit;
 					border-bottom: 3px solid transparent;
+
+					&:focus-visible {
+						outline: 2px solid var(--color-border-focus);
+						outline-offset: -2px;
+					}
 				}
 
 				&:hover {
-					background-color: var(--tab-hover-color);
+					background-color: var(--color-surface-2);
 				}
 
 				.badge {
 					display: inline-block;
-					background-color: #080;
-					color: #fff;
+					background-color: var(--color-primary);
+					color: var(--color-primary-fg);
 					font-size: 11px;
 					font-weight: 600;
-					padding: 0 6px;
-					border-radius: 5px;
+					padding: 0 var(--space-xs);
+					border-radius: var(--radius-sm);
 					line-height: 16px;
 					height: 16px;
 					min-width: 16px;
@@ -74,8 +79,8 @@
 
 			li.active {
 				a {
-					border-bottom-color: var(--tab-color);
-					color: var(--text-color);
+					border-bottom-color: var(--color-primary);
+					color: var(--color-text);
 				}
 			}
 		}

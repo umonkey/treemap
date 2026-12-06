@@ -23,7 +23,7 @@ Strictly adhere to the following rules when creating or modifying Svelte compone
 7. Placement:
    - Page-local: single-page components stay in that route directory.
    - Shared: multi-page components reside in `src/lib/components/<domain>/`.
-8. Styles: embedded `<style>` blocks only. No standalone `.css` files. Use PicoCSS variables first.
+8. Styles: embedded `<style>` blocks only. No standalone `.css` files. Use semantic tokens from `src/lib/styles/` (backed by Open Props) first; never hardcode colors or use `--pico-*` variables.
 9. Runes Only: use `$state`, `$derived`, `$effect`, and `$props` exclusively. No Svelte 4 legacy slots or event dispatchers.
 10. Prop Typing: strictly type destructuring: `const { prop }: { prop: Type } = $props()`. Generic syntax `$props<Type>()` is forbidden. Default to `const`; use `let` only for `$bindable()`.
 11. Pages: wrap contents in `<RoleGuard roles={['Scientist']}>` unless specified otherwise.
