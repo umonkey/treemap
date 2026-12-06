@@ -192,7 +192,7 @@ paths:
                 $ref: "#/components/schemas/UserReadWithRights"
         "401":
           $ref: "#/components/responses/Unauthorized"
-    put:
+    patch:
       tags: [Users]
       summary: Update user profile
       description: Requires permission `user:manage`.
@@ -2550,7 +2550,6 @@ components:
 
     UserUpdate:
       type: object
-      required: [name, picture]
       properties:
         name:
           type: string

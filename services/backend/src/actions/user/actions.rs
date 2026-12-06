@@ -15,7 +15,7 @@ use crate::services::comment_loader::{CommentList, CommentLoader};
 use crate::services::history_loader::UserHistoryList;
 use crate::services::Injected;
 use crate::types::*;
-use actix_web::{get, put, web::Json, web::Path, web::Query, HttpResponse};
+use actix_web::{get, patch, web::Json, web::Path, web::Query, HttpResponse};
 use serde::Deserialize;
 
 const DEFAULT_PAGE_SIZE: u64 = 50;
@@ -178,7 +178,7 @@ async fn load_user_history(
     Ok(UserHistoryList::from_changes(&changes).with_next_cursor(next_cursor))
 }
 
-#[put("/{id}")]
+#[patch("/{id}")]
 pub async fn update_user_action(
     _user: RequirePermission<UserManage>,
     instance: CurrentInstance,

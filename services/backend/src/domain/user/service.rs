@@ -72,8 +72,14 @@ impl UserService {
             .get(target_user_id)
             .await?
             .ok_or(Error::UserNotFound)?;
-        target_user.name = update.name;
-        target_user.picture = update.picture;
+
+        if let Some(name) = update.name {
+            target_user.name = name;
+        }
+
+        if let Some(picture) = update.picture {
+            target_user.picture = picture;
+        }
 
         self.users.update(&target_user).await?;
 
@@ -116,5 +122,131 @@ impl Injectable for UserService {
             users: Arc::new(ctx.build::<UserRepository>()?),
             files: Arc::new(ctx.build::<FileRepository>()?),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::services::{AppState, ContextExt};
+
+    async fn setup_user(service: &UserService, id: u64) {
+        let user = User {
+            id,
+            instance_id: 1,
+            email: format!("user{id}@example.com"),
+            name: "Initial Name".to_string(),
+            picture: "https://example.com/initial.png".to_string(),
+            ..Default::default()
+        };
+
+        service
+            .add_user(&user)
+            .await
+            .expect("Failed to insert test user");
+    }
+
+    #[tokio::test]
+    async fn test_update_user_partial_and_full() {
+        let state = AppState::new().await.expect("Error creating app state.");
+        let service = state
+            .build::<UserService>()
+            .expect("Error building user service.");
+        let user_id = 998_101;
+
+        setup_user(&service, user_id).await;
+
+        service
+            .update_user(
+                user_id,
+                UserUpdate {
+                    name: Some("Updated Name".to_string()),
+                    picture: None,
+                },
+            )
+            .await
+            .expect("Name-only update should succeed");
+
+        let user = service
+            .get_user(user_id)
+            .await
+            .expect("User should exist after name update");
+        assert_eq!(user.name, "Updated Name");
+        assert_eq!(user.picture, "https://example.com/initial.png");
+
+        service
+            .update_user(
+                user_id,
+                UserUpdate {
+                    name: None,
+                    picture: Some("https://example.com/updated.png".to_string()),
+                },
+            )
+            .await
+            .expect("Picture-only update should succeed");
+
+        let user = service
+            .get_user(user_id)
+            .await
+            .expect("User should exist after picture update");
+        assert_eq!(user.name, "Updated Name");
+        assert_eq!(user.picture, "https://example.com/updated.png");
+
+        service
+            .update_user(
+                user_id,
+                UserUpdate {
+                    name: None,
+                    picture: None,
+                },
+            )
+            .await
+            .expect("Empty update should succeed");
+
+        let user = service
+            .get_user(user_id)
+            .await
+            .expect("User should exist after empty update");
+        assert_eq!(user.name, "Updated Name");
+        assert_eq!(user.picture, "https://example.com/updated.png");
+
+        service
+            .update_user(
+                user_id,
+                UserUpdate {
+                    name: Some("Final Name".to_string()),
+                    picture: Some("https://example.com/final.png".to_string()),
+                },
+            )
+            .await
+            .expect("Full update should succeed");
+
+        let user = service
+            .get_user(user_id)
+            .await
+            .expect("User should exist after full update");
+        assert_eq!(user.name, "Final Name");
+        assert_eq!(user.picture, "https://example.com/final.png");
+    }
+
+    #[tokio::test]
+    async fn test_update_user_not_found() {
+        let state = AppState::new().await.expect("Error creating app state.");
+        let service = state
+            .build::<UserService>()
+            .expect("Error building user service.");
+
+        let err = service
+            .update_user(
+                998_199,
+                UserUpdate {
+                    name: Some("Missing".to_string()),
+                    picture: None,
+                },
+            )
+            .await
+            .expect_err("Updating missing user should fail");
+
+        assert!(matches!(err, Error::UserNotFound));
     }
 }

@@ -132,7 +132,7 @@ export async function getUser(id: string): Promise<IResponse<IUserWithRights>> {
 }
 
 export async function updateUser(id: string, props: Partial<IUser>): Promise<IResponse<void>> {
-	return await request('PUT', `api/users/${id}`, {
+	return await request('PATCH', `api/users/${id}`, {
 		body: JSON.stringify(props),
 		headers: {
 			'Content-Type': 'application/json',
