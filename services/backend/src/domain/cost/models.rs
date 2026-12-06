@@ -11,8 +11,17 @@ pub const COST_REASON_PHOTO_TAGGING: &str = "photo tagging";
 /// Cost reason recorded when processing a panorama via AWS Batch.
 pub const COST_REASON_PANORAMA_PROCESSING: &str = "panorama processing";
 
+/// Cost reason recorded when transcribing a voice recording via OpenRouter.
+pub const COST_REASON_TRANSCRIPTION: &str = "voice transcription";
+
+/// Cost reason recorded when interpreting a voice transcript via OpenRouter.
+pub const COST_REASON_VOICE_INTERPRETATION: &str = "voice interpretation";
+
 /// Cost entity type for file-related costs.
 pub const COST_ENTITY_FILE: &str = "file";
+
+/// Cost entity type for voice recording costs.
+pub const COST_ENTITY_RECORDING: &str = "recording";
 
 /// Cost entity type for panorama-related costs.
 pub const COST_ENTITY_PANORAMA: &str = "panorama";

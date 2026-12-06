@@ -365,6 +365,17 @@ export interface IUploadTicket {
 	url: string;
 }
 
+/**
+ * Result of a voice recording transcription and the changes it applied.
+ */
+export interface ITranscriptionResult {
+	id: string;
+	understood: boolean;
+	text: string;
+	applied: string[];
+	warnings: string[];
+}
+
 export interface IExportFile {
 	name: string;
 	url: string;

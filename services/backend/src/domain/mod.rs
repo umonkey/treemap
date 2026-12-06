@@ -22,6 +22,7 @@ pub mod login;
 pub mod observation;
 pub mod panorama;
 pub mod photo;
+pub mod recording;
 pub mod settings;
 pub mod species;
 pub mod stats;

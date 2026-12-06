@@ -2230,6 +2230,86 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  # -------------------------------------------------------------------------
+  # Voice
+  # -------------------------------------------------------------------------
+  /api/transcribe/{entity_type}/{entity_id}:
+    parameters:
+      - name: entity_type
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [tree]
+      - name: entity_id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/SnowflakeId"
+    post:
+      tags: [Voice]
+      summary: Transcribe and apply a voice recording
+      description: Requires permission `tree:create`. Accepts raw audio, transcribes and interprets it in the same request, applies the extracted tree changes, records the transcript, and reports whether the note was understood.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        description: Raw audio bytes. The maximum accepted body size is 10 MB.
+        content:
+          audio/webm:
+            schema:
+              type: string
+              format: binary
+          audio/ogg:
+            schema:
+              type: string
+              format: binary
+          audio/mp4:
+            schema:
+              type: string
+              format: binary
+          audio/m4a:
+            schema:
+              type: string
+              format: binary
+          audio/mpeg:
+            schema:
+              type: string
+              format: binary
+          audio/wav:
+            schema:
+              type: string
+              format: binary
+          audio/aac:
+            schema:
+              type: string
+              format: binary
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: Transcription result; `understood` is false when no change could be applied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranscriptionResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          description: Audio body exceeds 10 MB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
 # ===========================================================================
 # Components
 # ===========================================================================
@@ -2615,6 +2695,31 @@ components:
           type: string
         url:
           type: [string, "null"]
+
+    TranscriptionResult:
+      type: object
+      required: [id, understood, text, applied]
+      properties:
+        id:
+          type: string
+          description: Recording identifier
+        understood:
+          type: boolean
+          description: True when at least one change was applied
+        text:
+          type: string
+          description: Transcript of the recording
+        applied:
+          type: array
+          description: Field names that were applied
+          items:
+            type: string
+            enum: [height, circumference, diameter, species, state, comment, observation]
+        warnings:
+          type: array
+          description: User-safe notes about skipped or adjusted changes
+          items:
+            type: string
 
     # -----------------------------------------------------------------------
     # Trees

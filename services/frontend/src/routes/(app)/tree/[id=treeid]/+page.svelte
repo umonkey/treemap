@@ -9,8 +9,10 @@
 	import SearchIcon from '$lib/icons/SearchIcon.svelte';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
+	import { hasPermission } from '$lib/stores/authStore';
 	import DetailsTable from './components/DetailsTable.svelte';
 	import Properties from './components/Properties.svelte';
+	import VoiceInputButton from './components/VoiceInputButton.svelte';
 	import { TREE_CONTEXT_KEY, type TreeLayoutState } from './layout.svelte.ts';
 	import '$lib/styles/variables.css';
 
@@ -42,6 +44,13 @@
 				<span class="btn-icon"><SearchIcon /></span>
 				<span>{locale.actionOsm()}</span>
 			</a>
+		{/if}
+		{#if $hasPermission('tree:create')}
+			<VoiceInputButton
+				entityType="tree"
+				entityId={tree.id}
+				onApplied={() => layoutState.reload(tree.id)}
+			/>
 		{/if}
 	</div>
 
