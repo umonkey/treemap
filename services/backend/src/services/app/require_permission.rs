@@ -182,3 +182,177 @@ impl Permission for TreeTag {
 const _: () = {
     let _ = TreeRead;
 };
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::api_token::ApiTokenService;
+    use crate::infra::database::Value;
+    use crate::services::{AppState, Context, ContextExt};
+    use actix_web::test::TestRequest;
+    use actix_web::web::Data;
+
+    async fn setup() -> AppState {
+        AppState::new()
+            .await
+            .expect("Error creating app state.")
+            .session()
+            .await
+            .expect("Error creating session state.")
+    }
+
+    async fn seed_instance(state: &AppState, instance_id: u64, domain: &str, is_private: bool) {
+        state
+            .database()
+            .execute_sql(
+                "INSERT INTO instances (id, domain, name, description, email, enabled, is_private) VALUES (?, ?, ?, ?, ?, 1, ?)",
+                &[
+                    Value::from(instance_id as i64),
+                    Value::from(domain.to_string()),
+                    Value::from(format!("Instance {instance_id}")),
+                    Value::from("Test instance".to_string()),
+                    Value::from("admin@example.com".to_string()),
+                    Value::from(if is_private { 1 } else { 0 }),
+                ],
+            )
+            .await
+            .expect("Error inserting instance.");
+    }
+
+    async fn seed_user_with_role(
+        state: &AppState,
+        instance_id: u64,
+        user_id: u64,
+        email: &str,
+        role_id: &str,
+    ) -> String {
+        state
+            .database()
+            .execute_sql(
+                "INSERT OR IGNORE INTO roles (id) VALUES (?)",
+                &[Value::from(role_id.to_string())],
+            )
+            .await
+            .expect("Error inserting role.");
+
+        state
+            .database()
+            .execute_sql(
+                "INSERT INTO users (id, instance_id, email, name, picture) VALUES (?, ?, ?, ?, ?)",
+                &[
+                    Value::from(user_id as i64),
+                    Value::from(instance_id as i64),
+                    Value::from(email.to_string()),
+                    Value::from("Test User".to_string()),
+                    Value::from(String::new()),
+                ],
+            )
+            .await
+            .expect("Error inserting user.");
+
+        state
+            .database()
+            .execute_sql(
+                "INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)",
+                &[
+                    Value::from(user_id as i64),
+                    Value::from(role_id.to_string()),
+                ],
+            )
+            .await
+            .expect("Error assigning role.");
+
+        let tokens = state
+            .build::<ApiTokenService>()
+            .expect("Error creating ApiTokenService.");
+
+        let (plaintext, _token) = tokens
+            .create(user_id, "test")
+            .await
+            .expect("Error creating API token.");
+
+        plaintext
+    }
+
+    #[tokio::test]
+    async fn test_require_access_public_instance_allows_unauthenticated_viewer() {
+        let state = setup().await;
+        seed_instance(&state, 10, "public.example.com", false).await;
+
+        let req = TestRequest::default()
+            .app_data(Data::new(state))
+            .insert_header(("Host", "public.example.com"))
+            .to_http_request();
+
+        let mut payload = Payload::None;
+
+        let access = RequireAccess::<TreeRead>::from_request(&req, &mut payload)
+            .await
+            .expect("Public instance should allow unauthenticated viewer.");
+
+        assert_eq!(*access, 0);
+    }
+
+    #[tokio::test]
+    async fn test_require_access_private_instance_rejects_unauthenticated() {
+        let state = setup().await;
+        seed_instance(&state, 10, "private.example.com", true).await;
+
+        let req = TestRequest::default()
+            .app_data(Data::new(state))
+            .insert_header(("Host", "private.example.com"))
+            .to_http_request();
+
+        let mut payload = Payload::None;
+
+        let err = RequireAccess::<TreeRead>::from_request(&req, &mut payload)
+            .await
+            .err()
+            .expect("Private instance should reject unauthenticated request.");
+
+        assert!(matches!(err, Error::MissingAuthorizationHeader));
+    }
+
+    #[tokio::test]
+    async fn test_require_access_private_instance_rejects_nobody_role() {
+        let state = setup().await;
+        seed_instance(&state, 10, "private.example.com", true).await;
+        let token = seed_user_with_role(&state, 10, 101, "nobody@example.com", "nobody").await;
+
+        let req = TestRequest::default()
+            .app_data(Data::new(state))
+            .insert_header(("Host", "private.example.com"))
+            .insert_header(("Authorization", format!("Bearer {token}")))
+            .to_http_request();
+
+        let mut payload = Payload::None;
+
+        let err = RequireAccess::<TreeRead>::from_request(&req, &mut payload)
+            .await
+            .err()
+            .expect("User with nobody role should be denied.");
+
+        assert!(matches!(err, Error::AccessDenied));
+    }
+
+    #[tokio::test]
+    async fn test_require_access_private_instance_allows_user_with_tree_read() {
+        let state = setup().await;
+        seed_instance(&state, 10, "private.example.com", true).await;
+        let token = seed_user_with_role(&state, 10, 102, "user@example.com", "user").await;
+
+        let req = TestRequest::default()
+            .app_data(Data::new(state))
+            .insert_header(("Host", "private.example.com"))
+            .insert_header(("Authorization", format!("Bearer {token}")))
+            .to_http_request();
+
+        let mut payload = Payload::None;
+
+        let access = RequireAccess::<TreeRead>::from_request(&req, &mut payload)
+            .await
+            .expect("User with tree:read should be allowed.");
+
+        assert_eq!(*access, 102);
+    }
+}

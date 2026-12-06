@@ -100,7 +100,6 @@ Table users {
   email text [not null]
   name text [not null]
   picture text [not null]
-  role text [not null, default: 'user', note: 'Legacy; RBAC uses user_roles']
   trees_count int [not null, default: 0]
   comments_count int [not null, default: 0]
   files_count int [not null, default: 0]

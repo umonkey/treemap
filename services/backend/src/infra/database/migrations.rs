@@ -64,6 +64,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "011-add-instance-is-private.sql",
         sql: include_str!("../../../dev/migrations/011-add-instance-is-private.sql"),
     },
+    Migration {
+        version: 12,
+        name: "012-drop-users-role.sql",
+        sql: include_str!("../../../dev/migrations/012-drop-users-role.sql"),
+    },
 ];
 
 /// Runs any pending SQLite migrations using `PRAGMA user_version`.
@@ -487,5 +492,59 @@ mod tests {
             .expect("check dropped queue_messages");
 
         assert!(rows.next().await.expect("row").is_none());
+    }
+
+    #[tokio::test]
+    async fn test_migration_012_drops_users_role_column() {
+        let path = SqliteDatabase::get_temporary_path().expect("temporary database path");
+        let db = Builder::new_local(&path).build().await.expect("db");
+        let conn = db.connect().expect("conn");
+
+        apply_migrations(&conn, &MIGRATIONS[..11])
+            .await
+            .expect("apply migrations 1..=11");
+
+        conn.execute(
+            "INSERT INTO users (id, email, name, picture, role)
+             VALUES (42, 'user@example.com', 'Test User', 'https://example.com/pic.png', 'admin');",
+            params_from_iter(std::iter::empty::<Value>()),
+        )
+        .await
+        .expect("insert user before migration 12");
+
+        run_migrations(&conn).await.expect("apply migration 12");
+
+        assert_eq!(
+            read_user_version(&conn).await.expect("migrated version"),
+            MIGRATIONS.len() as u32
+        );
+
+        let mut cols = conn
+            .query(
+                "PRAGMA table_info(users);",
+                params_from_iter(std::iter::empty::<Value>()),
+            )
+            .await
+            .expect("query users columns");
+
+        let mut col_names = Vec::new();
+        while let Some(row) = cols.next().await.expect("row") {
+            col_names.push(row.get::<String>(1).expect("col name"));
+        }
+
+        assert!(
+            !col_names.contains(&"role".to_string()),
+            "column role should have been dropped"
+        );
+
+        let mut rows = conn
+            .query(
+                "SELECT email FROM users WHERE id = 42;",
+                params_from_iter(std::iter::empty::<Value>()),
+            )
+            .await
+            .expect("query preserved user");
+        let row = rows.next().await.expect("row").expect("user row");
+        assert_eq!(row.get::<String>(0).expect("email"), "user@example.com");
     }
 }
