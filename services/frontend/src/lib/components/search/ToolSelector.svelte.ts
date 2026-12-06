@@ -4,17 +4,15 @@ import { locale } from './ToolSelector.lang';
 
 export class ToolSelector {
 	readonly tools = [
-		{ id: 1, label: locale.toolShow(), hint: locale.hintShow() },
-		{ id: 2, label: locale.toolHeight(), hint: locale.hintHeight() },
-		{ id: 3, label: locale.toolDiameter(), hint: locale.hintDiameter() },
-		{ id: 4, label: locale.toolCircumference(), hint: locale.hintCircumference() },
-		{ id: 5, label: locale.toolChecklist(), hint: locale.hintChecklist() },
-		{ id: 6, label: locale.toolCamera(), hint: locale.hintCamera() }
+		{ id: 1, label: locale.toolShow() },
+		{ id: 2, label: locale.toolHeight() },
+		{ id: 3, label: locale.toolDiameter() },
+		{ id: 4, label: locale.toolCircumference() },
+		{ id: 5, label: locale.toolChecklist() },
+		{ id: 6, label: locale.toolCamera() }
 	];
 
 	activeTool = $state<number>(1);
-
-	activeHint = $derived(this.tools.find((tool) => tool.id === this.activeTool)?.hint ?? '');
 
 	public init = () => {
 		const layers = get(mapLayerStore);

@@ -23,14 +23,14 @@
 </script>
 
 <div class="search">
-	<div class="icon"><SearchIcon width="20px" height="20px" /></div>
+	<div class="icon" aria-hidden="true"><SearchIcon width="18px" height="18px" /></div>
 	<!-- svelte-ignore a11y_autofocus -->
 	<input
 		type="search"
 		data-testid="search-input"
 		placeholder={locale.searchPrompt()}
 		autofocus
-		value
+		{value}
 		oninput={handleInput}
 		onkeydown={handleKeyDown}
 	/>
@@ -38,38 +38,37 @@
 
 <style>
 	div.search {
-		background-color: var(--color-surface-1);
 		display: flex;
 		flex-direction: row;
-		height: 40px;
-		border-radius: var(--radius-lg);
+		align-items: center;
+		width: 100%;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+		background-color: var(--input-bg);
+		box-sizing: border-box;
+
+		&:focus-within {
+			border-color: var(--color-border-focus);
+		}
 	}
 
 	.icon {
-		height: 40px;
-		width: 40px;
-		align-content: center;
-		text-align: center;
-		color: var(--color-text-muted);
-		padding-top: var(--space-xs);
-		box-sizing: border-box;
-
-		flex-basis: 40px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
 		flex-shrink: 0;
-		flex-grow: 0;
+		padding-left: var(--space-sm);
+		color: var(--color-text-muted);
 	}
 
 	input {
-		flex-grow: 1;
-
-		background-color: transparent;
+		flex: 1;
+		min-width: 0;
+		padding: var(--space-sm);
 		border: none;
+		background-color: transparent;
 		color: var(--color-text);
-		height: 40px;
-		line-height: 40px;
-
-		&:focus {
-			outline: none;
-		}
+		line-height: 1.25em;
+		outline: none;
 	}
 </style>

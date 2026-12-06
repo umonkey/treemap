@@ -697,7 +697,7 @@ describe('Search Results Page', () => {
 			expect(get(mapMode)).toBeUndefined();
 		});
 
-		test('initial search with unset bounds calculates result bounds and emits mapBus.fit', async () => {
+		test('initial search with unset bounds does not emit mapBus.fit', async () => {
 			const logic = new SearchResultsSidebarLogic();
 			mockedSearchTrees.mockResolvedValueOnce({
 				status: 200,
@@ -713,10 +713,7 @@ describe('Search Results Page', () => {
 			await logic.reload('oak');
 
 			expect(mockedSearchTrees).toHaveBeenCalledWith('oak', 15, undefined);
-			expect(mockedMapBusEmit).toHaveBeenCalledWith('fit', {
-				start: { lat: 40.1, lng: 44.5 },
-				end: { lat: 40.2, lng: 44.6 }
-			});
+			expect(mockedMapBusEmit).not.toHaveBeenCalledWith('fit', expect.anything());
 		});
 
 		test('receiving mapBus bounds updates logic.bounds and reloads search trees with those bounds', async () => {

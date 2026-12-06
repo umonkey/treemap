@@ -1,4 +1,9 @@
-export class StateInputLogic {
+export interface DropdownOption {
+	id: string;
+	label: string;
+}
+
+export class DropdownInputLogic {
 	open = $state(false);
 
 	toggle = () => {
