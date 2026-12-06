@@ -106,4 +106,76 @@ describe('SpeciesInput', async () => {
 		await rerender({ value: 'Ulmus' });
 		expect(input.value).toBe('Ulmus');
 	});
+
+	test('recent species hidden by default and toggled by clock button', async () => {
+		const user = userEvent.setup();
+		let value = '';
+
+		render(SpeciesInput, {
+			value,
+			onChange: (v: string) => {
+				value = v;
+			}
+		});
+
+		expect(screen.queryByRole('listbox')).toBeNull();
+
+		const clockButton = await screen.findByRole('button', { name: /recent species/i });
+		const input = screen.getByRole('textbox') as HTMLInputElement;
+		expect(input.readOnly).toBe(false);
+
+		await user.click(clockButton);
+
+		expect(input.readOnly).toBe(true);
+		const listbox = screen.getByRole('listbox', { name: /recent species/i });
+		const options = within(listbox).getAllByRole('option');
+		expect(options.map((o) => o.textContent?.trim())).toStrictEqual(['Ulmus', 'Elm', 'unknown']);
+
+		await user.click(options[1]);
+
+		expect(value).toBe('Elm');
+		expect(input.value).toBe('Elm');
+		expect(input.readOnly).toBe(false);
+		expect(screen.queryByRole('listbox')).toBeNull();
+	});
+
+	test('recent species closes on click outside and escape', async () => {
+		const user = userEvent.setup();
+
+		render(SpeciesInput, {
+			value: '',
+			onChange: () => {}
+		});
+
+		const clockButton = await screen.findByRole('button', { name: /recent species/i });
+		const input = screen.getByRole('textbox') as HTMLInputElement;
+
+		// Close on click outside
+		await user.click(clockButton);
+		expect(screen.getByRole('listbox')).toBeTruthy();
+		expect(input.readOnly).toBe(true);
+
+		await user.click(document.body);
+		expect(screen.queryByRole('listbox')).toBeNull();
+		expect(input.readOnly).toBe(false);
+
+		// Close on Escape
+		await user.click(clockButton);
+		expect(screen.getByRole('listbox')).toBeTruthy();
+		expect(input.readOnly).toBe(true);
+
+		await user.keyboard('{Escape}');
+		expect(screen.queryByRole('listbox')).toBeNull();
+		expect(input.readOnly).toBe(false);
+	});
+
+	test('clock button hidden when nosuggestions is true', () => {
+		render(SpeciesInput, {
+			value: '',
+			nosuggestions: true,
+			onChange: () => {}
+		});
+
+		expect(screen.queryByRole('button', { name: /recent species/i })).toBeNull();
+	});
 });
