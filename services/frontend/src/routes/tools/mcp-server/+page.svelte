@@ -1,7 +1,10 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { locale as appLocale } from '$lib/locale';
 	import PageHeader from '$lib/ui/header/PageHeader.svelte';
 	import { locale } from './lang';
+
+	const endpointUrl = $derived(`https://api.treemaps.app/mcp/${page.url.host}`);
 </script>
 
 <svelte:head>
@@ -16,7 +19,7 @@
 	<p>{locale.coverage()}</p>
 
 	<h2>{locale.endpoint()}</h2>
-	<pre><code>https://api.treemaps.app/mcp</code></pre>
+	<pre><code>{endpointUrl}</code></pre>
 
 	<p>
 		<a

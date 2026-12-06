@@ -1,4 +1,4 @@
-use crate::domain::alert::AlertRepository;
+use crate::domain::alert::{Alert, AlertRepository};
 use crate::domain::alert_photo::AlertPhotoRepository;
 use crate::domain::tree::TreeRepository;
 use crate::infra::database::{Database, Value as DbValue};
@@ -36,7 +36,7 @@ SELECT
         ELSE 0.0
     END) AS incomplete_ratio
 FROM trees
-WHERE address <> '' AND address IS NOT NULL
+WHERE instance_id = ? AND address <> '' AND address IS NOT NULL
 GROUP BY address_normalized
 "#;
 
@@ -190,6 +190,7 @@ impl McpService {
         &self,
         request: JsonRpcRequest,
         era: McpEra,
+        instance_id: u64,
     ) -> Option<JsonRpcResponse> {
         debug!(
             "MCP incoming method: {}, era: {:?}, params: {:?}",
@@ -228,7 +229,10 @@ impl McpService {
                 JsonRpcResponse::success(id, discover_result())
             }
             "tools/list" => self.handle_tools_list(id, era),
-            "tools/call" => self.handle_tools_call(id, request.params, era).await,
+            "tools/call" => {
+                self.handle_tools_call(id, request.params, era, instance_id)
+                    .await
+            }
             _ => JsonRpcResponse::error(id, METHOD_NOT_FOUND, "Method not found"),
         };
 
@@ -268,6 +272,7 @@ impl McpService {
         id: JsonValue,
         params: Option<JsonValue>,
         era: McpEra,
+        instance_id: u64,
     ) -> JsonRpcResponse {
         let params = match params {
             Some(p) => p,
@@ -278,12 +283,12 @@ impl McpService {
         let arguments = params.get("arguments").cloned().unwrap_or(json!({}));
 
         let tool_result = match tool_name {
-            Some("list_tallest") => self.handle_list_tallest(arguments).await,
-            Some("list_widest") => self.handle_list_widest(arguments).await,
-            Some("list_streets") => self.handle_list_streets(arguments).await,
-            Some("get_street_stats") => self.handle_get_street_stats(arguments).await,
-            Some("list_alerts") => self.handle_list_alerts(arguments).await,
-            Some("get_alert") => self.handle_get_alert(arguments).await,
+            Some("list_tallest") => self.handle_list_tallest(arguments, instance_id).await,
+            Some("list_widest") => self.handle_list_widest(arguments, instance_id).await,
+            Some("list_streets") => self.handle_list_streets(arguments, instance_id).await,
+            Some("get_street_stats") => self.handle_get_street_stats(arguments, instance_id).await,
+            Some("list_alerts") => self.handle_list_alerts(arguments, instance_id).await,
+            Some("get_alert") => self.handle_get_alert(arguments, instance_id).await,
             Some("get_address") => self.handle_get_address(arguments).await,
             _ => {
                 return JsonRpcResponse::error(id, METHOD_NOT_FOUND, "Tool not found");
@@ -293,10 +298,14 @@ impl McpService {
         JsonRpcResponse::success(id, call_tool_result_value(era, &tool_result))
     }
 
-    async fn handle_list_tallest(&self, args: JsonValue) -> CallToolResult {
+    async fn handle_list_tallest(&self, args: JsonValue, instance_id: u64) -> CallToolResult {
         let limit = args.get("limit").and_then(|v| v.as_u64()).unwrap_or(10);
 
-        match self.repo.get_top_height(limit).await {
+        match self
+            .repo
+            .get_top_height_by_instance(instance_id, limit)
+            .await
+        {
             Ok(trees) => {
                 let mcp_trees: Vec<McpTree> = trees.into_iter().map(McpTree::from).collect();
                 CallToolResult::success(vec![McpContent::text(
@@ -307,10 +316,14 @@ impl McpService {
         }
     }
 
-    async fn handle_list_widest(&self, args: JsonValue) -> CallToolResult {
+    async fn handle_list_widest(&self, args: JsonValue, instance_id: u64) -> CallToolResult {
         let limit = args.get("limit").and_then(|v| v.as_u64()).unwrap_or(10);
 
-        match self.repo.get_top_diameter(limit).await {
+        match self
+            .repo
+            .get_top_diameter_by_instance(instance_id, limit)
+            .await
+        {
             Ok(trees) => {
                 let mcp_trees: Vec<McpTree> = trees.into_iter().map(McpTree::from).collect();
                 CallToolResult::success(vec![McpContent::text(
@@ -321,7 +334,7 @@ impl McpService {
         }
     }
 
-    async fn handle_list_streets(&self, args: JsonValue) -> CallToolResult {
+    async fn handle_list_streets(&self, args: JsonValue, instance_id: u64) -> CallToolResult {
         let limit = args.get("limit").and_then(|v| v.as_u64()).unwrap_or(10);
         let sort = args.get("sort").and_then(|v| v.as_str()).unwrap_or("count");
 
@@ -332,7 +345,10 @@ impl McpService {
         };
 
         let sql = format!("{} {} LIMIT ?", STREETS_QUERY, sort_clause);
-        let params = vec![DbValue::from(limit as i64)];
+        let params = vec![
+            DbValue::from(instance_id as i64),
+            DbValue::from(limit as i64),
+        ];
 
         match self.db.fetch_sql(&sql, &params).await {
             Ok(rows) => {
@@ -356,7 +372,7 @@ impl McpService {
         }
     }
 
-    async fn handle_get_street_stats(&self, args: JsonValue) -> CallToolResult {
+    async fn handle_get_street_stats(&self, args: JsonValue, instance_id: u64) -> CallToolResult {
         let street = match args.get("street").and_then(|v| v.as_str()) {
             Some(s) => s.to_lowercase(),
             None => return CallToolResult::error_text("Missing 'street' argument".to_string()),
@@ -376,7 +392,7 @@ impl McpService {
                 SUM(CASE WHEN observations_updated_at < ? THEN 1 ELSE 0 END) AS without_observations_count,
                 SUM(CASE WHEN images_updated_at < ? THEN 1 ELSE 0 END) AS without_photos_count
             FROM trees
-            WHERE LOWER(address) = ?
+            WHERE instance_id = ? AND LOWER(address) = ?
         "#;
 
         let params = vec![
@@ -385,6 +401,7 @@ impl McpService {
             DbValue::from(cutoff as i64),
             DbValue::from(cutoff as i64),
             DbValue::from(cutoff as i64),
+            DbValue::from(instance_id as i64),
             DbValue::from(street),
         ];
 
@@ -423,7 +440,7 @@ impl McpService {
         }
     }
 
-    async fn handle_list_alerts(&self, args: JsonValue) -> CallToolResult {
+    async fn handle_list_alerts(&self, args: JsonValue, instance_id: u64) -> CallToolResult {
         let since_id = args.get("since_id").and_then(|v| v.as_u64());
 
         let status = match args.get("status") {
@@ -442,13 +459,40 @@ impl McpService {
 
         let order = args.get("order").and_then(|v| v.as_str()).unwrap_or("asc");
 
-        let order_asc = order != "desc";
+        let order_str = if order == "desc" { "DESC" } else { "ASC" };
 
-        match self
-            .alert_repo
-            .get_filtered(since_id, status, limit, order_asc)
-            .await
-        {
+        let sql = format!(
+            "SELECT * FROM `chatbot_alerts` WHERE instance_id = ? AND (? IS NULL OR id > ?) AND (? IS NULL OR status = ?) ORDER BY id {} LIMIT ?",
+            order_str
+        );
+
+        let params = vec![
+            DbValue::from(instance_id as i64),
+            match since_id {
+                Some(id) => DbValue::from(id as i64),
+                None => DbValue::Null,
+            },
+            match since_id {
+                Some(id) => DbValue::from(id as i64),
+                None => DbValue::Null,
+            },
+            match status {
+                Some(s) => DbValue::from(s.to_string()),
+                None => DbValue::Null,
+            },
+            match status {
+                Some(s) => DbValue::from(s.to_string()),
+                None => DbValue::Null,
+            },
+            DbValue::from(limit as i64),
+        ];
+
+        let alerts_result: Result<Vec<Alert>> = match self.db.fetch_sql(&sql, &params).await {
+            Ok(rows) => rows.iter().map(Alert::from_attributes).collect(),
+            Err(e) => Err(e),
+        };
+
+        match alerts_result {
             Ok(alerts) => {
                 let alert_ids: Vec<u64> = alerts.iter().map(|a| a.id).collect();
 
@@ -496,7 +540,7 @@ impl McpService {
         }
     }
 
-    async fn handle_get_alert(&self, args: JsonValue) -> CallToolResult {
+    async fn handle_get_alert(&self, args: JsonValue, instance_id: u64) -> CallToolResult {
         let id = match args.get("id").and_then(|v| v.as_u64()) {
             Some(i) => i,
             None => {
@@ -505,7 +549,7 @@ impl McpService {
         };
 
         match self.alert_repo.get(id).await {
-            Ok(Some(alert)) => {
+            Ok(Some(alert)) if alert.instance_id == instance_id => {
                 let raw_photos: Vec<String> = self
                     .photo_repo
                     .get_by_alert(alert.id)
@@ -542,7 +586,7 @@ impl McpService {
                     serde_json::to_string_pretty(&mcp_alert).unwrap_or_else(|_| "{}".to_string()),
                 )])
             }
-            Ok(None) => CallToolResult::error_text("Alert not found".to_string()),
+            Ok(Some(_)) | Ok(None) => CallToolResult::error_text("Alert not found".to_string()),
             Err(e) => CallToolResult::error_text(format!("Database error: {}", e)),
         }
     }
@@ -621,6 +665,7 @@ impl Injectable for McpService {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::services::{AppState, ContextExt};
 
     #[test]
     fn exposes_all_seven_tools() {
@@ -640,5 +685,139 @@ mod tests {
                 "get_address",
             ]
         );
+    }
+
+    async fn setup_isolated_mcp() -> (AppState, McpService) {
+        let state = AppState::new()
+            .await
+            .expect("Error creating app state.")
+            .session()
+            .await
+            .expect("Error creating session.");
+
+        let db = state.database();
+
+        db.execute_sql(
+            "INSERT INTO trees (id, instance_id, lat, lon, species, address, height, diameter, state, added_at, updated_at, updated_by, added_by)
+             VALUES (101, 1, 40.1, 44.1, 'Oak', 'Alpha St', 25.0, 12.0, 'alive', 1, 1, 1, 1)",
+            &[],
+        )
+        .await
+        .expect("Error inserting tree 101.");
+
+        db.execute_sql(
+            "INSERT INTO trees (id, instance_id, lat, lon, species, address, height, diameter, state, added_at, updated_at, updated_by, added_by)
+             VALUES (201, 2, 41.1, 45.1, 'Pine', 'Beta St', 50.0, 30.0, 'alive', 1, 1, 1, 1)",
+            &[],
+        )
+        .await
+        .expect("Error inserting tree 201.");
+
+        db.execute_sql(
+            "INSERT INTO chatbot_alerts (id, instance_id, created_at, created_by, lat, lon, description, status)
+             VALUES (11, 1, 100, 1, 40.1, 44.1, 'Alert in instance 1', 'new')",
+            &[],
+        )
+        .await
+        .expect("Error inserting alert 11.");
+
+        db.execute_sql(
+            "INSERT INTO chatbot_alerts (id, instance_id, created_at, created_by, lat, lon, description, status)
+             VALUES (22, 2, 100, 1, 41.1, 45.1, 'Alert in instance 2', 'new')",
+            &[],
+        )
+        .await
+        .expect("Error inserting alert 22.");
+
+        let service = state
+            .build::<McpService>()
+            .expect("Error building McpService.");
+
+        (state, service)
+    }
+
+    async fn call_tool(
+        service: &McpService,
+        instance_id: u64,
+        name: &str,
+        arguments: JsonValue,
+    ) -> JsonValue {
+        let req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: Some(json!(1)),
+            method: "tools/call".to_string(),
+            params: Some(json!({
+                "name": name,
+                "arguments": arguments,
+            })),
+        };
+
+        let resp = service
+            .handle_message(req, McpEra::Legacy, instance_id)
+            .await
+            .expect("Expected JSON-RPC response");
+
+        resp.result.expect("Expected JSON-RPC result")
+    }
+
+    #[tokio::test]
+    async fn scopes_trees_streets_and_alerts_by_instance() {
+        let (_state, service) = setup_isolated_mcp().await;
+
+        let tallest = call_tool(&service, 1, "list_tallest", json!({ "limit": 10 })).await;
+        let text = tallest["content"][0]["text"]
+            .as_str()
+            .expect("Expected text");
+        assert!(text.contains("Oak"));
+        assert!(!text.contains("Pine"));
+
+        let widest = call_tool(&service, 1, "list_widest", json!({ "limit": 10 })).await;
+        let text = widest["content"][0]["text"]
+            .as_str()
+            .expect("Expected text");
+        assert!(text.contains("Oak"));
+        assert!(!text.contains("Pine"));
+
+        let streets = call_tool(&service, 1, "list_streets", json!({ "limit": 10 })).await;
+        let text = streets["content"][0]["text"]
+            .as_str()
+            .expect("Expected text");
+        assert!(text.contains("alpha st"));
+        assert!(!text.contains("beta st"));
+
+        let beta_stats = call_tool(
+            &service,
+            1,
+            "get_street_stats",
+            json!({ "street": "Beta St" }),
+        )
+        .await;
+        assert_eq!(beta_stats["isError"], json!(true));
+
+        let alpha_stats = call_tool(
+            &service,
+            1,
+            "get_street_stats",
+            json!({ "street": "Alpha St" }),
+        )
+        .await;
+        assert_ne!(alpha_stats["isError"], json!(true));
+
+        let alerts = call_tool(&service, 1, "list_alerts", json!({})).await;
+        let text = alerts["content"][0]["text"]
+            .as_str()
+            .expect("Expected text");
+        assert!(text.contains("Alert in instance 1"));
+        assert!(!text.contains("Alert in instance 2"));
+
+        let other_alert = call_tool(&service, 1, "get_alert", json!({ "id": 22 })).await;
+        assert_eq!(other_alert["isError"], json!(true));
+
+        let own_alert = call_tool(&service, 1, "get_alert", json!({ "id": 11 })).await;
+        assert_ne!(own_alert["isError"], json!(true));
+        let text = own_alert["content"][0]["text"]
+            .as_str()
+            .expect("Expected text");
+        assert!(text.contains("Alert in instance 1"));
     }
 }

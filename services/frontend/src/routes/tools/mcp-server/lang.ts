@@ -16,7 +16,7 @@ class English implements StringList {
 	intro = () =>
 		'This application runs a remote Model Context Protocol (MCP) server that lets AI agents, such as Gemini, query the tree database directly.';
 	readOnly = () =>
-		'The server is read-only: no authentication is required and no update operations are implemented, so agents can read data but never change it.';
+		'The server is read-only: authentication is required (via OAuth 2.1 login or an API token) and no update operations are implemented, so agents can read data but never change it.';
 	coverage = () =>
 		'Tool coverage is basic but useful — agents can find the tallest and widest trees, street statistics, citizen alerts, and addresses.';
 	endpoint = () => 'Endpoint';
@@ -29,7 +29,7 @@ class Russian extends English {
 	intro = () =>
 		'Приложение предоставляет удалённый сервер Model Context Protocol (MCP), который позволяет ИИ-агентам, например Gemini, напрямую обращаться к базе данных деревьев.';
 	readOnly = () =>
-		'Сервер работает только для чтения: аутентификация не требуется, а операции обновления не реализованы, поэтому агенты могут читать данные, но не изменять их.';
+		'Сервер работает только для чтения: требуется аутентификация (через OAuth 2.1 или API-токен), а операции обновления не реализованы, поэтому агенты могут читать данные, но не изменять их.';
 	coverage = () =>
 		'Набор инструментов базовый, но полезный: агенты могут находить самые высокие и самые широкие деревья, статистику по улицам, обращения жителей и адреса.';
 	endpoint = () => 'Адрес';
@@ -42,7 +42,7 @@ class Armenian extends English {
 	intro = () =>
 		'Հավելվածը տրամադրում է հեռավոր Model Context Protocol (MCP) սերվեր, որը թույլ է տալիս ԱԲ գործակալներին, օրինակ՝ Gemini-ին, ուղղակիորեն հարցումներ կատարել ծառերի տվյալների բազայից։';
 	readOnly = () =>
-		'Սերվերը միայն ընթերցման համար է. նույնականացում չի պահանջվում, իսկ թարմացման գործողություններ չեն իրականացվում, ուստի գործակալները կարող են կարդալ տվյալները, բայց չեն կարող փոփոխել դրանք։';
+		'Սերվերը միայն ընթերցման համար է. պահանջվում է նույնականացում (OAuth 2.1 մուտքի կամ API տոկենի միջոցով), իսկ թարմացման գործողություններ չեն իրականացվում, ուստի գործակալները կարող են կարդալ տվյալները, բայց չեն կարող փոփոխել դրանք։';
 	coverage = () =>
 		'Գործիքների ծածկույթը հիմնական է, բայց օգտակար. գործակալները կարող են գտնել ամենաբարձր և ամենալայն ծառերը, փողոցների վիճակագրությունը, քաղաքացիների ծանուցումները և հասցեները։';
 	endpoint = () => 'Հասցե';
