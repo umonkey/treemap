@@ -46,6 +46,12 @@ pub struct TagImageMessage {
     pub id: u64,
 }
 
+// Update a tree's thumbnail file based on its photos.
+#[derive(Debug, Deserialize, Serialize)]
+pub struct UpdateTreeThumbnailMessage {
+    pub id: u64,
+}
+
 #[allow(dead_code)]
 #[derive(Debug, Serialize)]
 pub enum QueueCommand {
@@ -56,6 +62,7 @@ pub enum QueueCommand {
     UpdatePanoramaStats(UpdatePanoramaStatsMessage),
     DownloadPanoramaLogs(DownloadPanoramaLogsMessage),
     TagImage(TagImageMessage),
+    UpdateTreeThumbnail(UpdateTreeThumbnailMessage),
 }
 
 impl QueueCommand {
@@ -69,6 +76,7 @@ impl QueueCommand {
             QueueCommand::UpdatePanoramaStats(_) => "update_panorama_stats",
             QueueCommand::DownloadPanoramaLogs(_) => "download_panorama_logs",
             QueueCommand::TagImage(_) => "tag_image",
+            QueueCommand::UpdateTreeThumbnail(_) => "update_tree_thumbnail",
         }
     }
 }
@@ -152,6 +160,18 @@ impl TagImageMessage {
     pub fn encode(&self) -> String {
         json!({
             "command": "TagImage",
+            "params": {
+                "id": self.id,
+            },
+        })
+        .to_string()
+    }
+}
+
+impl UpdateTreeThumbnailMessage {
+    pub fn encode(&self) -> String {
+        json!({
+            "command": "UpdateTreeThumbnail",
             "params": {
                 "id": self.id,
             },

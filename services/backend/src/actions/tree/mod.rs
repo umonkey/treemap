@@ -29,6 +29,5 @@ pub fn tree_router(cfg: &mut ServiceConfig) {
         .service(get_updated_trees_action)
         .service(replace_tree_action)
         .service(set_tree_tag_action)
-        .service(update_tree_partial_action)
-        .service(update_tree_thumbnail_action);
+        .service(update_tree_partial_action);
 }

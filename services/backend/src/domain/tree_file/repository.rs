@@ -50,6 +50,14 @@ impl TreeFileRepository {
         records.iter().map(TreeFile::from_attributes).collect()
     }
 
+    pub async fn find_by_file(&self, file_id: u64) -> Result<Vec<TreeFile>> {
+        let query = SelectQuery::new(TABLE).with_condition("file_id", Value::from(file_id as i64));
+
+        let records = self.db.get_records(query).await?;
+
+        records.iter().map(TreeFile::from_attributes).collect()
+    }
+
     /// Move every link of `old_tree_id` to `new_tree_id`.
     ///
     /// The `UNIQUE(tree_id, file_id)` constraint is resolved by ignoring the
@@ -196,5 +204,34 @@ mod tests {
         let target = repo.find_by_tree(11).await.expect("Error finding links.");
         assert_eq!(target.len(), 1);
         assert_eq!(target[0].file_id, 20);
+    }
+
+    #[tokio::test]
+    async fn test_find_by_file() {
+        let repo = setup().await;
+
+        assert!(repo
+            .add(&link(1, 10, 20))
+            .await
+            .expect("Error adding link."));
+        assert!(repo
+            .add(&link(2, 11, 20))
+            .await
+            .expect("Error adding link."));
+        assert!(repo
+            .add(&link(3, 12, 30))
+            .await
+            .expect("Error adding link."));
+
+        let links = repo.find_by_file(20).await.expect("Error finding links.");
+        assert_eq!(links.len(), 2);
+
+        let tree_ids: Vec<u64> = links.iter().map(|item| item.tree_id).collect();
+        assert!(tree_ids.contains(&10));
+        assert!(tree_ids.contains(&11));
+
+        let other = repo.find_by_file(30).await.expect("Error finding links.");
+        assert_eq!(other.len(), 1);
+        assert_eq!(other[0].tree_id, 12);
     }
 }

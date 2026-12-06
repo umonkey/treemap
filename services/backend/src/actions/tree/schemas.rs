@@ -52,11 +52,6 @@ pub struct UpdateTreePartialPayload {
 }
 
 #[derive(Debug, Deserialize)]
-pub struct ThumbnailPayload {
-    pub file: String,
-}
-
-#[derive(Debug, Deserialize)]
 pub struct SetTagPayload {
     pub value: String,
 }

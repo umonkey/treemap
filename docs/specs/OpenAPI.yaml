@@ -628,37 +628,6 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /api/trees/{id}/thumbnail:
-    parameters:
-      - $ref: "#/components/parameters/NumericId"
-    put:
-      tags: [Trees]
-      summary: Set tree thumbnail file
-      description: Requires permission `photo:manage`.
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ThumbnailPayload"
-      responses:
-        "200":
-          description: Updated tree details
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SingleTreeResponse"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
   /api/trees/{id}/replace:
     parameters:
       - $ref: "#/components/parameters/NumericId"
@@ -2975,13 +2944,6 @@ components:
           type: array
           items:
             type: string
-
-    ThumbnailPayload:
-      type: object
-      required: [file]
-      properties:
-        file:
-          type: string
 
     NewTreeDefaultsResponse:
       type: object

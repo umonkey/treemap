@@ -15,14 +15,13 @@ use crate::domain::tree::{
 };
 use crate::domain::tree_file::TreeFileService;
 use crate::services::app::{
-    CurrentInstance, OptionalUserId, PhotoCreate, PhotoManage, RequirePermission, TreeCreate,
-    UserId,
+    CurrentInstance, OptionalUserId, PhotoCreate, RequirePermission, TreeCreate, UserId,
 };
 use crate::services::history_loader::{HistoryList, HistoryLoader};
 use crate::services::tree_loader::SingleTreeResponse;
 use crate::services::tree_loader::{TreeList, TreeLoader};
 use crate::services::Injected;
-use crate::types::{Error, Result};
+use crate::types::Result;
 use actix_web::web::{Json, Path, Query};
 use actix_web::{get, patch, post, put, HttpResponse};
 use log::warn;
@@ -430,29 +429,6 @@ async fn update_tree_partial(
     loader.load_single(&tree).await
 }
 
-#[put("/{id:\\d+}/thumbnail")]
-pub async fn update_tree_thumbnail_action(
-    user_id: RequirePermission<PhotoManage>,
-    instance: CurrentInstance,
-    path: Path<PathInfo>,
-    payload: Json<ThumbnailPayload>,
-    tree_service: Injected<TreeService>,
-    service: Injected<TreeFileService>,
-    loader: Injected<TreeLoader>,
-) -> Result<Json<SingleTreeResponse>> {
-    tree_service
-        .get_tree_for_instance(path.id, instance.id)
-        .await?;
-
-    let file_id = payload.file.parse().map_err(|_| Error::BadImage)?;
-
-    let tree = service.set_thumbnail(path.id, file_id, *user_id).await?;
-
-    let res = loader.load_single(&tree).await?;
-
-    Ok(Json(res))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -461,6 +437,7 @@ mod tests {
     use crate::domain::tree::TreeState;
     use crate::infra::database::Value;
     use crate::services::{AppState, ContextExt};
+    use crate::types::Error;
 
     async fn setup() -> (AppState, TreeService, TreeLoader) {
         let state = AppState::new()

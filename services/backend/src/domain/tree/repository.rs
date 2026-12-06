@@ -635,13 +635,22 @@ impl TreeRepository {
             .await
     }
 
-    /// Set the tree thumbnail and record it in the journal.
-    pub async fn set_thumbnail(&self, tree_id: u64, file_id: u64, user_id: u64) -> Result<()> {
+    /// Set or clear the tree thumbnail and record it in the journal.
+    pub async fn set_thumbnail(
+        &self,
+        tree_id: u64,
+        file_id: Option<u64>,
+        user_id: u64,
+    ) -> Result<()> {
         let old = self.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
+
+        if old.thumbnail_file_id == file_id {
+            return Ok(());
+        }
 
         let query = UpdateQuery::new(TABLE)
             .with_condition("id", Value::from(tree_id as i64))
-            .with_value("thumbnail_file_id", Value::from(file_id as i64))
+            .with_value("thumbnail_file_id", Value::from(file_id))
             .with_value("updated_at", Value::from(get_timestamp() as i64))
             .with_value("updated_by", Value::from(user_id as i64));
 
@@ -654,10 +663,10 @@ impl TreeRepository {
                 Action::Updated,
                 user_id,
                 None,
-                vec![Change::id(
+                vec![Change::new(
                     "thumbnail_file_id",
-                    old.thumbnail_file_id,
-                    file_id,
+                    old.thumbnail_file_id.map(serde_json::Value::from),
+                    file_id.map(serde_json::Value::from),
                 )],
             )
             .await

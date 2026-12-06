@@ -5,11 +5,14 @@ use super::repository::FileRepository;
 use crate::domain::cost::{
     usd_to_micro_usd, CostRepository, COST_ENTITY_FILE, COST_REASON_PHOTO_TAGGING,
 };
+use crate::domain::tree_file::TreeFileRepository;
 use crate::infra::openrouter::OpenRouterClient;
 use crate::infra::queue::Queue;
 use crate::infra::secrets::{get_secret_or, EnvVar};
 use crate::infra::storage::FileBucket;
-use crate::services::queue_consumer::{ProcessFileMessage, TagImageMessage};
+use crate::services::queue_consumer::{
+    ProcessFileMessage, TagImageMessage, UpdateTreeThumbnailMessage,
+};
 use crate::services::{Context, Injectable, ThumbnailerService};
 use crate::types::{Error, Result};
 use crate::utils::{get_timestamp, get_unique_id};
@@ -21,6 +24,7 @@ const LARGE_SIZE: u32 = 2000;
 
 pub struct FileService {
     files: Arc<FileRepository>,
+    tree_files: Arc<TreeFileRepository>,
     costs: Arc<CostRepository>,
     storage: Arc<FileBucket>,
     queue: Arc<Queue>,
@@ -158,6 +162,8 @@ impl FileService {
             .mark_deleted(id, user_id, get_timestamp())
             .await?;
 
+        self.enqueue_thumbnail_updates(id).await?;
+
         info!("File {id} deleted by user {user_id}.");
 
         Ok(())
@@ -190,9 +196,13 @@ impl FileService {
 
                 info!("File {id} processed and ready.");
 
-                if file.kind == FileKind::Photo && self.openrouter.is_configured() {
-                    let message = TagImageMessage { id };
-                    self.queue.push(&message.encode()).await?;
+                if file.kind == FileKind::Photo {
+                    if self.openrouter.is_configured() {
+                        let message = TagImageMessage { id };
+                        self.queue.push(&message.encode()).await?;
+                    } else {
+                        self.enqueue_thumbnail_updates(id).await?;
+                    }
                 }
 
                 Ok(())
@@ -331,6 +341,23 @@ impl FileService {
             classification.model
         );
 
+        self.enqueue_thumbnail_updates(id).await?;
+
+        Ok(())
+    }
+
+    async fn enqueue_thumbnail_updates(&self, file_id: u64) -> Result<()> {
+        let links = self.tree_files.find_by_file(file_id).await?;
+
+        for link in links {
+            if link.is_deleted() {
+                continue;
+            }
+
+            let message = UpdateTreeThumbnailMessage { id: link.tree_id };
+            self.queue.push(&message.encode()).await?;
+        }
+
         Ok(())
     }
 }
@@ -339,6 +366,7 @@ impl Injectable for FileService {
     fn inject(ctx: &dyn Context) -> Result<Self> {
         Ok(Self {
             files: Arc::new(ctx.build::<FileRepository>()?),
+            tree_files: Arc::new(ctx.build::<TreeFileRepository>()?),
             costs: Arc::new(ctx.build::<CostRepository>()?),
             storage: ctx.storage(),
             queue: ctx.queue(),

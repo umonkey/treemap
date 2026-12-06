@@ -22,7 +22,7 @@ File storage is available in the hosted service and in self-hosted deployments.
 
 - Object storage: an S3-compatible bucket for originals and derived images. The local filesystem driver does not support direct browser uploads, so a self-hosted deployment must configure object storage.
 - Public file host: a base address that serves the bucket, normally a CDN in front of it. The platform builds every image link from this address.
-- Accounts and roles: uploading and attaching require a signed-in account. The role must allow the relevant action: the Photos tab is available with `photo:read`, adding tree photos needs `photo:create`, and setting a thumbnail or deleting a photo needs `photo:manage`. The same rule covers submitting a feedback report and managing water sources.
+- Accounts and roles: uploading and attaching require a signed-in account. The role must allow the relevant action: the Photos tab is available with `photo:read`, adding tree photos needs `photo:create`, and deleting a photo needs `photo:manage`. The same rule covers submitting a feedback report and managing water sources.
 - Devices: any browser with a file picker and camera access can upload. The upload uses a direct connection to object storage, so a stable network helps for large photos.
 - Formats: the reliable formats are JPEG, PNG, and WebP. HEIC and HEIF are rejected because the server cannot decode them; some phones produce these by default and must be set to a compatible format.
 

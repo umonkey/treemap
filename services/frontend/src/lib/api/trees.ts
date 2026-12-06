@@ -254,25 +254,6 @@ export async function getLikedTrees({
 	});
 }
 
-export async function changeTreeThumbnail(
-	tree: string,
-	file: string
-): Promise<IResponse<ISingleTree>> {
-	const res = await request<ISingleTree>('PUT', `api/trees/${tree}/thumbnail`, {
-		body: JSON.stringify({ file }),
-		headers: {
-			'Content-Type': 'application/json',
-			...getAuthHeaders()
-		}
-	});
-
-	if (res.status === 200 && res.data) {
-		addTrees([res.data]);
-	}
-
-	return res;
-}
-
 export async function getDuplicates(): Promise<IResponse<DuplicateList>> {
 	return await request<DuplicateList>('GET', 'api/duplicates', {
 		headers: getAuthHeaders()

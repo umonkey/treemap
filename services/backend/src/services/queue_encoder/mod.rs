@@ -132,6 +132,17 @@ impl QueueCommand {
                 Ok(Some(QueueCommand::TagImage(TagImageMessage { id })))
             }
 
+            "UpdateTreeThumbnail" => {
+                let id = params["id"].as_u64().ok_or("missing id").map_err(|e| {
+                    error!("Error extracting tree id: {e}, payload={json}");
+                    Error::Queue
+                })?;
+
+                Ok(Some(QueueCommand::UpdateTreeThumbnail(
+                    UpdateTreeThumbnailMessage { id },
+                )))
+            }
+
             _ => {
                 error!("Could not parse message: {json}");
                 Ok(None)
@@ -259,6 +270,33 @@ mod tests {
     }
 
     #[test]
+    fn test_decode_update_tree_thumbnail() {
+        let json = r#"{"command":"UpdateTreeThumbnail","params":{"id":12345}}"#;
+
+        let command = QueueCommand::decode(json)
+            .expect("Error parsing command.")
+            .expect("No command found.");
+
+        match command {
+            QueueCommand::UpdateTreeThumbnail(message) => {
+                assert_eq!(message.id, 12345);
+            }
+
+            _ => panic!("Expected UpdateTreeThumbnail, got {command:?}"),
+        }
+    }
+
+    #[test]
+    fn test_encode_update_tree_thumbnail() {
+        let message = UpdateTreeThumbnailMessage { id: 12345 };
+
+        assert_eq!(
+            message.encode(),
+            r#"{"command":"UpdateTreeThumbnail","params":{"id":12345}}"#
+        );
+    }
+
+    #[test]
     fn test_every_command_decodes() {
         let messages = [
             (ProcessFileMessage { id: 12345 }.encode(), "process_file"),
@@ -295,6 +333,10 @@ mod tests {
                 "download_panorama_logs",
             ),
             (TagImageMessage { id: 12345 }.encode(), "tag_image"),
+            (
+                UpdateTreeThumbnailMessage { id: 12345 }.encode(),
+                "update_tree_thumbnail",
+            ),
         ];
 
         for (json, expected_name) in messages {
@@ -332,6 +374,7 @@ mod tests {
             }
             .encode(),
             TagImageMessage { id: 1 }.encode(),
+            UpdateTreeThumbnailMessage { id: 1 }.encode(),
         ];
 
         let mut distinct = std::collections::HashSet::new();
