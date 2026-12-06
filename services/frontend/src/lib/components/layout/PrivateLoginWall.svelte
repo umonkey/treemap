@@ -35,10 +35,7 @@
 	.card {
 		max-width: 440px;
 		width: 100%;
-		padding: calc(3 * var(--gap));
-		border-radius: 12px;
-		border: 1px solid var(--sep-color);
-		background-color: var(--color-background, inherit);
+		padding: calc(2 * var(--gap));
 		text-align: center;
 		display: flex;
 		flex-direction: column;
