@@ -46,7 +46,6 @@
 
 <NumberInput
 	label={locale.canopyLabel()}
-	help="https://github.com/KanachYerevan/kb/wiki/Measuring-tree-crown"
 	placeholder="0.0"
 	{autofocus}
 	value={currentValue}
