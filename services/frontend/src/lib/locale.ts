@@ -642,6 +642,10 @@ class EnglishLocale {
 		return `Distance: ${value}`;
 	}
 
+	public moveHint(): string {
+		return 'Point to where you think the tree should really be.';
+	}
+
 	public contextHeight(): string {
 		return 'Update height';
 	}
@@ -779,7 +783,7 @@ class EnglishLocale {
 	}
 
 	public replaceHint(): string {
-		return 'You are about to replace a tree with a new one. The old tree will be marked as gone, the new one will be added at the exact location. The trees will be linekd to track planting history.';
+		return 'The old tree will be marked as gone, the new one will be added at the exact location. The trees will be linked to track planting history.';
 	}
 
 	public photosAdded(): string {
@@ -1687,8 +1691,12 @@ class RussianLocale extends EnglishLocale {
 		return `Расстояние: ${value}`;
 	}
 
+	public override moveHint(): string {
+		return 'Укажите, где, по вашему мнению, должно находиться дерево.';
+	}
+
 	public replaceHint(): string {
-		return 'Вы собираетесь заменить дерево на новое. Старое дерево будет помечено как удалённое, новое будет добавлено в том же месте. Деревья будут связаны, чтобы отслеживать историю посадки.';
+		return 'Старое дерево будет помечено как удалённое, новое будет добавлено в том же месте. Деревья будут связаны, чтобы отслеживать историю посадки.';
 	}
 
 	public photosAdded(): string {

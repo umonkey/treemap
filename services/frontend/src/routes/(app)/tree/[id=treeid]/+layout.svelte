@@ -42,8 +42,7 @@
 		};
 	});
 
-	// The sidebar is wide on non-tab sub-pages (edit, replace),
-	// and narrow on all tree tabs and inline editors.
+	// The sidebar is narrow on all tree tabs and sub-pages.
 	const narrowPaths = $derived([
 		routes.treeDetails(id),
 		routes.treePhotos(id),
@@ -57,7 +56,8 @@
 		routes.treeDiameter(id),
 		routes.treeHeight(id),
 		routes.treeEditSpecies(id),
-		routes.treeEdit(id)
+		routes.treeEdit(id),
+		routes.treeReplace(id)
 	]);
 
 	$effect(() => {

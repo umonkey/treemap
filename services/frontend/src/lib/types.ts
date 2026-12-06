@@ -253,9 +253,9 @@ export interface IAddTreesRequest {
 export interface IReplaceTreeRequest {
 	species: string;
 	notes: string | null;
-	height: number | null;
-	circumference: number | null;
-	diameter: number | null;
+	height?: number | null;
+	circumference?: number | null;
+	diameter?: number | null;
 	year: number | null;
 	state: string | null;
 	files: string[];

@@ -17,9 +17,6 @@ export const editor = (tree_id: string) => {
 	const tree = writable<ITree | undefined>(undefined);
 
 	const species = writable<string>('');
-	const height = writable<number | null>(0);
-	const diameter = writable<number | null>(0);
-	const circumference = writable<number | null>(0);
 	const currentState = writable<string>('alive');
 	const year = writable<number | null>(new Date().getFullYear());
 	const notes = writable<string | null>('');
@@ -53,16 +50,13 @@ export const editor = (tree_id: string) => {
 		busy.set(true);
 		saveError.set(undefined);
 
-		const req = {
+		const req: IReplaceTreeRequest = {
 			species: get(species),
-			height: get(height),
-			circumference: get(circumference),
-			diameter: get(diameter),
 			state: get(currentState),
 			year: get(year),
 			notes: get(notes),
 			files: []
-		} as IReplaceTreeRequest;
+		};
 
 		await replaceTree(tree_id, req)
 			.then((res) => {
@@ -94,9 +88,6 @@ export const editor = (tree_id: string) => {
 		loadError,
 		saveError,
 		species,
-		height,
-		diameter,
-		circumference,
 		currentState,
 		year,
 		notes,
