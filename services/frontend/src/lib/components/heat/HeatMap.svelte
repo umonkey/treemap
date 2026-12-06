@@ -96,23 +96,23 @@
 		}
 
 		.grade0 {
-			background-color: light-dark(#eff2f5, #2a313c);
+			background-color: var(--color-surface-2);
 		}
 
 		.grade1 {
-			background-color: light-dark(#aceebb, #1b4721);
+			background-color: light-dark(var(--green-2), var(--green-11));
 		}
 
 		.grade2 {
-			background-color: light-dark(#4ac26b, #2b6a30);
+			background-color: light-dark(var(--green-4), var(--green-9));
 		}
 
 		.grade3 {
-			background-color: light-dark(#2da44e, #46954a);
+			background-color: light-dark(var(--green-6), var(--green-7));
 		}
 
 		.grade4 {
-			background-color: light-dark(#116329, #6bc46d);
+			background-color: light-dark(var(--green-8), var(--green-5));
 		}
 	}
 </style>

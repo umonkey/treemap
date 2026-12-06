@@ -70,7 +70,7 @@
 		font-size: 12px;
 		z-index: 1;
 		cursor: default;
-		background-color: rgba(0, 0, 0, 0.75);
+		background-color: var(--color-scrim-strong);
 		color: var(--color-primary-fg);
 		border-radius: 0;
 		display: flex;
@@ -79,7 +79,7 @@
 		border: none;
 
 		&:hover {
-			background-color: #000;
+			background-color: var(--color-media-bg);
 		}
 	}
 

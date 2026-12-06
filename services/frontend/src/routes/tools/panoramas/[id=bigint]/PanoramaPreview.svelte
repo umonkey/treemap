@@ -116,11 +116,11 @@
 		left: 10px;
 		display: flex;
 		flex-direction: column;
-		background-color: white;
-		color: black;
+		background-color: var(--color-surface-1);
+		color: var(--color-text);
 		border-radius: var(--radius-sm);
 		overflow: hidden;
-		box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
+		box-shadow: var(--shadow-sm);
 		z-index: 1;
 	}
 
@@ -137,7 +137,7 @@
 		padding: 0;
 
 		&:hover {
-			background-color: rgba(0, 0, 0, 0.05);
+			background-color: var(--color-surface-2);
 		}
 
 		:global(svg) {

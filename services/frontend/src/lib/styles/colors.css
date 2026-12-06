@@ -26,6 +26,13 @@
 	--color-success: light-dark(var(--green-7), var(--green-5));
 	--color-link: light-dark(var(--green-8), var(--green-4));
 
+	/* Semantic scrim & media */
+	--color-scrim-light: rgb(0 0 0 / 20%);
+	--color-scrim: rgb(0 0 0 / 50%);
+	--color-scrim-strong: rgb(0 0 0 / 75%);
+	--color-scrim-viewer: rgb(0 0 0 / 90%);
+	--color-media-bg: #000;
+
 	/* Legacy color aliases (kept for unmigrated routes) */
 	--background-color: var(--color-bg);
 	--text-color: var(--color-text);

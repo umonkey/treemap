@@ -92,7 +92,7 @@
 		bottom: 0;
 		left: 0;
 		right: 0;
-		background: rgba(0, 0, 0, 0.5);
+		background: var(--color-scrim);
 		color: var(--color-primary-fg);
 		padding: var(--space-xs) var(--space-sm);
 		font-size: 0.8rem;
@@ -108,7 +108,7 @@
 		right: 0;
 		width: 30px;
 		height: 30px;
-		background: rgba(0, 0, 0, 0.7);
+		background: var(--color-scrim-strong);
 		border: none;
 		border-radius: 0 0 0 var(--radius-md);
 		color: var(--color-primary-fg);
@@ -125,7 +125,7 @@
 		}
 
 		&:hover {
-			background: rgba(0, 0, 0, 0.6);
+			background: var(--color-scrim);
 		}
 	}
 </style>

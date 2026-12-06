@@ -267,7 +267,7 @@
 			left: 0;
 			width: 100vw;
 			height: 100dvh;
-			background-color: rgba(0, 0, 0, 0.5);
+			background-color: var(--color-scrim);
 			backdrop-filter: blur(2px);
 
 			&.visible {

@@ -44,12 +44,12 @@
 
 <style>
 	.distance-label {
-		background: white;
-		color: black;
+		background: var(--color-surface-1);
+		color: var(--color-text);
 		padding: 2px 6px;
 		border-radius: 4px;
 		font-size: 12px;
-		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+		box-shadow: var(--shadow-sm);
 		pointer-events: none;
 		white-space: nowrap;
 	}

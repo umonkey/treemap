@@ -144,7 +144,7 @@
 		&:fullscreen {
 			width: 100vw;
 			height: 100vh;
-			background-color: #000;
+			background-color: var(--color-media-bg);
 		}
 	}
 
@@ -227,7 +227,7 @@
 		height: 50px;
 		pointer-events: none;
 		color: var(--color-primary-fg);
-		filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.5));
+		filter: drop-shadow(0 0 2px var(--color-scrim));
 
 		:global(svg) {
 			width: 100%;
@@ -244,12 +244,12 @@
 		width: 100%;
 		height: 100%;
 		min-height: 200px;
-		background-color: #000;
+		background-color: var(--color-media-bg);
 		overflow: hidden;
 	}
 
 	:global(.pnlm-container) {
-		background-color: #000;
+		background-color: var(--color-media-bg);
 	}
 
 	:global(.tree-marker) {
@@ -282,7 +282,7 @@
 	:global(.tree-marker-disc svg) {
 		width: 16px;
 		height: 16px;
-		color: #000000;
+		color: var(--gray-12);
 	}
 
 	:global(.pnlm-hotspot-base.image-marker-disc) {
@@ -302,6 +302,6 @@
 	:global(.image-marker-disc svg) {
 		width: 16px;
 		height: 16px;
-		color: #000000;
+		color: var(--gray-12);
 	}
 </style>

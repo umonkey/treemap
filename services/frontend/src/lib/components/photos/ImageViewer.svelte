@@ -129,7 +129,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		background: rgba(0, 0, 0, 0.9);
+		background: var(--color-scrim-viewer);
 		animation: fadeIn 0.2s ease-out;
 		overflow: hidden;
 		touch-action: none;
@@ -222,7 +222,7 @@
 		justify-content: center;
 		border: none;
 		border-radius: var(--radius-md);
-		background: rgba(0, 0, 0, 0.4);
+		background: var(--color-scrim);
 		color: var(--color-primary-fg);
 		cursor: pointer;
 	}
@@ -237,7 +237,7 @@
 		margin: 0;
 		padding: 4px 8px;
 		border-radius: var(--radius-sm);
-		background-color: rgba(0, 0, 0, 0.5);
+		background-color: var(--color-scrim);
 		color: var(--color-primary-fg);
 		font-size: 1rem;
 		line-height: 1.3;

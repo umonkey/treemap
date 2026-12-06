@@ -107,7 +107,7 @@
 <style>
 	.button {
 		padding: 4px;
-		color: #000;
+		color: var(--gray-12);
 	}
 
 	.backdrop {
@@ -132,7 +132,7 @@
 		padding: 0;
 		background-color: var(--map-menu-background);
 		border-radius: 10px;
-		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+		box-shadow: var(--shadow-md);
 
 		display: flex;
 		flex-direction: column;
@@ -150,7 +150,7 @@
 		}
 
 		.sep {
-			border-top: 1px solid rgba(128, 128, 128, 0.2);
+			border-top: 1px solid var(--color-sep);
 			padding: 0.5rem 20px;
 			margin-top: 0.5rem;
 			box-sizing: border-box;

@@ -16,9 +16,9 @@
 	.user-location-dot {
 		width: 16px;
 		height: 16px;
-		background-color: #1083fe;
-		border: 2px solid #fff;
+		background-color: var(--blue-6);
+		border: 2px solid var(--gray-0);
 		border-radius: 50%;
-		box-shadow: 0 0 4px rgba(0, 0, 0, 0.4);
+		box-shadow: var(--shadow-sm);
 	}
 </style>

@@ -71,7 +71,7 @@
 		box-sizing: border-box;
 		border: none;
 		border-radius: 50%;
-		background-color: rgba(0, 0, 0, 0.6);
+		background-color: var(--color-scrim);
 		color: var(--color-primary-fg);
 		cursor: pointer;
 

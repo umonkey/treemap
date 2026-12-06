@@ -26,15 +26,15 @@
 	.gcp-marker {
 		width: 24px;
 		height: 24px;
-		background-color: #000;
-		color: #fff;
-		border: 2px solid #fff;
+		background-color: var(--gray-12);
+		color: var(--gray-0);
+		border: 2px solid var(--gray-0);
 		border-radius: 50%;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		font-size: 12px;
 		font-weight: bold;
-		box-shadow: 0 0 4px rgba(0, 0, 0, 0.5);
+		box-shadow: var(--shadow-2);
 	}
 </style>

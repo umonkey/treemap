@@ -110,7 +110,7 @@
 		left: 4px;
 		padding: 2px 6px;
 		border-radius: var(--radius-sm);
-		background-color: rgba(0, 0, 0, 0.55);
+		background-color: var(--color-scrim);
 		color: var(--color-primary-fg);
 		font-size: 0.8rem;
 		line-height: 1.2;

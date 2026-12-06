@@ -43,12 +43,12 @@
 		width: 44px;
 		height: 44px;
 		padding: 0;
-		border: 2px solid #fff;
+		border: 2px solid var(--color-primary-fg);
 		border-radius: 50%;
 		background-color: var(--map-primary-background);
-		color: #fff;
+		color: var(--color-primary-fg);
 		cursor: pointer;
-		box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+		box-shadow: var(--shadow-md);
 		transition: box-shadow 0.15s ease;
 	}
 
@@ -58,7 +58,7 @@
 	}
 
 	.add-button:hover {
-		box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+		box-shadow: var(--shadow-lg);
 	}
 
 	.add-button .add-icon {

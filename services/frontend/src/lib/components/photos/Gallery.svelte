@@ -195,7 +195,7 @@
 		align-items: center;
 		justify-content: center;
 		padding: 25%;
-		background-color: rgba(0, 0, 0, 0.5);
+		background-color: var(--color-scrim);
 	}
 
 	.tile img {
@@ -204,13 +204,13 @@
 		height: 100%;
 		object-fit: cover;
 		color: transparent;
-		background-color: rgba(0, 0, 0, 0.2);
+		background-color: var(--color-scrim-light);
 		opacity: 0;
 		transition: opacity 0.1s ease-in-out;
 	}
 
 	.tile.placeholder {
-		background-color: rgba(0, 0, 0, 0.2);
+		background-color: var(--color-scrim-light);
 	}
 
 	.tile .badge {
@@ -219,7 +219,7 @@
 		left: 4px;
 		padding: 2px 6px;
 		border-radius: var(--radius-sm);
-		background-color: rgba(0, 0, 0, 0.55);
+		background-color: var(--color-scrim);
 		color: var(--color-primary-fg);
 		font-size: 0.8rem;
 		line-height: 1.2;
