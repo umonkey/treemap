@@ -92,4 +92,78 @@ describe('ChangeHistory hooks', () => {
 			}
 		]);
 	});
+
+	it('should format circumference in centimeters', () => {
+		const input = [
+			{
+				id: 'change3',
+				tree_id: 'tree1',
+				name: 'circumference',
+				value: '1.44',
+				added_at: 1745570403,
+				added_by: 'missing-user'
+			},
+			{
+				id: 'change4',
+				tree_id: 'tree1',
+				name: 'circumference',
+				value: '0.89',
+				added_at: 1745570403,
+				added_by: 'missing-user'
+			},
+			{
+				id: 'change5',
+				tree_id: 'tree1',
+				name: 'circumference',
+				value: '1.236',
+				added_at: 1745570403,
+				added_by: 'missing-user'
+			},
+			{
+				id: 'change6',
+				tree_id: 'tree1',
+				name: 'circumference',
+				value: '0',
+				added_at: 1745570403,
+				added_by: 'missing-user'
+			}
+		] as IChange[];
+
+		const res = format(input);
+
+		expect(res.map((item) => item.value)).toStrictEqual(['144 cm', '89 cm', '124 cm', '0 cm']);
+	});
+
+	it('should fall back to raw value for empty or non-numeric circumference', () => {
+		const input = [
+			{
+				id: 'change7',
+				tree_id: 'tree1',
+				name: 'circumference',
+				value: '',
+				added_at: 1745570403,
+				added_by: 'missing-user'
+			},
+			{
+				id: 'change8',
+				tree_id: 'tree1',
+				name: 'circumference',
+				value: '   ',
+				added_at: 1745570403,
+				added_by: 'missing-user'
+			},
+			{
+				id: 'change9',
+				tree_id: 'tree1',
+				name: 'circumference',
+				value: 'invalid',
+				added_at: 1745570403,
+				added_by: 'missing-user'
+			}
+		] as IChange[];
+
+		const res = format(input);
+
+		expect(res.map((item) => item.value)).toStrictEqual(['', '   ', 'invalid']);
+	});
 });

@@ -1,5 +1,6 @@
 import { getTreeHistory } from '$lib/api/trees';
 import PLACEHOLDER from '$lib/assets/cat.jpeg';
+import { locale } from '$lib/locale';
 import { addUsers, getUser } from '$lib/stores/userStore';
 import type { IChange } from '$lib/types';
 import { formatDate } from '$lib/utils/strings';
@@ -17,13 +18,30 @@ export const filter = (changes: IChange[], name: string) => {
 	return changes.filter((change) => change.name === name);
 };
 
+const formatValue = (change: IChange): string => {
+	if (change.name !== 'circumference') {
+		return change.value;
+	}
+
+	if (change.value.trim() === '') {
+		return change.value;
+	}
+
+	const meters = Number(change.value);
+	if (!Number.isFinite(meters)) {
+		return change.value;
+	}
+
+	return locale.centimeters(Math.round(meters * 100).toString());
+};
+
 export const format = (changes: IChange[]): Record[] => {
 	return changes.map((change) => {
 		const user = get(getUser)(change.added_by);
 
 		return {
 			date: formatDate(change.added_at),
-			value: change.value,
+			value: formatValue(change),
 			author: user?.name ?? '(unknown user)',
 			authorId: user?.id,
 			image: user?.picture ?? PLACEHOLDER
