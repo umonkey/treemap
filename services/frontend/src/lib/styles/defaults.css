@@ -4,17 +4,19 @@ body {
 }
 
 /* Form controls don't inherit the document font from `:root`; without this the
-   browser falls back to the system font (e.g. "Ubuntu Sans") instead of Inter. */
+   browser falls back to the system font (e.g. "Ubuntu Sans") and its own size. */
 button,
 input,
 select,
 textarea {
 	font-family: inherit;
+	font-size: inherit;
 }
 
 body {
 	background-color: var(--background-color);
 	color: var(--text-color);
+	font-size: 0.875rem;
 	padding: 0;
 	margin: 0;
 }
