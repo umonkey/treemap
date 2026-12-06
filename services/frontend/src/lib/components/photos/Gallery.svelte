@@ -163,13 +163,13 @@
 	}
 
 	.uploaders {
-		margin-bottom: 8px;
+		margin-bottom: var(--space-sm);
 	}
 
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(3, 1fr);
-		gap: 8px;
+		gap: var(--space-sm);
 	}
 
 	.tile {
@@ -206,7 +206,7 @@
 		color: transparent;
 		background-color: var(--color-scrim-light);
 		opacity: 0;
-		transition: opacity 0.1s ease-in-out;
+		transition: opacity 0.1s var(--ease-standard);
 	}
 
 	.tile.placeholder {
@@ -217,11 +217,11 @@
 		position: absolute;
 		bottom: 4px;
 		left: 4px;
-		padding: 2px 6px;
+		padding: var(--space-2xs) var(--space-xs);
 		border-radius: var(--radius-sm);
 		background-color: var(--color-scrim);
 		color: var(--color-primary-fg);
-		font-size: 0.8rem;
+		font-size: var(--text-xs);
 		line-height: 1.2;
 	}
 </style>

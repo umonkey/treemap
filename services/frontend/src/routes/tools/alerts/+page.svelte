@@ -88,7 +88,7 @@
 	}
 
 	.alert-list th {
-		font-size: 0.85rem;
+		font-size: var(--text-xs);
 		font-weight: 600;
 		opacity: 0.7;
 		text-transform: uppercase;
@@ -119,7 +119,7 @@
 	}
 
 	.notice {
-		font-size: 0.85rem;
+		font-size: var(--text-xs);
 		opacity: 0.7;
 	}
 
@@ -130,7 +130,7 @@
 	@media screen and (max-width: 600px) {
 		.alert-list th,
 		.alert-list td {
-			padding: 0.4rem;
+			padding: var(--space-sm);
 		}
 
 		.col-reporter {

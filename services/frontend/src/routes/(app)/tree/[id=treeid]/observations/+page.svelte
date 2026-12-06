@@ -109,9 +109,9 @@
 	.badge {
 		display: inline-block;
 		border-radius: var(--radius-round);
-		font-size: 0.75rem;
+		font-size: var(--text-xs);
 		font-weight: 500;
-		padding: 0.125rem var(--space-sm);
+		padding: var(--space-2xs) var(--space-sm);
 		white-space: nowrap;
 
 		&.defect {

@@ -99,7 +99,7 @@
 		display: flex;
 		justify-content: space-between;
 		margin-bottom: var(--space-xs);
-		font-size: 0.9rem;
+		font-size: var(--text-sm);
 		color: var(--color-text-muted);
 	}
 
@@ -122,7 +122,7 @@
 	progress::-webkit-progress-value {
 		background-color: var(--color-progress-fg);
 		border-radius: var(--radius-md);
-		transition: width 0.3s ease;
+		transition: width 0.3s var(--ease-standard);
 	}
 
 	progress::-moz-progress-bar {

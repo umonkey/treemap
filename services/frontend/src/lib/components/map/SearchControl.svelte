@@ -51,9 +51,9 @@
 		display: flex;
 		align-items: center;
 		height: 30px;
-		padding: 0 8px;
+		padding: 0 var(--space-sm);
 		background: var(--color-surface-1);
-		border-radius: 4px;
+		border-radius: var(--radius-md);
 		box-shadow: var(--shadow-sm);
 	}
 
@@ -64,14 +64,14 @@
 		align-items: center;
 		justify-content: center;
 		color: var(--color-text-muted);
-		margin-right: 4px;
+		margin-right: var(--space-xs);
 		flex-shrink: 0;
 	}
 
 	.search-input {
 		border: none;
 		outline: none;
-		font-size: 14px;
+		font-size: var(--text-sm);
 		width: 100%;
 		height: 100%;
 		background: transparent;

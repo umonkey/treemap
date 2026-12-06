@@ -101,7 +101,7 @@
 		padding: 0;
 		margin: 0;
 		font: inherit;
-		font-size: 0.9rem;
+		font-size: var(--text-sm);
 		line-height: inherit;
 		color: var(--color-link);
 		text-decoration: underline;

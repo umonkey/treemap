@@ -47,7 +47,7 @@
 		max-width: 100%;
 		border-top: solid 1px var(--color-sep);
 		border-bottom: solid 1px var(--color-sep);
-		font-size: 10px;
+		font-size: var(--text-xs);
 		font-weight: 400;
 
 		ul {
@@ -68,9 +68,9 @@
 					flex-direction: column;
 					align-items: center;
 					justify-content: center;
-					gap: 4px;
+					gap: var(--space-xs);
 					height: 50px;
-					padding: 0 4px;
+					padding: 0 var(--space-xs);
 					box-sizing: border-box;
 					text-decoration: none;
 					color: inherit;
@@ -103,9 +103,9 @@
 					display: inline-block;
 					background-color: var(--color-surface-3);
 					color: var(--color-text-muted);
-					font-size: 10px;
+					font-size: var(--text-xs);
 					font-weight: 600;
-					padding: 0 4px;
+					padding: 0 var(--space-xs);
 					border-radius: var(--radius-md);
 					line-height: 14px;
 					height: 14px;

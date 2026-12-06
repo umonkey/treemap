@@ -46,9 +46,9 @@
 	.distance-label {
 		background: var(--color-surface-1);
 		color: var(--color-text);
-		padding: 2px 6px;
-		border-radius: 4px;
-		font-size: 12px;
+		padding: var(--space-2xs) var(--space-xs);
+		border-radius: var(--radius-md);
+		font-size: var(--text-xs);
 		box-shadow: var(--shadow-sm);
 		pointer-events: none;
 		white-space: nowrap;

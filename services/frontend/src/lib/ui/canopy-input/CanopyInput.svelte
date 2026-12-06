@@ -61,11 +61,11 @@
 <style>
 	.suggested {
 		padding: 0;
-		margin: 1rem 0 0;
+		margin: var(--space-md) 0 0;
 
 		display: flex;
 		flex-direction: row;
 		flex-wrap: wrap;
-		gap: 0.5rem;
+		gap: var(--space-sm);
 	}
 </style>

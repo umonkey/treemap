@@ -105,7 +105,7 @@
 		box-sizing: border-box;
 		background-color: transparent;
 		border: 1px solid var(--sep-color);
-		border-radius: 6px;
+		border-radius: var(--radius-md);
 		color: var(--form-color);
 		outline: none;
 		line-height: 1.25em;
@@ -124,8 +124,8 @@
 		border: solid 1px var(--sep-color);
 		border-bottom: none;
 		background-color: var(--form-background);
-		border-bottom-left-radius: 6px;
-		border-bottom-right-radius: 6px;
+		border-bottom-left-radius: var(--radius-md);
+		border-bottom-right-radius: var(--radius-md);
 		overflow: hidden;
 
 		li {

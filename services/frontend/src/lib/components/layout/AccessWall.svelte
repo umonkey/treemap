@@ -54,12 +54,12 @@
 		text-align: center;
 		display: flex;
 		flex-direction: column;
-		gap: 0.75rem;
+		gap: var(--space-sm);
 	}
 
 	h1 {
 		margin: 0;
-		font-size: 1.75rem;
+		font-size: var(--text-xl);
 		font-weight: 600;
 	}
 
@@ -71,7 +71,7 @@
 
 	.prompt {
 		margin: 0;
-		font-size: 0.95rem;
+		font-size: var(--text-sm);
 		line-height: 1.5;
 		color: var(--color-text-muted);
 	}

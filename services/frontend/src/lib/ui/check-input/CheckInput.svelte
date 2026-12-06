@@ -44,7 +44,7 @@
 	label {
 		display: flex;
 		flex-direction: row;
-		gap: 1rem;
+		gap: var(--space-md);
 		align-items: center;
 		cursor: pointer;
 	}

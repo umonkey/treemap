@@ -99,7 +99,7 @@
 
 			.panes-container {
 				height: 100%;
-				gap: 2px;
+				gap: var(--space-2xs);
 			}
 
 			.map-wrapper,

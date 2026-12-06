@@ -29,7 +29,7 @@
 
 <style>
 	.padded {
-		padding: 10px;
+		padding: var(--space-sm);
 		max-width: 480px;
 		box-sizing: border-box;
 	}

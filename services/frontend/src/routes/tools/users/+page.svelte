@@ -154,9 +154,9 @@
 
 	.role {
 		background-color: var(--color-surface-2);
-		padding: 2px 6px;
+		padding: var(--space-2xs) var(--space-sm);
 		border-radius: var(--radius-sm);
-		font-size: 12px;
+		font-size: var(--text-xs);
 		white-space: nowrap;
 		color: var(--color-text);
 	}

@@ -56,10 +56,10 @@
 	.heatmap {
 		display: flex;
 		flex-direction: row;
-		gap: 0.5rem;
+		gap: var(--space-sm);
 		overflow: hidden;
 
-		font-size: 12px;
+		font-size: var(--text-xs);
 		line-height: 12px;
 
 		td {
@@ -76,15 +76,15 @@
 	}
 
 	table {
-		font-size: 12px;
+		font-size: var(--text-xs);
 
 		td.dow {
-			padding-right: 5px;
+			padding-right: var(--space-xs);
 			height: 10px;
 			line-height: 10px;
 
 			span {
-				margin-top: -2px;
+				margin-top: calc(-1 * var(--space-2xs));
 				opacity: 0.75;
 			}
 		}
@@ -92,7 +92,7 @@
 		td.cell > div {
 			aspect-ratio: 1;
 			width: 10px;
-			border-radius: 2px;
+			border-radius: var(--radius-sm);
 		}
 
 		.grade0 {

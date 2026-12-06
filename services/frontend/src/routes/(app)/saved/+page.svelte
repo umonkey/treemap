@@ -92,14 +92,14 @@
 		.meta {
 			position: absolute;
 			bottom: 0;
-			padding-top: 10px;
+			padding-top: var(--space-sm);
 			background: linear-gradient(
 				to bottom,
 				rgba(0, 0, 0, 0) 0%,
 				rgba(0, 0, 0, 0.75) 10%,
 				rgba(0, 0, 0, 1) 100%
 			);
-			font-size: 0.8rem;
+			font-size: var(--text-xs);
 			width: 100%;
 
 			div {

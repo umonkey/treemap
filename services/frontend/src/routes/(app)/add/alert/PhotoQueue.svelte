@@ -67,7 +67,7 @@
 		justify-content: center;
 		width: 22px;
 		height: 22px;
-		padding: 3px;
+		padding: var(--space-xs);
 		box-sizing: border-box;
 		border: none;
 		border-radius: 50%;

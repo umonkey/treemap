@@ -58,7 +58,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		font-size: 12px;
+		font-size: var(--text-xs);
 		font-weight: bold;
 		box-shadow: var(--shadow-2);
 		cursor: pointer;

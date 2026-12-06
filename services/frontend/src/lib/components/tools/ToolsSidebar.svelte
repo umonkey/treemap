@@ -58,12 +58,12 @@
 		border-right: 1px solid var(--color-sep);
 
 		text-align: left;
-		font-size: 18px;
+		font-size: var(--text-md);
 
 		color: var(--color-text);
 
 		h2 {
-			font-size: 1.25rem;
+			font-size: var(--text-lg);
 			font-weight: 400;
 			margin: 0;
 			opacity: 0.5;
@@ -120,7 +120,7 @@
 					color: var(--color-text);
 					width: 30px;
 					height: 30px;
-					padding: 0 4px;
+					padding: 0 var(--space-xs);
 					cursor: pointer;
 					opacity: 0.5;
 				}

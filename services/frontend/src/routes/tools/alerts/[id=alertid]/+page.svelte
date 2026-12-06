@@ -132,7 +132,7 @@
 	.details {
 		display: grid;
 		grid-template-columns: max-content minmax(0, 1fr);
-		gap: 0.75rem 1.25rem;
+		gap: var(--space-sm) var(--size-4);
 	}
 
 	.details dt {
@@ -151,8 +151,8 @@
 
 	.coord-links {
 		display: inline-flex;
-		gap: 0.75rem;
-		margin-left: 0.75rem;
+		gap: var(--space-sm);
+		margin-left: var(--space-sm);
 	}
 
 	section {
@@ -187,11 +187,11 @@
 	@media screen and (max-width: 600px) {
 		.details {
 			grid-template-columns: 1fr;
-			gap: 0.25rem;
+			gap: var(--space-xs);
 		}
 
 		.details dd {
-			margin-bottom: 0.75rem;
+			margin-bottom: var(--space-sm);
 		}
 	}
 </style>

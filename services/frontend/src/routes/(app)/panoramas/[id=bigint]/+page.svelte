@@ -67,7 +67,7 @@
 		width: auto;
 		height: auto;
 		padding: var(--space-xs) var(--space-sm);
-		font-size: 12px;
+		font-size: var(--text-xs);
 		z-index: 1;
 		cursor: default;
 		background-color: var(--color-scrim-strong);

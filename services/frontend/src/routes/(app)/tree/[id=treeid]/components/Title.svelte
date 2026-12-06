@@ -48,12 +48,12 @@
 		gap: var(--space-sm);
 
 		/* hot-fix the extra padding on the tree details page */
-		margin-top: -1rem;
+		margin-top: calc(var(--space-md) * -1);
 
 		h1 {
 			flex-grow: 1;
 
-			font-size: 1rem;
+			font-size: var(--text-sm);
 			font-weight: 400;
 			line-height: 50px;
 			margin: 0;
@@ -75,7 +75,7 @@
 
 			height: 50px;
 			width: 50px;
-			padding: 10px;
+			padding: var(--space-sm);
 		}
 	}
 

@@ -96,10 +96,10 @@
 			left: 100%;
 			transform: translate(-50%, -50%);
 
-			font-size: 0.8rem;
+			font-size: var(--text-xs);
 			background-color: var(--color-primary);
 			color: var(--color-primary-fg);
-			padding: 0 0.5rem;
+			padding: 0 var(--space-sm);
 			border-radius: var(--radius-md);
 		}
 	}

@@ -71,7 +71,7 @@
 	th,
 	td {
 		text-align: right;
-		padding: 4px 0 4px 20px;
+		padding: var(--space-xs) 0 var(--space-xs) var(--size-4);
 		vertical-align: top;
 	}
 
@@ -83,6 +83,6 @@
 	}
 
 	h3 {
-		margin-top: 50px;
+		margin-top: var(--size-8);
 	}
 </style>

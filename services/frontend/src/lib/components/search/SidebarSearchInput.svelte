@@ -56,7 +56,7 @@
 		flex-direction: row;
 		align-items: center;
 		gap: 0;
-		font-size: 1rem;
+		font-size: var(--text-sm);
 
 		background-color: var(--color-surface-2);
 		border-radius: var(--radius-lg);

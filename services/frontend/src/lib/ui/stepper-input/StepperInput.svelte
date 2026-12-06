@@ -104,7 +104,7 @@
 			box-sizing: border-box;
 			background-color: transparent;
 			border: 1px solid var(--sep-color);
-			border-radius: 6px;
+			border-radius: var(--radius-md);
 			color: var(--form-color);
 			outline: none;
 			line-height: 1.25em;
@@ -123,7 +123,7 @@
 			display: flex;
 			align-items: center;
 			justify-content: center;
-			font-size: 1.5rem;
+			font-size: var(--text-xl);
 		}
 	}
 </style>

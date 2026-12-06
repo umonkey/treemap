@@ -16,7 +16,7 @@ textarea {
 body {
 	background-color: var(--background-color);
 	color: var(--text-color);
-	font-size: 0.875rem;
+	font-size: var(--text-sm);
 	padding: 0;
 	margin: 0;
 }

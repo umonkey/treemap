@@ -25,15 +25,15 @@
 		.content {
 			:global(h1) {
 				font-weight: 400;
-				font-size: 2rem;
-				margin: 0.5rem 0;
+				font-size: var(--font-size-5);
+				margin: var(--space-sm) 0;
 				opacity: 0.8;
 			}
 
 			:global(h2) {
 				font-weight: 400;
-				font-size: 1.5rem;
-				margin: 2rem 0 0.5rem;
+				font-size: var(--text-xl);
+				margin: var(--space-xl) 0 var(--space-sm);
 				opacity: 0.8;
 			}
 		}

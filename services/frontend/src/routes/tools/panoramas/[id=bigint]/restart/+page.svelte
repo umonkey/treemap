@@ -49,7 +49,7 @@
 	article {
 		display: flex;
 		flex-direction: column;
-		gap: 1rem;
-		margin-top: 1rem;
+		gap: var(--space-md);
+		margin-top: var(--space-md);
 	}
 </style>

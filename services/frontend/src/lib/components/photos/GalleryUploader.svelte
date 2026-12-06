@@ -46,7 +46,7 @@
 		color: var(--color-primary-fg);
 		cursor: pointer;
 		box-shadow: var(--shadow-md);
-		transition: box-shadow 0.15s ease;
+		transition: box-shadow 0.15s var(--ease-standard);
 
 		&:hover {
 			box-shadow: var(--shadow-lg);
@@ -62,12 +62,12 @@
 	.tile.inline {
 		width: auto;
 		height: 34px;
-		padding: 6px 12px;
-		gap: 6px;
+		padding: var(--space-xs) var(--space-sm);
+		gap: var(--space-xs);
 		border-radius: var(--radius-md);
 		background-color: var(--color-primary);
 		color: var(--color-primary-fg);
-		font-size: 0.9rem;
+		font-size: var(--text-sm);
 		line-height: 1;
 		white-space: nowrap;
 		box-shadow: none;

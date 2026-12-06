@@ -62,7 +62,7 @@
 	.items {
 		display: flex;
 		flex-direction: row;
-		gap: 10px;
+		gap: var(--space-sm);
 
 		width: 100%;
 		overflow-x: auto;
@@ -118,7 +118,7 @@
 		cursor: pointer;
 
 		box-sizing: border-box;
-		padding: 10px;
+		padding: var(--space-sm);
 	}
 
 	.retry {

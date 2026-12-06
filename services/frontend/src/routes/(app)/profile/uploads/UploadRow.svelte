@@ -61,7 +61,7 @@
 	.progress-bar {
 		height: 100%;
 		background: var(--color-progress-fg);
-		transition: width 0.3s ease;
+		transition: width 0.3s var(--ease-standard);
 	}
 
 	.upload-item {
@@ -95,7 +95,7 @@
 		background: var(--color-scrim);
 		color: var(--color-primary-fg);
 		padding: var(--space-xs) var(--space-sm);
-		font-size: 0.8rem;
+		font-size: var(--text-xs);
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;

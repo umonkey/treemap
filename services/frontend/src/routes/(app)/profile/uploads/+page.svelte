@@ -68,7 +68,7 @@
 	}
 
 	.hint {
-		font-size: 0.8rem;
+		font-size: var(--text-xs);
 		opacity: 0.8;
 		margin-bottom: var(--space-md);
 		line-height: 1.4;

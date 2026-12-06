@@ -59,9 +59,9 @@
 		box-sizing: border-box;
 		display: inline-block;
 
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 		line-height: 1.25rem;
-		padding: 0.375rem var(--space-md);
+		padding: var(--space-xs) var(--space-md);
 
 		/* SVG icons sometimes expand the button. */
 		height: 2.125rem;

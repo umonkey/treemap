@@ -48,7 +48,7 @@
 
 	h1 {
 		font-weight: 800;
-		font-size: 24px;
+		font-size: var(--text-xl);
 		margin: 0;
 	}
 
@@ -60,7 +60,7 @@
 
 	@media (max-width: 1023px) {
 		h1 {
-			font-size: 1.25rem;
+			font-size: var(--text-lg);
 			margin: 0;
 		}
 	}

@@ -44,7 +44,7 @@
 		align-items: center;
 		background: var(--color-surface-1);
 		border-radius: var(--radius-lg);
-		padding: 0.75rem 1rem;
+		padding: var(--space-sm) var(--space-md);
 		gap: var(--space-md);
 	}
 
@@ -69,29 +69,29 @@
 		flex-grow: 1;
 		display: flex;
 		flex-direction: column;
-		gap: 0.25rem;
+		gap: var(--space-xs);
 		min-width: 0;
 	}
 
 	.title {
 		font-weight: bold;
-		font-size: 1.1rem;
+		font-size: var(--text-md);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
 	.subtitle {
-		font-size: 0.85rem;
+		font-size: var(--text-xs);
 		color: var(--color-text-muted);
 	}
 
 	.right-cell {
 		display: flex;
 		align-items: center;
-		padding-left: 1rem;
+		padding-left: var(--space-md);
 		font-weight: bold;
-		font-size: 1rem;
+		font-size: var(--text-sm);
 		min-width: 3rem;
 		justify-content: center;
 	}

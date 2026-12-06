@@ -93,7 +93,7 @@
 		display: flex;
 		justify-content: space-between;
 		margin-bottom: var(--space-xs);
-		font-size: 0.9rem;
+		font-size: var(--text-sm);
 		color: var(--color-text-muted);
 	}
 

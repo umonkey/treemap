@@ -151,7 +151,7 @@
 
 				.value {
 					flex-grow: 1;
-					font-size: 0.9rem;
+					font-size: var(--text-sm);
 					opacity: 0.8;
 
 					&.centered {

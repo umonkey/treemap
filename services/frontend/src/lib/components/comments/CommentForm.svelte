@@ -97,7 +97,7 @@
 		flex-shrink: 0;
 		width: auto;
 		margin: 0;
-		padding: var(--space-sm) 0.75rem;
+		padding: var(--space-sm) var(--space-md);
 		border: none;
 		border-radius: var(--radius-md);
 		background-color: var(--color-primary);

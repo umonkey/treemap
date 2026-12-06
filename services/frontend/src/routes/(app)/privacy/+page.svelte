@@ -65,21 +65,21 @@
 
 <style>
 	article {
-		padding: 1rem;
+		padding: var(--space-md);
 		line-height: 1.6;
 	}
 
 	h2 {
-		font-size: 1.2rem;
-		margin-top: 1.5rem;
-		margin-bottom: 0.5rem;
+		font-size: var(--text-lg);
+		margin-top: var(--space-lg);
+		margin-bottom: var(--space-sm);
 	}
 
 	ul {
-		margin-bottom: 1rem;
+		margin-bottom: var(--space-md);
 	}
 
 	li {
-		margin-bottom: 0.5rem;
+		margin-bottom: var(--space-sm);
 	}
 </style>

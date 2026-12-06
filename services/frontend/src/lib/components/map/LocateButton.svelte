@@ -14,7 +14,7 @@
 
 <style>
 	button {
-		padding: 4px;
+		padding: var(--space-xs);
 		color: var(--gray-12);
 	}
 

@@ -137,7 +137,7 @@
 
 	.nudge-middle {
 		display: flex;
-		gap: 20px;
+		gap: var(--size-4);
 	}
 
 	.nudge-btn {
@@ -151,7 +151,7 @@
 		align-items: center;
 		justify-content: center;
 		cursor: pointer;
-		font-size: 1rem;
+		font-size: var(--text-sm);
 		padding: 0;
 		margin: 0;
 		box-shadow: var(--shadow-sm);

@@ -65,14 +65,14 @@
 	}
 
 	tr.genus {
-		margin-top: 10px;
+		margin-top: var(--space-sm);
 	}
 
 	tr.species {
 		opacity: 0.8;
 
 		& > td.name {
-			padding-left: 20px;
+			padding-left: var(--size-4);
 		}
 	}
 

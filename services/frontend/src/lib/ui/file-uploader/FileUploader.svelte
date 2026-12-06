@@ -78,7 +78,7 @@
 	.uploader {
 		display: flex;
 		flex-direction: row;
-		gap: 10px;
+		gap: var(--space-sm);
 		justify-content: normal;
 
 		height: 100px;
@@ -98,7 +98,7 @@
 
 		background-color: var(--color-surface-3);
 		color: var(--color-text);
-		padding: 10px;
+		padding: var(--space-sm);
 		cursor: pointer;
 		border-radius: var(--radius-md);
 		box-sizing: border-box;

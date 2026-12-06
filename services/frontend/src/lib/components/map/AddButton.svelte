@@ -49,7 +49,7 @@
 		color: var(--color-primary-fg);
 		cursor: pointer;
 		box-shadow: var(--shadow-md);
-		transition: box-shadow 0.15s ease;
+		transition: box-shadow 0.15s var(--ease-standard);
 	}
 
 	button.add-button:not(:disabled):hover,

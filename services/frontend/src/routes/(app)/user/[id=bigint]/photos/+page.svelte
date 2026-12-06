@@ -101,18 +101,18 @@
 		color: transparent;
 		background-color: var(--color-surface-3);
 		opacity: 0;
-		transition: opacity 0.1s ease-in-out;
+		transition: opacity 0.1s var(--ease-standard);
 	}
 
 	.tile .badge {
 		position: absolute;
 		bottom: 4px;
 		left: 4px;
-		padding: 2px 6px;
+		padding: var(--space-2xs) var(--space-sm);
 		border-radius: var(--radius-sm);
 		background-color: var(--color-scrim);
 		color: var(--color-primary-fg);
-		font-size: 0.8rem;
+		font-size: var(--text-xs);
 		line-height: 1.2;
 	}
 </style>

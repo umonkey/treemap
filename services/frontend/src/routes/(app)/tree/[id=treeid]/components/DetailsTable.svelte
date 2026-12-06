@@ -122,7 +122,7 @@
 		border: 1px solid var(--color-sep);
 		border-radius: var(--radius-md);
 		overflow: hidden;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 	}
 
 	tr:not(:last-child) th,
@@ -131,7 +131,7 @@
 	}
 
 	th {
-		padding: var(--space-sm) 12px;
+		padding: var(--space-sm) var(--space-md);
 		text-align: left;
 		font-weight: 500;
 		color: var(--color-text-muted);
@@ -140,7 +140,7 @@
 	}
 
 	td {
-		padding: var(--space-sm) 12px;
+		padding: var(--space-sm) var(--space-md);
 		text-align: right;
 		color: var(--color-text);
 		vertical-align: top;

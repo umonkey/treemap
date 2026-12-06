@@ -112,7 +112,7 @@
 	.properties-grid {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 0.75rem;
+		gap: var(--space-sm);
 		box-sizing: border-box;
 	}
 
@@ -121,7 +121,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-xs);
-		padding: 10px 12px;
+		padding: var(--space-sm) var(--space-md);
 		box-sizing: border-box;
 		border: 1px solid var(--color-sep);
 		border-radius: var(--radius-md);
@@ -141,10 +141,10 @@
 	}
 
 	.label {
-		font-size: 0.75rem;
+		font-size: var(--text-xs);
 		line-height: 1.3;
 		color: var(--color-text-muted);
-		padding-right: 22px;
+		padding-right: var(--space-lg);
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -157,7 +157,7 @@
 	}
 
 	.value {
-		font-size: 1.25rem;
+		font-size: var(--text-lg);
 		font-weight: 700;
 		line-height: 1.2;
 		color: var(--color-text);
@@ -170,7 +170,7 @@
 
 	.unit,
 	.sep {
-		font-size: 0.75rem;
+		font-size: var(--text-xs);
 		font-weight: 400;
 		color: var(--color-text-muted);
 	}

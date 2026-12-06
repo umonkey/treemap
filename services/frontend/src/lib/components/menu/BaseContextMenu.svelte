@@ -109,7 +109,7 @@
 				gap: var(--space-sm);
 				width: 100%;
 				margin: 0;
-				padding: 10px 20px;
+				padding: var(--space-sm) var(--size-4);
 				background: transparent;
 				color: inherit;
 				border: none;
@@ -119,15 +119,15 @@
 				text-align: left;
 				text-decoration: none;
 				cursor: pointer;
-				transition: background-color 0.15s ease;
-				font-size: 1rem;
+				transition: background-color 0.15s var(--ease-standard);
+				font-size: var(--text-sm);
 
 				&:hover:not(:disabled) {
 					background-color: var(--color-surface-2);
 				}
 
 				&.separator {
-					margin-top: 5px;
+					margin-top: var(--space-xs);
 					border-top: 1px solid var(--color-sep);
 				}
 

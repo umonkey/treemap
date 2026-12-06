@@ -68,7 +68,7 @@
 			flex: 0 0 auto;
 			max-width: 100%;
 			min-width: 0;
-			font-size: 12px;
+			font-size: var(--text-xs);
 			line-height: 1.2;
 			margin-top: var(--space-sm);
 			opacity: 0.75;

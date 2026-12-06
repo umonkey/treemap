@@ -258,10 +258,10 @@
 
 			.state-badge {
 				flex-shrink: 0;
-				font-size: 11px;
+				font-size: var(--text-xs);
 				font-weight: 600;
 				line-height: 1.4;
-				padding: 2px var(--space-sm);
+				padding: var(--space-2xs) var(--space-sm);
 				border-radius: var(--radius-round);
 				background-color: color-mix(in srgb, var(--color-success) 16%, transparent);
 				color: var(--color-success);
@@ -312,7 +312,7 @@
 		align-items: center;
 		gap: var(--space-xs);
 		opacity: 0.6;
-		font-size: 0.9rem;
+		font-size: var(--text-sm);
 
 		.pin {
 			font-size: 0.8em;

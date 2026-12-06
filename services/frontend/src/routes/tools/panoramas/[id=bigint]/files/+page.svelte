@@ -65,7 +65,7 @@
 	}
 
 	th {
-		font-size: 0.85rem;
+		font-size: var(--text-xs);
 		font-weight: 600;
 		opacity: 0.7;
 		text-transform: uppercase;

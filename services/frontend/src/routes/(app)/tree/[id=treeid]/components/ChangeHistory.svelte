@@ -59,7 +59,7 @@
 		border-spacing: 0;
 
 		td {
-			padding: 5px 20px 5px 0;
+			padding: var(--space-xs) var(--size-4) var(--space-xs) 0;
 		}
 	}
 

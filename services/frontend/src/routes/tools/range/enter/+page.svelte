@@ -44,7 +44,7 @@
 
 		<div class="actions">
 			<Button type="secondary" onClick={pageState.handleBack}>{lang.back}</Button>
-			<div style="display: flex; gap: 0.5rem;">
+			<div style="display: flex; gap: var(--space-sm);">
 				{#if pageState.treesCount > 0}
 					<Button onClick={pageState.handleDone}>{lang.continue}</Button>
 				{/if}
@@ -67,14 +67,14 @@
 
 	h1 {
 		margin: 0;
-		font-size: 1.5rem;
+		font-size: var(--text-xl);
 		font-weight: 500;
 	}
 
 	.intro {
 		margin: 0;
 		color: var(--color-text-muted);
-		font-size: 0.95rem;
+		font-size: var(--text-sm);
 		line-height: 1.4;
 	}
 

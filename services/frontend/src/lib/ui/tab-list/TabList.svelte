@@ -27,7 +27,7 @@
 <style>
 	.tab-list {
 		border-bottom: solid 1px var(--color-sep);
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 		font-weight: 400;
 
 		ul {
@@ -65,7 +65,7 @@
 					display: inline-block;
 					background-color: var(--color-primary);
 					color: var(--color-primary-fg);
-					font-size: 11px;
+					font-size: var(--text-xs);
 					font-weight: 600;
 					padding: 0 var(--space-xs);
 					border-radius: var(--radius-sm);

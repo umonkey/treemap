@@ -194,7 +194,7 @@
 					width: 20px;
 					height: 20px;
 					flex-shrink: 0;
-					margin-top: 2px;
+					margin-top: var(--space-2xs);
 				}
 
 				.value {

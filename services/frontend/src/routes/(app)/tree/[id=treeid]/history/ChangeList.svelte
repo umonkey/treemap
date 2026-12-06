@@ -63,7 +63,7 @@
 	.commit-item {
 		display: flex;
 		flex-direction: row;
-		gap: 0.75rem;
+		gap: var(--space-sm);
 	}
 
 	.timeline {
@@ -79,7 +79,7 @@
 		height: 10px;
 		border-radius: 50%;
 		background-color: var(--color-primary);
-		margin-top: 0.25rem;
+		margin-top: var(--space-xs);
 		flex-shrink: 0;
 	}
 
@@ -87,7 +87,7 @@
 		width: 2px;
 		flex: 1;
 		background-color: var(--color-border);
-		margin-top: 0.25rem;
+		margin-top: var(--space-xs);
 	}
 
 	.content {
@@ -102,13 +102,13 @@
 	.lines {
 		display: flex;
 		flex-direction: column;
-		gap: 0.15rem;
+		gap: var(--space-2xs);
 	}
 
 	.attribution {
 		font-size: 0.85em;
 		opacity: 0.7;
-		margin-top: 0.25rem;
+		margin-top: var(--space-xs);
 	}
 
 	.attribution a,
