@@ -13,7 +13,8 @@ const DEFAULT_DATABASE: &str = "var/osm-bot.sqlite";
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Secret {
     ApiUrl,
-    Bbox,
+    SourceRegion,
+    SourceBbox,
     OverpassEndpoint,
     ChangesetSize,
     MinAge,
@@ -30,7 +31,8 @@ impl Secret {
     pub const fn env_name(self) -> &'static str {
         match self {
             Self::ApiUrl => "API_URL",
-            Self::Bbox => "BBOX",
+            Self::SourceRegion => "SOURCE_REGION",
+            Self::SourceBbox => "SOURCE_BBOX",
             Self::OverpassEndpoint => "OVERPASS_ENDPOINT",
             Self::ChangesetSize => "CHANGESET_SIZE",
             Self::MinAge => "MIN_AGE",
@@ -80,17 +82,33 @@ pub fn require_secret(key: Secret) -> anyhow::Result<String> {
     }
 }
 
-pub fn get_bbox() -> anyhow::Result<[f64; 4]> {
-    let raw = require_secret(Secret::Bbox)?;
+#[derive(Clone, Debug, PartialEq)]
+pub enum PullSource {
+    Region(String),
+    Bbox([f64; 4]),
+}
 
-    parse_bbox(&raw)
+pub fn get_pull_source() -> anyhow::Result<PullSource> {
+    match (
+        get_secret(Secret::SourceRegion),
+        get_secret(Secret::SourceBbox),
+    ) {
+        (Some(_), Some(_)) => {
+            bail!("SOURCE_REGION and SOURCE_BBOX are mutually exclusive; set only one")
+        }
+        (Some(region), None) => Ok(PullSource::Region(region)),
+        (None, Some(raw_bbox)) => Ok(PullSource::Bbox(parse_bbox(&raw_bbox)?)),
+        (None, None) => {
+            bail!("Missing required pull source: set SOURCE_REGION or SOURCE_BBOX (or *_FILE)")
+        }
+    }
 }
 
 pub fn parse_bbox(raw: &str) -> anyhow::Result<[f64; 4]> {
     let parts: Vec<&str> = raw.split(',').map(str::trim).collect();
 
     if parts.len() != 4 {
-        bail!("BBOX must contain four comma-separated numbers: west,south,east,north");
+        bail!("SOURCE_BBOX must contain four comma-separated numbers: west,south,east,north");
     }
 
     let mut values = [0.0_f64; 4];
@@ -98,7 +116,7 @@ pub fn parse_bbox(raw: &str) -> anyhow::Result<[f64; 4]> {
     for (index, part) in parts.iter().enumerate() {
         values[index] = part
             .parse::<f64>()
-            .with_context(|| format!("Invalid coordinate in BBOX: {part}"))?;
+            .with_context(|| format!("Invalid coordinate in SOURCE_BBOX: {part}"))?;
     }
 
     validate_bbox(values)?;
@@ -149,23 +167,23 @@ fn validate_bbox(bbox: [f64; 4]) -> anyhow::Result<()> {
     let [west, south, east, north] = bbox;
 
     if !bbox.iter().all(|value| value.is_finite()) {
-        bail!("BBOX must contain four finite numbers");
+        bail!("SOURCE_BBOX must contain four finite numbers");
     }
 
     if !(-180.0..=180.0).contains(&west) || !(-180.0..=180.0).contains(&east) {
-        bail!("BBOX longitudes must be between -180 and 180");
+        bail!("SOURCE_BBOX longitudes must be between -180 and 180");
     }
 
     if !(-90.0..=90.0).contains(&south) || !(-90.0..=90.0).contains(&north) {
-        bail!("BBOX latitudes must be between -90 and 90");
+        bail!("SOURCE_BBOX latitudes must be between -90 and 90");
     }
 
     if west >= east {
-        bail!("BBOX west must be smaller than east");
+        bail!("SOURCE_BBOX west must be smaller than east");
     }
 
     if south >= north {
-        bail!("BBOX south must be smaller than north");
+        bail!("SOURCE_BBOX south must be smaller than north");
     }
 
     Ok(())
@@ -274,6 +292,55 @@ mod tests {
         assert!(parse_bbox("44.0, -100.0, 44.6, 40.3").is_err());
         assert!(parse_bbox("44.0, NaN, 44.6, 40.3").is_err());
         assert!(parse_bbox("44.0, abc, 44.6, 40.3").is_err());
+    }
+
+    #[test]
+    fn get_pull_source_reads_region() {
+        let _guard = ENV_LOCK.lock().expect("ENV_LOCK poisoned");
+        clear_env(Secret::SourceRegion);
+        clear_env(Secret::SourceBbox);
+
+        std::env::set_var("SOURCE_REGION", "Yerevan");
+
+        assert_eq!(
+            get_pull_source().expect("Valid region source"),
+            PullSource::Region("Yerevan".to_string())
+        );
+
+        clear_env(Secret::SourceRegion);
+    }
+
+    #[test]
+    fn get_pull_source_reads_bbox() {
+        let _guard = ENV_LOCK.lock().expect("ENV_LOCK poisoned");
+        clear_env(Secret::SourceRegion);
+        clear_env(Secret::SourceBbox);
+
+        std::env::set_var("SOURCE_BBOX", "44.35, 40.05, 44.65, 40.25");
+
+        assert_eq!(
+            get_pull_source().expect("Valid bbox source"),
+            PullSource::Bbox([44.35, 40.05, 44.65, 40.25])
+        );
+
+        clear_env(Secret::SourceBbox);
+    }
+
+    #[test]
+    fn get_pull_source_rejects_both_or_neither() {
+        let _guard = ENV_LOCK.lock().expect("ENV_LOCK poisoned");
+        clear_env(Secret::SourceRegion);
+        clear_env(Secret::SourceBbox);
+
+        assert!(get_pull_source().is_err());
+
+        std::env::set_var("SOURCE_REGION", "Yerevan");
+        std::env::set_var("SOURCE_BBOX", "44.35, 40.05, 44.65, 40.25");
+
+        assert!(get_pull_source().is_err());
+
+        clear_env(Secret::SourceRegion);
+        clear_env(Secret::SourceBbox);
     }
 
     #[test]

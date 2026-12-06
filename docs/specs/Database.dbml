@@ -309,10 +309,6 @@ Table instances {
   description text
   email text [not null]
   enabled int [not null, default: 1]
-  bbox_w real
-  bbox_s real
-  bbox_e real
-  bbox_n real
 }
 
 Table emails {

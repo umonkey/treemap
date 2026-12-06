@@ -12,6 +12,25 @@ use log::debug;
 use std::sync::Arc;
 
 const TABLE: &str = "trees";
+const MIN_BBOX_SPAN: f64 = 0.001;
+
+fn pad_bbox(bbox: [f64; 4]) -> [f64; 4] {
+    let [mut w, mut s, mut e, mut n] = bbox;
+
+    if e - w < MIN_BBOX_SPAN {
+        let center = (w + e) / 2.0;
+        w = (center - MIN_BBOX_SPAN / 2.0).max(-180.0);
+        e = (center + MIN_BBOX_SPAN / 2.0).min(180.0);
+    }
+
+    if n - s < MIN_BBOX_SPAN {
+        let center = (s + n) / 2.0;
+        s = (center - MIN_BBOX_SPAN / 2.0).max(-90.0);
+        n = (center + MIN_BBOX_SPAN / 2.0).min(90.0);
+    }
+
+    [w, s, e, n]
+}
 
 pub struct TreeRepository {
     db: Arc<Database>,
@@ -83,6 +102,70 @@ impl TreeRepository {
         } else {
             Ok(0)
         }
+    }
+
+    pub async fn get_active_bbox(&self, instance_id: u64) -> Result<Option<[f64; 4]>> {
+        let count = self.count(instance_id).await?;
+
+        if count == 0 {
+            return Ok(None);
+        }
+
+        if count < 20 {
+            let sql = format!(
+                "SELECT MIN(lon) AS w, MIN(lat) AS s, MAX(lon) AS e, MAX(lat) AS n \
+                 FROM `{TABLE}` \
+                 WHERE instance_id = ?1 AND state NOT IN ('gone', 'replaced', 'stump')"
+            );
+            let rows = self
+                .db
+                .fetch_sql(&sql, &[Value::from(instance_id as i64)])
+                .await?;
+
+            if let Some(row) = rows.first() {
+                return Ok(Some(pad_bbox([
+                    row.require_f64("w")?,
+                    row.require_f64("s")?,
+                    row.require_f64("e")?,
+                    row.require_f64("n")?,
+                ])));
+            }
+
+            return Ok(None);
+        }
+
+        let low = count * 5 / 100;
+        let high = (count * 95 / 100).min(count - 1);
+
+        let w = self.active_quantile(instance_id, "lon", low).await?;
+        let s = self.active_quantile(instance_id, "lat", low).await?;
+        let e = self.active_quantile(instance_id, "lon", high).await?;
+        let n = self.active_quantile(instance_id, "lat", high).await?;
+
+        Ok(Some(pad_bbox([w, s, e, n])))
+    }
+
+    async fn active_quantile(&self, instance_id: u64, column: &str, offset: u64) -> Result<f64> {
+        let sql = format!(
+            "SELECT {column} AS val FROM `{TABLE}` \
+             WHERE instance_id = ?1 AND state NOT IN ('gone', 'replaced', 'stump') \
+             ORDER BY {column} ASC LIMIT 1 OFFSET ?2"
+        );
+        let rows = self
+            .db
+            .fetch_sql(
+                &sql,
+                &[Value::from(instance_id as i64), Value::from(offset as i64)],
+            )
+            .await?;
+
+        let row = rows.first().ok_or_else(|| {
+            Error::DatabaseQuery(format!(
+                "Missing {column} quantile at offset {offset} for instance {instance_id}"
+            ))
+        })?;
+
+        row.require_f64("val")
     }
 
     pub async fn get(&self, id: u64) -> Result<Option<Tree>> {
@@ -1387,5 +1470,151 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![(1, 10)]
         );
+    }
+
+    #[tokio::test]
+    async fn test_get_active_bbox_empty() {
+        let repo = setup().await;
+
+        repo.db
+            .execute_sql("DELETE FROM trees", &[])
+            .await
+            .expect("Error clearing trees.");
+
+        let bbox = repo
+            .get_active_bbox(1)
+            .await
+            .expect("Error computing bbox.");
+
+        assert_eq!(bbox, None);
+    }
+
+    #[tokio::test]
+    async fn test_get_active_bbox_small_ignores_inactive_and_other_instances() {
+        let repo = setup().await;
+
+        repo.db
+            .execute_sql("DELETE FROM trees", &[])
+            .await
+            .expect("Error clearing trees.");
+
+        let fixtures = [
+            (1, 1, 40.1, 44.5, TreeState::Alive),
+            (2, 1, 40.2, 44.6, TreeState::Dead),
+            (3, 1, 10.0, 10.0, TreeState::Gone),
+            (4, 1, 20.0, 20.0, TreeState::Replaced),
+            (5, 1, 30.0, 30.0, TreeState::Stump),
+            (6, 2, 50.0, 50.0, TreeState::Alive),
+        ];
+
+        for (id, instance_id, lat, lon, state) in fixtures {
+            repo.add(&Tree {
+                id,
+                instance_id,
+                lat,
+                lon,
+                state,
+                ..Default::default()
+            })
+            .await
+            .expect("Error adding tree.");
+        }
+
+        let bbox = repo
+            .get_active_bbox(1)
+            .await
+            .expect("Error computing bbox.");
+
+        assert_eq!(bbox, Some([44.5, 40.1, 44.6, 40.2]));
+    }
+
+    #[tokio::test]
+    async fn test_get_active_bbox_trimmed_percentile_ignores_outlier() {
+        let repo = setup().await;
+
+        repo.db
+            .execute_sql("DELETE FROM trees", &[])
+            .await
+            .expect("Error clearing trees.");
+
+        // 20 active trees: 18 clustered in [44.0..=44.17, 40.0..=40.17],
+        // plus 1 low outlier at (0.0, 0.0) and 1 high outlier at (90.0, 80.0).
+        // With count = 20: low = 20 * 5 / 100 = 1, high = (20 * 95 / 100).min(19) = 19.
+        // Wait: index 19 is the 20th element (the high outlier) when count == 20.
+        // Use 21 trees so low = 1 (skips index 0) and high = 19 (skips index 20).
+        repo.add(&Tree {
+            id: 1,
+            instance_id: 1,
+            lat: 0.0,
+            lon: 0.0,
+            state: TreeState::Alive,
+            ..Default::default()
+        })
+        .await
+        .expect("Error adding low outlier.");
+
+        for i in 1..=19_u64 {
+            let offset = i as f64 * 0.01;
+            repo.add(&Tree {
+                id: i + 1,
+                instance_id: 1,
+                lat: 40.0 + offset,
+                lon: 44.0 + offset,
+                state: TreeState::Alive,
+                ..Default::default()
+            })
+            .await
+            .expect("Error adding clustered tree.");
+        }
+
+        repo.add(&Tree {
+            id: 21,
+            instance_id: 1,
+            lat: 80.0,
+            lon: 90.0,
+            state: TreeState::Alive,
+            ..Default::default()
+        })
+        .await
+        .expect("Error adding high outlier.");
+
+        let bbox = repo
+            .get_active_bbox(1)
+            .await
+            .expect("Error computing bbox.");
+
+        assert_eq!(bbox, Some([44.01, 40.01, 44.19, 40.19]));
+    }
+
+    #[tokio::test]
+    async fn test_get_active_bbox_pads_tight_cluster() {
+        let repo = setup().await;
+
+        repo.db
+            .execute_sql("DELETE FROM trees", &[])
+            .await
+            .expect("Error clearing trees.");
+
+        repo.add(&Tree {
+            id: 1,
+            instance_id: 1,
+            lat: 40.17225,
+            lon: 44.51282,
+            state: TreeState::Alive,
+            ..Default::default()
+        })
+        .await
+        .expect("Error adding tree.");
+
+        let bbox = repo
+            .get_active_bbox(1)
+            .await
+            .expect("Error computing bbox.")
+            .expect("Expected padded bbox.");
+
+        assert!((bbox[2] - bbox[0] - MIN_BBOX_SPAN).abs() < 1e-9);
+        assert!((bbox[3] - bbox[1] - MIN_BBOX_SPAN).abs() < 1e-9);
+        assert!(((bbox[0] + bbox[2]) / 2.0 - 44.51282).abs() < 1e-9);
+        assert!(((bbox[1] + bbox[3]) / 2.0 - 40.17225).abs() < 1e-9);
     }
 }

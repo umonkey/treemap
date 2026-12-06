@@ -44,6 +44,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "007-add-costs.sql",
         sql: include_str!("../../../dev/migrations/007-add-costs.sql"),
     },
+    Migration {
+        version: 8,
+        name: "008-drop-instance-bbox.sql",
+        sql: include_str!("../../../dev/migrations/008-drop-instance-bbox.sql"),
+    },
 ];
 
 /// Runs any pending SQLite migrations using `PRAGMA user_version`.
@@ -380,5 +385,56 @@ mod tests {
         assert_eq!(tree_row.get::<i64>(6).expect("added_by"), 8);
 
         assert!(rows.next().await.expect("no extra rows").is_none());
+    }
+
+    #[tokio::test]
+    async fn test_migration_008_drops_instance_bbox_columns() {
+        let path = SqliteDatabase::get_temporary_path().expect("temporary database path");
+        let db = Builder::new_local(&path).build().await.expect("db");
+        let conn = db.connect().expect("conn");
+
+        apply_migrations(&conn, &MIGRATIONS[..7])
+            .await
+            .expect("apply migrations 1..=7");
+
+        conn.execute(
+            "INSERT INTO instances (id, domain, name, email, bbox_w, bbox_s, bbox_e, bbox_n)
+             VALUES (99, 'test.treemaps.app', 'Test', 'info@treemaps.app', 1.0, 2.0, 3.0, 4.0);",
+            params_from_iter(std::iter::empty::<Value>()),
+        )
+        .await
+        .expect("insert instance before migration 8");
+
+        run_migrations(&conn).await.expect("apply migration 8");
+
+        let mut cols = conn
+            .query(
+                "PRAGMA table_info(instances);",
+                params_from_iter(std::iter::empty::<Value>()),
+            )
+            .await
+            .expect("query instances columns");
+
+        let mut col_names = Vec::new();
+        while let Some(row) = cols.next().await.expect("row") {
+            col_names.push(row.get::<String>(1).expect("col name"));
+        }
+
+        for dropped in ["bbox_w", "bbox_s", "bbox_e", "bbox_n"] {
+            assert!(
+                !col_names.contains(&dropped.to_string()),
+                "column {dropped} should have been dropped"
+            );
+        }
+
+        let mut rows = conn
+            .query(
+                "SELECT domain FROM instances WHERE id = 99;",
+                params_from_iter(std::iter::empty::<Value>()),
+            )
+            .await
+            .expect("query preserved instance");
+        let row = rows.next().await.expect("row").expect("instance row");
+        assert_eq!(row.get::<String>(0).expect("domain"), "test.treemaps.app");
     }
 }

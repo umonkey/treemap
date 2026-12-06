@@ -2,10 +2,10 @@
 
 Standalone service that keeps the application and OpenStreetMap in sync.
 
-- **Pull** fetches every `natural=tree` node in a configured bbox from Overpass,
-  mirrors it in the bot's own SQLite database, creates trees the app does not
-  have yet, updates trees whose OSM node changed, and marks trees gone when
-  their node disappeared.
+- **Pull** fetches every `natural=tree` node in a configured region or bbox from
+  Overpass, mirrors it in the bot's own SQLite database, creates trees the app
+  does not have yet, updates trees whose OSM node changed, and marks trees gone
+  when their node disappeared.
 - **Push** consumes the application journal and sends new trees, updates, and
   deletions to OSM through changesets. It skips its own writes, so pull results
   do not echo back.
@@ -24,7 +24,8 @@ unset.
 | Key                 | Required for `run` | Default              | Purpose                                              |
 | ------------------- | ------------------ | -------------------- | ---------------------------------------------------- |
 | `API_URL`           | yes                | —                    | Base URL of the application API                      |
-| `BBOX`              | yes                | —                    | Sync area as `west,south,east,north` in degrees      |
+| `SOURCE_REGION`     | one of             | —                    | Administrative region name for Overpass area query   |
+| `SOURCE_BBOX`       | one of             | —                    | Sync area as `west,south,east,north` in degrees      |
 | `OVERPASS_ENDPOINT` | yes                | —                    | Overpass API endpoint                                |
 | `CONTACT`           | yes                | —                    | Contact information embedded in the OSM user agent   |
 | `OSM_TOKEN`         | yes                | —                    | OAuth token for the OpenStreetMap API                |
@@ -65,7 +66,7 @@ database only if it already exists, so a healthcheck never creates one.
 
 ```
 API_URL=http://localhost:8000 \
-BBOX=44.35,40.05,44.65,40.25 \
+SOURCE_REGION=Yerevan \
 OVERPASS_ENDPOINT=https://overpass-api.de/api/interpreter \
 CONTACT=you@example.com \
 OSM_TOKEN=... \

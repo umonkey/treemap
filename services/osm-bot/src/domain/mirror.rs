@@ -50,6 +50,15 @@ pub fn build_overpass_query(bbox: [f64; 4]) -> String {
     format!("[out:json];node[natural=tree]({south},{west},{north},{east});out meta;")
 }
 
+/// Build an Overpass query for all tree nodes in the named administrative region.
+pub fn build_overpass_region_query(region: &str) -> String {
+    let escaped = region.replace('\\', "\\\\").replace('"', "\\\"");
+
+    format!(
+        "[out:json];area[\"name\"=\"{escaped}\"][\"boundary\"=\"administrative\"]->.searchArea;node[natural=tree](area.searchArea);out meta;"
+    )
+}
+
 /// Whether any field the bot propagates differs between the two records.
 pub fn has_changes(old: &OsmTreeRecord, new: &OsmTreeRecord) -> bool {
     old.lat != new.lat
@@ -302,6 +311,29 @@ impl MirrorRepository {
         Ok(())
     }
 
+    pub fn build_region_query(region: &str) -> String {
+        build_overpass_region_query(region)
+    }
+
+    /// Rows whose last fetch attempt did not see them are gone.
+    pub async fn mark_invisible_before(&self, timestamp: u64) -> anyhow::Result<u64> {
+        let sql = format!(
+            "UPDATE {TABLE} SET visible = 0 \
+             WHERE last_seen_at IS NULL OR last_seen_at < ?"
+        );
+
+        self.db
+            .execute(&sql, vec![Value::from(timestamp as i64)])
+            .await
+    }
+
+    pub async fn all(&self) -> anyhow::Result<Vec<OsmTreeRecord>> {
+        let sql = format!("SELECT * FROM {TABLE} ORDER BY id");
+        let rows = self.db.fetch(&sql, Vec::new()).await?;
+
+        rows.iter().map(OsmTreeRecord::from_row).collect()
+    }
+
     /// Rows in the bbox whose last fetch attempt did not see them are gone.
     pub async fn mark_invisible_before_in_bbox(
         &self,
@@ -368,10 +400,15 @@ impl MirrorRepository {
 mod tests {
     use super::*;
     use crate::infra::database::BotDatabase;
+    use std::sync::atomic::AtomicU64;
+    use std::sync::atomic::Ordering;
+
+    static TEST_DB_COUNTER: AtomicU64 = AtomicU64::new(0);
 
     async fn setup() -> (BotDatabase, MirrorRepository) {
+        let id = TEST_DB_COUNTER.fetch_add(1, Ordering::Relaxed);
         let path =
-            std::env::temp_dir().join(format!("osm-bot-mirror-{}.sqlite", std::process::id()));
+            std::env::temp_dir().join(format!("osm-bot-mirror-{}-{id}.sqlite", std::process::id()));
 
         let _ = std::fs::remove_file(&path);
 
@@ -411,6 +448,18 @@ mod tests {
         assert_eq!(
             build_overpass_query([44.0, 40.0, 44.5, 40.5]),
             "[out:json];node[natural=tree](40,44,40.5,44.5);out meta;"
+        );
+    }
+
+    #[test]
+    fn builds_the_overpass_region_query_and_escapes_quotes() {
+        assert_eq!(
+            build_overpass_region_query("Yerevan"),
+            r#"[out:json];area["name"="Yerevan"]["boundary"="administrative"]->.searchArea;node[natural=tree](area.searchArea);out meta;"#
+        );
+        assert_eq!(
+            build_overpass_region_query(r#"A "B"\C"#),
+            r#"[out:json];area["name"="A \"B\"\\C"]["boundary"="administrative"]->.searchArea;node[natural=tree](area.searchArea);out meta;"#
         );
     }
 
@@ -461,5 +510,35 @@ mod tests {
 
         let outside = mirror.get(2).await.expect("Query failed.");
         assert!(outside.expect("Missing row.").visible);
+    }
+
+    #[tokio::test]
+    async fn upserts_and_marks_all_unseen_rows_invisible() {
+        let (_db, mirror) = setup().await;
+
+        let mut seen = node(1, 40.1, 44.1);
+        seen.last_seen_at = Some(250);
+
+        let mut unseen = node(2, 50.0, 50.0);
+        unseen.last_seen_at = Some(100);
+
+        mirror.upsert(&seen).await.expect("Upsert seen.");
+        mirror.upsert(&unseen).await.expect("Upsert unseen.");
+        mirror
+            .upsert(&node(3, 51.0, 51.0))
+            .await
+            .expect("Upsert null.");
+
+        let changed = mirror
+            .mark_invisible_before(200)
+            .await
+            .expect("Mark invisible.");
+        assert_eq!(changed, 2);
+
+        let all = mirror.all().await.expect("Query failed.");
+        assert_eq!(all.len(), 3);
+        assert!(all[0].visible);
+        assert!(!all[1].visible);
+        assert!(!all[2].visible);
     }
 }

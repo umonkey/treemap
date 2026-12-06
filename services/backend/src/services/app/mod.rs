@@ -14,7 +14,11 @@ use crate::infra::tokens::TokenService;
 use crate::types::*;
 use crate::utils::get_request_domain;
 use actix_web::HttpRequest;
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, RwLock};
+use std::time::Instant;
+
+pub type BboxCache = Arc<RwLock<HashMap<u64, (Instant, Option<[f64; 4]>)>>>;
 
 pub trait Context {
     fn database(&self) -> Arc<Database>;
@@ -31,6 +35,7 @@ pub trait Context {
     fn batch(&self) -> Arc<BatchClient>;
     #[allow(dead_code)]
     fn email(&self) -> Arc<EmailService>;
+    fn bbox_cache(&self) -> BboxCache;
 }
 
 pub trait Injectable {
@@ -86,6 +91,7 @@ pub struct AppState {
     pub panoramas: Arc<PanoramaBucket>,
     pub batch: Arc<BatchClient>,
     pub email: Arc<EmailService>,
+    pub bbox_cache: BboxCache,
 }
 
 impl AppState {
@@ -107,6 +113,7 @@ impl AppState {
         let batch = Arc::new(BatchClient::new()?);
         let email_repo = Arc::new(EmailRepository::new(database.clone()));
         let email = Arc::new(EmailService::new(email_repo));
+        let bbox_cache = Arc::new(RwLock::new(HashMap::new()));
 
         Ok(Self {
             database,
@@ -119,6 +126,7 @@ impl AppState {
             panoramas,
             batch,
             email,
+            bbox_cache,
         })
     }
 
@@ -157,6 +165,7 @@ impl AppState {
             panoramas: self.panoramas.clone(),
             batch: self.batch.clone(),
             email: self.email.clone(),
+            bbox_cache: self.bbox_cache.clone(),
         }
     }
 
@@ -266,5 +275,9 @@ impl Context for AppState {
 
     fn email(&self) -> Arc<EmailService> {
         self.email.clone()
+    }
+
+    fn bbox_cache(&self) -> BboxCache {
+        self.bbox_cache.clone()
     }
 }

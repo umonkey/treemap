@@ -44,6 +44,7 @@ class MapLibre {
 
 	private paddingOwner: symbol | null = null;
 	private paddingDeferred = false;
+	private loaded = false;
 
 	mapBouncer = new MapBouncer();
 
@@ -61,6 +62,7 @@ class MapLibre {
 
 	public handleLoad = () => {
 		if (this.map) {
+			this.loaded = true;
 			this.bounds = this.map.getBounds();
 			this.applyPadding();
 			console.debug('MapLibre load fired.');
@@ -150,8 +152,8 @@ class MapLibre {
 	};
 
 	public handleMoveEnd = () => {
-		if (!this.bounds) {
-			console.debug('Bounds not set, ignoring MapLibre move.');
+		if (!this.loaded || !this.bounds) {
+			console.debug('Map not ready, ignoring MapLibre move.');
 			return;
 		}
 
@@ -187,6 +189,7 @@ class MapLibre {
 
 		return () => {
 			unsub();
+			this.loaded = false;
 		};
 	};
 

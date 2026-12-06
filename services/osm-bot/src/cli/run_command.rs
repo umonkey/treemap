@@ -11,11 +11,11 @@ use crate::infra::database::META_LAST_SUCCESS_AT;
 use crate::infra::osm::OsmClient;
 use crate::infra::osm::OSM_API_URL;
 use crate::infra::overpass::OverpassClient;
-use crate::infra::secrets::get_bbox;
 use crate::infra::secrets::get_changeset_size;
 use crate::infra::secrets::get_database;
 use crate::infra::secrets::get_min_age;
 use crate::infra::secrets::get_poll_interval;
+use crate::infra::secrets::get_pull_source;
 use crate::infra::secrets::get_secret;
 use crate::infra::secrets::require_secret;
 use crate::infra::secrets::Secret;
@@ -45,7 +45,7 @@ pub async fn run_command(options: RunOptions) -> anyhow::Result<()> {
     }
 
     let api_url = require_secret(Secret::ApiUrl)?;
-    let bbox = get_bbox()?;
+    let source = get_pull_source()?;
     let overpass_endpoint = require_secret(Secret::OverpassEndpoint)?;
     let changeset_size = get_changeset_size()?;
     let min_age = get_min_age()?;
@@ -85,7 +85,7 @@ pub async fn run_command(options: RunOptions) -> anyhow::Result<()> {
         overpass,
         MirrorRepository::new(&db),
         MappingRepository::new(&db),
-        PullConfig { bbox },
+        PullConfig { source },
     );
     let push = PushService::new(
         api,

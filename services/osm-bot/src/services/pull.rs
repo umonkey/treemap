@@ -17,6 +17,7 @@ use crate::infra::api::LatLon;
 use crate::infra::api::TreeRecord;
 use crate::infra::api::UpdateTreePayload;
 use crate::infra::overpass::OverpassClient;
+use crate::infra::secrets::PullSource;
 use anyhow::Context;
 use log::info;
 use log::warn;
@@ -26,9 +27,9 @@ use super::TAG_KEY;
 const DEFAULT_STATE: &str = "alive";
 const GONE_STATE: &str = "gone";
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct PullConfig {
-    pub bbox: [f64; 4],
+    pub source: PullSource,
 }
 
 #[derive(Clone)]
@@ -69,7 +70,10 @@ impl PullService {
     pub async fn run(&self, dry_run: bool) -> anyhow::Result<PullReport> {
         let mut report = PullReport::default();
         let sync_start = now_timestamp();
-        let query = build_overpass_query(self.config.bbox);
+        let query = match &self.config.source {
+            PullSource::Region(region) => MirrorRepository::build_region_query(region),
+            PullSource::Bbox(bbox) => build_overpass_query(*bbox),
+        };
         let nodes = self.overpass.query(&query).await?;
 
         report.fetched = nodes.len();
@@ -90,11 +94,20 @@ impl PullService {
             self.mirror.upsert(&node).await?;
         }
 
-        self.mirror
-            .mark_invisible_before_in_bbox(sync_start, self.config.bbox)
-            .await?;
+        let nodes = match &self.config.source {
+            PullSource::Region(_) => {
+                self.mirror.mark_invisible_before(sync_start).await?;
+                self.mirror.all().await?
+            }
+            PullSource::Bbox(bbox) => {
+                self.mirror
+                    .mark_invisible_before_in_bbox(sync_start, *bbox)
+                    .await?;
+                self.mirror.all_in_bbox(*bbox).await?
+            }
+        };
 
-        for node in self.mirror.all_in_bbox(self.config.bbox).await? {
+        for node in nodes {
             match self.mapping.get_by_osm(node.id).await? {
                 Some(mapping) => {
                     self.reconcile(&mapping, &node, dry_run, &mut report)
