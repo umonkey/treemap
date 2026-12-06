@@ -10,6 +10,7 @@ use crate::services::*;
 use crate::types::Result;
 use crate::utils::unique_ids;
 use log::debug;
+use std::cmp::Reverse;
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -45,15 +46,7 @@ impl TreeLoader {
     pub async fn load_single(&self, tree: &Tree) -> Result<SingleTreeResponse> {
         let mut files = self.find_files(tree.id).await?;
 
-        if let Some(thumbnail_file_id) = tree.thumbnail_file_id {
-            if let Some(pos) = files
-                .iter()
-                .position(|file| file.id == thumbnail_file_id.to_string())
-            {
-                let thumbnail = files.remove(pos);
-                files.insert(0, thumbnail);
-            }
-        }
+        sort_tree_files(&mut files);
 
         let user_ids = self.collect_user_ids(tree, &files).await?;
         let users = self.users.get_multiple(&user_ids).await?;
@@ -127,4 +120,70 @@ impl Injectable for TreeLoader {
 
 fn thumbnail_url(base_url: &str, thumbnail_file_id: Option<u64>) -> Option<String> {
     thumbnail_file_id.map(|id| file_url(base_url, &format!("files/{id}/small.jpg")))
+}
+
+fn category_rank(category: Option<&str>) -> u8 {
+    match category {
+        Some("whole_tree") => 0,
+        Some("leaf") => 1,
+        Some("fruit") => 2,
+        Some("damage") => 3,
+        _ => 4,
+    }
+}
+
+fn sort_tree_files(files: &mut [FileRead]) {
+    files.sort_by(|a, b| {
+        (
+            category_rank(a.ai_category.as_deref()),
+            Reverse(a.added_at),
+            Reverse(a.id.parse::<u64>().unwrap_or(0)),
+        )
+            .cmp(&(
+                category_rank(b.ai_category.as_deref()),
+                Reverse(b.added_at),
+                Reverse(b.id.parse::<u64>().unwrap_or(0)),
+            ))
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::file::{File, FileDetails};
+
+    fn make_file(id: u64, added_at: u64, ai_category: Option<&str>) -> FileRead {
+        let details = FileDetails {
+            file: File {
+                id,
+                created_at: added_at,
+                created_by: 1,
+                ai_category: ai_category.map(str::to_string),
+                ..Default::default()
+            },
+            variants: Vec::new(),
+        };
+
+        FileRead::from_file_details(&details, "")
+    }
+
+    #[test]
+    fn sort_tree_files_orders_by_category_then_added_at_desc_then_id_desc() {
+        let mut files = vec![
+            make_file(1, 500, None),
+            make_file(2, 400, Some("bark")),
+            make_file(3, 100, Some("damage")),
+            make_file(4, 200, Some("fruit")),
+            make_file(5, 300, Some("leaf")),
+            make_file(6, 150, Some("whole_tree")),
+            make_file(7, 250, Some("whole_tree")),
+            make_file(8, 250, Some("whole_tree")),
+            make_file(10, 400, Some("irrelevant")),
+        ];
+
+        sort_tree_files(&mut files);
+
+        let ids: Vec<&str> = files.iter().map(|f| f.id.as_str()).collect();
+        assert_eq!(ids, vec!["8", "7", "6", "5", "4", "3", "1", "10", "2"]);
+    }
 }

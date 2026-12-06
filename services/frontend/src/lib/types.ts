@@ -28,6 +28,7 @@ export interface ITreeFile {
 	kind?: string;
 	width?: number | null;
 	height?: number | null;
+	ai_category?: string | null;
 }
 
 export interface ITreeTag {

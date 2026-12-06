@@ -1,14 +1,21 @@
 import { pushState, replaceState } from '$app/navigation';
-import type { IGalleryItem } from '$lib/types';
+import { getTreeFiles } from '$lib/api/trees';
+import type { IGalleryItem, ITreeFile } from '$lib/types';
 import { queuePhoto } from '$lib/upload';
+import { formatDateShort } from '$lib/utils/strings';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { Gallery } from './Gallery.svelte.ts';
 
 const auth = vi.hoisted(() => ({ allowed: true }));
+const users = vi.hoisted(() => ({ byId: new Map<string, { id: string; name: string }>() }));
 
 vi.mock('$app/navigation', () => ({
 	pushState: vi.fn(),
 	replaceState: vi.fn()
+}));
+
+vi.mock('$lib/api/trees', () => ({
+	getTreeFiles: vi.fn()
 }));
 
 vi.mock('$lib/upload', () => ({
@@ -22,6 +29,14 @@ vi.mock('$lib/stores/authStore', async () => {
 	};
 });
 
+vi.mock('$lib/stores/userStore', async () => {
+	const { writable } = await import('svelte/store');
+	return {
+		getUser: writable((id: string) => users.byId.get(id))
+	};
+});
+
+const mockedGetTreeFiles = vi.mocked(getTreeFiles);
 const mockedQueuePhoto = vi.mocked(queuePhoto);
 const mockedPushState = vi.mocked(pushState);
 const mockedReplaceState = vi.mocked(replaceState);
@@ -51,6 +66,8 @@ const dragEvent = (files: File[] = [], types: string[] = ['Files']) => {
 describe('Gallery', () => {
 	beforeEach(() => {
 		auth.allowed = true;
+		users.byId.clear();
+		mockedGetTreeFiles.mockReset();
 		mockedQueuePhoto.mockReset();
 		mockedPushState.mockReset();
 		mockedReplaceState.mockReset();
@@ -226,5 +243,50 @@ describe('Gallery', () => {
 		expect(gallery.selected).toBeNull();
 
 		stop();
+	});
+
+	test('uses localized ai_category for preview label while keeping upload date for ImageViewer', async () => {
+		const timestamp = 1700000000;
+		const expectedDate = formatDateShort(timestamp);
+		users.byId.set('u1', { id: 'u1', name: 'Alice' });
+
+		const files: ITreeFile[] = [
+			{
+				id: 'f1',
+				added_at: timestamp,
+				added_by: 'u1',
+				ai_category: 'whole_tree',
+				urls: { small: '/s1.jpg', large: '/l1.jpg' }
+			},
+			{
+				id: 'f2',
+				added_at: timestamp,
+				ai_category: null,
+				urls: { small: '/s2.jpg', large: '/l2.jpg' }
+			},
+			{
+				id: 'f3',
+				added_at: timestamp,
+				ai_category: 'custom_tag',
+				urls: { small: '/s3.jpg', large: '/l3.jpg' }
+			}
+		];
+
+		mockedGetTreeFiles.mockResolvedValue({ status: 200, data: files });
+
+		const gallery = new Gallery();
+		await gallery.reload('123', '');
+
+		expect(gallery.slides).toHaveLength(3);
+
+		expect(gallery.slides[0].label).toBe('Whole tree');
+		expect(gallery.slides[0].dateLabel).toBe(expectedDate);
+		expect(gallery.slides[0].authorName).toBe('Alice');
+
+		expect(gallery.slides[1].label).toBe('');
+		expect(gallery.slides[1].description).toBe(expectedDate);
+
+		expect(gallery.slides[2].label).toBe('custom_tag');
+		expect(gallery.slides[2].description).toBe(expectedDate);
 	});
 });

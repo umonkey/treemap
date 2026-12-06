@@ -2601,7 +2601,7 @@ components:
 
     FileRead:
       type: object
-      required: [id, added_at, added_by, urls, kind, width, height]
+      required: [id, added_at, added_by, urls, kind, width, height, ai_category]
       properties:
         id:
           type: string
@@ -2617,6 +2617,8 @@ components:
           type: [integer, "null"]
         height:
           type: [integer, "null"]
+        ai_category:
+          type: [string, "null"]
 
     FileStatusResponse:
       type: object

@@ -3,6 +3,7 @@ import FALLBACK from '$lib/assets/tree.jpg';
 import { uploadBus } from '$lib/buses/upload';
 import { db } from '$lib/db';
 import { locale } from '$lib/locale';
+import { locale as photosLocale } from './photos.lang';
 import { hasPermission } from '$lib/stores/authStore';
 import { getUser } from '$lib/stores/userStore';
 import type { IGalleryItem, ITreeFile } from '$lib/types';
@@ -195,6 +196,7 @@ export class Gallery {
 	private formatSlides = (files: ITreeFile[]): IGalleryItem[] => {
 		const photos = files.map((file: ITreeFile): IGalleryItem => {
 			const label = this.label(file);
+			const dateLabel = file.added_at ? formatDateShort(file.added_at) : '';
 			const user = file.added_by ? get(getUser)(file.added_by) : undefined;
 
 			return {
@@ -202,12 +204,12 @@ export class Gallery {
 				small: file.urls?.small ?? FALLBACK,
 				large: file.urls?.large ?? file.urls?.small ?? FALLBACK,
 				label,
-				description: fileAttribution(file) || label,
+				description: fileAttribution(file) || dateLabel,
 				...(user && file.added_by && file.added_at
 					? {
 							authorId: file.added_by,
 							authorName: user.name,
-							dateLabel: formatDateShort(file.added_at)
+							dateLabel
 						}
 					: {})
 			};
@@ -229,10 +231,10 @@ export class Gallery {
 	};
 
 	private label = (file: ITreeFile): string => {
-		if (!file.added_at) {
+		if (!file.ai_category) {
 			return '';
 		}
 
-		return formatDateShort(file.added_at);
+		return photosLocale.categoryLabel(file.ai_category);
 	};
 }

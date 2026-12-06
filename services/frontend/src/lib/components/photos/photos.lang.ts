@@ -5,16 +5,44 @@ interface StringList {
 	pickFromGallery: () => string;
 	addPhotos: () => string;
 	addFromGallery: () => string;
+	categoryLabel: (category: string) => string;
 }
 
 class English implements StringList {
+	protected readonly categories: Record<string, string> = {
+		whole_tree: 'Whole tree',
+		bark: 'Bark',
+		leaf: 'Leaf',
+		flower: 'Flower',
+		fruit: 'Fruit',
+		tree_pit: 'Tree pit',
+		damage: 'Damage',
+		stump: 'Stump',
+		irrelevant: 'Irrelevant',
+		other: 'Other'
+	};
+
 	takePhoto = () => 'Take a photo';
 	pickFromGallery = () => 'Pick from gallery';
 	addPhotos = () => 'Add photos';
 	addFromGallery = () => 'Add from gallery';
+	categoryLabel = (category: string) => this.categories[category] ?? category;
 }
 
 class Russian extends English {
+	protected override readonly categories: Record<string, string> = {
+		whole_tree: 'Дерево целиком',
+		bark: 'Кора',
+		leaf: 'Лист',
+		flower: 'Цветок',
+		fruit: 'Плод',
+		tree_pit: 'Приствольный круг',
+		damage: 'Повреждение',
+		stump: 'Пень',
+		irrelevant: 'Не относится',
+		other: 'Другое'
+	};
+
 	takePhoto = () => 'Сделать фото';
 	pickFromGallery = () => 'Выбрать из галереи';
 	addPhotos = () => 'Добавить фото';
@@ -22,6 +50,19 @@ class Russian extends English {
 }
 
 class Armenian extends English {
+	protected override readonly categories: Record<string, string> = {
+		whole_tree: 'Ամբողջ ծառը',
+		bark: 'Կեղև',
+		leaf: 'Տերև',
+		flower: 'Ծաղիկ',
+		fruit: 'Պտուղ',
+		tree_pit: 'Բնափոս',
+		damage: 'Վնասվածք',
+		stump: 'Կոճղ',
+		irrelevant: 'Անհամապատասխան',
+		other: 'Այլ'
+	};
+
 	takePhoto = () => 'Լուսանկարել';
 	pickFromGallery = () => 'Ընտրել պատկերասրահից';
 	addPhotos = () => 'Ավելացնել լուսանկարներ';
