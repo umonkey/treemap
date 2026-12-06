@@ -195,7 +195,7 @@ mod tests {
 
         let ok_req = TestRequest::default()
             .app_data(Data::new(state.clone()))
-            .insert_header(("Host", "alpha.example.com"))
+            .insert_header(("Origin", "https://alpha.example.com"))
             .insert_header(("Authorization", format!("Bearer {token}")))
             .to_http_request();
 
@@ -207,7 +207,7 @@ mod tests {
 
         let mismatch_req = TestRequest::default()
             .app_data(Data::new(state.clone()))
-            .insert_header(("Host", "beta.example.com"))
+            .insert_header(("Origin", "https://beta.example.com"))
             .insert_header(("Authorization", format!("Bearer {token}")))
             .to_http_request();
 
@@ -228,7 +228,7 @@ mod tests {
 
         let legacy_req = TestRequest::default()
             .app_data(Data::new(state.clone()))
-            .insert_header(("Host", "alpha.example.com"))
+            .insert_header(("Origin", "https://alpha.example.com"))
             .insert_header(("Authorization", format!("Bearer {legacy_token}")))
             .to_http_request();
 
@@ -260,7 +260,7 @@ mod tests {
 
         let ok_req = TestRequest::default()
             .app_data(Data::new(state.clone()))
-            .insert_header(("Host", "alpha.example.com"))
+            .insert_header(("Origin", "https://alpha.example.com"))
             .insert_header(("Authorization", format!("Bearer {plaintext}")))
             .to_http_request();
 
@@ -272,7 +272,7 @@ mod tests {
 
         let mismatch_req = TestRequest::default()
             .app_data(Data::new(state.clone()))
-            .insert_header(("Host", "beta.example.com"))
+            .insert_header(("Origin", "https://beta.example.com"))
             .insert_header(("Authorization", format!("Bearer {plaintext}")))
             .to_http_request();
 

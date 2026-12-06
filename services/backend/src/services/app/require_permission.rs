@@ -281,7 +281,7 @@ mod tests {
 
         let req = TestRequest::default()
             .app_data(Data::new(state))
-            .insert_header(("Host", "public.example.com"))
+            .insert_header(("Origin", "https://public.example.com"))
             .to_http_request();
 
         let mut payload = Payload::None;
@@ -300,7 +300,7 @@ mod tests {
 
         let req = TestRequest::default()
             .app_data(Data::new(state))
-            .insert_header(("Host", "private.example.com"))
+            .insert_header(("Origin", "https://private.example.com"))
             .to_http_request();
 
         let mut payload = Payload::None;
@@ -321,7 +321,7 @@ mod tests {
 
         let req = TestRequest::default()
             .app_data(Data::new(state))
-            .insert_header(("Host", "private.example.com"))
+            .insert_header(("Origin", "https://private.example.com"))
             .insert_header(("Authorization", format!("Bearer {token}")))
             .to_http_request();
 
@@ -343,7 +343,7 @@ mod tests {
 
         let req = TestRequest::default()
             .app_data(Data::new(state))
-            .insert_header(("Host", "private.example.com"))
+            .insert_header(("Origin", "https://private.example.com"))
             .insert_header(("Authorization", format!("Bearer {token}")))
             .to_http_request();
 

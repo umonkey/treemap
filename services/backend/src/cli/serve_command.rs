@@ -237,7 +237,7 @@ mod tests {
         for uri in ok_routes {
             let req = test::TestRequest::get()
                 .uri(uri)
-                .insert_header(("Host", "example.com"))
+                .insert_header(("Origin", "https://example.com"))
                 .to_request();
             let resp = test::call_service(&app, req).await;
             assert_eq!(resp.status(), StatusCode::OK, "expected 200 for {uri}");
@@ -248,7 +248,7 @@ mod tests {
         // `PanoEdit` and returns 401 when unauthenticated).
         let geo_req = test::TestRequest::get()
             .uri("/api/panoramas/123.geojson")
-            .insert_header(("Host", "example.com"))
+            .insert_header(("Origin", "https://example.com"))
             .to_request();
         let geo_resp = test::call_service(&app, geo_req).await;
         assert_ne!(
@@ -259,7 +259,7 @@ mod tests {
 
         let pano_req = test::TestRequest::get()
             .uri("/api/panoramas/123")
-            .insert_header(("Host", "example.com"))
+            .insert_header(("Origin", "https://example.com"))
             .to_request();
         let pano_resp = test::call_service(&app, pano_req).await;
         assert_eq!(pano_resp.status(), StatusCode::UNAUTHORIZED);

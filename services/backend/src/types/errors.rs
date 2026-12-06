@@ -123,7 +123,7 @@ impl Error {
                 r#"{"error":{"code":"InstanceDisabled","description":"This instance is currently disabled."}}"#.to_string()
             }
             Error::InstanceNotFound => {
-                r#"{"error":{"code":"InstanceNotFound","description":"The specified instance does not exist."}}"#.to_string()
+                r#"{"error":{"code":"InstanceNotFound","description":"No instance is configured for this Origin domain."}}"#.to_string()
             }
             Error::Io(_) => {
                 r#"{"error":{"code":"Io","description":"Input/output error."}}"#.to_string()

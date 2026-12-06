@@ -177,7 +177,7 @@ mod tests {
             let req = test::TestRequest::default()
                 .method(actix_web::http::Method::HEAD)
                 .uri(&uri)
-                .insert_header(("Host", "test.treemaps.app"))
+                .insert_header(("Origin", "https://test.treemaps.app"))
                 .insert_header(("Authorization", auth.as_str()))
                 .to_request();
             let resp = test::call_service(&app, req).await;
@@ -185,7 +185,7 @@ mod tests {
 
             let req = test::TestRequest::post()
                 .uri(&uri)
-                .insert_header(("Host", "test.treemaps.app"))
+                .insert_header(("Origin", "https://test.treemaps.app"))
                 .insert_header(("Authorization", auth.as_str()))
                 .to_request();
             let resp = test::call_service(&app, req).await;
@@ -194,7 +194,7 @@ mod tests {
             let req = test::TestRequest::default()
                 .method(actix_web::http::Method::HEAD)
                 .uri(&uri)
-                .insert_header(("Host", "test.treemaps.app"))
+                .insert_header(("Origin", "https://test.treemaps.app"))
                 .insert_header(("Authorization", auth.as_str()))
                 .to_request();
             let resp = test::call_service(&app, req).await;
@@ -209,7 +209,7 @@ mod tests {
 
             let req = test::TestRequest::delete()
                 .uri(&uri)
-                .insert_header(("Host", "test.treemaps.app"))
+                .insert_header(("Origin", "https://test.treemaps.app"))
                 .insert_header(("Authorization", auth.as_str()))
                 .to_request();
             let resp = test::call_service(&app, req).await;
@@ -218,7 +218,7 @@ mod tests {
             let req = test::TestRequest::default()
                 .method(actix_web::http::Method::HEAD)
                 .uri(&uri)
-                .insert_header(("Host", "test.treemaps.app"))
+                .insert_header(("Origin", "https://test.treemaps.app"))
                 .insert_header(("Authorization", auth.as_str()))
                 .to_request();
             let resp = test::call_service(&app, req).await;
@@ -247,14 +247,14 @@ mod tests {
         let unauth_req = test::TestRequest::default()
             .method(actix_web::http::Method::HEAD)
             .uri("/api/likes/tree/42")
-            .insert_header(("Host", "test.treemaps.app"))
+            .insert_header(("Origin", "https://test.treemaps.app"))
             .to_request();
         let unauth_resp = test::call_service(&app, unauth_req).await;
         assert_eq!(unauth_resp.status(), StatusCode::UNAUTHORIZED);
 
         let bad_req = test::TestRequest::post()
             .uri("/api/likes/invalid/42")
-            .insert_header(("Host", "test.treemaps.app"))
+            .insert_header(("Origin", "https://test.treemaps.app"))
             .insert_header(("Authorization", auth.as_str()))
             .to_request();
         let bad_resp = test::call_service(&app, bad_req).await;
@@ -291,7 +291,7 @@ mod tests {
         for uri in ["/api/likes/tree/99", "/api/likes/user/99"] {
             let req = test::TestRequest::post()
                 .uri(uri)
-                .insert_header(("Host", "test.treemaps.app"))
+                .insert_header(("Origin", "https://test.treemaps.app"))
                 .insert_header(("Authorization", auth.as_str()))
                 .to_request();
             let resp = test::call_service(&app, req).await;
