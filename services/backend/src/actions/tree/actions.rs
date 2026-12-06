@@ -733,4 +733,194 @@ mod tests {
         assert_eq!(res.species, "Oak");
         assert_eq!(res.state, "stump");
     }
+
+    async fn seed_file_and_tag(state: &AppState, tree_id: u64, file_id: u64, user_id: u64) {
+        state
+            .database
+            .execute_sql(
+                "INSERT INTO files (id, instance_id, kind, status, is_visible, created_at, created_by) VALUES (?, 1, 'photo', 'ready', 1, 0, ?)",
+                &[Value::from(file_id), Value::from(user_id)],
+            )
+            .await
+            .expect("Error inserting file.");
+
+        state
+            .database
+            .execute_sql(
+                "INSERT INTO trees_files (tree_id, file_id, sort_order, added_at, added_by) VALUES (?, ?, 0, 0, ?)",
+                &[Value::from(tree_id), Value::from(file_id), Value::from(user_id)],
+            )
+            .await
+            .expect("Error inserting tree file link.");
+
+        state
+            .database
+            .execute_sql(
+                "INSERT INTO tags (instance_id, entity_type, entity_id, key, value, added_at, added_by) VALUES (1, 'tree', ?, 'osm:id', '123', 0, ?)",
+                &[Value::from(tree_id), Value::from(user_id)],
+            )
+            .await
+            .expect("Error inserting tag.");
+    }
+
+    #[tokio::test]
+    async fn test_update_diameter_and_load_single_succeeds() {
+        let (state, service, _iam, loader) = setup().await;
+        seed_tree_and_user(&state, 1004, 45).await;
+        seed_file_and_tag(&state, 1004, 5001, 45).await;
+
+        let updated = service
+            .update_diameter(1, 1004, 0.45, 45)
+            .await
+            .expect("Diameter update should succeed.");
+
+        let res = loader
+            .load_single(&updated)
+            .await
+            .expect("TreeLoader::load_single should succeed.");
+
+        assert_eq!(res.diameter, Some(0.45));
+        assert_eq!(res.files.len(), 1);
+        assert_eq!(res.files[0].id, "5001");
+        assert_eq!(res.tags.len(), 1);
+        assert_eq!(res.tags[0].key, "osm:id");
+        assert_eq!(res.tags[0].value, "123");
+        assert!(res.users.iter().any(|u| u.id == "45"));
+    }
+
+    #[tokio::test]
+    async fn test_update_diameter_confirmation_and_load_single_succeeds() {
+        let (state, service, _iam, loader) = setup().await;
+        seed_tree_and_user(&state, 1005, 46).await;
+        seed_file_and_tag(&state, 1005, 5002, 46).await;
+
+        service
+            .update_diameter(1, 1005, 0.5, 46)
+            .await
+            .expect("Initial diameter update should succeed.");
+
+        let confirmed = service
+            .update_diameter(1, 1005, 0.5, 46)
+            .await
+            .expect("Confirming existing diameter should succeed.");
+
+        let res = loader
+            .load_single(&confirmed)
+            .await
+            .expect("TreeLoader::load_single should succeed after confirmation.");
+
+        assert_eq!(res.diameter, Some(0.5));
+        assert_eq!(res.files.len(), 1);
+        assert_eq!(res.tags.len(), 1);
+    }
+
+    fn assert_loaded_relations(res: &SingleTreeResponse, file_id: &str, user_id: &str) {
+        assert_eq!(res.files.len(), 1);
+        assert_eq!(res.files[0].id, file_id);
+        assert_eq!(res.tags.len(), 1);
+        assert_eq!(res.tags[0].key, "osm:id");
+        assert_eq!(res.tags[0].value, "123");
+        assert!(res.users.iter().any(|u| u.id == user_id));
+    }
+
+    #[tokio::test]
+    async fn test_update_circumference_and_load_single_succeeds() {
+        let (state, service, _iam, loader) = setup().await;
+        seed_tree_and_user(&state, 1006, 47).await;
+        seed_file_and_tag(&state, 1006, 5003, 47).await;
+
+        let updated = service
+            .update_circumference(1, 1006, 1.25, 47)
+            .await
+            .expect("Circumference update should succeed.");
+
+        let res = loader
+            .load_single(&updated)
+            .await
+            .expect("TreeLoader::load_single should succeed.");
+
+        assert_eq!(res.circumference, Some(1.25));
+        assert_loaded_relations(&res, "5003", "47");
+    }
+
+    #[tokio::test]
+    async fn test_update_height_and_load_single_succeeds() {
+        let (state, service, _iam, loader) = setup().await;
+        seed_tree_and_user(&state, 1007, 48).await;
+        seed_file_and_tag(&state, 1007, 5004, 48).await;
+
+        let updated = service
+            .update_height(1, 1007, 12.5, 48)
+            .await
+            .expect("Height update should succeed.");
+
+        let res = loader
+            .load_single(&updated)
+            .await
+            .expect("TreeLoader::load_single should succeed.");
+
+        assert_eq!(res.height, Some(12.5));
+        assert_loaded_relations(&res, "5004", "48");
+    }
+
+    #[tokio::test]
+    async fn test_update_species_and_load_single_succeeds() {
+        let (state, service, _iam, loader) = setup().await;
+        seed_tree_and_user(&state, 1008, 49).await;
+        seed_file_and_tag(&state, 1008, 5005, 49).await;
+
+        let updated = service
+            .update_species(1, 1008, "Oak".to_string(), 49)
+            .await
+            .expect("Species update should succeed.");
+
+        let res = loader
+            .load_single(&updated)
+            .await
+            .expect("TreeLoader::load_single should succeed.");
+
+        assert_eq!(res.species, "Oak");
+        assert_loaded_relations(&res, "5005", "49");
+    }
+
+    #[tokio::test]
+    async fn test_update_location_and_load_single_succeeds() {
+        let (state, service, _iam, loader) = setup().await;
+        seed_tree_and_user(&state, 1009, 50).await;
+        seed_file_and_tag(&state, 1009, 5006, 50).await;
+
+        let updated = service
+            .update_location(1, 1009, 40.15, 44.52, 50)
+            .await
+            .expect("Location update should succeed.");
+
+        let res = loader
+            .load_single(&updated)
+            .await
+            .expect("TreeLoader::load_single should succeed.");
+
+        assert_eq!(res.lat, 40.15);
+        assert_eq!(res.lon, 44.52);
+        assert_loaded_relations(&res, "5006", "50");
+    }
+
+    #[tokio::test]
+    async fn test_update_state_and_load_single_succeeds() {
+        let (state, service, _iam, loader) = setup().await;
+        seed_tree_and_user(&state, 1010, 51).await;
+        seed_file_and_tag(&state, 1010, 5007, 51).await;
+
+        let updated = service
+            .update_state(1, 1010, TreeState::Dead, 51)
+            .await
+            .expect("State update should succeed.");
+
+        let res = loader
+            .load_single(&updated)
+            .await
+            .expect("TreeLoader::load_single should succeed.");
+
+        assert_eq!(res.state, "dead");
+        assert_loaded_relations(&res, "5007", "51");
+    }
 }

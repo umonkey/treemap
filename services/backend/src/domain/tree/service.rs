@@ -244,6 +244,9 @@ impl TreeService {
         user_id: u64,
     ) -> Result<Tree> {
         let tree = self.get_tree_for_instance(tree_id, instance_id).await?;
+
+        info!("User {user_id} setting circumference for tree {tree_id} to {value}.");
+
         let mut new_tree = tree.clone();
         new_tree.circumference = Some(value);
         new_tree.circumference_updated_at = get_timestamp();
@@ -251,8 +254,6 @@ impl TreeService {
         let updated = self.trees.update(&new_tree, user_id).await?;
 
         self.users.touch_last_active(user_id).await?;
-
-        info!("Circumference for tree {tree_id} changed to {value} by {user_id}.");
 
         Ok(updated)
     }
@@ -266,6 +267,8 @@ impl TreeService {
     ) -> Result<Tree> {
         // Validate that tree exists.
         let tree = self.get_tree_for_instance(tree_id, instance_id).await?;
+
+        info!("User {user_id} setting diameter for tree {tree_id} to {value}.");
 
         let is_confirmation = tree.diameter == Some(value);
 
@@ -290,8 +293,6 @@ impl TreeService {
 
         self.users.touch_last_active(user_id).await?;
 
-        info!("Diameter for tree {tree_id} changed to {value} by {user_id}.");
-
         Ok(updated)
     }
 
@@ -304,6 +305,8 @@ impl TreeService {
     ) -> Result<Tree> {
         // Make sure the tree exists.
         let tree = self.get_tree_for_instance(tree_id, instance_id).await?;
+
+        info!("User {user_id} setting height for tree {tree_id} to {value}.");
 
         let is_confirmation = tree.height == Some(value);
 
@@ -328,8 +331,6 @@ impl TreeService {
 
         self.users.touch_last_active(user_id).await?;
 
-        info!("Height for tree {tree_id} changed to {value} by {user_id}.");
-
         Ok(updated)
     }
 
@@ -342,6 +343,8 @@ impl TreeService {
     ) -> Result<Tree> {
         // Make sure the tree exists.
         let tree = self.get_tree_for_instance(tree_id, instance_id).await?;
+
+        info!("User {user_id} setting species for tree {tree_id} to {species}.");
 
         let is_confirmation = tree.species == species;
 
@@ -371,8 +374,6 @@ impl TreeService {
 
         self.users.touch_last_active(user_id).await?;
 
-        info!("Species for tree {tree_id} changed by {user_id}.");
-
         Ok(updated)
     }
 
@@ -386,6 +387,8 @@ impl TreeService {
     ) -> Result<Tree> {
         // Make sure the tree exists.
         let tree = self.get_tree_for_instance(tree_id, instance_id).await?;
+
+        info!("User {user_id} setting location for tree {tree_id} to {lat},{lon}.");
 
         let is_confirmation = tree.lat == lat && tree.lon == lon;
 
@@ -419,8 +422,6 @@ impl TreeService {
 
         self.users.touch_last_active(user_id).await?;
 
-        info!("Location for tree {tree_id} changed to {lat},{lon} by {user_id}.");
-
         Ok(updated)
     }
 
@@ -433,6 +434,11 @@ impl TreeService {
     ) -> Result<Tree> {
         // Validate that tree exists.
         let tree = self.get_tree_for_instance(tree_id, instance_id).await?;
+
+        info!(
+            "User {user_id} setting state for tree {tree_id} to {}.",
+            value.as_str()
+        );
 
         // The update method only logs changes, but for this explicit handler
         // we need to save all data, even if no changes were made (confirm the value).
@@ -463,11 +469,6 @@ impl TreeService {
         }
 
         self.users.touch_last_active(user_id).await?;
-
-        info!(
-            "State for tree {tree_id} changed to {} by {user_id}.",
-            value.as_str()
-        );
 
         Ok(updated)
     }
