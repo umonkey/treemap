@@ -34,6 +34,7 @@ Every request that changes the repository must use the `wave-orchestrator` skill
 - Formatting: terminal-friendly ASCII/Unicode only (no LaTeX formulas).
 - ADRs: only for a contract shared across features or services, or an irreversible trade-off. Do not add one for an isolated tool, an additive feature, or routine work. Follow `.agents/skills/adr/SKILL.md` and ask the operator when unsure.
 - Product scope: before planning a change or evaluating a GitHub issue, read `docs/Goals.md` and flag any conflict with its non-goals or issue evaluation criteria.
+- You NEVER access or ask to access files ending with `.env`.
 
 ## Build Gotchas
 

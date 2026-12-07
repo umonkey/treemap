@@ -3,15 +3,20 @@
 use crate::infra::secrets::{get_secret, get_secret_or, EnvVar};
 use crate::services::{Context, Injectable};
 use crate::types::{Error, Result};
+use log::warn;
 use reqwest::header::{AUTHORIZATION, CONTENT_TYPE};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use std::collections::HashMap;
 use std::time::Duration;
+use tokio::sync::OnceCell;
 
 const OPENROUTER_API_URL: &str = "https://openrouter.ai/api/v1/chat/completions";
 const OPENROUTER_TRANSCRIPTIONS_URL: &str = "https://openrouter.ai/api/v1/audio/transcriptions";
+const OPENROUTER_MODELS_URL: &str = "https://openrouter.ai/api/v1/models";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 const AUDIO_REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
+const CATALOG_TIMEOUT: Duration = Duration::from_secs(10);
 
 const TRANSCRIPTION_KEYTERMS: &[&str] = &[
     "height",
@@ -147,6 +152,81 @@ struct TranscriptionUsage {
     cost: Option<f64>,
 }
 
+#[derive(Debug, Deserialize)]
+struct ModelCatalog {
+    data: Vec<CatalogModel>,
+}
+
+#[derive(Debug, Deserialize)]
+struct CatalogModel {
+    id: String,
+    #[serde(default)]
+    reasoning: Option<CatalogReasoning>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+struct CatalogReasoning {
+    #[serde(default)]
+    mandatory: bool,
+    #[serde(default)]
+    supported_efforts: Option<Vec<String>>,
+}
+
+type ReasoningEfforts = HashMap<String, Option<String>>;
+
+static REASONING_EFFORTS: OnceCell<ReasoningEfforts> = OnceCell::const_new();
+
+/// `None` means "do not send a reasoning directive".
+fn select_reasoning_effort(reasoning: Option<&CatalogReasoning>) -> Option<String> {
+    let reasoning = reasoning?;
+
+    let efforts = reasoning.supported_efforts.as_deref();
+    let none_supported = efforts.is_none_or(|efforts| efforts.iter().any(|e| e == "none"));
+
+    if !reasoning.mandatory && none_supported {
+        return Some("none".to_string());
+    }
+
+    // `supported_efforts` is descending, so the last non-`none` entry is the cheapest effort.
+    efforts.and_then(|efforts| {
+        efforts
+            .iter()
+            .rev()
+            .find(|effort| effort.as_str() != "none")
+            .cloned()
+    })
+}
+
+async fn fetch_reasoning_efforts(http: &reqwest::Client) -> Result<ReasoningEfforts> {
+    let response = http
+        .get(OPENROUTER_MODELS_URL)
+        .timeout(CATALOG_TIMEOUT)
+        .send()
+        .await
+        .map_err(|e| Error::Io(format!("OpenRouter model catalog request failed: {e}")))?;
+
+    let status = response.status();
+
+    if !status.is_success() {
+        let body = response.text().await.unwrap_or_default();
+
+        return Err(Error::Io(format!(
+            "OpenRouter model catalog returned HTTP {status}: {body}"
+        )));
+    }
+
+    let catalog = response
+        .json::<ModelCatalog>()
+        .await
+        .map_err(|e| Error::Io(format!("Failed to parse OpenRouter model catalog: {e}")))?;
+
+    Ok(catalog
+        .data
+        .into_iter()
+        .map(|model| (model.id, select_reasoning_effort(model.reasoning.as_ref())))
+        .collect())
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct ExtractedActions {
     pub height: Option<f64>,
@@ -252,13 +332,30 @@ impl OpenRouterClient {
         &self.model
     }
 
+    async fn reasoning_effort(&self, model: &str) -> Option<String> {
+        match REASONING_EFFORTS
+            .get_or_try_init(|| fetch_reasoning_efforts(&self.http))
+            .await
+        {
+            Ok(efforts) => efforts.get(model).cloned().flatten(),
+            Err(error) => {
+                warn!(
+                    "Could not load the OpenRouter model catalog; no reasoning directive will be sent: {error}"
+                );
+
+                None
+            }
+        }
+    }
+
     pub async fn classify_image(&self, jpeg_bytes: &[u8]) -> Result<ImageClassification> {
         let api_key = self
             .api_key
             .as_deref()
             .ok_or_else(|| Error::Config("OPENROUTER_API_KEY is not configured".to_string()))?;
 
-        let payload = build_request_payload(&self.model, jpeg_bytes);
+        let reasoning = self.reasoning_effort(&self.model).await;
+        let payload = build_request_payload(&self.model, jpeg_bytes, reasoning.as_deref());
 
         let response = self
             .http
@@ -338,7 +435,13 @@ impl OpenRouterClient {
             .as_deref()
             .ok_or_else(|| Error::Config("OPENROUTER_API_KEY is not configured".to_string()))?;
 
-        let payload = build_interpretation_payload(&self.interpretation_model, transcript, context);
+        let reasoning = self.reasoning_effort(&self.interpretation_model).await;
+        let payload = build_interpretation_payload(
+            &self.interpretation_model,
+            transcript,
+            context,
+            reasoning.as_deref(),
+        );
 
         let response = self
             .http
@@ -382,21 +485,26 @@ impl Injectable for OpenRouterClient {
             ),
             get_secret_or(
                 EnvVar::OpenrouterInterpretationModel,
-                "google/gemini-2.5-flash",
+                "google/gemini-3.5-flash",
             ),
         ))
     }
 }
 
-fn build_request_payload(model: &str, jpeg_bytes: &[u8]) -> Value {
+fn with_reasoning(mut payload: Value, effort: Option<&str>) -> Value {
+    if let Some(effort) = effort {
+        payload["reasoning"] = json!({ "effort": effort });
+    }
+
+    payload
+}
+
+fn build_request_payload(model: &str, jpeg_bytes: &[u8], reasoning: Option<&str>) -> Value {
     let encoded = encode_base64(jpeg_bytes);
     let data_url = format!("data:image/jpeg;base64,{encoded}");
 
-    json!({
+    let payload = json!({
         "model": model,
-        "reasoning": {
-            "effort": "none"
-        },
         "messages": [
             {
                 "role": "system",
@@ -456,7 +564,9 @@ fn build_request_payload(model: &str, jpeg_bytes: &[u8]) -> Value {
                 }
             }
         }
-    })
+    });
+
+    with_reasoning(payload, reasoning)
 }
 
 fn build_transcription_payload(
@@ -511,12 +621,10 @@ fn build_interpretation_payload(
     model: &str,
     transcript: &str,
     context: &InterpretationContext,
+    reasoning: Option<&str>,
 ) -> Value {
-    json!({
+    let payload = json!({
         "model": model,
-        "reasoning": {
-            "effort": "none"
-        },
         "temperature": 0,
         "messages": [
             {
@@ -536,7 +644,9 @@ fn build_interpretation_payload(
                 "schema": interpretation_schema()
             }
         }
-    })
+    });
+
+    with_reasoning(payload, reasoning)
 }
 
 fn interpretation_schema() -> Value {
@@ -851,7 +961,8 @@ mod tests {
 
     #[test]
     fn test_build_request_payload_disables_reasoning_and_sets_schema() {
-        let payload = build_request_payload("deepseek/deepseek-v4.1-flash-1017", b"abc");
+        let payload =
+            build_request_payload("deepseek/deepseek-v4.1-flash-1017", b"abc", Some("none"));
 
         assert_eq!(payload["model"], "deepseek/deepseek-v4.1-flash-1017");
         assert_eq!(payload["reasoning"]["effort"], "none");
@@ -860,6 +971,30 @@ mod tests {
             payload["messages"][1]["content"][1]["image_url"]["url"],
             "data:image/jpeg;base64,YWJj"
         );
+    }
+
+    #[test]
+    fn test_build_request_payload_sets_reasoning_effort() {
+        let payload = build_request_payload("google/gemini-3.5-flash", b"abc", Some("minimal"));
+
+        assert_eq!(payload["reasoning"]["effort"], "minimal");
+    }
+
+    #[test]
+    fn test_build_request_payload_omits_reasoning_when_absent() {
+        let payload = build_request_payload("google/gemini-3.5-flash", b"abc", None);
+
+        assert!(payload.get("reasoning").is_none());
+    }
+
+    #[test]
+    fn test_build_interpretation_payload_omits_reasoning_when_absent() {
+        let context = InterpretationContext::default();
+
+        let payload =
+            build_interpretation_payload("google/gemini-3.5-flash", "text", &context, None);
+
+        assert!(payload.get("reasoning").is_none());
     }
 
     #[test]
@@ -952,12 +1087,13 @@ mod tests {
         };
 
         let payload = build_interpretation_payload(
-            "google/gemini-2.5-flash",
+            "google/gemini-3.5-flash",
             "It is about twelve meters tall.",
             &context,
+            Some("none"),
         );
 
-        assert_eq!(payload["model"], "google/gemini-2.5-flash");
+        assert_eq!(payload["model"], "google/gemini-3.5-flash");
         assert_eq!(payload["reasoning"]["effort"], "none");
         assert_eq!(payload["temperature"], 0);
         assert_eq!(payload["response_format"]["type"], "json_schema");
@@ -1044,5 +1180,105 @@ mod tests {
         assert!(parsed.actions.flags.is_empty());
         assert_eq!(parsed.model, "google/gemini-2.5-flash");
         assert_eq!(parsed.cost, None);
+    }
+
+    fn reasoning(mandatory: bool, efforts: Option<&[&str]>) -> CatalogReasoning {
+        CatalogReasoning {
+            mandatory,
+            supported_efforts: efforts
+                .map(|efforts| efforts.iter().map(|effort| (*effort).to_string()).collect()),
+        }
+    }
+
+    #[test]
+    fn test_select_reasoning_effort_optional_disables_when_none_supported() {
+        let reasoning = reasoning(false, Some(&["high", "medium", "low", "minimal", "none"]));
+
+        assert_eq!(
+            select_reasoning_effort(Some(&reasoning)),
+            Some("none".to_string())
+        );
+    }
+
+    #[test]
+    fn test_select_reasoning_effort_optional_without_none_uses_lowest() {
+        let reasoning = reasoning(false, Some(&["high", "medium", "low", "minimal"]));
+
+        assert_eq!(
+            select_reasoning_effort(Some(&reasoning)),
+            Some("minimal".to_string())
+        );
+    }
+
+    #[test]
+    fn test_select_reasoning_effort_mandatory_uses_lowest_non_none() {
+        let reasoning = reasoning(true, Some(&["high", "medium", "low", "minimal", "none"]));
+
+        assert_eq!(
+            select_reasoning_effort(Some(&reasoning)),
+            Some("minimal".to_string())
+        );
+    }
+
+    #[test]
+    fn test_select_reasoning_effort_mandatory_without_efforts_is_none() {
+        let reasoning = reasoning(true, None);
+
+        assert_eq!(select_reasoning_effort(Some(&reasoning)), None);
+    }
+
+    #[test]
+    fn test_select_reasoning_effort_without_metadata_is_none() {
+        assert_eq!(select_reasoning_effort(None), None);
+    }
+
+    #[test]
+    fn test_select_reasoning_effort_empty_efforts_is_none() {
+        let reasoning = reasoning(false, Some(&[]));
+
+        assert_eq!(select_reasoning_effort(Some(&reasoning)), None);
+    }
+
+    #[test]
+    fn test_catalog_parse_maps_reasoning_efforts() {
+        let body = r#"{
+            "data": [
+                {
+                    "id": "google/gemini-3.5-flash",
+                    "reasoning": {
+                        "mandatory": true,
+                        "supported_efforts": ["high", "medium", "low", "minimal", "none"]
+                    }
+                },
+                {
+                    "id": "deepseek/deepseek-v4.1-flash-1017",
+                    "reasoning": {
+                        "mandatory": false,
+                        "supported_efforts": ["high", "medium", "low", "minimal", "none"]
+                    }
+                },
+                {
+                    "id": "some/plain-model",
+                    "reasoning": null
+                }
+            ]
+        }"#;
+
+        let catalog: ModelCatalog = serde_json::from_str(body).unwrap();
+        let efforts: ReasoningEfforts = catalog
+            .data
+            .into_iter()
+            .map(|model| (model.id, select_reasoning_effort(model.reasoning.as_ref())))
+            .collect();
+
+        assert_eq!(
+            efforts.get("google/gemini-3.5-flash"),
+            Some(&Some("minimal".to_string()))
+        );
+        assert_eq!(
+            efforts.get("deepseek/deepseek-v4.1-flash-1017"),
+            Some(&Some("none".to_string()))
+        );
+        assert_eq!(efforts.get("some/plain-model"), Some(&None));
     }
 }

@@ -67,7 +67,7 @@ The backend supports the following keys (all also accept `<KEY>_FILE`):
 - `OPENROUTER_API_KEY`: optional OpenRouter API key for automated AI photo classification and voice entry; when unset, classification is skipped and voice entry is unavailable
 - `OPENROUTER_PHOTO_MODEL`: vision model identifier on OpenRouter for automated AI photo classification (default `deepseek/deepseek-v4.1-flash-1017`)
 - `OPENROUTER_TRANSCRIPTION_MODEL`: speech-to-text model identifier on OpenRouter for voice entry (default `google/gemini-3.5-transcribe`)
-- `OPENROUTER_INTERPRETATION_MODEL`: chat model identifier on OpenRouter for extracting tree commands from a voice transcript (default `google/gemini-2.5-flash`)
+- `OPENROUTER_INTERPRETATION_MODEL`: chat model identifier on OpenRouter for extracting tree commands from a voice transcript (default `google/gemini-3.5-flash`); models that require reasoning are used at their lowest supported reasoning effort
 - `AWS_KEY`: AWS access key ID for Batch/CloudWatch
 - `AWS_REGION`: AWS region for Batch/CloudWatch
 - `AWS_SECRET`: AWS secret access key for Batch/CloudWatch
