@@ -12,7 +12,8 @@
 		nowrap = false
 	}: {
 		children: Snippet;
-		type?: 'submit' | 'button' | 'reset' | 'cancel' | 'secondary' | 'tertiary' | 'danger';
+		type?:
+			'submit' | 'button' | 'reset' | 'cancel' | 'secondary' | 'tertiary' | 'outline' | 'danger';
 		onClick?: (e: MouseEvent) => void;
 		link?: string;
 		disabled?: boolean;
@@ -101,6 +102,17 @@
 
 			&:hover:not(:disabled) {
 				background-color: var(--color-secondary-hover);
+			}
+		}
+
+		&.outline {
+			background-color: transparent;
+			border: 1px solid var(--color-primary);
+			color: var(--color-primary);
+
+			&:hover:not(:disabled) {
+				background-color: var(--color-primary);
+				color: var(--color-primary-fg);
 			}
 		}
 

@@ -4,48 +4,55 @@ The application includes a built-in remote Model Context Protocol (MCP) server t
 
 ## Architecture and Transport
 
-The remote MCP server implements the Streamable HTTP transport over a per-instance endpoint and supports both protocol eras for maximum client compatibility.
+The remote MCP server implements the Streamable HTTP transport over a token-scoped endpoint and supports both protocol eras for maximum client compatibility.
 
-- Transport: Streamable HTTP with per-instance endpoints at `POST /mcp/{domain}` (for example, `https://api.treemaps.app/mcp/yerevan.treemaps.app`). It returns `Content-Type: application/json` for requests and `202 Accepted` with an empty body for notifications.
+- Transport: Streamable HTTP at `POST /mcp/{token}` (for example, `https://api.treemaps.app/mcp/<token>`). It returns `Content-Type: application/json` for requests and `202 Accepted` with an empty body for notifications.
 - Modern era: the server implements the `2026-07-28` revision, including per-request `_meta` version and capability data, `server/discover`, required `MCP-Protocol-Version`, `Mcp-Method`, and `Mcp-Name` request headers, `resultType` on every result, and `ttlMs` plus `cacheScope` cache hints on list results.
 - Legacy era: the server answers `initialize` and `notifications/initialized` for the `2025-11-25`, `2025-06-18`, and `2025-03-26` revisions.
 - Stateless: the server is fully stateless, mints no `Mcp-Session-Id`, and keeps no server-side session state. All supported tools are synchronous request and response calls, so no `text/event-stream` response is ever emitted.
-- Unsupported methods and paths: `GET /mcp/{domain}` and `DELETE /mcp/{domain}` return `405 Method Not Allowed`, `POST /mcp` without an instance domain returns `404 Not Found` (while `GET /mcp` and `DELETE /mcp` return `405 Method Not Allowed`), and an unknown modern method returns `404 Not Found` so clients can distinguish this server from the deprecated HTTP+SSE transport.
+- Unsupported methods and paths: `GET /mcp/{token}` and `DELETE /mcp/{token}` return `405 Method Not Allowed`, `POST /mcp` without a token in the path returns `404 Not Found` (while `GET /mcp` and `DELETE /mcp` return `405 Method Not Allowed`), and an unknown modern method returns `404 Not Found` so clients can distinguish this server from the deprecated HTTP+SSE transport.
 - Origin validation: the server does not enforce an `Origin` allowlist, matching the public API's permissive CORS posture. This deviates from the specification's MUST requirement for servers that validate origins.
 
 ## Authentication and Authorization
 
-All MCP requests to `POST /mcp/{domain}` require authentication, for both public and private instances. On every request, the server resolves the target instance from `{domain}`, verifies that the authenticated user belongs to that instance (`user.instance_id` matches the instance), and checks that the user holds the `TreeRead` permission. Unauthenticated requests receive `401 Unauthorized` with a `WWW-Authenticate` header pointing to the instance's protected-resource metadata; authenticated users without access to the instance or without `TreeRead` receive `403 Forbidden`; unknown instance domains receive `404 Not Found`.
+Every MCP request must carry a personal access token in the endpoint path, for both public and private instances. The token identifies both the user and the instance: the server hashes the path segment, looks up the matching token, loads its owner, and resolves the owner's `user.instance_id`. All tools are scoped to that instance. There is no OAuth authorization server, no `Authorization` Bearer header, and no anonymous access.
 
-### Automatic OAuth 2.1 Login
+A malformed, unknown, or expired token returns `401 Unauthorized` with JSON-RPC error `-32001 Authentication required`; a request to `/mcp` without a token path segment returns `404 Not Found`. A valid token whose owner's instance is disabled or no longer exists returns `403 Forbidden` with `-32003 Access denied`.
 
-Interactive MCP clients (such as Claude Desktop, OpenCode, Cursor, or Cline) authenticate automatically using OAuth 2.1 with PKCE (`S256`) and dynamic client registration:
+### Creating and Managing Tokens
 
-- Protected resource metadata: `GET https://api.treemaps.app/.well-known/oauth-protected-resource/mcp/{domain}` (RFC 9728) advertises the resource URL and its authorization server.
-- Authorization server metadata: `GET https://api.treemaps.app/.well-known/oauth-authorization-server/oauth/{domain}` (RFC 8414) advertises the OAuth endpoints, `S256` PKCE support, and `authorization_code` / `refresh_token` grant types.
-- Dynamic client registration: `POST https://api.treemaps.app/oauth/register` (RFC 7591) issues a signed `client_id` for public clients (`token_endpoint_auth_method: "none"`).
-- Browser consent: `https://{domain}/oauth/authorize` is a static frontend route on the instance's own origin where the user signs in (if needed) and approves access via `POST /api/oauth/approve`.
-- Token exchange and refresh: `POST https://api.treemaps.app/oauth/token` exchanges the authorization code and PKCE verifier for a 1-hour JWT access token and a 90-day refresh token, and accepts `refresh_token` grants after re-verifying user membership and `TreeRead` permission.
+Sign in and open `/tools/mcp-server` in the web application to create and manage personal access tokens.
 
-### Headless and Bot Authentication
+- Creation: each token has a user-supplied name (1 to 100 characters) and can be created any number of times. The full token is shown exactly once, immediately after creation, and never again.
+- Format: 43 base64url characters generated from 32 random bytes, with no prefix.
+- Storage: only the SHA-256 hash and a display hint such as `drD...Sm0` (the first and last three characters) are stored.
+- Expiry: a token that has not been used successfully for 90 days is rejected. There is no absolute expiry. Every successful request updates the last-used time and increments the request counter.
+- Revocation: deleting a token removes its row and invalidates it immediately. Expired tokens stay visible in the list until the user deletes them.
+- Exposure: because the token travels in the URL path, it can appear in proxy access logs, browser history, and chat transcripts. Treat the full endpoint URL as a secret and share it only with the intended client.
 
-Automated scripts and headless bots that cannot complete a browser OAuth flow can authenticate with a `tm_` API token sent in the `Authorization` header:
+### Permissions
 
-```text
-Authorization: Bearer tm_<token>
-```
+Each tool call enforces the same permission as the equivalent REST API action, using the token owner's current roles. A token never grants more than its owner holds at the time of the request.
 
-API tokens are minted using the backend CLI:
+| Tool               | Required permission |
+| ------------------ | ------------------- |
+| `list_tallest`     | `tree:read`         |
+| `list_widest`      | `tree:read`         |
+| `list_streets`     | `tree:read`         |
+| `get_street_stats` | `tree:read`         |
+| `get_alert`        | `tree:read`         |
+| `get_address`      | `tree:read`         |
+| `list_alerts`      | `alert:manage`      |
 
-```bash
-api-token-create --user-id <id>
-```
+`list_alerts` is administrative: it requires `alert:manage`, which the admin role holds by default. A call without the required permission returns `403 Forbidden` with JSON-RPC error `-32003 Access denied`.
 
-The server validates the token on each request and enforces the same `user.instance_id` and `TreeRead` permission checks as OAuth tokens.
+### Migration from OAuth and Domain URLs
+
+This is a breaking change from earlier releases. The previous `POST /mcp/{domain}` endpoint, the OAuth 2.1 authorization server (`/oauth/*` and `/.well-known/oauth-*`), the `/oauth/authorize` consent page, and the `tm_` API-token instructions for MCP are all removed. A domain is not a valid token, so an old URL now returns `401 Unauthorized`. Create a personal access token and replace the endpoint URL with `https://api.treemaps.app/mcp/{token}`.
 
 ## Available Tools
 
-The MCP server provides several specialized tools for querying and analyzing tree data. All tree, street, and alert tools are scoped to the instance specified in the URL (`{domain}`):
+The MCP server provides several specialized tools for querying and analyzing tree data. All tree, street, and alert tools are scoped to the instance of the token owner:
 
 - `list_tallest`: returns a list of the tallest trees in the instance sorted by height descending.
   - limit: number of trees to return (default 10, maximum 100).
@@ -60,7 +67,7 @@ The MCP server provides several specialized tools for querying and analyzing tre
 - `get_street_stats`: returns detailed tree health counts and attribute update freshness breakdowns for a specific street.
   - street: the name of the street to query (required).
 
-- `list_alerts`: returns a list of citizen feedback alerts with optional filtering by status and ID, ensuring complete anonymity.
+- `list_alerts`: returns a list of citizen feedback alerts with optional filtering by status and ID, ensuring complete anonymity. Requires `alert:manage`.
   - since_id: only return alerts with ID greater than this value.
   - status: filter by alert status (default new, pass empty string or null for all).
   - limit: number of alerts to return (default 20, maximum 100).
@@ -76,25 +83,25 @@ The MCP server provides several specialized tools for querying and analyzing tre
 
 ## Client Setup and Configuration
 
-To connect an MCP-compliant client (such as Claude Desktop, OpenCode, Cursor, or Cline) to the remote MCP server, add the per-instance server configuration to your client configuration file.
+To connect an MCP-compliant client (such as Claude Desktop, OpenCode, Cursor, or Cline) to the remote MCP server, create a personal access token at `/tools/mcp-server`, copy the one-time reveal, and put the token in the server URL. The URL is not per-instance: the token determines the instance.
 
 For production use against the official deployment:
 
-- endpoint: `https://api.treemaps.app/mcp/{domain}` (for example, `https://api.treemaps.app/mcp/yerevan.treemaps.app`)
+- endpoint: `https://api.treemaps.app/mcp/{token}` (replace `{token}` with the 43-character token)
 
-Example JSON configuration for client applications (interactive clients will trigger the OAuth 2.1 browser flow automatically):
+Example JSON configuration for client applications:
 
 ```json
 {
   "mcpServers": {
-    "treemaps-yerevan": {
-      "url": "https://api.treemaps.app/mcp/yerevan.treemaps.app"
+    "treemaps": {
+      "url": "https://api.treemaps.app/mcp/<token>"
     }
   }
 }
 ```
 
-For headless clients using a `tm_` API token, include the `Authorization: Bearer tm_<token>` header in the client configuration.
+Do not add an `Authorization` header. The token is carried entirely by the URL path, and an unknown or expired token fails with `401 Unauthorized` regardless of any headers sent.
 
 ## Common Use Cases
 

@@ -19,6 +19,7 @@ pub mod instance;
 pub mod journal;
 pub mod like;
 pub mod login;
+pub mod mcp_token;
 pub mod observation;
 pub mod panorama;
 pub mod photo;

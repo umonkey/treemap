@@ -414,6 +414,28 @@ export interface IObservation {
 	inclined: boolean;
 }
 
+export interface IMcpToken {
+	id: string;
+	name: string;
+	hint: string;
+	created_at: number;
+	last_used_at: number | null;
+	request_count: number;
+	expired: boolean;
+}
+
+export interface IMcpTokenList {
+	tokens: IMcpToken[];
+}
+
+export interface IMcpTokenCreated {
+	id: string;
+	name: string;
+	hint: string;
+	token: string;
+	created_at: number;
+}
+
 export type StreetReport = {
 	street: string;
 	total: number;

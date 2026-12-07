@@ -74,6 +74,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "013-add-recordings.sql",
         sql: include_str!("../../../dev/migrations/013-add-recordings.sql"),
     },
+    Migration {
+        version: 14,
+        name: "014-add-mcp-tokens.sql",
+        sql: include_str!("../../../dev/migrations/014-add-mcp-tokens.sql"),
+    },
 ];
 
 /// Runs any pending SQLite migrations using `PRAGMA user_version`.

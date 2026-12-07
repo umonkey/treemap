@@ -161,6 +161,22 @@ CREATE TABLE IF NOT EXISTS `api_tokens` (
 CREATE UNIQUE INDEX IF NOT EXISTS `api_tokens_hash` ON `api_tokens` (`token_hash`);
 
 
+-- Personal access tokens for the remote MCP endpoint. Only the SHA-256 hash is stored.
+CREATE TABLE IF NOT EXISTS `mcp_tokens` (
+    `id` INT NOT NULL,
+    `user_id` INT NOT NULL,
+    `name` TEXT NOT NULL,
+    `token_hash` TEXT NOT NULL,
+    `token_hint` TEXT NOT NULL,
+    `created_at` INT NOT NULL,
+    `last_used_at` INT NULL,
+    `request_count` INT NOT NULL DEFAULT 0,
+    PRIMARY KEY(`id`)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS `mcp_tokens_hash` ON `mcp_tokens` (`token_hash`);
+CREATE INDEX IF NOT EXISTS `mcp_tokens_user` ON `mcp_tokens` (`user_id`);
+
+
 CREATE TABLE IF NOT EXISTS comments (
     `id` INT NOT NULL,
     `entity_type` TEXT NOT NULL,

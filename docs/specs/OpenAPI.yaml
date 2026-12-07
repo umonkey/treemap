@@ -50,6 +50,8 @@ tags:
     description: Presigned upload ticket creation and completion
   - name: Journal
     description: Audit journal entries
+  - name: MCP
+    description: Personal access tokens for the remote MCP endpoint
   - name: Stats
     description: Tree, species, street, and contributor statistics
   - name: Settings
@@ -1459,6 +1461,67 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+
+  # -------------------------------------------------------------------------
+  # MCP
+  # -------------------------------------------------------------------------
+  /api/mcp/tokens:
+    get:
+      tags: [MCP]
+      summary: List MCP tokens
+      description: Returns the current user's personal access tokens. Plaintext tokens are never returned.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user's MCP tokens
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpTokenList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [MCP]
+      summary: Create an MCP token
+      description: |
+        Creates a named personal access token. The plaintext `token` is returned
+        only once at creation and cannot be retrieved again. Tokens expire after
+        90 days without use.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMcpTokenPayload"
+      responses:
+        "201":
+          description: Token created; the plaintext token is included exactly once
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpTokenCreated"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/mcp/tokens/{id}:
+    delete:
+      tags: [MCP]
+      summary: Delete an MCP token
+      description: Hard-deletes one of the current user's tokens, invalidating it immediately.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      responses:
+        "204":
+          description: Token deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
   # -------------------------------------------------------------------------
   # Stats
@@ -3646,7 +3709,7 @@ components:
           type: [string, "null"]
         source:
           type: string
-          enum: [web, cli, system]
+          enum: [web, cli, mcp, system]
         changes:
           type: array
           items:
@@ -3662,6 +3725,62 @@ components:
             $ref: "#/components/schemas/JournalEntryRead"
         next_cursor:
           type: [string, "null"]
+
+    McpTokenRead:
+      type: object
+      required: [id, name, hint, created_at, last_used_at, request_count, expired]
+      properties:
+        id:
+          $ref: "#/components/schemas/SnowflakeId"
+        name:
+          type: string
+        hint:
+          type: string
+          description: First and last three characters, for example `drD...Sm0`.
+        created_at:
+          type: integer
+        last_used_at:
+          type: [integer, "null"]
+        request_count:
+          type: integer
+        expired:
+          type: boolean
+          description: True when the token has not been used for 90 days.
+
+    McpTokenList:
+      type: object
+      required: [tokens]
+      properties:
+        tokens:
+          type: array
+          items:
+            $ref: "#/components/schemas/McpTokenRead"
+
+    CreateMcpTokenPayload:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Display name for the token.
+
+    McpTokenCreated:
+      type: object
+      required: [id, name, hint, token, created_at]
+      properties:
+        id:
+          $ref: "#/components/schemas/SnowflakeId"
+        name:
+          type: string
+        hint:
+          type: string
+        token:
+          type: string
+          description: Plaintext token, returned only once at creation and never again.
+        created_at:
+          type: integer
 
     # -----------------------------------------------------------------------
     # Stats

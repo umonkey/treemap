@@ -32,6 +32,20 @@ impl InstanceService {
             .ok_or(Error::InstanceNotFound)
     }
 
+    pub async fn get_by_id(&self, id: u64) -> Result<Instance> {
+        let instance = self
+            .instances
+            .get(id)
+            .await?
+            .ok_or(Error::InstanceNotFound)?;
+
+        if !instance.enabled {
+            return Err(Error::InstanceDisabled);
+        }
+
+        Ok(instance)
+    }
+
     pub async fn update(&self, user_id: u64, domain: &str, req: InstanceUpdate) -> Result<()> {
         let instance = self.get(domain).await?;
 

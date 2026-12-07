@@ -67,6 +67,15 @@ pub fn is_known_modern_method(method: &str) -> bool {
     )
 }
 
+pub fn required_permission(tool_name: &str) -> Option<&'static str> {
+    match tool_name {
+        "list_tallest" | "list_widest" | "list_streets" | "get_street_stats" | "get_alert"
+        | "get_address" => Some("tree:read"),
+        "list_alerts" => Some("alert:manage"),
+        _ => None,
+    }
+}
+
 fn decode_base64(input: &str) -> Option<Vec<u8>> {
     let mut output = Vec::new();
     let mut buffer: u32 = 0;
@@ -438,6 +447,23 @@ mod tests {
         }
 
         params
+    }
+
+    #[test]
+    fn maps_tools_to_required_permissions() {
+        for name in [
+            "list_tallest",
+            "list_widest",
+            "list_streets",
+            "get_street_stats",
+            "get_alert",
+            "get_address",
+        ] {
+            assert_eq!(required_permission(name), Some("tree:read"), "{name}");
+        }
+
+        assert_eq!(required_permission("list_alerts"), Some("alert:manage"));
+        assert_eq!(required_permission("unknown_tool"), None);
     }
 
     #[test]

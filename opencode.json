@@ -8,7 +8,7 @@
   "mcp": {
     "treemap": {
       "type": "remote",
-      "url": "https://api.treemaps.app/mcp/yerevan.treemaps.app"
+      "url": "http://127.0.0.1:8000/mcp/eLGv2s-UFsq43cmq7viW9-WZXvwZp8SZOQ4pHmqmGDk"
     },
     "sentry": {
       "type": "remote",

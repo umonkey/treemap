@@ -80,7 +80,7 @@ Table journal_entries {
   action text [not null, note: 'created | updated | confirmed | merged | replaced | removed | imported']
   occurred_at int [not null, note: 'Server time when the change was recorded']
   actor_id int [not null, note: 'User or service account id; logical ref only, no SQL FK']
-  source text [not null, note: 'Application that submitted the write: web | cli | system']
+  source text [not null, note: 'Application that submitted the write: web | cli | mcp | system']
   correlation_id text [note: 'Groups events emitted by one request or job']
   changes text [not null, note: 'JSON array of {field, old, new}']
 
@@ -146,6 +146,23 @@ Table api_tokens {
   created_at int [not null]
   last_used_at int
   revoked_at int
+}
+
+// Personal access tokens for the remote MCP endpoint. Only the SHA-256 hash is stored.
+// A token with no successful use for 90 days is rejected; rows are hard-deleted on revoke.
+Table mcp_tokens {
+  id int [pk]
+  user_id int [not null]
+  name text [not null]
+  token_hash text [not null, unique, note: 'SHA-256; plaintext is never stored']
+  token_hint text [not null, note: 'First and last three characters, e.g. drD...Sm0']
+  created_at int [not null]
+  last_used_at int
+  request_count int [not null, default: 0]
+
+  Indexes {
+    user_id
+  }
 }
 
 // Polymorphic comment thread; entity_type is open text, but the backend accepts only 'tree' and 'panorama' today.
@@ -538,6 +555,7 @@ Ref: water_source.created_by > users.id
 Ref: journal_entries.actor_id > users.id [note: 'Logical only; no SQL FK']
 
 Ref: api_tokens.user_id > users.id
+Ref: mcp_tokens.user_id > users.id
 Ref: user_roles.user_id > users.id
 Ref: user_roles.role_id > roles.id
 Ref: role_permissions.role_id > roles.id

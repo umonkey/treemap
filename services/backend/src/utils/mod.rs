@@ -1,12 +1,16 @@
+mod base64;
 mod dates;
 pub mod gpx;
+mod hash;
 mod id;
 pub mod metrics;
 mod requests;
 pub mod sentry;
 mod strings;
+pub use base64::*;
 pub use dates::*;
 pub use gpx::*;
+pub use hash::*;
 pub use id::*;
 pub use requests::*;
 pub use strings::*;

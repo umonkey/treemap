@@ -57,7 +57,7 @@ class English implements StringList {
 	exportDataDescription = () => 'Download the anonymised database as a single SQLite file (ODbL).';
 	mcp = () => 'MCP';
 	mcpDescription = () =>
-		'Query the tree database from AI agents over the Model Context Protocol (read-only, no authentication).';
+		'Create personal access tokens and connect AI agents to the tree database over the Model Context Protocol (read-only).';
 	configure = () => 'Configure';
 	configureDescription = () => "Edit this instance's name and description.";
 }
@@ -89,7 +89,7 @@ class Russian extends English {
 		'Скачать копию базу одним файлом для детальных исследований SQLite (ODbL).';
 	mcp = () => 'MCP';
 	mcpDescription = () =>
-		'Доступ ИИ-агентов к базе данных деревьев по Model Context Protocol (только чтение, без аутентификации).';
+		'Создавайте персональные токены доступа и подключайте ИИ-агентов к базе данных деревьев по Model Context Protocol (только чтение).';
 	configure = () => 'Настройки';
 	configureDescription = () => 'Измените название и описание этого экземпляра.';
 }
@@ -122,7 +122,7 @@ class Armenian extends English {
 	exportDataDescription = () => 'Ներբեռնեք անանունացված տվյալների բազան մեկ SQLite ֆայլով (ODbL)։';
 	mcp = () => 'MCP';
 	mcpDescription = () =>
-		'ԱԲ գործակալների մուտքը ծառերի տվյալների բազա Model Context Protocol-ով (միայն ընթերցում, առանց նույնականացման)։';
+		'Ստեղծեք անհատական մուտքի տոկեններ և միացրեք ԱԲ գործակալներին ծառերի տվյալների բազային Model Context Protocol-ով (միայն ընթերցում)։';
 	configure = () => 'Կարգավորումներ';
 	configureDescription = () => 'Փոխեք այս օրինակի անունը և նկարագրությունը։';
 }

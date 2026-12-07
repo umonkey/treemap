@@ -1,3 +1,4 @@
+!/secrets/*.env.dist
 *.sqlite
 .envrc
 /.agents/plans/
@@ -7,6 +8,8 @@
 /.opencode/node_modules
 /.opencode/package*
 /.secrets
+/opencode.json
+/secrets/*.env
 /services/backend/database.*
 /services/backend/target
 /services/frontend/node_modules
@@ -14,5 +17,3 @@
 /trees.json
 /var/
 /wiki
-/secrets/*.env
-!/secrets/*.env.dist

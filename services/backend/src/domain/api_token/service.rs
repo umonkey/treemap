@@ -1,10 +1,9 @@
 use super::{ApiToken, ApiTokenRepository};
 use crate::services::{Context, Injectable};
 use crate::types::*;
-use crate::utils::{get_timestamp, get_unique_id};
+use crate::utils::{get_timestamp, get_unique_id, sha256_hex};
 use rand::rngs::OsRng;
 use rand::RngCore;
-use sha2::{Digest, Sha256};
 use std::sync::Arc;
 
 const TOKEN_PREFIX: &str = "tm_";
@@ -21,7 +20,7 @@ impl ApiTokenService {
         let mut bytes = [0u8; SECRET_BYTES];
         OsRng.fill_bytes(&mut bytes);
         let secret = hex::encode(bytes);
-        let token_hash = hash_secret(&secret);
+        let token_hash = sha256_hex(&secret);
 
         let token = ApiToken {
             id,
@@ -42,7 +41,7 @@ impl ApiTokenService {
 
     pub async fn authenticate(&self, plaintext: &str) -> Result<u64> {
         let (id, secret) = parse_plaintext(plaintext).ok_or(Error::BadAuthToken)?;
-        let token_hash = hash_secret(secret);
+        let token_hash = sha256_hex(secret);
         let token = self
             .tokens
             .find_by_hash(&token_hash)
@@ -84,10 +83,6 @@ fn parse_plaintext(plaintext: &str) -> Option<(u64, &str)> {
     Some((id, secret))
 }
 
-fn hash_secret(secret: &str) -> String {
-    hex::encode(Sha256::digest(secret.as_bytes()))
-}
-
 impl Injectable for ApiTokenService {
     fn inject(ctx: &dyn Context) -> Result<Self> {
         Ok(Self {
@@ -120,6 +115,7 @@ mod tests {
 
         assert!(plaintext.starts_with(&format!("tm_{}_", token.id)));
         assert_eq!(token.token_hash.len(), 64);
+        assert!(token.token_hash.chars().all(|c| c.is_ascii_hexdigit()));
 
         let user_id = service
             .authenticate(&plaintext)

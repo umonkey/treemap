@@ -16,10 +16,9 @@ use crate::actions::journal::journal_router;
 use crate::actions::like::like_router;
 use crate::actions::login::login_router;
 
-use crate::actions::mcp::mcp_router;
+use crate::actions::mcp::{mcp_api_router, mcp_router};
 use crate::actions::me::me_router;
 use crate::actions::meta::meta_router;
-use crate::actions::oauth::{oauth_api_router, oauth_router, oauth_well_known_router};
 use crate::actions::panorama::{get_panoramas_geo_json_action, panorama_router};
 use crate::actions::settings::settings_router;
 use crate::actions::species::species_router;
@@ -97,18 +96,10 @@ pub async fn serve_command() -> Result<()> {
             )
             .service(
                 web::scope("/mcp")
-                    .wrap(Transaction)
+                    .wrap(DefaultHeaders::new().add(("Cache-Control", "no-store")))
                     .wrap(sentry_actix::Sentry::with_transaction())
                     .configure(mcp_router),
             )
-            .service(
-                web::scope("/oauth")
-                    .wrap(DefaultHeaders::new().add(("Cache-Control", "no-store")))
-                    .wrap(Transaction)
-                    .wrap(sentry_actix::Sentry::with_transaction())
-                    .configure(oauth_router),
-            )
-            .configure(oauth_well_known_router)
             .service(
                 web::scope("/tree")
                     .wrap(Transaction)
@@ -207,7 +198,7 @@ fn configure_api(cfg: &mut web::ServiceConfig) {
         .service(web::scope("/water").configure(water_router))
         .service(web::scope("/users").configure(user_router))
         .service(web::scope("/login").configure(login_router))
-        .service(web::scope("/oauth").configure(oauth_api_router));
+        .service(web::scope("/mcp").configure(mcp_api_router));
 }
 
 #[cfg(test)]

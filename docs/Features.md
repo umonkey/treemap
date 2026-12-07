@@ -55,6 +55,8 @@ Users can submit citizen feedback and remarkable sightings through the web map i
 The application includes an integrated Model Context Protocol (MCP) server that exposes the tree database to AI agents through standardized tools.
 
 - Implementation: uses the MCP Streamable HTTP transport over JSON-RPC with dual-era protocol support.
+- Authentication: signed-in users create named personal access tokens at `/tools/mcp-server` and embed the token in the endpoint URL. Tokens are revealed once, stored hashed, and expire after 90 days without use.
+- Permissions: every tool call enforces the same permission as the equivalent web API action, so a token has exactly the rights of its owner at request time. `list_alerts` requires the administrative `alert:manage` permission.
 - Tools: provides tools like `list_tallest`, `list_widest`, and `list_streets`.
 - Data analysis: enables AI agents to perform complex queries and generate statistics about the tree population.
 - Sorting: the `list_streets` tool supports custom sorting by name, count, or completeness.

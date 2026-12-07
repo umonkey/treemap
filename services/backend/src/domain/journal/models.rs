@@ -93,6 +93,7 @@ impl Action {
 pub enum Source {
     Web,
     Cli,
+    Mcp,
     System,
 }
 
@@ -101,6 +102,7 @@ impl Source {
         match self {
             Self::Web => "web",
             Self::Cli => "cli",
+            Self::Mcp => "mcp",
             Self::System => "system",
         }
     }
@@ -109,6 +111,7 @@ impl Source {
         match name {
             "web" => Some(Self::Web),
             "cli" => Some(Self::Cli),
+            "mcp" => Some(Self::Mcp),
             "system" => Some(Self::System),
             _ => None,
         }
@@ -222,4 +225,16 @@ pub struct JournalChange {
     pub actor_id: u64,
     pub field: String,
     pub new_value: Option<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Source;
+
+    #[test]
+    fn parses_mcp_source() {
+        assert_eq!(Source::Mcp.as_str(), "mcp");
+        assert_eq!(Source::from_name("mcp"), Some(Source::Mcp));
+        assert_eq!(Source::from_name("unknown"), None);
+    }
 }
