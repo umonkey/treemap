@@ -21,7 +21,7 @@ use crate::infra::openrouter::{ExtractedActions, InterpretationContext, OpenRout
 use crate::services::{Context, Injectable};
 use crate::types::{Error, Result};
 use crate::utils::{get_timestamp, get_unique_id};
-use log::warn;
+use log::{debug, error, info, warn};
 use serde::Serialize;
 use std::sync::Arc;
 
@@ -148,6 +148,11 @@ impl RecordingService {
             }
         };
 
+        debug!(
+            "Voice transcription for recording {} (tree {}): model={}, cost={:?}, text={:?}",
+            id, entity_id, transcription.model, transcription.cost, transcription.text
+        );
+
         self.record_cost(
             instance_id,
             id,
@@ -159,6 +164,8 @@ impl RecordingService {
         let text = transcription.text;
 
         if text.is_empty() {
+            debug!("Voice recording {id} for tree {entity_id} produced an empty transcript");
+
             self.report_failure(FailureContext {
                 instance_id,
                 user_id,
@@ -186,6 +193,14 @@ impl RecordingService {
                 warnings: Vec::new(),
             });
         }
+
+        info!(
+            "User {} sent voice on tree {} (instance {}): {}",
+            user_id,
+            entity_id,
+            instance_id,
+            log_text(&text)
+        );
 
         let observation = self.observations.get(entity_id).await?;
 
@@ -218,6 +233,11 @@ impl RecordingService {
             }
         };
 
+        debug!(
+            "Voice interpretation for recording {}: model={}, cost={:?}, actions={:?}",
+            id, interpretation.model, interpretation.cost, interpretation.actions
+        );
+
         self.record_cost(
             instance_id,
             id,
@@ -245,13 +265,25 @@ impl RecordingService {
     /// Apply a prepared recording inside the caller's short transaction.
     pub async fn apply(&self, mut prepared: PreparedRecording) -> Result<TranscriptionResult> {
         match self.apply_inner(&mut prepared).await {
-            Ok(()) => Ok(TranscriptionResult {
-                id: prepared.id.to_string(),
-                understood: prepared.understood,
-                text: prepared.text,
-                applied: prepared.applied,
-                warnings: prepared.warnings,
-            }),
+            Ok(()) => {
+                debug!(
+                    "Applied voice recording {} on tree {}: user={}, instance={}, applied={:?}, warnings={:?}",
+                    prepared.id,
+                    prepared.entity_id,
+                    prepared.user_id,
+                    prepared.instance_id,
+                    prepared.applied,
+                    prepared.warnings
+                );
+
+                Ok(TranscriptionResult {
+                    id: prepared.id.to_string(),
+                    understood: prepared.understood,
+                    text: prepared.text,
+                    applied: prepared.applied,
+                    warnings: prepared.warnings,
+                })
+            }
             Err(error) => {
                 let reason = format!("Failed to apply voice recording {}: {error}", prepared.id);
 
@@ -539,6 +571,20 @@ impl RecordingService {
         let user_name = self.user_name(user_id).await;
         let transcription = transcript.unwrap_or("").to_string();
         let entity_type = entity_type.as_str().to_string();
+        let logged_reason = log_text(reason);
+        let logged_transcript = log_text(&transcription);
+
+        match level {
+            sentry::Level::Error | sentry::Level::Fatal => error!(
+                "Voice processing failed for user {user_id} on {entity_type} {entity_id} (instance {instance_id}): {logged_reason}: {logged_transcript}"
+            ),
+            sentry::Level::Warning => warn!(
+                "Voice processing issue for user {user_id} on {entity_type} {entity_id} (instance {instance_id}): {logged_reason}: {logged_transcript}"
+            ),
+            sentry::Level::Info | sentry::Level::Debug => debug!(
+                "Voice processing note for user {user_id} on {entity_type} {entity_id} (instance {instance_id}): {logged_reason}: {logged_transcript}"
+            ),
+        }
 
         sentry::with_scope(
             |scope| {
@@ -585,6 +631,14 @@ impl Injectable for RecordingService {
             openrouter: Arc::new(ctx.build::<OpenRouterClient>()?),
         })
     }
+}
+
+/// Escapes control characters so a transcript cannot forge log lines.
+fn log_text(text: &str) -> String {
+    text.replace('\\', "\\\\")
+        .replace('\n', "\\n")
+        .replace('\r', "\\r")
+        .replace('\t', "\\t")
 }
 
 fn audio_format(content_type: &str) -> Result<String> {
@@ -855,6 +909,14 @@ mod tests {
             keywords: String::new(),
             wikidata_id: String::new(),
         }
+    }
+
+    #[test]
+    fn test_log_text_escapes_control_characters() {
+        assert_eq!(
+            log_text("line one\nline two\r\ttabbed\\path"),
+            "line one\\nline two\\r\\ttabbed\\\\path"
+        );
     }
 
     #[test]

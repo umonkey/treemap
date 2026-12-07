@@ -10,6 +10,7 @@ use crate::services::{AppState, ContextExt, Injected};
 use crate::types::{Error, Result};
 use actix_web::web::{Bytes, Data, Path};
 use actix_web::{post, HttpMessage, HttpRequest, HttpResponse};
+use log::debug;
 
 /// The maximum accepted audio body size (10 MB).
 const MAX_AUDIO_BYTES: usize = 10 * 1024 * 1024;
@@ -24,25 +25,72 @@ pub async fn transcribe_action(
     state: Data<AppState>,
     trees: Injected<TreeService>,
 ) -> Result<HttpResponse> {
-    let entity_type = RecordingEntity::parse(&path.entity_type).ok_or_else(|| {
-        Error::BadRequestMessage(format!("Unsupported entity type: {}.", path.entity_type))
-    })?;
+    let Some(entity_type) = RecordingEntity::parse(&path.entity_type) else {
+        debug!(
+            "Voice recording rejected: unsupported entity type {:?} from user {} (instance {})",
+            path.entity_type, *user_id, instance.id
+        );
 
-    trees
+        return Err(Error::BadRequestMessage(format!(
+            "Unsupported entity type: {}.",
+            path.entity_type
+        )));
+    };
+
+    if let Err(error) = trees
         .get_tree_for_instance(path.entity_id, instance.id)
-        .await?;
+        .await
+    {
+        debug!(
+            "Voice recording rejected: {} {} is not accessible for user {} (instance {}): {error}",
+            entity_type.as_str(),
+            path.entity_id,
+            *user_id,
+            instance.id
+        );
+
+        return Err(error);
+    }
 
     if body.is_empty() {
+        debug!(
+            "Voice recording rejected: empty body from user {} for {} {} (instance {})",
+            *user_id,
+            entity_type.as_str(),
+            path.entity_id,
+            instance.id
+        );
+
         return Err(Error::BadRequestMessage(
             "The recording is empty.".to_string(),
         ));
     }
 
     if body.len() > MAX_AUDIO_BYTES {
+        debug!(
+            "Voice recording rejected: {} bytes exceeds the {} byte limit from user {} for {} {} (instance {})",
+            body.len(),
+            MAX_AUDIO_BYTES,
+            *user_id,
+            entity_type.as_str(),
+            path.entity_id,
+            instance.id
+        );
+
         return Ok(HttpResponse::PayloadTooLarge().finish());
     }
 
     let content_type = req.content_type().to_string();
+
+    debug!(
+        "Voice recording received: {} {}, {} bytes, {} from user {} (instance {})",
+        entity_type.as_str(),
+        path.entity_id,
+        body.len(),
+        content_type,
+        *user_id,
+        instance.id
+    );
 
     let service = state.build::<RecordingService>()?;
     let prepared: PreparedRecording = service
