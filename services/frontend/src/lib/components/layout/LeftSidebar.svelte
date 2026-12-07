@@ -182,6 +182,7 @@
 			button.menu-item {
 				display: flex;
 				flex-direction: row;
+				align-items: center;
 				gap: var(--space-sm);
 				line-height: 24px;
 				color: inherit;
