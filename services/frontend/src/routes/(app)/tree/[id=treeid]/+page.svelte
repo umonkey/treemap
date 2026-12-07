@@ -85,7 +85,7 @@
 		box-sizing: border-box;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-sep);
-		background-color: var(--color-surface-2);
+		background-color: var(--action-btn-bg, var(--color-surface-2));
 		color: var(--color-text);
 		font: inherit;
 		font-size: var(--text-xs);
@@ -94,7 +94,7 @@
 		cursor: pointer;
 
 		&:hover {
-			background-color: var(--color-surface-3);
+			background-color: var(--action-btn-hover-bg, var(--color-surface-3));
 		}
 	}
 

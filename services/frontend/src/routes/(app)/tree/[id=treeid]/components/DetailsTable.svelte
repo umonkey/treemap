@@ -121,6 +121,7 @@
 		border-spacing: 0;
 		border: 1px solid var(--color-sep);
 		border-radius: var(--radius-md);
+		background-color: light-dark(#fff, transparent);
 		overflow: hidden;
 		font-size: var(--text-sm);
 	}

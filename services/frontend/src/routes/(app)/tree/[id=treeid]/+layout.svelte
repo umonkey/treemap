@@ -193,7 +193,9 @@
 		width: 100%;
 		min-height: 132px;
 		box-sizing: border-box;
-		background-color: var(--color-surface-1);
+		background-color: light-dark(var(--gray-1), var(--gray-9));
+		--action-btn-bg: light-dark(#fff, var(--gray-8));
+		--action-btn-hover-bg: light-dark(var(--gray-0), var(--gray-7));
 		border-top-left-radius: var(--radius-md);
 		border-top-right-radius: var(--radius-md);
 		border-right: 1px solid var(--color-border);

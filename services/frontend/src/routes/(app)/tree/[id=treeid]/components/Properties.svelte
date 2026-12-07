@@ -125,7 +125,7 @@
 		box-sizing: border-box;
 		border: 1px solid var(--color-sep);
 		border-radius: var(--radius-md);
-		background-color: transparent;
+		background-color: light-dark(#fff, transparent);
 		min-width: 0;
 	}
 
