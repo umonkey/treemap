@@ -1,5 +1,4 @@
 <script lang="ts">
-	import Logo from '$lib/assets/trees-of-yerevan.svelte';
 	import UserPic from '$lib/components/layout/UserPic.svelte';
 	import SidebarSearchInput from '$lib/components/search/SidebarSearchInput.svelte';
 	import BellIcon from '$lib/icons/BellIcon.svelte';
@@ -15,6 +14,7 @@
 	import { authStore, isAuthenticated } from '$lib/stores/authStore';
 	import { isSidebarVisible } from '$lib/stores/mobileSidebarStore';
 	import { isInstallable } from '$lib/stores/pwaStore';
+	import { settingsState } from '$lib/stores/settings.svelte';
 	import { uploadStore } from '$lib/stores/upload';
 	import { componentState } from './LeftSidebar.svelte.ts';
 </script>
@@ -99,8 +99,10 @@
 		<div class="sep"></div>
 
 		<div class="bottom">
-			<div class="logo">
-				<Logo />
+			<div class="instance">
+				{#if settingsState.name}
+					<p class="instance-name">{settingsState.name}</p>
+				{/if}
 			</div>
 
 			<div class="links">
@@ -221,7 +223,6 @@
 		.bottom {
 			flex-grow: 0;
 			flex-shrink: 0;
-			opacity: 0.5;
 			text-align: center;
 
 			display: flex;
@@ -230,9 +231,26 @@
 			align-items: center;
 		}
 
+		.instance {
+			width: 100%;
+			font-size: var(--text-sm);
+			min-height: 1.3em;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+		}
+
+		.instance-name {
+			margin: 0;
+			font-weight: 600;
+			line-height: 1.3;
+			overflow-wrap: anywhere;
+		}
+
 		.links {
 			font-size: var(--text-xs);
 			text-align: center;
+			opacity: 0.5;
 
 			a {
 				color: inherit;
@@ -306,7 +324,7 @@
 				}
 			}
 
-			.logo {
+			.instance {
 				display: none;
 			}
 
