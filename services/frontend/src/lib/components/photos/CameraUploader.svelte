@@ -66,7 +66,7 @@
 		border-radius: var(--radius-md);
 		background-color: var(--color-primary);
 		color: var(--color-primary-fg);
-		font-size: var(--text-sm);
+		font-size: var(--text-xs);
 		line-height: 1;
 		white-space: nowrap;
 		box-shadow: none;
