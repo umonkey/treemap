@@ -226,17 +226,11 @@
 		width: 50px;
 		height: 50px;
 		pointer-events: none;
-		color: var(--color-primary-fg);
 		filter: drop-shadow(0 0 2px var(--color-scrim));
 
 		:global(svg) {
 			width: 100%;
 			height: 100%;
-			fill: currentColor;
-		}
-
-		:global(.cls-1) {
-			fill: currentColor;
 		}
 	}
 
