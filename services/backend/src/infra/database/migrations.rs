@@ -69,6 +69,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "012-drop-users-role.sql",
         sql: include_str!("../../../dev/migrations/012-drop-users-role.sql"),
     },
+    Migration {
+        version: 13,
+        name: "013-add-recordings.sql",
+        sql: include_str!("../../../dev/migrations/013-add-recordings.sql"),
+    },
 ];
 
 /// Runs any pending SQLite migrations using `PRAGMA user_version`.

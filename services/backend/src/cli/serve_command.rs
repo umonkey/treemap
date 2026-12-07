@@ -25,6 +25,7 @@ use crate::actions::settings::settings_router;
 use crate::actions::species::species_router;
 use crate::actions::stats::stats_router;
 use crate::actions::street::street_router;
+use crate::actions::transcription::transcribe_router;
 use crate::actions::tree::{get_trees_json_action, tree_router};
 use crate::actions::upload::upload_router;
 use crate::actions::user::user_router;
@@ -140,6 +141,16 @@ pub async fn serve_command() -> Result<()> {
                                 HttpResponse::NotFound().finish()
                             })),
                     ),
+            )
+            // Voice transcription is registered before `/api` and without the
+            // `Transaction` middleware: the handler opens its own short
+            // transaction for the apply so the write lock is not held across
+            // the OpenRouter calls.
+            .service(
+                web::scope("/api/transcribe")
+                    .wrap(DefaultHeaders::new().add(("Cache-Control", "no-store")))
+                    .wrap(sentry_actix::Sentry::with_transaction())
+                    .configure(transcribe_router),
             )
             .service(
                 web::scope("/api")

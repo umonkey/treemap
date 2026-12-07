@@ -11,6 +11,11 @@ pub struct InstanceRepository {
 }
 
 impl InstanceRepository {
+    pub async fn get(&self, id: u64) -> Result<Option<Instance>> {
+        let query = SelectQuery::new(TABLE).with_condition("id", Value::from(id as i64));
+        self.query_single(query).await
+    }
+
     pub async fn get_by_domain(&self, domain: &str) -> Result<Option<Instance>> {
         let query =
             SelectQuery::new(TABLE).with_condition("domain", Value::from(domain.to_string()));

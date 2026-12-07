@@ -481,6 +481,24 @@ Table costs {
   }
 }
 
+Table recordings {
+  id int [pk]
+  instance_id int [not null]
+  user_id int [not null]
+  entity_type text [not null, note: 'Entity kind; the backend accepts only tree today']
+  entity_id int [not null]
+  added_at int [not null]
+  processed_at int [note: 'Set when the synchronous request applies the transcript']
+  text text [note: 'Transcript; a SQLite keyword, always backtick it in SQL']
+  file_path text [note: 'Always null in the synchronous MVP; reserved for a future asynchronous pipeline']
+
+  Indexes {
+    (instance_id, added_at)
+    (entity_type, entity_id)
+    processed_at
+  }
+}
+
 Table aws_batch_jobs {
   id int [pk]
   instance_id int [not null]
@@ -556,4 +574,6 @@ Ref: panoramas.instance_id > instances.id
 Ref: journal_entries.instance_id > instances.id [note: 'Logical only; no SQL FK']
 Ref: chatbot_alerts.instance_id > instances.id [note: 'Logical only; no SQL FK']
 Ref: costs.instance_id > instances.id
+Ref: recordings.instance_id > instances.id
+Ref: recordings.user_id > users.id [note: 'Logical only; no SQL FK']
 Ref: aws_batch_jobs.instance_id > instances.id
