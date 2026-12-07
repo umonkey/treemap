@@ -33,7 +33,8 @@ feature-extraction workloads; the region defaults to `eu-central-1` via `TF_VAR_
    owns `treemaps.app`, so it normally needs no override.
 
 - `dns.tf` holds the `treemaps.app` zone data source and its records (SES verification,
-  DKIM, SPF, DMARC, and the proxied `learn` CNAME to the Pages project).
+  DKIM, SPF, DMARC, the proxied `learn` CNAME to the Pages project, and the proxied
+  wildcard `A` record that points tenant subdomains at the app droplet).
 - `pages.tf` holds the `trees-of-yerevan-learn` Pages project and its
   `learn.${var.domain}` custom domain. The Pages domain does not create its own DNS
   record, so the CNAME in `dns.tf` points at `trees-of-yerevan-learn.pages.dev`.

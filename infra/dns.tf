@@ -43,3 +43,16 @@ resource "cloudflare_record" "learn" {
   proxied = true
   ttl     = 1
 }
+
+# Tenant subdomains resolve to the app droplet. Caddy terminates TLS with the
+# wildcard certificate configured in services/caddy/Caddyfile, and the backend
+# selects the instance from the Host/Origin header. Explicit records (such as
+# learn, or a manually managed www) take precedence over this wildcard.
+resource "cloudflare_record" "app_wildcard" {
+  zone_id = data.cloudflare_zone.main.id
+  name    = "*"
+  type    = "A"
+  content = digitalocean_droplet.app.ipv4_address
+  proxied = true
+  ttl     = 1
+}

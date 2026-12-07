@@ -16,6 +16,10 @@ Its Pages project, `trees-of-yerevan-learn`, and the custom domain are managed i
 
 Old `/tools/learn` links redirect to the new site via the `_redirects` file on Cloudflare Pages; deployments served by Caddy from `compose.prod.yaml` do not apply that rule.
 
+## Instances
+
+Tenant subdomains under `treemaps.app`, such as `yerevan.treemaps.app`, resolve through a proxied wildcard `*` A record managed in `infra/dns.tf`. Caddy serves them with a wildcard certificate configured in `services/caddy/Caddyfile`, and explicit records such as `learn` take precedence over the wildcard. Adding a new community therefore needs only a row in the `instances` table ([ADR 0015](adr/0015-Multi-tenancy.md)); no DNS, certificate, or proxy change is required.
+
 ## Server Setup
 
 The application runs under Docker Compose, using two containers: (1) the application, both frontend and backend, and (2) caddy, a reverse proxy, which handles SSL for us via Cloudflare. To have this running, you set it up like this.
