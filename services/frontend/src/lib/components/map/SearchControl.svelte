@@ -32,6 +32,7 @@
 		top: calc(10px + env(safe-area-inset-top));
 		left: calc(50px + env(safe-area-inset-left));
 		z-index: 10;
+		color-scheme: light;
 	}
 
 	/* On desktop search lives in the sidebar. */
@@ -50,11 +51,11 @@
 	.search-group {
 		display: flex;
 		align-items: center;
-		height: 30px;
+		height: 29px;
 		padding: 0 var(--space-sm);
-		background: var(--color-surface-1);
-		border-radius: var(--radius-md);
-		box-shadow: var(--shadow-sm);
+		background: var(--color-bg);
+		border-radius: 4px;
+		box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
 	}
 
 	.search-icon {
