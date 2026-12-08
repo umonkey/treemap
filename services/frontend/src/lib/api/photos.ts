@@ -15,7 +15,7 @@ export async function getPhotos(
 	entityType: UploadTarget,
 	entityId: string
 ): Promise<IResponse<ITreeFile[]>> {
-	const res = await request<IPhotoList>('GET', `api/photos/${entityType}/${entityId}`);
+	const res = await request<IPhotoList>('GET', `api/media/${entityType}/${entityId}`);
 
 	if (res.status === 200 && res.data) {
 		return {
@@ -40,7 +40,7 @@ export async function addPhotos(
 	entityId: string,
 	files: string[]
 ): Promise<IResponse<void>> {
-	return await request('POST', `api/photos/${entityType}/${entityId}`, {
+	return await request('POST', `api/media/${entityType}/${entityId}`, {
 		body: JSON.stringify({ files }),
 		headers: {
 			'Content-Type': 'application/json',

@@ -2,17 +2,17 @@ use crate::actions::file::FileRead;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Deserialize)]
-pub struct PhotoPath {
+pub struct MediaPath {
     pub entity_type: String,
     pub id: u64,
 }
 
 #[derive(Debug, Serialize)]
-pub struct PhotoListResponse {
+pub struct MediaListResponse {
     pub files: Vec<FileRead>,
 }
 
 #[derive(Debug, Deserialize)]
-pub struct AddPhotosPayload {
+pub struct AddMediaPayload {
     pub files: Vec<String>,
 }

@@ -1,8 +1,8 @@
 use crate::domain::file::FileRepository;
+use crate::domain::media::{MediaEntity, MediaRepository};
 use crate::domain::observation::ObservationRepository;
 use crate::domain::tag::{TagRepository, ENTITY_TYPE_TREE};
 use crate::domain::tree::TreeRepository;
-use crate::domain::tree_file::TreeFileRepository;
 use crate::domain::water::WaterRepository;
 use crate::infra::database::Database;
 use crate::infra::export::ExportClient;
@@ -34,7 +34,7 @@ pub async fn export_database_command() -> Result<()> {
 
     let tags = state.build::<TagRepository>()?;
 
-    let tree_files = state.build::<TreeFileRepository>()?;
+    let media = state.build::<MediaRepository>()?;
 
     let files = state.build::<FileRepository>()?;
 
@@ -73,11 +73,11 @@ pub async fn export_database_command() -> Result<()> {
             .await?;
     }
 
-    let links: Vec<_> = tree_files
-        .all()
+    let links: Vec<_> = media
+        .find_all_by_entity_type(MediaEntity::Tree)
         .await?
         .into_iter()
-        .filter(|link| exported_tree_ids.contains(&link.tree_id))
+        .filter(|link| exported_tree_ids.contains(&link.entity_id))
         .collect();
     let files_base_url = get_secret_or(EnvVar::FilesBaseUrl, "https://treemap.am/files/");
     let mut exported_files = 0;

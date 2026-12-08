@@ -412,37 +412,21 @@ CREATE TABLE IF NOT EXISTS `files_variants` (
     PRIMARY KEY (`file_id`, `name`)
 );
 
-CREATE TABLE IF NOT EXISTS `trees_files` (
+CREATE TABLE IF NOT EXISTS `media` (
     `id` INTEGER PRIMARY KEY,
-    `tree_id` INTEGER NOT NULL,
+    `entity_type` TEXT NOT NULL,
+    `entity_id` INTEGER NOT NULL,
     `file_id` INTEGER NOT NULL,
     `sort_order` INTEGER NOT NULL DEFAULT 0,
     `added_at` INTEGER NOT NULL,
     `added_by` INTEGER NOT NULL,
     `deleted_at` INTEGER,
-    `deleted_by` INTEGER,
-    UNIQUE (`tree_id`, `file_id`)
+    `deleted_by` INTEGER
 );
 
-CREATE INDEX IF NOT EXISTS `trees_files_tree_id` ON `trees_files` (`tree_id`);
-
-CREATE TABLE IF NOT EXISTS `chatbot_alerts_files` (
-    `id` INTEGER PRIMARY KEY,
-    `alert_id` INTEGER NOT NULL,
-    `file_id` INTEGER NOT NULL,
-    `added_at` INTEGER NOT NULL,
-    `added_by` INTEGER NOT NULL,
-    UNIQUE (`alert_id`, `file_id`)
-);
-
-CREATE TABLE IF NOT EXISTS `water_source_files` (
-    `id` INTEGER PRIMARY KEY,
-    `water_source_id` INTEGER NOT NULL,
-    `file_id` INTEGER NOT NULL,
-    `added_at` INTEGER NOT NULL,
-    `added_by` INTEGER NOT NULL,
-    UNIQUE (`water_source_id`, `file_id`)
-);
+CREATE UNIQUE INDEX IF NOT EXISTS `media_entity_file` ON `media` (`entity_type`, `entity_id`, `file_id`);
+CREATE INDEX IF NOT EXISTS `media_entity` ON `media` (`entity_type`, `entity_id`);
+CREATE INDEX IF NOT EXISTS `media_file_id` ON `media` (`file_id`);
 
 CREATE TABLE IF NOT EXISTS `storage_objects` (
     `bucket`           TEXT NOT NULL,

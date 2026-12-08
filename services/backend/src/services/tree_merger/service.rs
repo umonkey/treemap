@@ -2,10 +2,10 @@ use super::clustering::{clusterize, filter_by_states, find_candidates};
 use crate::domain::comment::CommentRepository;
 use crate::domain::journal::{Action, Change};
 use crate::domain::like::LikeRepository;
+use crate::domain::media::{MediaEntity, MediaRepository};
 use crate::domain::observation::ObservationRepository;
 use crate::domain::tag::{Tag, TagRepository, ENTITY_TYPE_TREE};
 use crate::domain::tree::{TreeLocation, TreeRepository, TreeState};
-use crate::domain::tree_file::TreeFileRepository;
 use crate::infra::secrets::{get_secret_parsed, EnvVar};
 use crate::services::{Context, Injectable};
 use crate::types::*;
@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 pub struct TreeMergerService {
     trees: Arc<TreeRepository>,
-    files: Arc<TreeFileRepository>,
+    files: Arc<MediaRepository>,
     comments: Arc<CommentRepository>,
     likes: Arc<LikeRepository>,
     observations: Arc<ObservationRepository>,
@@ -257,7 +257,9 @@ impl TreeMergerService {
             .await?;
 
         // (5) Should move all photos into the main tree
-        self.files.reassign_all(from.id, to.id).await?;
+        self.files
+            .reassign_entity(MediaEntity::Tree, from.id, to.id)
+            .await?;
 
         // Move comments
         self.comments.reassign_all(from.id, to.id).await?;
@@ -320,7 +322,7 @@ impl Injectable for TreeMergerService {
     fn inject(ctx: &dyn Context) -> Result<Self> {
         Ok(Self {
             trees: Arc::new(ctx.build::<TreeRepository>()?),
-            files: Arc::new(ctx.build::<TreeFileRepository>()?),
+            files: Arc::new(ctx.build::<MediaRepository>()?),
             comments: Arc::new(ctx.build::<CommentRepository>()?),
             likes: Arc::new(ctx.build::<LikeRepository>()?),
             observations: Arc::new(ctx.build::<ObservationRepository>()?),
@@ -382,9 +384,7 @@ mod tests {
 
         // Clear database
         db.execute_sql("DELETE FROM trees", &[]).await.unwrap();
-        db.execute_sql("DELETE FROM trees_files", &[])
-            .await
-            .unwrap();
+        db.execute_sql("DELETE FROM media", &[]).await.unwrap();
         db.execute_sql("DELETE FROM comments", &[]).await.unwrap();
         db.execute_sql("DELETE FROM likes", &[]).await.unwrap();
         db.execute_sql("DELETE FROM observations", &[])

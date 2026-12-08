@@ -1,7 +1,7 @@
 use super::schemas::{AddAlertPayload, AlertRead, UpdateAlertPayload};
 use crate::domain::alert::{AlertRepository, AlertService};
-use crate::domain::alert_file::AlertFileService;
 use crate::domain::iam::IamService;
+use crate::domain::media::MediaService;
 use crate::services::alert_loader::{AlertFull, AlertList, AlertLoader};
 use crate::services::app::{
     AlertCreate, AlertManage, CurrentInstance, OptionalUserId, RequireAccess, RequirePermission,
@@ -26,7 +26,7 @@ pub async fn add_alert_action(
     instance: CurrentInstance,
     user_id: RequirePermission<AlertCreate>,
     payload: Json<AddAlertPayload>,
-    service: Injected<AlertFileService>,
+    service: Injected<MediaService>,
 ) -> Result<Json<AlertRead>> {
     let alert = service
         .create_alert(

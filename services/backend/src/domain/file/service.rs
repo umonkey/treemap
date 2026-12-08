@@ -5,7 +5,7 @@ use super::repository::FileRepository;
 use crate::domain::cost::{
     usd_to_micro_usd, CostRepository, COST_ENTITY_FILE, COST_REASON_PHOTO_TAGGING,
 };
-use crate::domain::tree_file::TreeFileRepository;
+use crate::domain::media::{MediaEntity, MediaRepository};
 use crate::infra::openrouter::OpenRouterClient;
 use crate::infra::queue::Queue;
 use crate::infra::secrets::{get_secret_or, EnvVar};
@@ -24,7 +24,7 @@ const LARGE_SIZE: u32 = 2000;
 
 pub struct FileService {
     files: Arc<FileRepository>,
-    tree_files: Arc<TreeFileRepository>,
+    media: Arc<MediaRepository>,
     costs: Arc<CostRepository>,
     storage: Arc<FileBucket>,
     queue: Arc<Queue>,
@@ -347,14 +347,14 @@ impl FileService {
     }
 
     async fn enqueue_thumbnail_updates(&self, file_id: u64) -> Result<()> {
-        let links = self.tree_files.find_by_file(file_id).await?;
+        let links = self.media.find_by_file(file_id).await?;
 
         for link in links {
-            if link.is_deleted() {
+            if link.entity_type != MediaEntity::Tree || link.is_deleted() {
                 continue;
             }
 
-            let message = UpdateTreeThumbnailMessage { id: link.tree_id };
+            let message = UpdateTreeThumbnailMessage { id: link.entity_id };
             self.queue.push(&message.encode()).await?;
         }
 
@@ -366,7 +366,7 @@ impl Injectable for FileService {
     fn inject(ctx: &dyn Context) -> Result<Self> {
         Ok(Self {
             files: Arc::new(ctx.build::<FileRepository>()?),
-            tree_files: Arc::new(ctx.build::<TreeFileRepository>()?),
+            media: Arc::new(ctx.build::<MediaRepository>()?),
             costs: Arc::new(ctx.build::<CostRepository>()?),
             storage: ctx.storage(),
             queue: ctx.queue(),

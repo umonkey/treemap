@@ -1,10 +1,7 @@
-use super::schemas::{AddPhotosPayload, PhotoListResponse, PhotoPath};
-use crate::domain::alert_file::AlertFileService;
+use super::schemas::{AddMediaPayload, MediaListResponse, MediaPath};
 use crate::domain::file::parse_file_ids;
 use crate::domain::iam::IamService;
-use crate::domain::tree::TreeService;
-use crate::domain::tree_file::TreeFileService;
-use crate::domain::water_file::WaterFileService;
+use crate::domain::media::{MediaEntity, MediaService};
 use crate::infra::secrets::{get_secret_or, EnvVar};
 use crate::services::app::{
     CurrentInstance, Permission, PhotoCreate, PhotoRead, RequireAccess, UserId, WaterManage,
@@ -14,116 +11,59 @@ use crate::types::{Error, Result};
 use actix_web::web::{Json, Path};
 use actix_web::{get, post, FromRequest, HttpRequest, HttpResponse};
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum PhotoEntity {
-    Tree,
-    Water,
-    Alert,
-}
-
-impl PhotoEntity {
-    fn parse(raw: &str) -> Result<Self> {
-        match raw {
-            "tree" => Ok(Self::Tree),
-            "water" => Ok(Self::Water),
-            "alert" => Ok(Self::Alert),
-            _ => Err(Error::BadRequestMessage(format!(
-                "Unknown photo entity type: {raw}"
-            ))),
-        }
-    }
+fn parse_entity_type(raw: &str) -> Result<MediaEntity> {
+    MediaEntity::parse(raw)
+        .ok_or_else(|| Error::BadRequestMessage(format!("Unknown media entity type: {raw}")))
 }
 
 #[get("/{entity_type}/{id:\\d+}")]
-pub async fn list_photos_action(
+pub async fn list_media_action(
     _access: RequireAccess<PhotoRead>,
     instance: CurrentInstance,
-    path: Path<PhotoPath>,
-    tree_files: Injected<TreeFileService>,
-    water_files: Injected<WaterFileService>,
-    alert_files: Injected<AlertFileService>,
-) -> Result<Json<PhotoListResponse>> {
-    let entity_type = PhotoEntity::parse(&path.entity_type)?;
+    path: Path<MediaPath>,
+    media: Injected<MediaService>,
+) -> Result<Json<MediaListResponse>> {
+    let entity_type = parse_entity_type(&path.entity_type)?;
     let base_url = get_secret_or(EnvVar::FilesBaseUrl, "https://treemap.am/files/");
 
-    let files = match entity_type {
-        PhotoEntity::Tree => {
-            tree_files
-                .list_files(instance.id, path.id, &base_url)
-                .await?
-        }
+    let files = media
+        .list_files(instance.id, entity_type, path.id, &base_url)
+        .await?;
 
-        PhotoEntity::Water => {
-            water_files
-                .list_files(instance.id, path.id, &base_url)
-                .await?
-        }
-
-        PhotoEntity::Alert => {
-            alert_files
-                .list_files(instance.id, path.id, &base_url)
-                .await?
-        }
-    };
-
-    Ok(Json(PhotoListResponse { files }))
+    Ok(Json(MediaListResponse { files }))
 }
 
 #[post("/{entity_type}/{id:\\d+}")]
-pub async fn add_photos_action(
+pub async fn add_media_action(
     req: HttpRequest,
     user_id: UserId,
     instance: CurrentInstance,
-    path: Path<PhotoPath>,
-    payload: Json<AddPhotosPayload>,
+    path: Path<MediaPath>,
+    payload: Json<AddMediaPayload>,
 ) -> Result<HttpResponse> {
-    let entity_type = PhotoEntity::parse(&path.entity_type)?;
+    let entity_type = parse_entity_type(&path.entity_type)?;
 
     let permission = match entity_type {
-        PhotoEntity::Tree | PhotoEntity::Alert => PhotoCreate::NAME,
-        PhotoEntity::Water => WaterManage::NAME,
+        MediaEntity::Tree | MediaEntity::Alert => PhotoCreate::NAME,
+        MediaEntity::Water => WaterManage::NAME,
     };
 
     let iam = Injected::<IamService>::extract(&req).await?;
     iam.require_permission(*user_id, permission).await?;
 
     let file_ids = parse_file_ids(&payload.files)?;
+    let media = Injected::<MediaService>::extract(&req).await?;
 
-    match entity_type {
-        PhotoEntity::Tree => {
-            let tree_service = Injected::<TreeService>::extract(&req).await?;
-            let tree_files = Injected::<TreeFileService>::extract(&req).await?;
-
-            tree_service
-                .get_tree_for_instance(path.id, instance.id)
-                .await?;
-
-            tree_files.attach(path.id, *user_id, file_ids).await?;
-        }
-
-        PhotoEntity::Water => {
-            let water_files = Injected::<WaterFileService>::extract(&req).await?;
-
-            water_files
-                .attach(instance.id, path.id, *user_id, file_ids)
-                .await?;
-        }
-
-        PhotoEntity::Alert => {
-            let alert_files = Injected::<AlertFileService>::extract(&req).await?;
-
-            alert_files
-                .attach(instance.id, path.id, *user_id, file_ids)
-                .await?;
-        }
-    }
+    media
+        .attach(instance.id, entity_type, path.id, *user_id, file_ids)
+        .await?;
 
     Ok(HttpResponse::NoContent().finish())
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::actions::photo::photo_router;
+    use crate::actions::media::media_router;
     use crate::domain::alert::AlertRepository;
     use crate::domain::api_token::ApiTokenService;
     use crate::domain::file::{File, FileKind, FileRepository, FileStatus};
@@ -141,9 +81,7 @@ mod tests {
         let state = Arc::new(AppState::new().await.expect("Error creating app state."));
 
         for table in [
-            "trees_files",
-            "water_source_files",
-            "chatbot_alerts_files",
+            "media",
             "chatbot_alerts",
             "water_source",
             "trees",
@@ -257,7 +195,7 @@ mod tests {
     }
 
     #[actix_web::test]
-    async fn test_photo_endpoints_for_tree_water_alert() {
+    async fn test_media_endpoints_for_tree_water_alert() {
         let (state, auth) = setup().await;
 
         let trees = state
@@ -304,13 +242,13 @@ mod tests {
         let app = test::init_service(
             App::new()
                 .app_data(web::Data::from(state.clone()))
-                .service(web::scope("/api/photos").configure(photo_router)),
+                .service(web::scope("/api/media").configure(media_router)),
         )
         .await;
 
         // Unknown entity type returns 400.
         let req = test::TestRequest::get()
-            .uri("/api/photos/unknown/10")
+            .uri("/api/media/unknown/10")
             .insert_header(("Origin", "https://test.treemaps.app"))
             .insert_header(("Authorization", auth.clone()))
             .to_request();
@@ -324,7 +262,7 @@ mod tests {
             ("alert", alert.id, "103"),
         ] {
             let post_req = test::TestRequest::post()
-                .uri(&format!("/api/photos/{entity}/{entity_id}"))
+                .uri(&format!("/api/media/{entity}/{entity_id}"))
                 .insert_header(("Origin", "https://test.treemaps.app"))
                 .insert_header(("Authorization", auth.clone()))
                 .set_json(json!({ "files": [file_id] }))
@@ -333,7 +271,7 @@ mod tests {
             assert_eq!(post_resp.status(), StatusCode::NO_CONTENT);
 
             let get_req = test::TestRequest::get()
-                .uri(&format!("/api/photos/{entity}/{entity_id}"))
+                .uri(&format!("/api/media/{entity}/{entity_id}"))
                 .insert_header(("Origin", "https://test.treemaps.app"))
                 .to_request();
             let get_resp = test::call_service(&app, get_req).await;
@@ -347,7 +285,7 @@ mod tests {
     }
 
     #[actix_web::test]
-    async fn test_post_photos_requires_entity_permission() {
+    async fn test_post_media_requires_entity_permission() {
         let (state, auth) = setup().await;
 
         // Remove water:manage from editor role.
@@ -382,12 +320,12 @@ mod tests {
         let app = test::init_service(
             App::new()
                 .app_data(web::Data::from(state.clone()))
-                .service(web::scope("/api/photos").configure(photo_router)),
+                .service(web::scope("/api/media").configure(media_router)),
         )
         .await;
 
         let post_req = test::TestRequest::post()
-            .uri("/api/photos/water/21")
+            .uri("/api/media/water/21")
             .insert_header(("Origin", "https://test.treemaps.app"))
             .insert_header(("Authorization", auth))
             .set_json(json!({ "files": ["201"] }))

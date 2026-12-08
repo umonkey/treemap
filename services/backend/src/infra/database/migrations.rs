@@ -79,6 +79,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "014-add-mcp-tokens.sql",
         sql: include_str!("../../../dev/migrations/014-add-mcp-tokens.sql"),
     },
+    Migration {
+        version: 15,
+        name: "015-consolidate-media.sql",
+        sql: include_str!("../../../dev/migrations/015-consolidate-media.sql"),
+    },
 ];
 
 /// Runs any pending SQLite migrations using `PRAGMA user_version`.
@@ -556,5 +561,108 @@ mod tests {
             .expect("query preserved user");
         let row = rows.next().await.expect("row").expect("user row");
         assert_eq!(row.get::<String>(0).expect("email"), "user@example.com");
+    }
+
+    #[tokio::test]
+    async fn test_migration_015_consolidates_media() {
+        let path = SqliteDatabase::get_temporary_path().expect("temporary database path");
+        let db = Builder::new_local(&path).build().await.expect("db");
+        let conn = db.connect().expect("conn");
+
+        apply_migrations(&conn, &MIGRATIONS[..14])
+            .await
+            .expect("apply migrations 1..=14");
+
+        conn.execute(
+            "INSERT INTO trees_files (id, tree_id, file_id, sort_order, added_at, added_by, deleted_at, deleted_by)
+             VALUES (10, 100, 200, 2, 1700000000, 7, NULL, NULL),
+                    (11, 100, 201, 3, 1700000001, 7, 1700000002, 8);",
+            params_from_iter(std::iter::empty::<Value>()),
+        )
+        .await
+        .expect("insert trees_files");
+
+        conn.execute(
+            "INSERT INTO water_source_files (id, water_source_id, file_id, added_at, added_by)
+             VALUES (10, 300, 400, 1700000003, 9);",
+            params_from_iter(std::iter::empty::<Value>()),
+        )
+        .await
+        .expect("insert water_source_files");
+
+        conn.execute(
+            "INSERT INTO chatbot_alerts_files (id, alert_id, file_id, added_at, added_by)
+             VALUES (10, 500, 600, 1700000004, 10);",
+            params_from_iter(std::iter::empty::<Value>()),
+        )
+        .await
+        .expect("insert chatbot_alerts_files");
+
+        run_migrations(&conn).await.expect("apply migration 15");
+
+        assert_eq!(
+            read_user_version(&conn).await.expect("migrated version"),
+            MIGRATIONS.len() as u32
+        );
+
+        for legacy in ["trees_files", "water_source_files", "chatbot_alerts_files"] {
+            let mut old = conn
+                .query(
+                    &format!(
+                        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '{legacy}';"
+                    ),
+                    params_from_iter(std::iter::empty::<Value>()),
+                )
+                .await
+                .expect("check dropped table");
+            assert!(
+                old.next().await.expect("row").is_none(),
+                "{legacy} should be dropped"
+            );
+        }
+
+        let mut rows = conn
+            .query(
+                "SELECT id, entity_type, entity_id, file_id, sort_order, added_at, added_by, deleted_at, deleted_by
+                 FROM media
+                 ORDER BY entity_type, entity_id, file_id;",
+                params_from_iter(std::iter::empty::<Value>()),
+            )
+            .await
+            .expect("query media");
+
+        let alert = rows.next().await.expect("row").expect("alert row");
+        assert_eq!(alert.get::<String>(1).expect("entity_type"), "alert");
+        assert_eq!(alert.get::<i64>(2).expect("entity_id"), 500);
+        assert_eq!(alert.get::<i64>(3).expect("file_id"), 600);
+        assert_eq!(alert.get::<i64>(4).expect("sort_order"), 0);
+
+        let tree_active = rows.next().await.expect("row").expect("tree active row");
+        assert_eq!(tree_active.get::<i64>(0).expect("id"), 10);
+        assert_eq!(tree_active.get::<String>(1).expect("entity_type"), "tree");
+        assert_eq!(tree_active.get::<i64>(2).expect("entity_id"), 100);
+        assert_eq!(tree_active.get::<i64>(3).expect("file_id"), 200);
+        assert_eq!(tree_active.get::<i64>(4).expect("sort_order"), 2);
+        assert_eq!(tree_active.get::<Option<i64>>(7).expect("deleted_at"), None);
+
+        let tree_deleted = rows.next().await.expect("row").expect("tree deleted row");
+        assert_eq!(tree_deleted.get::<i64>(0).expect("id"), 11);
+        assert_eq!(tree_deleted.get::<String>(1).expect("entity_type"), "tree");
+        assert_eq!(
+            tree_deleted.get::<Option<i64>>(7).expect("deleted_at"),
+            Some(1700000002)
+        );
+        assert_eq!(
+            tree_deleted.get::<Option<i64>>(8).expect("deleted_by"),
+            Some(8)
+        );
+
+        let water = rows.next().await.expect("row").expect("water row");
+        assert_eq!(water.get::<String>(1).expect("entity_type"), "water");
+        assert_eq!(water.get::<i64>(2).expect("entity_id"), 300);
+        assert_eq!(water.get::<i64>(3).expect("file_id"), 400);
+        assert_eq!(water.get::<i64>(4).expect("sort_order"), 0);
+
+        assert!(rows.next().await.expect("no extra rows").is_none());
     }
 }

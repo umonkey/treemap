@@ -1,23 +1,22 @@
 use super::schemas::*;
 use crate::actions::file::FileRead;
 use crate::domain::file::{file_url, FileRepository};
+use crate::domain::media::{sort_tree_files, MediaEntity, MediaRepository};
 use crate::domain::tag::{TagRepository, ENTITY_TYPE_TREE};
 use crate::domain::tree::Tree;
-use crate::domain::tree_file::TreeFileRepository;
 use crate::domain::user::{User, UserRepository};
 use crate::infra::secrets::{get_secret_or, EnvVar};
 use crate::services::*;
 use crate::types::Result;
 use crate::utils::unique_ids;
 use log::debug;
-use std::cmp::Reverse;
 use std::collections::HashSet;
 use std::sync::Arc;
 
 pub struct TreeLoader {
     users: Arc<UserRepository>,
     files: Arc<FileRepository>,
-    tree_files: Arc<TreeFileRepository>,
+    media: Arc<MediaRepository>,
     tags: Arc<TagRepository>,
 }
 
@@ -83,7 +82,11 @@ impl TreeLoader {
         let mut files = Vec::new();
         let mut seen = HashSet::new();
 
-        for link in self.tree_files.find_by_tree(tree_id).await? {
+        for link in self
+            .media
+            .find_by_entity(MediaEntity::Tree, tree_id)
+            .await?
+        {
             if link.is_deleted() {
                 continue;
             }
@@ -112,7 +115,7 @@ impl Injectable for TreeLoader {
         Ok(Self {
             users: Arc::new(ctx.build::<UserRepository>()?),
             files: Arc::new(ctx.build::<FileRepository>()?),
-            tree_files: Arc::new(ctx.build::<TreeFileRepository>()?),
+            media: Arc::new(ctx.build::<MediaRepository>()?),
             tags: Arc::new(ctx.build::<TagRepository>()?),
         })
     }
@@ -120,31 +123,6 @@ impl Injectable for TreeLoader {
 
 fn thumbnail_url(base_url: &str, thumbnail_file_id: Option<u64>) -> Option<String> {
     thumbnail_file_id.map(|id| file_url(base_url, &format!("files/{id}/small.jpg")))
-}
-
-fn category_rank(category: Option<&str>) -> u8 {
-    match category {
-        Some("whole_tree") => 0,
-        Some("leaf") => 1,
-        Some("fruit") => 2,
-        Some("damage") => 3,
-        _ => 4,
-    }
-}
-
-fn sort_tree_files(files: &mut [FileRead]) {
-    files.sort_by(|a, b| {
-        (
-            category_rank(a.ai_category.as_deref()),
-            Reverse(a.added_at),
-            Reverse(a.id.parse::<u64>().unwrap_or(0)),
-        )
-            .cmp(&(
-                category_rank(b.ai_category.as_deref()),
-                Reverse(b.added_at),
-                Reverse(b.id.parse::<u64>().unwrap_or(0)),
-            ))
-    });
 }
 
 #[cfg(test)]

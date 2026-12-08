@@ -2,9 +2,9 @@ use super::schemas::WaterDetailsRead;
 use crate::actions::file::FileRead;
 use crate::domain::comment::{CommentEntity, CommentRepository};
 use crate::domain::file::FileRepository;
+use crate::domain::media::{MediaEntity, MediaRepository};
 use crate::domain::user::UserRepository;
 use crate::domain::water::WaterSource;
-use crate::domain::water_file::WaterFileRepository;
 use crate::infra::secrets::{get_secret_or, EnvVar};
 use crate::services::{Context, Injectable};
 use crate::types::{Error, Result};
@@ -15,7 +15,7 @@ use std::sync::Arc;
 pub struct WaterLoader {
     users: Arc<UserRepository>,
     files: Arc<FileRepository>,
-    water_files: Arc<WaterFileRepository>,
+    media: Arc<MediaRepository>,
     comments: Arc<CommentRepository>,
 }
 
@@ -47,8 +47,8 @@ impl WaterLoader {
         let mut seen = HashSet::new();
 
         for link in self
-            .water_files
-            .find_by_water_source(water_source_id)
+            .media
+            .find_by_entity(MediaEntity::Water, water_source_id)
             .await?
         {
             if !seen.insert(link.file_id) {
@@ -87,7 +87,7 @@ impl Injectable for WaterLoader {
         Ok(Self {
             users: Arc::new(ctx.build::<UserRepository>()?),
             files: Arc::new(ctx.build::<FileRepository>()?),
-            water_files: Arc::new(ctx.build::<WaterFileRepository>()?),
+            media: Arc::new(ctx.build::<MediaRepository>()?),
             comments: Arc::new(ctx.build::<CommentRepository>()?),
         })
     }

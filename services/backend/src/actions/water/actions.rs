@@ -1,8 +1,8 @@
 use super::schemas::*;
 use crate::domain::file::parse_file_ids;
 use crate::domain::journal::JournalService;
+use crate::domain::media::{MediaEntity, MediaService};
 use crate::domain::water::{AddWaterRequest, GetWaterRequest, UpdateWaterRequest, WaterService};
-use crate::domain::water_file::WaterFileService;
 use crate::services::app::{
     CurrentInstance, RequireAccess, RequirePermission, TreeRead, WaterManage,
 };
@@ -19,7 +19,7 @@ pub async fn add_water_action(
     user_id: RequirePermission<WaterManage>,
     payload: Json<AddWaterPayload>,
     service: Injected<WaterService>,
-    files: Injected<WaterFileService>,
+    files: Injected<MediaService>,
 ) -> Result<Json<WaterSourceRead>> {
     let source = service
         .add_source(AddWaterRequest {
@@ -32,7 +32,13 @@ pub async fn add_water_action(
 
     let file_ids = parse_file_ids(&payload.files)?;
     files
-        .attach(instance.id, source.id, *user_id, file_ids)
+        .attach(
+            instance.id,
+            MediaEntity::Water,
+            source.id,
+            *user_id,
+            file_ids,
+        )
         .await?;
 
     Ok(Json(WaterSourceRead::from_source(&source)))
@@ -45,7 +51,7 @@ pub async fn update_water_action(
     path: Path<PathInfo>,
     payload: Json<UpdateWaterPayload>,
     service: Injected<WaterService>,
-    files: Injected<WaterFileService>,
+    files: Injected<MediaService>,
 ) -> Result<Json<WaterSourceRead>> {
     let source = service
         .update_source(UpdateWaterRequest {
@@ -60,7 +66,13 @@ pub async fn update_water_action(
 
     let file_ids = parse_file_ids(&payload.files)?;
     files
-        .attach(instance.id, source.id, *user_id, file_ids)
+        .attach(
+            instance.id,
+            MediaEntity::Water,
+            source.id,
+            *user_id,
+            file_ids,
+        )
         .await?;
 
     Ok(Json(WaterSourceRead::from_source(&source)))

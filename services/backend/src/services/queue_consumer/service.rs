@@ -1,9 +1,9 @@
 use super::schemas::*;
 use crate::domain::file::FileService;
+use crate::domain::media::MediaService;
 use crate::domain::panorama::{PanoramaLogs, PanoramaService};
 use crate::domain::photo::PhotoService;
 use crate::domain::tree::TreeService;
-use crate::domain::tree_file::TreeFileService;
 use crate::domain::user::*;
 use crate::infra::queue::{Queue, QueueMessage};
 use crate::services::{AppState, ContextExt};
@@ -177,9 +177,9 @@ impl QueueConsumer {
             QueueCommand::UpdateTreeThumbnail(message) => {
                 let session = self.state.session_immediate().await?;
 
-                let tree_files = session.build::<TreeFileService>()?;
+                let media = session.build::<MediaService>()?;
 
-                tree_files.update_thumbnail(message.id).await?;
+                media.update_thumbnail(message.id).await?;
 
                 session.database.commit().await?;
             }

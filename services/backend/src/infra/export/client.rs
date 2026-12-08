@@ -5,9 +5,9 @@
 //! incomplete gzip archive.
 
 use crate::domain::file::{file_url, FileDetails};
+use crate::domain::media::Media;
 use crate::domain::observation::Observation;
 use crate::domain::tree::Tree;
-use crate::domain::tree_file::TreeFile;
 use crate::domain::water::WaterSource;
 use crate::infra::database::{InsertQuery, Value};
 use crate::types::*;
@@ -118,7 +118,7 @@ impl ExportClient {
 
     pub async fn add_file(
         &self,
-        link: &TreeFile,
+        link: &Media,
         details: &FileDetails,
         base_url: &str,
     ) -> Result<()> {
@@ -130,7 +130,7 @@ impl ExportClient {
 
         let query = InsertQuery::new("trees_files")
             .with_value("id", Value::from(link.id as i64))
-            .with_value("tree_id", Value::from(link.tree_id as i64))
+            .with_value("tree_id", Value::from(link.entity_id as i64))
             .with_value("file_id", Value::from(link.file_id as i64))
             .with_value("added_at", Value::from(link.added_at as i64))
             .with_value("url", Value::from(url));

@@ -627,7 +627,7 @@ mod tests {
         state
             .database
             .execute_sql(
-                "INSERT INTO trees_files (tree_id, file_id, sort_order, added_at, added_by) VALUES (?, ?, 0, 0, ?)",
+                "INSERT INTO media (entity_type, entity_id, file_id, sort_order, added_at, added_by) VALUES ('tree', ?, ?, 0, 0, ?)",
                 &[Value::from(tree_id), Value::from(file_id), Value::from(user_id)],
             )
             .await
