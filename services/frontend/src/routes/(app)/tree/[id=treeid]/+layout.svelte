@@ -2,7 +2,6 @@
 	import { setContext } from 'svelte';
 	import { page } from '$app/state';
 	import { mapBottomPadding } from '$lib/components/map/mapBottomPadding';
-	import SidebarSearchInput from '$lib/components/search/SidebarSearchInput.svelte';
 	import CloseIcon from '$lib/icons/CloseIcon.svelte';
 	import SpinnerIcon from '$lib/icons/SpinnerIcon.svelte';
 	import { locale } from '$lib/locale';
@@ -103,15 +102,6 @@
 		{@const badgeState =
 			(tree.state === 'alive' || tree.state === 'healthy') && hasDefects ? 'poor' : tree.state}
 
-		<div class="search padded">
-			<SidebarSearchInput
-				value={state.query}
-				onInput={state.handleInput}
-				onSearch={state.handleSearch}
-				onClose={() => state.handleClose(page.url.pathname)}
-			/>
-		</div>
-
 		<div class="header padded">
 			<div class="title">
 				<span class="species">
@@ -147,15 +137,6 @@
 	{:else if state.loading}
 		<div class="loading-state"><SpinnerIcon /></div>
 	{:else if state.error || (state.statusCode !== undefined && state.statusCode !== 200)}
-		<div class="search padded">
-			<SidebarSearchInput
-				value={state.query}
-				onInput={state.handleInput}
-				onSearch={state.handleSearch}
-				onClose={() => state.handleClose(page.url.pathname)}
-			/>
-		</div>
-
 		<div class="header padded">
 			<div class="title">
 				<span
@@ -211,11 +192,6 @@
 				width: 20px;
 				height: 20px;
 			}
-		}
-
-		/* The search row is desktop-only. */
-		.search {
-			display: none;
 		}
 
 		.header {
@@ -353,14 +329,12 @@
 				margin-bottom: var(--space-sm);
 			}
 
-			/* The header icon actions move to the search row on desktop. */
+			/* Keep the close button reachable at the panel's top-right on desktop. */
 			.header .close {
-				display: none;
-			}
-
-			.search {
-				display: block;
-				margin-bottom: var(--space-md);
+				position: absolute;
+				top: var(--space-sm);
+				right: var(--space-sm);
+				z-index: 1;
 			}
 		}
 

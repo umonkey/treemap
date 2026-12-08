@@ -14,22 +14,6 @@ describe('DialogState', () => {
 		mockedGoto.mockClear();
 	});
 
-	test('handleSearch navigates to the search results', async () => {
-		const logic = new DialogState();
-
-		await logic.handleSearch('oak');
-
-		expect(mockedGoto).toHaveBeenCalledWith(routes.searchQuery('oak'));
-	});
-
-	test('handleInput stores the query', () => {
-		const logic = new DialogState();
-
-		logic.handleInput('oak');
-
-		expect(logic.query).toBe('oak');
-	});
-
 	test('handleClose navigates home', async () => {
 		const logic = new DialogState();
 

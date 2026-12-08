@@ -34,7 +34,6 @@ export class TreeLayoutState {
 	statusCode = $state<number>();
 	observations = $state<IObservation | null>(null);
 	expand = $state(false);
-	query = $state<string>('');
 
 	public reload = (id: string) => {
 		this.id = id;
@@ -93,14 +92,6 @@ export class TreeLayoutState {
 		} catch (e) {
 			console.error('Failed to copy tree id to clipboard', e);
 		}
-	};
-
-	public handleInput = (value: string) => {
-		this.query = value;
-	};
-
-	public handleSearch = async (value: string) => {
-		await goto(routes.searchQuery(value));
 	};
 
 	public handleClose = async (pathname?: string) => {

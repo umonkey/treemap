@@ -1,6 +1,5 @@
 <script lang="ts">
 	import Overlay from '$lib/components/layout/Overlay.svelte';
-	import SidebarSearchInput from '$lib/components/search/SidebarSearchInput.svelte';
 	import CloseIcon from '$lib/icons/CloseIcon.svelte';
 	import Button from '$lib/ui/button/Button.svelte';
 	import type { Snippet } from 'svelte';
@@ -50,14 +49,6 @@
 		{#if header}
 			{@render header()}
 		{:else}
-			<div class="search">
-				<SidebarSearchInput
-					value={state.query}
-					onInput={state.handleInput}
-					onSearch={state.handleSearch}
-					onClose={close}
-				/>
-			</div>
 			<div class="title">
 				<h2>{title}</h2>
 				<div class="button">
@@ -148,10 +139,6 @@
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
-	}
-
-	.search {
-		display: none;
 	}
 
 	.body {
@@ -285,18 +272,8 @@
 			box-shadow: none;
 		}
 
-		.search {
-			display: block;
-			padding: var(--space-sm);
-			box-sizing: border-box;
-		}
-
 		.title {
 			background-color: transparent;
-
-			.button {
-				display: none;
-			}
 		}
 
 		.body {

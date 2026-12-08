@@ -1,5 +1,4 @@
 <script lang="ts">
-	import SidebarSearchInput from '$lib/components/search/SidebarSearchInput.svelte';
 	import CloseIcon from '$lib/icons/CloseIcon.svelte';
 	import { locale } from '$lib/locale';
 	import { isSidebarVisible } from '$lib/stores/mobileSidebarStore';
@@ -21,15 +20,6 @@
 			<button class="close-btn" onclick={componentState.close}>
 				<CloseIcon />
 			</button>
-		</div>
-
-		<div class="search">
-			<SidebarSearchInput
-				value={componentState.query}
-				onInput={componentState.handleInput}
-				onSearch={componentState.handleSearch}
-				onClose={componentState.handleClose}
-			/>
 		</div>
 
 		<h2>{locale.toolsHeading()}</h2>
@@ -70,10 +60,6 @@
 		}
 
 		.mobile-header {
-			display: none;
-		}
-
-		.search {
 			display: none;
 		}
 	}
@@ -143,11 +129,6 @@
 	}
 
 	@media screen and (min-width: 1024px) {
-		.canvas .search {
-			display: block;
-			padding: 0;
-		}
-
 		.overlay {
 			z-index: 1;
 		}

@@ -76,22 +76,6 @@ describe('TreeLayoutState', () => {
 		expect(mockedGoto).toHaveBeenCalledWith(routes.treeDetails('42'));
 	});
 
-	test('handleSearch navigates to the search results', async () => {
-		const logic = new TreeLayoutState();
-
-		await logic.handleSearch('oak');
-
-		expect(mockedGoto).toHaveBeenCalledWith(routes.searchQuery('oak'));
-	});
-
-	test('handleInput stores the query', () => {
-		const logic = new TreeLayoutState();
-
-		logic.handleInput('oak');
-
-		expect(logic.query).toBe('oak');
-	});
-
 	test('reload loads observations in parallel with tree', async () => {
 		const obs = makeObservation('tree-1');
 		mockedGetTree.mockResolvedValue({

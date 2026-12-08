@@ -1,6 +1,5 @@
 <script lang="ts">
 	import UserPic from '$lib/components/layout/UserPic.svelte';
-	import SidebarSearchInput from '$lib/components/search/SidebarSearchInput.svelte';
 	import BellIcon from '$lib/icons/BellIcon.svelte';
 	import CloseIcon from '$lib/icons/CloseIcon.svelte';
 	import GridIcon from '$lib/icons/GridIcon.svelte';
@@ -31,15 +30,6 @@
 			<button class="close-btn" onclick={componentState.close}>
 				<CloseIcon />
 			</button>
-		</div>
-
-		<div class="search">
-			<SidebarSearchInput
-				value={componentState.query}
-				onInput={componentState.handleInput}
-				onSearch={componentState.handleSearch}
-				onClose={componentState.handleClose}
-			/>
 		</div>
 
 		<ul>
@@ -167,10 +157,6 @@
 		color: var(--color-text);
 
 		.mobile-header {
-			display: none;
-		}
-
-		.search {
 			display: none;
 		}
 
@@ -353,11 +339,6 @@
 	}
 
 	@media screen and (min-width: 1024px) {
-		.canvas .search {
-			display: block;
-			padding: 0;
-		}
-
 		.overlay {
 			z-index: 1;
 		}

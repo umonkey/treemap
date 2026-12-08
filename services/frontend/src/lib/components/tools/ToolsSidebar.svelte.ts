@@ -1,23 +1,8 @@
-import { goto, routes } from '$lib/routes';
 import { mobileSidebarStore } from '$lib/stores/mobileSidebarStore';
 
 export class ToolsSidebarLogic {
-	query = $state('');
-
 	public close = () => {
 		mobileSidebarStore.set(false);
-	};
-
-	public handleInput = (value: string) => {
-		this.query = value;
-	};
-
-	public handleSearch = async (value: string) => {
-		await goto(routes.searchQuery(value));
-	};
-
-	public handleClose = async () => {
-		await goto(routes.home());
 	};
 
 	public handleOverlayClick = (e: MouseEvent) => {

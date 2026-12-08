@@ -12,7 +12,6 @@ export class UserLayoutState {
 	loading = $state(false);
 	error = $state<IError>();
 	statusCode = $state<number>();
-	query = $state<string>('');
 
 	public reload = (id: string) => {
 		this.id = id;
@@ -39,14 +38,6 @@ export class UserLayoutState {
 			}
 			this.loading = false;
 		});
-	};
-
-	public handleInput = (value: string) => {
-		this.query = value;
-	};
-
-	public handleSearch = async (value: string) => {
-		await goto(routes.searchQuery(value));
 	};
 
 	public handleClose = async (isRoot: boolean) => {
