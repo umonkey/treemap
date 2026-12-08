@@ -5,6 +5,7 @@ import { showError } from '$lib/errors';
 import { goto, routes } from '$lib/routes';
 import { treeStore } from '$lib/stores/treeStore';
 import type { IError, IObservation, ISingleTree } from '$lib/types';
+import { onPageFocus } from '$lib/utils/onPageFocus';
 import { fromStore } from 'svelte/store';
 
 export const TREE_CONTEXT_KEY = Symbol('tree-layout');
@@ -35,35 +36,45 @@ export class TreeLayoutState {
 	observations = $state<IObservation | null>(null);
 	expand = $state(false);
 
-	public reload = (id: string) => {
+	public reload = (id: string, options?: { silent?: boolean }) => {
+		const silent = options?.silent ?? false;
+
 		this.id = id;
-		this.response = undefined;
-		this.error = undefined;
-		this.statusCode = undefined;
-		this.observations = null;
-		this.loading = true;
+		if (!silent) {
+			this.response = undefined;
+			this.error = undefined;
+			this.statusCode = undefined;
+			this.observations = null;
+			this.loading = true;
+		}
 
 		getTree(id).then((res) => {
 			if (this.id !== id) {
 				return;
 			}
 
-			this.statusCode = res.status;
-
 			if (res.status === 200 && res.data) {
+				this.statusCode = res.status;
 				this.response = res.data;
+				this.error = undefined;
 
 				const ll = { lat: res.data.lat, lng: res.data.lon };
 				mapBus.emit('pin', ll);
-				mapBus.emit('move', ll);
-			} else {
+				if (!silent) {
+					mapBus.emit('move', ll);
+				}
+			} else if (!silent) {
+				this.statusCode = res.status;
 				this.response = undefined;
 				this.error = res.error;
 				if (res.status !== 404 && res.error) {
 					showError(res.error.description);
 				}
 			}
-			this.loading = false;
+
+			if (!silent) {
+				this.loading = false;
+			}
 		});
 
 		getObservations(id).then((res) => {
@@ -72,7 +83,7 @@ export class TreeLayoutState {
 			}
 			if (res.status === 200 && res.data) {
 				this.observations = res.data;
-			} else {
+			} else if (!silent) {
 				this.observations = null;
 			}
 		});
@@ -102,9 +113,16 @@ export class TreeLayoutState {
 		await goto(routes.home());
 	};
 
-	/** Cleanup leaves the map pin behind. */
+	/** Register page-focus reload and clear the map pin on unmount. */
 	public init = () => {
+		const cleanupFocus = onPageFocus(() => {
+			if (this.id && !this.loading) {
+				this.reload(this.id, { silent: true });
+			}
+		});
+
 		return () => {
+			cleanupFocus();
 			mapBus.emit('pin', undefined);
 		};
 	};

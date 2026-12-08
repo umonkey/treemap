@@ -18,6 +18,8 @@
 
 	const isRoot = $derived(page.url.pathname === routes.userDetails(id));
 
+	$effect(() => state.init());
+
 	$effect(() => {
 		if (id) state.reload(id);
 	});
