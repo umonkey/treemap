@@ -18,7 +18,7 @@ vi.mock('$lib/routes', async () => {
 		goto: vi.fn().mockResolvedValue(undefined),
 		routes: {
 			...actual.routes,
-			alertPreview: (id: string) => `/alert/${id}`
+			alertDetails: (id: string) => `/alert/${id}`
 		}
 	};
 });

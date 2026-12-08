@@ -11,5 +11,6 @@ pub fn alert_router(cfg: &mut ServiceConfig) {
         .service(get_active_alerts_action)
         .service(get_alert_action)
         .service(get_alert_full_action)
+        .service(get_alert_history_action)
         .service(update_alert_action);
 }

@@ -5,6 +5,7 @@ use super::repository::MediaRepository;
 use crate::actions::file::FileRead;
 use crate::domain::alert::{Alert, AlertRepository};
 use crate::domain::file::{File, FileKind, FileRepository};
+use crate::domain::journal::{Action, Change, EntityKind, JournalService};
 use crate::domain::tree::TreeRepository;
 use crate::domain::user::UserRepository;
 use crate::domain::water::WaterRepository;
@@ -25,6 +26,7 @@ const MAX_DESCRIPTION_LEN: usize = 2000;
 pub struct MediaService {
     alerts: Arc<AlertRepository>,
     files: Arc<FileRepository>,
+    journal: Arc<JournalService>,
     media: Arc<MediaRepository>,
     sources: Arc<WaterRepository>,
     trees: Arc<TreeRepository>,
@@ -157,6 +159,21 @@ impl MediaService {
                 })
                 .await?;
         }
+
+        self.journal
+            .record(
+                EntityKind::Alert,
+                alert.id,
+                Action::Created,
+                user_id,
+                None,
+                vec![
+                    Change::number("lat", None, lat),
+                    Change::number("lon", None, lon),
+                    Change::text("description", None, &description),
+                ],
+            )
+            .await?;
 
         info!(
             "Alert {} created by user {user_id} with {} photos.",
@@ -368,6 +385,7 @@ impl Injectable for MediaService {
         Ok(Self {
             alerts: Arc::new(ctx.build::<AlertRepository>()?),
             files: Arc::new(ctx.build::<FileRepository>()?),
+            journal: Arc::new(ctx.build::<JournalService>()?),
             media: Arc::new(ctx.build::<MediaRepository>()?),
             sources: Arc::new(ctx.build::<WaterRepository>()?),
             trees: Arc::new(ctx.build::<TreeRepository>()?),

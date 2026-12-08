@@ -31,7 +31,7 @@
 			case 'water':
 				return routes.waterPhotos(upload.target_id);
 			case 'alert':
-				return routes.alertPreview(upload.target_id);
+				return routes.alertPhotos(upload.target_id);
 			default:
 				return routes.treePhotos(upload.target_id);
 		}

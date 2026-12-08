@@ -27,6 +27,7 @@ impl CommentRepository {
              WHERE (c.entity_type = 'tree' AND EXISTS (SELECT 1 FROM trees t WHERE t.id = c.entity_id AND t.instance_id = ?1)) \
                 OR (c.entity_type = 'water' AND EXISTS (SELECT 1 FROM water_source w WHERE w.id = c.entity_id AND w.instance_id = ?1)) \
                 OR (c.entity_type = 'panorama' AND EXISTS (SELECT 1 FROM panoramas p WHERE p.id = c.entity_id AND p.instance_id = ?1)) \
+                OR (c.entity_type = 'alert' AND EXISTS (SELECT 1 FROM chatbot_alerts a WHERE a.id = c.entity_id AND a.instance_id = ?1)) \
              ORDER BY c.added_at DESC LIMIT ?2"
         );
         let rows = self

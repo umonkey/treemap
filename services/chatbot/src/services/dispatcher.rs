@@ -98,7 +98,7 @@ impl AlertDispatcher {
                 .as_deref()
                 .unwrap_or("Description was not provided.");
 
-            let link = format!("{}/alert/{}/preview", self.website_url, alert.id);
+            let link = format!("{}/alert/{}", self.website_url, alert.id);
             let trailer = format!("\n\n{}\n\n#alerts", link);
             // Ensure total length <= 1024, truncating description if needed
             let max_desc_len = 1024 - trailer.chars().count();

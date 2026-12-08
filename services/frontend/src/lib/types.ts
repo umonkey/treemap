@@ -146,6 +146,20 @@ export interface IHistoryList {
 	next_cursor?: string | null;
 }
 
+export interface IAlertHistoryChange {
+	id: string;
+	added_at: number;
+	added_by: string;
+	name: string;
+	value: string;
+}
+
+export interface IAlertHistoryResponse {
+	props: IAlertHistoryChange[];
+	users: IUser[];
+	next_cursor?: string | null;
+}
+
 export interface IStats {
 	count: number;
 }
@@ -315,7 +329,7 @@ export interface IMyPosition {
 	accuracy: number;
 }
 
-export type LikeEntityType = 'tree' | 'user' | 'water';
+export type LikeEntityType = 'tree' | 'user' | 'water' | 'alert';
 
 export interface ILike {
 	entity_type: LikeEntityType;

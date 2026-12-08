@@ -14,6 +14,11 @@ pub struct UpdateAlertPayload {
     pub description: String,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct AlertHistoryQuery {
+    pub limit: Option<u64>,
+}
+
 #[derive(Debug, Serialize)]
 pub struct AlertRead {
     pub id: String,
@@ -23,10 +28,17 @@ pub struct AlertRead {
     pub description: Option<String>,
     pub source: String,
     pub editable: bool,
+    pub photo_count: u64,
+    pub comment_count: u64,
 }
 
 impl AlertRead {
-    pub fn from_domain(alert: &Alert, editable: bool) -> Self {
+    pub fn from_domain(
+        alert: &Alert,
+        editable: bool,
+        photo_count: u64,
+        comment_count: u64,
+    ) -> Self {
         Self {
             id: alert.id.to_string(),
             lat: alert.lat,
@@ -39,6 +51,8 @@ impl AlertRead {
                 "telegram".to_string()
             },
             editable,
+            photo_count,
+            comment_count,
         }
     }
 }

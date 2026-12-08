@@ -30,6 +30,12 @@ class MapPoiStore {
 	 */
 	waterTab = $state<string>('');
 
+	/**
+	 * Relative suffix of the alert tab open in the sidebar, e.g. '/photos'.
+	 * Empty when no alert tab is open. Written only by the alert layout.
+	 */
+	alertTab = $state<string>('');
+
 	pois = $derived.by(() => {
 		const trees = this.treeTab
 			? this.trees.map((poi) => ({ ...poi, url: poi.url + this.treeTab }))
@@ -39,7 +45,11 @@ class MapPoiStore {
 			? this.water.map((poi) => ({ ...poi, url: poi.url + this.waterTab }))
 			: this.water;
 
-		return [...trees, ...this.alerts, ...this.panoramas, ...water];
+		const alerts = this.alertTab
+			? this.alerts.map((poi) => ({ ...poi, url: poi.url + this.alertTab }))
+			: this.alerts;
+
+		return [...trees, ...alerts, ...this.panoramas, ...water];
 	});
 
 	getNearest = (center: ILatLng, maxDistance?: number) => {

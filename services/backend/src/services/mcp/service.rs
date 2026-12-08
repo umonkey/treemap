@@ -517,7 +517,7 @@ impl McpService {
                             .map(|path| format!("{}{}", files_base_url, path))
                             .collect();
 
-                        let preview_url = format!("{}/alert/{}/preview", website_url, alert.id);
+                        let preview_url = format!("{}/alert/{}", website_url, alert.id);
 
                         McpAlert {
                             id: alert.id,
@@ -569,7 +569,7 @@ impl McpService {
                     .map(|path| format!("{}{}", files_base_url, path))
                     .collect();
 
-                let preview_url = format!("{}/alert/{}/preview", website_url, alert.id);
+                let preview_url = format!("{}/alert/{}", website_url, alert.id);
 
                 let mcp_alert = McpAlert {
                     id: alert.id,

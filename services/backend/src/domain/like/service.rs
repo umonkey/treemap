@@ -118,6 +118,7 @@ impl LikeService {
             LikeEntity::Tree => ("trees", Error::TreeNotFound),
             LikeEntity::Water => ("water_source", Error::WaterNotFound),
             LikeEntity::User => ("users", Error::UserNotFound),
+            LikeEntity::Alert => ("chatbot_alerts", Error::AlertNotFound),
         };
 
         let sql = format!("SELECT instance_id FROM `{table}` WHERE id = ?");
@@ -299,5 +300,58 @@ mod tests {
 
         let res = service.has_like(2, LikeEntity::User, 5, 1).await;
         assert!(matches!(res, Err(Error::UserNotFound)));
+    }
+
+    #[tokio::test]
+    async fn test_like_and_unlike_alert() {
+        let state = AppState::new().await.expect("Error creating app state.");
+        state
+            .database
+            .execute_sql("DELETE FROM likes", &[])
+            .await
+            .expect("Error clearing likes.");
+        state
+            .database
+            .execute_sql("DELETE FROM chatbot_alerts", &[])
+            .await
+            .expect("Error clearing alerts.");
+        state
+            .database
+            .execute_sql(
+                "INSERT INTO chatbot_alerts (id, instance_id, created_at, created_by, status) VALUES (77, 1, 1000, 1, 'active')",
+                &[],
+            )
+            .await
+            .expect("Error adding alert.");
+
+        let service = state
+            .build::<LikeService>()
+            .expect("Error creating LikeService.");
+
+        assert!(!service
+            .has_like(1, LikeEntity::Alert, 77, 1)
+            .await
+            .expect("Error checking alert like."));
+
+        service
+            .like(1, LikeEntity::Alert, 77, 1)
+            .await
+            .expect("Error liking alert.");
+        assert!(service
+            .has_like(1, LikeEntity::Alert, 77, 1)
+            .await
+            .expect("Error checking alert like."));
+
+        service
+            .unlike(1, LikeEntity::Alert, 77, 1)
+            .await
+            .expect("Error unliking alert.");
+        assert!(!service
+            .has_like(1, LikeEntity::Alert, 77, 1)
+            .await
+            .expect("Error checking alert like."));
+
+        let err = service.like(2, LikeEntity::Alert, 77, 1).await;
+        assert!(matches!(err, Err(Error::AlertNotFound)));
     }
 }

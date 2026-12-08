@@ -91,7 +91,7 @@ export class PageState {
 					navigator.vibrate(50);
 				}
 
-				await goto(routes.alertPreview(res.data.id));
+				await goto(routes.alertDetails(res.data.id));
 			} else {
 				console.error(`Error ${res.status} creating an alert.`, res);
 				showError(res.error?.description || locale.uploadFailed());

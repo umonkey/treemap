@@ -91,7 +91,9 @@ describe('add alert page', () => {
 				created_at: 1,
 				description: 'A fallen branch',
 				source: 'web',
-				editable: true
+				editable: true,
+				photo_count: 0,
+				comment_count: 0
 			},
 			error: undefined
 		});
@@ -111,7 +113,7 @@ describe('add alert page', () => {
 
 		await user.click(send);
 
-		await waitFor(() => expect(mockedGoto).toHaveBeenCalledWith(routes.alertPreview('alert1')));
+		await waitFor(() => expect(mockedGoto).toHaveBeenCalledWith(routes.alertDetails('alert1')));
 
 		expect(mockedUploadSingleFile).toHaveBeenCalledTimes(2);
 		expect(mockedAddAlert).toHaveBeenCalledTimes(1);

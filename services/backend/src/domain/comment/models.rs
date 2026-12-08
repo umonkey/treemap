@@ -4,15 +4,16 @@ use serde::Serialize;
 
 /// The entity a comment can be attached to.
 ///
-/// Trees, water sources, and panoramas can be commented on. A future surface
-/// adds a variant here and support in the comment loader; the database column
-/// stays open text.
+/// Trees, water sources, panoramas, and alerts can be commented on. A future
+/// surface adds a variant here and support in the comment loader; the database
+/// column stays open text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum CommentEntity {
     Tree,
     Water,
     Panorama,
+    Alert,
 }
 
 impl CommentEntity {
@@ -21,6 +22,7 @@ impl CommentEntity {
             Self::Tree => "tree",
             Self::Water => "water",
             Self::Panorama => "panorama",
+            Self::Alert => "alert",
         }
     }
 
@@ -33,6 +35,7 @@ impl CommentEntity {
             "tree" => Some(Self::Tree),
             "water" => Some(Self::Water),
             "panorama" => Some(Self::Panorama),
+            "alert" => Some(Self::Alert),
             _ => None,
         }
     }
@@ -99,6 +102,8 @@ mod tests {
             Some(CommentEntity::Panorama),
             CommentEntity::parse("PANORAMA")
         );
+        assert_eq!(Some(CommentEntity::Alert), CommentEntity::parse("alert"));
+        assert_eq!(Some(CommentEntity::Alert), CommentEntity::parse("ALERT"));
     }
 
     #[test]
@@ -111,6 +116,7 @@ mod tests {
         assert_eq!("tree", CommentEntity::Tree.as_str());
         assert_eq!("water", CommentEntity::Water.as_str());
         assert_eq!("panorama", CommentEntity::Panorama.as_str());
+        assert_eq!("alert", CommentEntity::Alert.as_str());
     }
 
     #[test]

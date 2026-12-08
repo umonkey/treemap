@@ -4,14 +4,15 @@ use serde::Serialize;
 
 /// The entity a like can be attached to.
 ///
-/// Trees, users, and water sources can be liked; the database column stays
-/// open text.
+/// Trees, users, water sources, and alerts can be liked; the database column
+/// stays open text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum LikeEntity {
     Tree,
     User,
     Water,
+    Alert,
 }
 
 impl LikeEntity {
@@ -20,6 +21,7 @@ impl LikeEntity {
             Self::Tree => "tree",
             Self::User => "user",
             Self::Water => "water",
+            Self::Alert => "alert",
         }
     }
 
@@ -28,6 +30,7 @@ impl LikeEntity {
             "tree" => Some(Self::Tree),
             "user" => Some(Self::User),
             "water" => Some(Self::Water),
+            "alert" => Some(Self::Alert),
             _ => None,
         }
     }
@@ -90,6 +93,8 @@ mod tests {
         assert_eq!(Some(LikeEntity::User), LikeEntity::parse("USER"));
         assert_eq!(Some(LikeEntity::Water), LikeEntity::parse("water"));
         assert_eq!(Some(LikeEntity::Water), LikeEntity::parse("WATER"));
+        assert_eq!(Some(LikeEntity::Alert), LikeEntity::parse("alert"));
+        assert_eq!(Some(LikeEntity::Alert), LikeEntity::parse("ALERT"));
     }
 
     #[test]

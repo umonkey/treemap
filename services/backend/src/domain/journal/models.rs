@@ -8,14 +8,16 @@ pub enum EntityKind {
     WaterSource,
     Panorama,
     User,
+    Alert,
 }
 
 impl EntityKind {
-    pub const ALL: [(Self, &'static str); 4] = [
+    pub const ALL: [(Self, &'static str); 5] = [
         (Self::Tree, "tree"),
         (Self::WaterSource, "water_source"),
         (Self::Panorama, "panorama"),
         (Self::User, "user"),
+        (Self::Alert, "alert"),
     ];
 
     pub fn as_str(&self) -> &'static str {
@@ -24,6 +26,7 @@ impl EntityKind {
             Self::WaterSource => "water_source",
             Self::Panorama => "panorama",
             Self::User => "user",
+            Self::Alert => "alert",
         };
 
         // The exhaustive match forces a new variant to be named here; the

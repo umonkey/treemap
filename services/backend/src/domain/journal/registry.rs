@@ -88,10 +88,28 @@ static WATER_FIELDS: LazyLock<Vec<Field>> = LazyLock::new(|| {
     ]
 });
 
+static ALERT_FIELDS: LazyLock<Vec<Field>> = LazyLock::new(|| {
+    vec![
+        Field {
+            name: "lat",
+            default: Value::from(0.0),
+        },
+        Field {
+            name: "lon",
+            default: Value::from(0.0),
+        },
+        Field {
+            name: "description",
+            default: Value::Null,
+        },
+    ]
+});
+
 pub fn fields(kind: EntityKind) -> &'static [Field] {
     match kind {
         EntityKind::Tree => TREE_FIELDS.as_slice(),
         EntityKind::WaterSource => WATER_FIELDS.as_slice(),
+        EntityKind::Alert => ALERT_FIELDS.as_slice(),
         EntityKind::Panorama | EntityKind::User => &[],
     }
 }

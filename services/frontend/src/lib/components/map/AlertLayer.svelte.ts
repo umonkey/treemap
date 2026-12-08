@@ -35,7 +35,7 @@ export class AlertLayerLogic {
 						mapPoiStore.alerts = data.features.map((f) => ({
 							lat: f.geometry.coordinates[1],
 							lon: f.geometry.coordinates[0],
-							url: routes.alertPreview(f.properties.id)
+							url: routes.alertDetails(f.properties.id)
 						}));
 					}
 				})
@@ -60,7 +60,7 @@ export class AlertLayerLogic {
 
 		console.debug(`[AlertLayer] Alert ${alertId} clicked.`);
 
-		await goto(routes.alertPreview(alertId));
+		await goto(routes.alertDetails(alertId));
 
 		if (navigator.vibrate) {
 			navigator.vibrate(50);

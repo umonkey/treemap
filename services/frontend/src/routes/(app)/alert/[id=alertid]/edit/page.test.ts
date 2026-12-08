@@ -1,10 +1,11 @@
 import { goto } from '$app/navigation';
-import { getAlert, updateAlert, type IAlert } from '$lib/api/alerts';
+import { updateAlert, type IAlert } from '$lib/api/alerts';
 import { mapBus } from '$lib/buses/mapBus';
 import { routes } from '$lib/routes';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { ALERT_CONTEXT_KEY, AlertLayoutState } from '../layout.svelte.ts';
 import Page from './+page.svelte';
 
 vi.mock('$app/state', () => ({
@@ -23,24 +24,38 @@ vi.mock('$lib/api/alerts', () => ({
 }));
 
 const mockedGoto = vi.mocked(goto);
-const mockedGetAlert = vi.mocked(getAlert);
 const mockedUpdateAlert = vi.mocked(updateAlert);
 
-const alert: IAlert = {
+const makeAlert = (overrides: Partial<IAlert> = {}): IAlert => ({
 	id: '1',
 	lat: 40.1,
 	lon: 44.5,
 	created_at: 1,
 	description: 'Original text',
 	source: 'web',
-	editable: true
+	editable: true,
+	photo_count: 0,
+	comment_count: 0,
+	...overrides
+});
+
+const renderWithLayout = (alert: IAlert) => {
+	const layoutState = new AlertLayoutState();
+	layoutState.id = alert.id;
+	layoutState.alert = alert;
+	const applyUpdateSpy = vi.spyOn(layoutState, 'applyUpdate');
+
+	render(Page, {
+		context: new Map([[ALERT_CONTEXT_KEY, layoutState]])
+	});
+
+	return { layoutState, applyUpdateSpy };
 };
 
 let emitSpy: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
 	mockedGoto.mockClear();
-	mockedGetAlert.mockReset();
 	mockedUpdateAlert.mockReset();
 	emitSpy = vi.spyOn(mapBus, 'emit');
 });
@@ -52,25 +67,23 @@ afterEach(() => {
 
 describe('edit alert page', () => {
 	test('prefills the textarea with the alert description', async () => {
-		mockedGetAlert.mockResolvedValueOnce({ status: 200, data: alert, error: undefined });
-
-		render(Page);
+		renderWithLayout(makeAlert());
 
 		const textarea = (await screen.findByLabelText('Description')) as HTMLTextAreaElement;
 		expect(textarea.value).toBe('Original text');
 	});
 
-	test('trims the description, saves it, and opens the preview', async () => {
+	test('trims the description, saves it, updates layout, and opens alert details', async () => {
 		const user = userEvent.setup();
+		const updated = makeAlert({ description: 'trimmed text' });
 
-		mockedGetAlert.mockResolvedValueOnce({ status: 200, data: alert, error: undefined });
 		mockedUpdateAlert.mockResolvedValueOnce({
 			status: 200,
-			data: { ...alert, description: 'trimmed text' },
+			data: updated,
 			error: undefined
 		});
 
-		render(Page);
+		const { applyUpdateSpy } = renderWithLayout(makeAlert());
 
 		const textarea = (await screen.findByLabelText('Description')) as HTMLTextAreaElement;
 		await user.clear(textarea);
@@ -84,21 +97,22 @@ describe('edit alert page', () => {
 		await waitFor(() =>
 			expect(mockedUpdateAlert).toHaveBeenCalledWith('1', { description: 'trimmed text' })
 		);
-		expect(mockedGoto).toHaveBeenCalledWith(routes.alertPreview('1'));
+		expect(applyUpdateSpy).toHaveBeenCalledWith(updated);
+		expect(mockedGoto).toHaveBeenCalledWith(routes.alertDetails('1'));
 		expect(mapBus.emit).toHaveBeenCalledWith('reload');
 	});
 
 	test('saves when Ctrl+Enter is pressed in the description', async () => {
 		const user = userEvent.setup();
+		const updated = makeAlert({ description: 'updated text' });
 
-		mockedGetAlert.mockResolvedValueOnce({ status: 200, data: alert, error: undefined });
 		mockedUpdateAlert.mockResolvedValueOnce({
 			status: 200,
-			data: { ...alert, description: 'updated text' },
+			data: updated,
 			error: undefined
 		});
 
-		render(Page);
+		const { applyUpdateSpy } = renderWithLayout(makeAlert());
 
 		const textarea = (await screen.findByLabelText('Description')) as HTMLTextAreaElement;
 		await user.clear(textarea);
@@ -109,17 +123,22 @@ describe('edit alert page', () => {
 		await waitFor(() =>
 			expect(mockedUpdateAlert).toHaveBeenCalledWith('1', { description: 'updated text' })
 		);
-		expect(mockedGoto).toHaveBeenCalledWith(routes.alertPreview('1'));
+		expect(applyUpdateSpy).toHaveBeenCalledWith(updated);
+		expect(mockedGoto).toHaveBeenCalledWith(routes.alertDetails('1'));
+	});
+
+	test('navigates back to alert details when Cancel is clicked', async () => {
+		const user = userEvent.setup();
+		renderWithLayout(makeAlert());
+
+		const cancel = screen.getByRole('button', { name: 'Cancel' });
+		await user.click(cancel);
+
+		expect(mockedGoto).toHaveBeenCalledWith(routes.alertDetails('1'));
 	});
 
 	test('shows an error and keeps Save disabled for a non-editable alert', async () => {
-		mockedGetAlert.mockResolvedValueOnce({
-			status: 200,
-			data: { ...alert, editable: false },
-			error: undefined
-		});
-
-		render(Page);
+		renderWithLayout(makeAlert({ editable: false }));
 
 		expect(await screen.findByText('You are not allowed to edit this alert.')).toBeTruthy();
 

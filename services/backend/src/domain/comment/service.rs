@@ -97,6 +97,7 @@ impl CommentService {
             CommentEntity::Tree => ("trees", Error::TreeNotFound),
             CommentEntity::Water => ("water_source", Error::WaterNotFound),
             CommentEntity::Panorama => ("panoramas", Error::PanoramaNotFound),
+            CommentEntity::Alert => ("chatbot_alerts", Error::AlertNotFound),
         };
 
         let sql = format!("SELECT instance_id FROM `{table}` WHERE id = ?");
@@ -171,5 +172,51 @@ mod tests {
             .get_comments(2, CommentEntity::Water, source.id)
             .await;
         assert!(matches!(err, Err(Error::WaterNotFound)));
+    }
+
+    #[tokio::test]
+    async fn test_alert_comments_and_instance_check() {
+        let state = AppState::new()
+            .await
+            .expect("Error creating app state.")
+            .session()
+            .await
+            .expect("Error creating session state.");
+
+        state
+            .database
+            .execute_sql(
+                "INSERT OR REPLACE INTO chatbot_alerts (id, instance_id, created_at, created_by, status) VALUES (88, 1, 1000, 1, 'active')",
+                &[],
+            )
+            .await
+            .expect("Error inserting alert.");
+
+        let comments = state
+            .build::<CommentService>()
+            .expect("Error building comment service.");
+
+        let added = comments
+            .add_comment(1, CommentEntity::Alert, 88, Some(1), "Looks dry")
+            .await
+            .expect("Error adding alert comment.");
+        assert_eq!(added.entity_type, CommentEntity::Alert);
+        assert_eq!(added.entity_id, 88);
+
+        let found = comments
+            .get_comments(1, CommentEntity::Alert, 88)
+            .await
+            .expect("Error getting alert comments.");
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].message, "Looks dry");
+
+        let recent = comments
+            .get_new(1, 10)
+            .await
+            .expect("Error getting recent comments.");
+        assert!(recent.iter().any(|c| c.id == added.id));
+
+        let err = comments.get_comments(2, CommentEntity::Alert, 88).await;
+        assert!(matches!(err, Err(Error::AlertNotFound)));
     }
 }

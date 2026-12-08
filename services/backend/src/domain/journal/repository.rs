@@ -58,6 +58,7 @@ impl JournalRepository {
             EntityKind::WaterSource => "water_source",
             EntityKind::Panorama => "panoramas",
             EntityKind::User => "users",
+            EntityKind::Alert => "chatbot_alerts",
         };
 
         let sql = format!("SELECT instance_id FROM `{table}` WHERE id = ?");

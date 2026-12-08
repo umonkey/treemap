@@ -5,6 +5,7 @@
 
 use super::{Alert, AlertRepository};
 use crate::domain::iam::IamService;
+use crate::domain::journal::{Action, Change, EntityKind, JournalService};
 use crate::services::{Context, Injectable};
 use crate::types::{Error, Result};
 use std::sync::Arc;
@@ -14,6 +15,7 @@ const MAX_DESCRIPTION_LEN: usize = 2000;
 pub struct AlertService {
     alerts: Arc<AlertRepository>,
     iam: Arc<IamService>,
+    journal: Arc<JournalService>,
 }
 
 impl AlertService {
@@ -42,10 +44,28 @@ impl AlertService {
         }
 
         let description = normalize_description(description)?;
+        let old_description = alert.description.clone();
 
         self.alerts
             .update_description(alert_id, &description)
             .await?;
+
+        if old_description.as_deref() != Some(description.as_str()) {
+            self.journal
+                .record(
+                    EntityKind::Alert,
+                    alert.id,
+                    Action::Updated,
+                    user_id,
+                    None,
+                    vec![Change::text(
+                        "description",
+                        old_description.as_deref(),
+                        &description,
+                    )],
+                )
+                .await?;
+        }
 
         alert.description = Some(description);
 
@@ -58,6 +78,7 @@ impl Injectable for AlertService {
         Ok(Self {
             alerts: Arc::new(ctx.build::<AlertRepository>()?),
             iam: Arc::new(ctx.build::<IamService>()?),
+            journal: Arc::new(ctx.build::<JournalService>()?),
         })
     }
 }
