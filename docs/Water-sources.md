@@ -10,22 +10,24 @@ Water availability is a first-order constraint on tree survival. The water sourc
 - Find dry areas with high risk of decline for trees: cross-reference water source proximity with tree health data to identify zones where trees are most at risk.
 - Automate selection of spots for civic planting: filter candidate planting locations by proximity to water access.
 
-## Using Water Sources
+## Capabilities
 
-Water sources are shown on the map as a translucent blue disc showing the 50 meter coverage area of each operational source, with a clickable dot that opens the source details page. The layer can be toggled from the layers panel.
+Water sources form a map layer that can be toggled independently. Each operational source advertises a 50 meter coverage area, shown as a translucent blue disc around a selectable point, so planners can judge whether a planting site falls within reach of water.
 
-Users with the `water:manage` permission can add a new water source from the map control, move existing sources by re-centering the map, and change a source's status. The Edit and Move actions on the details page are disabled without this permission.
+Each source tracks a lifecycle status (`operational`, `dead`, or `gone`). Retired sources disappear from the map, while dead sources remain visible for maintenance planning. Selecting a source opens its details.
 
-Each source tracks a lifecycle status (`operational`, `dead`, or `gone`); retired sources disappear from the map while dead sources remain visible for maintenance planning.
+### Source details and actions
 
-### Details sidebar
+Every source exposes the same set of capabilities:
 
-The details page uses a sidebar shared by every water tab, so the title and tabs stay visible while you browse.
+- Details: status, coordinates, object ID, and the contributing author, with like and share actions.
+- Photos: browse images attached to the source and add new ones. Viewing requires `photo:read`; attaching requires `water:manage`.
+- Issues: report and discuss problems with the source through a comment thread. Posting requires `comment:create`.
+- Change log: review an append-only history of coordinate and status changes. Sources created before history recording began start with an empty log.
 
-- Info: like and share the source, review its status, coordinates, object ID, and author, and open the Edit or Move form.
-- Photos: browse photos attached to the source and add new ones. Viewing requires `photo:read`; adding requires `water:manage`.
-- Issues: report and discuss problems with the source. Posting requires `comment:create`.
-- Log: review the change history, including new coordinates and status changes. Existing sources start with an empty log.
+### Management
+
+Users with the `water:manage` permission can add a new source from the map, reposition an existing source, and change its status. Without this permission the management actions are unavailable.
 
 ## Operational Notes
 
