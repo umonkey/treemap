@@ -119,15 +119,29 @@ const formatChangeLine = (change: IHistoryChange): HistoryLine => {
 	return { text: locale.setField(change.name, change.value) };
 };
 
-export const format = (changes: IHistoryChange[]): HistoryGroup[] => {
-	const groups = new Map<string, MutableGroup>();
-	const resolveUser = get(getUser);
+const deduplicateDailyChanges = (changes: IHistoryChange[]): IHistoryChange[] => {
+	const latestByDayAndProp = new Map<string, IHistoryChange>();
 
 	for (const change of changes) {
 		if (HIDDEN_FIELDS.has(change.name)) {
 			continue;
 		}
 
+		const key = `${toIsoDate(change.added_at)}\0${change.name}`;
+		const existing = latestByDayAndProp.get(key);
+		if (!existing || change.added_at >= existing.added_at) {
+			latestByDayAndProp.set(key, change);
+		}
+	}
+
+	return Array.from(latestByDayAndProp.values());
+};
+
+export const format = (changes: IHistoryChange[]): HistoryGroup[] => {
+	const groups = new Map<string, MutableGroup>();
+	const resolveUser = get(getUser);
+
+	for (const change of deduplicateDailyChanges(changes)) {
 		const date = toIsoDate(change.added_at);
 		const key = `${date}\0${change.added_by}`;
 		const line = formatChangeLine(change);

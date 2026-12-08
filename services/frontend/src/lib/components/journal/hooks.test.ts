@@ -224,6 +224,7 @@ describe('journal/hooks', () => {
 
 	it('formats non-empty osm_id as an OpenStreetMap node link and empty osm_id as removed', () => {
 		const day1 = Date.UTC(2024, 5, 1, 12, 0, 0) / 1000;
+		const day2 = Date.UTC(2024, 5, 2, 12, 0, 0) / 1000;
 
 		const changes: IHistoryChange[] = [
 			makeChange({
@@ -237,7 +238,7 @@ describe('journal/hooks', () => {
 				id: 'c2',
 				name: 'osm_id',
 				value: '',
-				added_at: day1,
+				added_at: day2,
 				added_by: 'missing-user'
 			})
 		];
@@ -245,6 +246,12 @@ describe('journal/hooks', () => {
 		const formatted = format(changes);
 
 		expect(formatted).toStrictEqual([
+			{
+				date: '2024-06-02',
+				userId: 'missing-user',
+				userName: '(unknown user)',
+				lines: [{ text: 'Removed "osm_id"' }]
+			},
 			{
 				date: '2024-06-01',
 				userId: 'missing-user',
@@ -257,8 +264,7 @@ describe('journal/hooks', () => {
 							href: 'https://www.openstreetmap.org/node/13893913103',
 							external: true
 						}
-					},
-					{ text: 'Removed "osm_id"' }
+					}
 				]
 			}
 		]);
@@ -266,6 +272,7 @@ describe('journal/hooks', () => {
 
 	it('formats non-empty replaced_by as an internal link to the replacement tree and empty as removed', () => {
 		const day1 = Date.UTC(2024, 5, 1, 12, 0, 0) / 1000;
+		const day2 = Date.UTC(2024, 5, 2, 12, 0, 0) / 1000;
 
 		const changes: IHistoryChange[] = [
 			makeChange({
@@ -279,7 +286,7 @@ describe('journal/hooks', () => {
 				id: 'c2',
 				name: 'replaced_by',
 				value: '',
-				added_at: day1,
+				added_at: day2,
 				added_by: 'missing-user'
 			})
 		];
@@ -287,6 +294,12 @@ describe('journal/hooks', () => {
 		const formatted = format(changes);
 
 		expect(formatted).toStrictEqual([
+			{
+				date: '2024-06-02',
+				userId: 'missing-user',
+				userName: '(unknown user)',
+				lines: [{ text: 'Removed "replaced_by"' }]
+			},
 			{
 				date: '2024-06-01',
 				userId: 'missing-user',
@@ -298,8 +311,7 @@ describe('journal/hooks', () => {
 							label: 'another tree',
 							href: '/tree/12345'
 						}
-					},
-					{ text: 'Removed "replaced_by"' }
+					}
 				]
 			}
 		]);
@@ -354,5 +366,91 @@ describe('journal/hooks', () => {
 		const groups = format([makeChange({ name: 'description', value: 'Broken branch' })]);
 
 		expect(groups[0].lines[0].text).toBe(locale.setDescription('Broken branch'));
+	});
+
+	it('keeps only the latest change for a property changed multiple times on the same day by the same user regardless of input order', () => {
+		const morning = Date.UTC(2024, 5, 1, 9, 0, 0) / 1000;
+		const noon = Date.UTC(2024, 5, 1, 12, 0, 0) / 1000;
+		const evening = Date.UTC(2024, 5, 1, 18, 0, 0) / 1000;
+
+		const ascending = format([
+			makeChange({ id: 'c1', name: 'height', value: '5', added_at: morning }),
+			makeChange({ id: 'c2', name: 'height', value: '8', added_at: noon }),
+			makeChange({ id: 'c3', name: 'height', value: '12', added_at: evening })
+		]);
+
+		const unsorted = format([
+			makeChange({ id: 'c2', name: 'height', value: '8', added_at: noon }),
+			makeChange({ id: 'c3', name: 'height', value: '12', added_at: evening }),
+			makeChange({ id: 'c1', name: 'height', value: '5', added_at: morning })
+		]);
+
+		const expected = [
+			{
+				date: '2024-06-01',
+				userId: 'user-1',
+				userName: 'John Doe',
+				lines: [{ text: 'Height set to 12 m' }]
+			}
+		];
+
+		expect(ascending).toStrictEqual(expected);
+		expect(unsorted).toStrictEqual(expected);
+	});
+
+	it('keeps only the latest change across users on the same day and omits users with no remaining changes', () => {
+		const morning = Date.UTC(2024, 5, 1, 9, 0, 0) / 1000;
+		const evening = Date.UTC(2024, 5, 1, 18, 0, 0) / 1000;
+
+		const formatted = format([
+			makeChange({
+				id: 'c1',
+				name: 'height',
+				value: '5',
+				added_at: morning,
+				added_by: 'user-1'
+			}),
+			makeChange({
+				id: 'c2',
+				name: 'height',
+				value: '14',
+				added_at: evening,
+				added_by: 'user-2'
+			})
+		]);
+
+		expect(formatted).toStrictEqual([
+			{
+				date: '2024-06-01',
+				userId: 'user-2',
+				userName: 'Jane Smith',
+				lines: [{ text: 'Height set to 14 m' }]
+			}
+		]);
+	});
+
+	it('preserves changes to the same property on different days', () => {
+		const day1 = Date.UTC(2024, 5, 1, 12, 0, 0) / 1000;
+		const day2 = Date.UTC(2024, 5, 2, 12, 0, 0) / 1000;
+
+		const formatted = format([
+			makeChange({ id: 'c1', name: 'height', value: '5', added_at: day1 }),
+			makeChange({ id: 'c2', name: 'height', value: '10', added_at: day2 })
+		]);
+
+		expect(formatted).toStrictEqual([
+			{
+				date: '2024-06-02',
+				userId: 'user-1',
+				userName: 'John Doe',
+				lines: [{ text: 'Height set to 10 m' }]
+			},
+			{
+				date: '2024-06-01',
+				userId: 'user-1',
+				userName: 'John Doe',
+				lines: [{ text: 'Height set to 5 m' }]
+			}
+		]);
 	});
 });
