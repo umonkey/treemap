@@ -61,14 +61,39 @@ describe('Comment', () => {
 		expect(link?.textContent?.trim()).toBe('Alice');
 	});
 
-	test('renders a plain-styled tree link when showTreeLink is true', () => {
+	test('renders a plain-styled tree link when showEntityLink is true', () => {
 		const { container } = render(Comment, {
-			props: { comment: comment({ entity_id: '42', added_by: 'user1' }), showTreeLink: true }
+			props: { comment: comment({ entity_id: '42', added_by: 'user1' }), showEntityLink: true }
 		});
 
-		const treeLink = container.querySelector('a.tree-link');
-		expect(treeLink?.getAttribute('href')).toBe(routes.treeDetails('42'));
-		expect(treeLink?.textContent?.trim()).toBe('42');
+		const entityLink = container.querySelector('a.entity-link');
+		expect(entityLink?.getAttribute('href')).toBe(routes.treeDetails('42'));
+		expect(entityLink?.textContent?.trim()).toBe('42');
 		expect(container.querySelector('a.author-link')).toBeNull();
+	});
+
+	test('links a water comment to the water details page', () => {
+		const { container } = render(Comment, {
+			props: {
+				comment: comment({ entity_type: 'water', entity_id: '7' }),
+				showEntityLink: true
+			}
+		});
+
+		const entityLink = container.querySelector('a.entity-link');
+		expect(entityLink?.getAttribute('href')).toBe(routes.waterDetails('7'));
+		expect(entityLink?.textContent?.trim()).toBe('7');
+	});
+
+	test('renders the entity id as text for an unknown entity type', () => {
+		const { container } = render(Comment, {
+			props: {
+				comment: comment({ entity_type: 'alert', entity_id: '9' }),
+				showEntityLink: true
+			}
+		});
+
+		expect(container.querySelector('a.entity-link')).toBeNull();
+		expect(container.textContent).toContain('9');
 	});
 });

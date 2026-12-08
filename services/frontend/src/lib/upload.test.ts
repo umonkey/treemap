@@ -1,10 +1,17 @@
-import { addPhotos, createUploadTicket, finishUpload, putFileToStorage } from '$lib/api/uploads';
+import {
+	addPhotos,
+	addWaterPhotos,
+	createUploadTicket,
+	finishUpload,
+	putFileToStorage
+} from '$lib/api/uploads';
 import { db, type IUpload } from '$lib/db';
 import { getRetryDelay, isRetryableError, processUpload, UploadError } from '$lib/upload';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 vi.mock('$lib/api/uploads', () => ({
 	addPhotos: vi.fn(),
+	addWaterPhotos: vi.fn(),
 	createUploadTicket: vi.fn(),
 	finishUpload: vi.fn(),
 	putFileToStorage: vi.fn()
@@ -22,7 +29,8 @@ vi.mock('$lib/stores/upload', async () => {
 });
 
 const makeRecord = (overrides: Partial<IUpload> = {}): IUpload => ({
-	tree_id: 'tree-1',
+	target_type: 'tree',
+	target_id: 'tree-1',
 	status: 'pending',
 	image: new Blob(['photo'], { type: 'image/jpeg' }),
 	created_at: Date.now(),
@@ -144,6 +152,22 @@ describe('processUpload', () => {
 		const uploadError = error as UploadError;
 		expect(uploadError.stage).toBe('finished');
 		expect(isRetryableError(uploadError.status, uploadError.code)).toBe(false);
+	});
+
+	test('attaches a water photo through the water endpoint', async () => {
+		const item = await addRecord({
+			target_type: 'water',
+			target_id: 'water-1',
+			stage: 'finished',
+			file_id: 'file-1'
+		});
+		vi.mocked(addWaterPhotos).mockResolvedValue({ status: 204 });
+
+		await expect(processUpload(item)).resolves.toBe('file-1');
+
+		expect(addWaterPhotos).toHaveBeenCalledTimes(1);
+		expect(addWaterPhotos).toHaveBeenCalledWith('water-1', ['file-1']);
+		expect(addPhotos).not.toHaveBeenCalled();
 	});
 
 	test('backs off exponentially with jitter and a cap', () => {

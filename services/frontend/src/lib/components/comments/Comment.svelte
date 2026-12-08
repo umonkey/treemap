@@ -6,7 +6,8 @@
 	import { formatDate } from '$lib/utils/strings';
 	import { locale as commentsLocale } from './comments.lang';
 
-	const { comment, showTreeLink = false }: { comment: IComment; showTreeLink?: boolean } = $props();
+	const { comment, showEntityLink = false }: { comment: IComment; showEntityLink?: boolean } =
+		$props();
 
 	const formatRelativeDate = (timestamp: number): string => {
 		const diffDays = Math.floor((Date.now() - timestamp * 1000) / 86_400_000);
@@ -25,14 +26,30 @@
 	const user = $derived(comment.added_by ? $getUser(comment.added_by) : undefined);
 	const date = $derived(formatDate(comment.added_at));
 	const relativeDate = $derived(formatRelativeDate(comment.added_at));
+
+	const entityUrl = $derived.by(() => {
+		if (comment.entity_type === 'tree') {
+			return routes.treeDetails(comment.entity_id);
+		}
+
+		if (comment.entity_type === 'water') {
+			return routes.waterDetails(comment.entity_id);
+		}
+
+		return undefined;
+	});
 </script>
 
 <div class="comment">
 	<p class="message">{comment.message}</p>
 	<div class="meta">
 		<span class="author">
-			{#if showTreeLink}
-				<a class="tree-link" href={routes.treeDetails(comment.entity_id)}>{comment.entity_id}</a>
+			{#if showEntityLink}
+				{#if entityUrl}
+					<a class="entity-link" href={entityUrl}>{comment.entity_id}</a>
+				{:else}
+					{comment.entity_id}
+				{/if}
 			{:else if comment.added_by === null}
 				{appLocale.commentSystem()}
 			{:else}
@@ -70,11 +87,11 @@
 		opacity: 0.7;
 	}
 
-	.tree-link,
-	.tree-link:hover,
-	.tree-link:visited,
-	.tree-link:focus,
-	.tree-link:active,
+	.entity-link,
+	.entity-link:hover,
+	.entity-link:visited,
+	.entity-link:focus,
+	.entity-link:active,
 	.author-link,
 	.author-link:hover,
 	.author-link:visited,

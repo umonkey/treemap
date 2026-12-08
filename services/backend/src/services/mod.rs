@@ -10,6 +10,7 @@ mod queue_encoder;
 mod thumbnailer;
 pub mod tree_loader;
 pub mod tree_merger;
+pub mod water_loader;
 pub use app::*;
 pub use thumbnailer::*;
 pub mod migrate;

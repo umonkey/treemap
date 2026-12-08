@@ -1,9 +1,10 @@
+import type { UploadTarget } from '$lib/db';
 import { hasPermission } from '$lib/stores/authStore';
 import { queuePhoto } from '$lib/upload';
 import { get } from 'svelte/store';
 
 export class ClipboardUploader {
-	handlePaste = async (treeId: string, event: ClipboardEvent) => {
+	handlePaste = async (targetType: UploadTarget, targetId: string, event: ClipboardEvent) => {
 		if (!get(hasPermission)('photo:create')) {
 			return;
 		}
@@ -30,7 +31,7 @@ export class ClipboardUploader {
 		event.preventDefault();
 
 		for (const file of files) {
-			await queuePhoto(treeId, file);
+			await queuePhoto(targetType, targetId, file);
 		}
 	};
 }

@@ -95,6 +95,7 @@ impl CommentService {
     ) -> Result<()> {
         let (table, not_found) = match entity_type {
             CommentEntity::Tree => ("trees", Error::TreeNotFound),
+            CommentEntity::Water => ("water_source", Error::WaterNotFound),
             CommentEntity::Panorama => ("panoramas", Error::PanoramaNotFound),
         };
 
@@ -124,5 +125,51 @@ impl Injectable for CommentService {
             trees: Arc::new(ctx.build::<TreeRepository>()?),
             users: Arc::new(ctx.build::<UserRepository>()?),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::water::{AddWaterRequest, WaterService};
+    use crate::services::AppState;
+    use crate::services::ContextExt;
+
+    #[tokio::test]
+    async fn test_verify_water_entity_instance() {
+        let state = AppState::new()
+            .await
+            .expect("Error creating app state.")
+            .session()
+            .await
+            .expect("Error creating session state.");
+
+        let comments = state
+            .build::<CommentService>()
+            .expect("Error building comment service.");
+        let water = state
+            .build::<WaterService>()
+            .expect("Error building water service.");
+
+        let source = water
+            .add_source(AddWaterRequest {
+                instance_id: 1,
+                lat: 40.0,
+                lon: 44.0,
+                user_id: 1,
+            })
+            .await
+            .expect("Error adding water source.");
+
+        let found = comments
+            .get_comments(1, CommentEntity::Water, source.id)
+            .await
+            .expect("Error getting water comments.");
+        assert!(found.is_empty());
+
+        let err = comments
+            .get_comments(2, CommentEntity::Water, source.id)
+            .await;
+        assert!(matches!(err, Err(Error::WaterNotFound)));
     }
 }

@@ -12,6 +12,7 @@ export class PageState {
 	busy = $state(false);
 	error = $state<string | undefined>(undefined);
 	center = $state<ILatLng | undefined>(undefined);
+	onUpdated?: (source: IWaterSource) => void;
 
 	distance = $derived(
 		this.source && moveOriginState.origin && this.center
@@ -61,6 +62,9 @@ export class PageState {
 
 		const res = await updateWaterLocation(id, lat, lng);
 		if (res.status >= 200 && res.status < 300) {
+			if (res.data) {
+				this.onUpdated?.(res.data);
+			}
 			goto(routes.waterDetails(id));
 		} else {
 			this.error = res.error?.description || 'Failed to move water source';

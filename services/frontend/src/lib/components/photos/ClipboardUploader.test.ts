@@ -52,10 +52,10 @@ describe('ClipboardUploader', () => {
 		const { event, preventDefault } = paste([{ kind: 'file', type: 'image/png', file }]);
 		const logic = new ClipboardUploader();
 
-		await logic.handlePaste('123', event);
+		await logic.handlePaste('tree', '123', event);
 
 		expect(mockedQueuePhoto).toHaveBeenCalledTimes(1);
-		expect(mockedQueuePhoto).toHaveBeenCalledWith('123', file);
+		expect(mockedQueuePhoto).toHaveBeenCalledWith('tree', '123', file);
 		expect(preventDefault).toHaveBeenCalledTimes(1);
 	});
 
@@ -68,11 +68,11 @@ describe('ClipboardUploader', () => {
 		]);
 		const logic = new ClipboardUploader();
 
-		await logic.handlePaste('123', event);
+		await logic.handlePaste('tree', '123', event);
 
 		expect(mockedQueuePhoto).toHaveBeenCalledTimes(2);
-		expect(mockedQueuePhoto).toHaveBeenNthCalledWith(1, '123', first);
-		expect(mockedQueuePhoto).toHaveBeenNthCalledWith(2, '123', second);
+		expect(mockedQueuePhoto).toHaveBeenNthCalledWith(1, 'tree', '123', first);
+		expect(mockedQueuePhoto).toHaveBeenNthCalledWith(2, 'tree', '123', second);
 		expect(preventDefault).toHaveBeenCalledTimes(1);
 	});
 
@@ -83,7 +83,7 @@ describe('ClipboardUploader', () => {
 		]);
 		const logic = new ClipboardUploader();
 
-		await logic.handlePaste('123', event);
+		await logic.handlePaste('tree', '123', event);
 
 		expect(mockedQueuePhoto).not.toHaveBeenCalled();
 		expect(preventDefault).not.toHaveBeenCalled();
@@ -94,7 +94,7 @@ describe('ClipboardUploader', () => {
 		const { event, preventDefault } = paste([{ kind: 'file', type: 'image/png', file: photo() }]);
 		const logic = new ClipboardUploader();
 
-		await logic.handlePaste('123', event);
+		await logic.handlePaste('tree', '123', event);
 
 		expect(mockedQueuePhoto).not.toHaveBeenCalled();
 		expect(preventDefault).not.toHaveBeenCalled();

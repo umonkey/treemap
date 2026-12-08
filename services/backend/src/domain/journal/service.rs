@@ -123,6 +123,17 @@ impl JournalService {
             .await
     }
 
+    pub async fn water_history(
+        &self,
+        water_id: u64,
+        limit: Option<u64>,
+        offset: Option<u64>,
+    ) -> Result<Vec<JournalChange>> {
+        self.entries
+            .find_changes(EntityKind::WaterSource, water_id, limit, offset)
+            .await
+    }
+
     pub async fn user_history(
         &self,
         actor_id: u64,

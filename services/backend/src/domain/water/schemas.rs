@@ -12,8 +12,9 @@ pub struct AddWaterRequest {
 pub struct UpdateWaterRequest {
     pub id: u64,
     pub instance_id: u64,
-    pub lat: f64,
-    pub lon: f64,
+    pub lat: Option<f64>,
+    pub lon: Option<f64>,
+    pub status: Option<String>,
     pub user_id: u64,
 }
 

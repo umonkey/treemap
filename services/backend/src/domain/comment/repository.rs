@@ -25,6 +25,7 @@ impl CommentRepository {
         let sql = format!(
             "SELECT c.* FROM `{TABLE}` c \
              WHERE (c.entity_type = 'tree' AND EXISTS (SELECT 1 FROM trees t WHERE t.id = c.entity_id AND t.instance_id = ?1)) \
+                OR (c.entity_type = 'water' AND EXISTS (SELECT 1 FROM water_source w WHERE w.id = c.entity_id AND w.instance_id = ?1)) \
                 OR (c.entity_type = 'panorama' AND EXISTS (SELECT 1 FROM panoramas p WHERE p.id = c.entity_id AND p.instance_id = ?1)) \
              ORDER BY c.added_at DESC LIMIT ?2"
         );
@@ -152,14 +153,10 @@ mod tests {
         }
     }
 
-    // No variant represents an unknown stored type, so a raw row proves that
-    // the queries filter on the entity type instead of the id alone.
+    // A water row with the same entity id proves that the queries filter on
+    // the entity type instead of the id alone.
     async fn add_water_comment(repo: &CommentRepository) {
-        repo.db
-            .execute_sql(
-                "INSERT INTO comments (id, entity_type, entity_id, added_at, added_by, message) VALUES (9, 'water', 10, 0, 1, 'Water comment')",
-                &[],
-            )
+        repo.add(&comment(9, CommentEntity::Water, 10))
             .await
             .expect("Error adding water comment.");
     }

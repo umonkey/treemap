@@ -37,7 +37,7 @@ tags:
   - name: Alerts
     description: Field alerts, active alert GeoJSON, and alert photos
   - name: Comments
-    description: Comments on trees and panoramas
+    description: Comments on trees, water sources, and panoramas
   - name: Likes
     description: Likes on trees, users, and water sources
   - name: Heatmap
@@ -970,11 +970,11 @@ paths:
       summary: Get water source by ID
       responses:
         "200":
-          description: Water source details
+          description: Water source details with files, users, and comment count
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/WaterSourceRead"
+                $ref: "#/components/schemas/WaterDetailsRead"
         "404":
           $ref: "#/components/responses/NotFound"
     patch:
@@ -988,7 +988,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/WaterPayload"
+              $ref: "#/components/schemas/WaterUpdatePayload"
       responses:
         "200":
           description: Updated water source
@@ -1002,6 +1002,59 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/water/{id}/photos:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    post:
+      tags: [Water]
+      summary: Attach uploaded photos to a water source
+      description: Requires permission `water:manage`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePhotos"
+      responses:
+        "204":
+          description: Photos attached
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/water/{id}/history:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Water]
+      summary: Get water source change history
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Maximum items to return
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Water source change history entries and users
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoryList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -1177,7 +1230,7 @@ paths:
         required: true
         schema:
           type: string
-          enum: [tree, panorama]
+          enum: [tree, water, panorama]
       - $ref: "#/components/parameters/NumericId"
     get:
       tags: [Comments]
@@ -3450,6 +3503,23 @@ components:
             type: string
           default: []
 
+    WaterUpdatePayload:
+      type: object
+      properties:
+        lat:
+          type: number
+          format: double
+        lon:
+          type: number
+          format: double
+        status:
+          type: string
+        files:
+          type: array
+          items:
+            type: string
+          default: []
+
     WaterSourceRead:
       type: object
       required: [id, created_at, created_by, updated_at, lat, lon, status]
@@ -3470,6 +3540,49 @@ components:
           format: double
         status:
           type: string
+
+    WaterDetailsRead:
+      type: object
+      required:
+        [
+          id,
+          created_at,
+          created_by,
+          updated_at,
+          lat,
+          lon,
+          status,
+          files,
+          users,
+          comment_count,
+        ]
+      properties:
+        id:
+          type: string
+        created_at:
+          type: integer
+        created_by:
+          type: string
+        updated_at:
+          type: integer
+        lat:
+          type: number
+          format: double
+        lon:
+          type: number
+          format: double
+        status:
+          type: string
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/FileRead"
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserRead"
+        comment_count:
+          type: integer
 
     # -----------------------------------------------------------------------
     # Alerts & Comments
@@ -3609,7 +3722,7 @@ components:
           type: string
         entity_type:
           type: string
-          enum: [tree, panorama]
+          enum: [tree, water, panorama]
         entity_id:
           type: string
         added_at:

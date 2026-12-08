@@ -1,18 +1,21 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { page } from '$app/stores';
+	import { getContext, onMount } from 'svelte';
+	import { page } from '$app/state';
 	import { locale } from '$lib/locale';
-	import { PageState } from './page.svelte';
 	import Button from '$lib/ui/button/Button.svelte';
 	import Buttons from '$lib/ui/buttons/Buttons.svelte';
 	import TagIcon from '$lib/icons/TagIcon.svelte';
 	import Ruler from '$lib/icons/Ruler.svelte';
-	import MapPanel from '$lib/components/layout/MapPanel.svelte';
 	import '$lib/styles/variables.css';
+	import { WATER_CONTEXT_KEY, type WaterLayoutState } from '../layout.svelte.ts';
+	import { PageState } from './page.svelte';
+
+	const layoutState = getContext<WaterLayoutState>(WATER_CONTEXT_KEY);
 
 	const pageState = new PageState();
+	pageState.onUpdated = layoutState.applyUpdate;
 
-	const id = $derived($page.params.id as string);
+	const id = $derived(page.params.id as string);
 
 	onMount(() => {
 		pageState.init(id);
@@ -20,43 +23,37 @@
 	});
 </script>
 
-<svelte:head>
-	<title>{locale.waterMoveTitle()} — {locale.appTitle()}</title>
-</svelte:head>
-
-<MapPanel title={locale.waterMoveTitle()} onClose={() => pageState.handleCancel(id)}>
-	{#if pageState.source}
-		<div class="props">
-			<div class="line">
-				<div class="icon">
-					<TagIcon />
-				</div>
-				<div class="value">{locale.waterStatus(pageState.source.status)}</div>
+{#if pageState.source}
+	<div class="props">
+		<div class="line">
+			<div class="icon">
+				<TagIcon />
 			</div>
-			<div class="line">
-				<div class="icon">
-					<Ruler />
-				</div>
-				<div class="value">
-					{locale.distanceLabel(locale.meters(pageState.distance.toFixed(1)))}
-				</div>
+			<div class="value">{locale.waterStatus(pageState.source.status)}</div>
+		</div>
+		<div class="line">
+			<div class="icon">
+				<Ruler />
+			</div>
+			<div class="value">
+				{locale.distanceLabel(locale.meters(pageState.distance.toFixed(1)))}
 			</div>
 		</div>
+	</div>
 
-		{#if pageState.error}
-			<p class="error">{pageState.error}</p>
-		{/if}
-
-		<Buttons>
-			<Button onClick={() => pageState.handleConfirm(id)} disabled={pageState.busy} nowrap
-				>{locale.confirm()}</Button
-			>
-			<Button type="secondary" onClick={() => pageState.handleCancel(id)} nowrap
-				>{locale.editCancel()}</Button
-			>
-		</Buttons>
+	{#if pageState.error}
+		<p class="error">{pageState.error}</p>
 	{/if}
-</MapPanel>
+
+	<Buttons>
+		<Button onClick={() => pageState.handleConfirm(id)} disabled={pageState.busy} nowrap
+			>{locale.confirm()}</Button
+		>
+		<Button type="secondary" onClick={() => pageState.handleCancel(id)} nowrap
+			>{locale.editCancel()}</Button
+		>
+	</Buttons>
+{/if}
 
 <style>
 	.props {

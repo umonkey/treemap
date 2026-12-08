@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
+	import CopyableText from '$lib/components/CopyableText.svelte';
 	import UserHeatMap from '$lib/components/heat/UserHeatMap.svelte';
 	import LikeButton from '$lib/components/LikeButton.svelte';
 	import { handleShareUser } from '$lib/hooks/shareUser';
@@ -47,6 +48,12 @@
 			<tr>
 				<th>{locale.nameLabel()}</th>
 				<td>{user.name}</td>
+			</tr>
+			<tr>
+				<th>{locale.objectIdLabel()}</th>
+				<td>
+					<CopyableText value={user.id} title={locale.copyId()} />
+				</td>
 			</tr>
 			<tr>
 				<th>{locale.rolesLabel()}</th>
