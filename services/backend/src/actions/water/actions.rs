@@ -1,12 +1,10 @@
 use super::schemas::*;
 use crate::domain::file::parse_file_ids;
-use crate::domain::journal::JournalService;
 use crate::domain::media::{MediaEntity, MediaService};
 use crate::domain::water::{AddWaterRequest, GetWaterRequest, UpdateWaterRequest, WaterService};
 use crate::services::app::{
     CurrentInstance, RequireAccess, RequirePermission, TreeRead, WaterManage,
 };
-use crate::services::history_loader::{HistoryList, HistoryLoader};
 use crate::services::water_loader::{WaterDetailsRead, WaterLoader};
 use crate::services::Injected;
 use crate::types::Result;
@@ -76,26 +74,6 @@ pub async fn update_water_action(
         .await?;
 
     Ok(Json(WaterSourceRead::from_source(&source)))
-}
-
-#[get("/{id:\\d+}/history")]
-pub async fn get_water_history_action(
-    _access: RequireAccess<TreeRead>,
-    instance: CurrentInstance,
-    path: Path<PathInfo>,
-    query: Query<WaterHistoryQuery>,
-    water_service: Injected<WaterService>,
-    service: Injected<JournalService>,
-    loader: Injected<HistoryLoader>,
-) -> Result<Json<HistoryList>> {
-    let source = water_service.get_source(instance.id, path.id).await?;
-    let limit = query.limit.map(|limit| limit.max(1));
-
-    let changes = service.water_history(source.id, limit, None).await?;
-
-    let res = loader.load_list(&changes).await?;
-
-    Ok(Json(res))
 }
 
 #[get("/water.geojson")]

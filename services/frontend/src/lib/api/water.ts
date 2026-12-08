@@ -1,4 +1,4 @@
-import type { IResponse, IWaterHistoryList, IWaterSource, IWaterUpdatePayload } from '$lib/types';
+import type { IResponse, IWaterSource, IWaterUpdatePayload } from '$lib/types';
 import { getAuthHeaders, request } from './client';
 
 export type IWaterFeature = {
@@ -80,14 +80,4 @@ export async function updateWater(
 			...getAuthHeaders()
 		}
 	});
-}
-
-// Return the change history of a water source.
-export async function getWaterHistory(
-	id: string,
-	limit?: number
-): Promise<IResponse<IWaterHistoryList>> {
-	const query = limit !== undefined ? `?${new URLSearchParams({ limit: limit.toString() })}` : '';
-
-	return await request('GET', `api/water/${id}/history${query}`);
 }

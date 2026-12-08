@@ -1,11 +1,12 @@
+import { locale as appLocale } from '$lib/locale';
 import { addUsers } from '$lib/stores/userStore';
-import type { IChange } from '$lib/types';
+import type { IHistoryChange } from '$lib/types';
 import { describe, expect, it } from 'vitest';
 import { format } from './hooks';
+import { locale } from './lang';
 
-const makeChange = (overrides: Partial<IChange>): IChange => ({
+const makeChange = (overrides: Partial<IHistoryChange> = {}): IHistoryChange => ({
 	id: 'change-1',
-	tree_id: 'tree-1',
 	name: 'height',
 	value: '1',
 	added_at: 0,
@@ -13,7 +14,7 @@ const makeChange = (overrides: Partial<IChange>): IChange => ({
 	...overrides
 });
 
-describe('change-list/hooks', () => {
+describe('journal/hooks', () => {
 	it('groups changes by ISO date and user, sorted descending by date', () => {
 		addUsers([
 			{
@@ -42,7 +43,7 @@ describe('change-list/hooks', () => {
 		const day1Evening = Date.UTC(2024, 5, 1, 18, 0, 0) / 1000;
 		const day2 = Date.UTC(2024, 5, 2, 12, 0, 0) / 1000;
 
-		const changes: IChange[] = [
+		const changes: IHistoryChange[] = [
 			makeChange({
 				id: 'c1',
 				name: 'state',
@@ -98,7 +99,7 @@ describe('change-list/hooks', () => {
 	});
 
 	it('falls back to unknown user and formats removed nullish values', () => {
-		const changes: IChange[] = [
+		const changes: IHistoryChange[] = [
 			makeChange({
 				id: 'c1',
 				name: 'notes',
@@ -131,7 +132,7 @@ describe('change-list/hooks', () => {
 		const day1 = Date.UTC(2024, 5, 1, 12, 0, 0) / 1000;
 		const day2 = Date.UTC(2024, 5, 2, 12, 0, 0) / 1000;
 
-		const changes: IChange[] = [
+		const changes: IHistoryChange[] = [
 			makeChange({
 				id: 'c1',
 				name: 'thumbnail_id',
@@ -178,7 +179,7 @@ describe('change-list/hooks', () => {
 		const day1 = Date.UTC(2024, 5, 1, 12, 0, 0) / 1000;
 		const day2 = Date.UTC(2024, 5, 2, 12, 0, 0) / 1000;
 
-		const changes: IChange[] = [
+		const changes: IHistoryChange[] = [
 			makeChange({
 				id: 'c1',
 				name: 'lat',
@@ -224,7 +225,7 @@ describe('change-list/hooks', () => {
 	it('formats non-empty osm_id as an OpenStreetMap node link and empty osm_id as removed', () => {
 		const day1 = Date.UTC(2024, 5, 1, 12, 0, 0) / 1000;
 
-		const changes: IChange[] = [
+		const changes: IHistoryChange[] = [
 			makeChange({
 				id: 'c1',
 				name: 'osm_id',
@@ -266,7 +267,7 @@ describe('change-list/hooks', () => {
 	it('formats non-empty replaced_by as an internal link to the replacement tree and empty as removed', () => {
 		const day1 = Date.UTC(2024, 5, 1, 12, 0, 0) / 1000;
 
-		const changes: IChange[] = [
+		const changes: IHistoryChange[] = [
 			makeChange({
 				id: 'c1',
 				name: 'replaced_by',
@@ -307,7 +308,7 @@ describe('change-list/hooks', () => {
 	it('formats species, dimensions, address, replaces, and year', () => {
 		const day1 = Date.UTC(2024, 5, 1, 12, 0, 0) / 1000;
 
-		const changes: IChange[] = [
+		const changes: IHistoryChange[] = [
 			makeChange({ id: 'c1', name: 'species', value: 'Liquidambar', added_at: day1 }),
 			makeChange({ id: 'c2', name: 'height', value: '1.0', added_at: day1 }),
 			makeChange({ id: 'c3', name: 'circumference', value: '1.0', added_at: day1 }),
@@ -341,5 +342,11 @@ describe('change-list/hooks', () => {
 				]
 			}
 		]);
+	});
+
+	it('formats water source status changes through waterStatus labels', () => {
+		const groups = format([makeChange({ name: 'status', value: 'dead' })]);
+
+		expect(groups[0].lines[0].text).toBe(locale.statusSetTo(appLocale.waterStatus('dead')));
 	});
 });

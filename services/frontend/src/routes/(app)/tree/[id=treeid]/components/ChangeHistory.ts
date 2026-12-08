@@ -1,8 +1,8 @@
-import { getTreeHistory } from '$lib/api/trees';
+import { getFieldJournal } from '$lib/api/journal';
 import PLACEHOLDER from '$lib/assets/cat.jpeg';
 import { locale } from '$lib/locale';
 import { addUsers, getUser } from '$lib/stores/userStore';
-import type { IChange } from '$lib/types';
+import type { IHistoryChange } from '$lib/types';
 import { formatDate } from '$lib/utils/strings';
 import { get, writable } from 'svelte/store';
 
@@ -14,11 +14,7 @@ type Record = {
 	image: string;
 };
 
-export const filter = (changes: IChange[], name: string) => {
-	return changes.filter((change) => change.name === name);
-};
-
-const formatValue = (change: IChange): string => {
+const formatValue = (change: IHistoryChange): string => {
 	if (change.name !== 'circumference') {
 		return change.value;
 	}
@@ -35,7 +31,7 @@ const formatValue = (change: IChange): string => {
 	return locale.centimeters(Math.round(meters * 100).toString());
 };
 
-export const format = (changes: IChange[]): Record[] => {
+export const format = (changes: IHistoryChange[]): Record[] => {
 	return changes.map((change) => {
 		const user = get(getUser)(change.added_by);
 
@@ -52,12 +48,12 @@ export const format = (changes: IChange[]): Record[] => {
 export const load = (id: string, propName: string, limit: number) => {
 	const loading = writable<boolean>(true);
 	const error = writable<boolean>(false);
-	const history = writable<IChange[]>([]);
+	const history = writable<IHistoryChange[]>([]);
 
-	getTreeHistory(id)
+	getFieldJournal('tree', id, propName, undefined, limit)
 		.then((res) => {
 			if (res.status >= 200 && res.status < 400 && res.data) {
-				history.set(filter(res.data.props, propName).slice(0, limit));
+				history.set(res.data.props);
 				addUsers(res.data.users);
 			} else {
 				error.set(true);

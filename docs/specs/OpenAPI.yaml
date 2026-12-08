@@ -540,33 +540,6 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /api/trees/{id}/history:
-    parameters:
-      - $ref: "#/components/parameters/NumericId"
-    get:
-      tags: [Trees]
-      summary: Get tree change history
-      parameters:
-        - $ref: "#/components/parameters/CursorParam"
-        - name: limit
-          in: query
-          required: false
-          description: Maximum items to return
-          schema:
-            type: integer
-            minimum: 1
-      responses:
-        "200":
-          description: Tree change history entries and users
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/HistoryList"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
   /api/trees/{id}/observations:
     parameters:
       - $ref: "#/components/parameters/NumericId"
@@ -977,32 +950,6 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/water/{id}/history:
-    parameters:
-      - $ref: "#/components/parameters/NumericId"
-    get:
-      tags: [Water]
-      summary: Get water source change history
-      parameters:
-        - name: limit
-          in: query
-          required: false
-          description: Maximum items to return
-          schema:
-            type: integer
-            minimum: 1
-      responses:
-        "200":
-          description: Water source change history entries and users
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/HistoryList"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -1490,6 +1437,86 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+
+  /api/journal/{entity_type}/{entity_id}:
+    parameters:
+      - name: entity_type
+        in: path
+        required: true
+        description: Entity kind (`tree`, `water_source`, `panorama`, `user`)
+        schema:
+          type: string
+          enum: [tree, water_source, panorama, user]
+      - name: entity_id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/SnowflakeId"
+    get:
+      tags: [Journal]
+      summary: Get entity change history
+      description: Returns change history for an entity, ordered newest-first and scoped to the current instance. Requires `TreeRead` access.
+      parameters:
+        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200":
+          description: Entity change history entries and users
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoryList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/journal/{entity_type}/{entity_id}/{field_name}:
+    parameters:
+      - name: entity_type
+        in: path
+        required: true
+        description: Entity kind (`tree`, `water_source`, `panorama`, `user`)
+        schema:
+          type: string
+          enum: [tree, water_source, panorama, user]
+      - name: entity_id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/SnowflakeId"
+      - name: field_name
+        in: path
+        required: true
+        description: Field name to filter changes by
+        schema:
+          type: string
+    get:
+      tags: [Journal]
+      summary: Get entity field change history
+      description: Returns change history for a specific field of an entity, ordered newest-first, paginated after filtering, and scoped to the current instance. Requires `TreeRead` access.
+      parameters:
+        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200":
+          description: Field change history entries and users
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoryList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
 
   # -------------------------------------------------------------------------
   # MCP

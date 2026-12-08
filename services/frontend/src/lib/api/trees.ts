@@ -5,7 +5,6 @@ import type {
 	DuplicateList,
 	IAddTreesRequest,
 	IBounds,
-	IChangeList,
 	IMarkers,
 	IReplaceTreeRequest,
 	IResponse,
@@ -187,10 +186,6 @@ export async function updateTreeCircumference(
 
 export async function updateTreeState(id: string, state: string): Promise<IResponse<ITree>> {
 	return await patchTree(id, { state });
-}
-
-export async function getTreeHistory(id: string): Promise<IResponse<IChangeList>> {
-	return await request('GET', `api/trees/${id}/history`);
 }
 
 export async function getNewTrees(): Promise<IResponse<ITreeList>> {

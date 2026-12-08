@@ -19,11 +19,6 @@ pub struct UpdateWaterPayload {
 }
 
 #[derive(Debug, Deserialize)]
-pub struct WaterHistoryQuery {
-    pub limit: Option<u64>,
-}
-
-#[derive(Debug, Deserialize)]
 pub struct PathInfo {
     pub id: u64,
 }

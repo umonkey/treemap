@@ -1,5 +1,6 @@
 import { goto } from '$app/navigation';
-import { getTree, getTreeHistory, updateTreeState } from '$lib/api/trees';
+import { getFieldJournal } from '$lib/api/journal';
+import { getTree, updateTreeState } from '$lib/api/trees';
 import { DEFAULT_TREE } from '$lib/constants';
 import { authStore } from '$lib/stores/authStore';
 import { render, screen } from '@testing-library/svelte';
@@ -13,10 +14,13 @@ vi.mock('$app/navigation', async () => {
 	};
 });
 
+vi.mock('$lib/api/journal', () => ({
+	getFieldJournal: vi.fn()
+}));
+
 vi.mock('$lib/api/trees', () => ({
 	getTree: vi.fn(),
-	updateTreeState: vi.fn(),
-	getTreeHistory: vi.fn()
+	updateTreeState: vi.fn()
 }));
 
 const mockedGoto = vi.mocked(goto);
@@ -63,7 +67,7 @@ describe('DeleteTreeForm', async () => {
 			permissions: []
 		});
 
-		vi.mocked(getTreeHistory).mockResolvedValue({
+		vi.mocked(getFieldJournal).mockResolvedValue({
 			status: 200,
 			data: {
 				props: [],
