@@ -1,14 +1,14 @@
 <script lang="ts">
+	import CopyableText from '$lib/components/CopyableText.svelte';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
 	import { getUser } from '$lib/stores/userStore';
 	import type { IWaterSource } from '$lib/types';
-	import { WaterSheetState } from './WaterSheet.svelte.ts';
 
 	const { source }: { source: IWaterSource } = $props();
 
-	const state = new WaterSheetState();
 	const user = $derived(source.created_by ? $getUser(source.created_by) : undefined);
+	const coords = $derived(`${source.lat.toFixed(6)}, ${source.lon.toFixed(6)}`);
 </script>
 
 <table class="water-sheet">
@@ -20,27 +20,13 @@
 		<tr>
 			<th>{locale.locationLabel()}</th>
 			<td>
-				<button
-					type="button"
-					class="value-button"
-					title={locale.copyCoordinates()}
-					onclick={() => state.copyCoordinates(source)}
-				>
-					{source.lat.toFixed(6)}, {source.lon.toFixed(6)}
-				</button>
+				<CopyableText value={coords} title={locale.copyCoordinates()} />
 			</td>
 		</tr>
 		<tr>
 			<th>{locale.objectIdLabel()}</th>
 			<td>
-				<button
-					type="button"
-					class="value-button"
-					title={locale.copyId()}
-					onclick={() => state.copyId(source.id)}
-				>
-					{source.id}
-				</button>
+				<CopyableText value={source.id} title={locale.copyId()} />
 			</td>
 		</tr>
 		<tr>
@@ -86,15 +72,5 @@
 		text-align: right;
 		color: var(--color-text);
 		vertical-align: top;
-	}
-
-	.value-button {
-		padding: 0;
-		border: none;
-		background: none;
-		color: inherit;
-		font: inherit;
-		text-align: right;
-		cursor: pointer;
 	}
 </style>

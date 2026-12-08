@@ -50,6 +50,16 @@ describe('user info page', () => {
 		expect(container.querySelector(`a[href="${routes.settings()}"]`)).toBeNull();
 	});
 
+	it('renders a copyable object id row', () => {
+		const userWithRights = makeUserWithRights('42');
+		const context = new Map([[USER_CONTEXT_KEY, { userWithRights }]]);
+
+		const { getByText } = render(Page, { context });
+
+		const row = getByText('Object ID').closest('tr');
+		expect(row?.querySelector('td button')?.textContent?.trim()).toBe('42');
+	});
+
 	it('renders Edit as a link to settings when viewing own profile', () => {
 		const userWithRights = makeUserWithRights('42');
 		authStore.set({

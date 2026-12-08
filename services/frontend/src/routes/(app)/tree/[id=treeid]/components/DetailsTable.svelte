@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { showInfo } from '$lib/errors';
+	import CopyableText from '$lib/components/CopyableText.svelte';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
 	import { getUser } from '$lib/stores/userStore';
@@ -20,17 +20,6 @@
 	const hasReplaces = $derived(Boolean(tree.replaces));
 	const hasReplacedBy = $derived(Boolean(tree.replaced_by));
 	const notes = $derived(tree.notes?.trim() ?? '');
-
-	const copyText = async (text: string) => {
-		if (!text) return;
-
-		try {
-			await navigator.clipboard.writeText(text);
-			showInfo(locale.copiedToClipboard());
-		} catch (e) {
-			console.error('Failed to copy to clipboard', e);
-		}
-	};
 </script>
 
 {#if hasYear || hasStatus || hasLocation || hasId || hasAddedBy || hasReplaces || hasReplacedBy || notes}
@@ -51,15 +40,8 @@
 			{#if hasLocation}
 				<tr>
 					<th>{locale.locationLabel()}</th>
-					<td class="coords">
-						<button
-							type="button"
-							class="copy-btn"
-							onclick={() => copyText(coordsText)}
-							title={locale.copyCoordinates()}
-						>
-							{coordsText}
-						</button>
+					<td>
+						<CopyableText value={coordsText} title={locale.copyCoordinates()} />
 					</td>
 				</tr>
 			{/if}
@@ -67,14 +49,7 @@
 				<tr>
 					<th>{locale.objectIdLabel()}</th>
 					<td>
-						<button
-							type="button"
-							class="copy-btn"
-							onclick={() => copyText(tree.id)}
-							title={locale.copyId()}
-						>
-							{tree.id}
-						</button>
+						<CopyableText value={tree.id} title={locale.copyId()} />
 					</td>
 				</tr>
 			{/if}
@@ -147,28 +122,8 @@
 		vertical-align: top;
 	}
 
-	.coords {
-		font-variant-numeric: tabular-nums;
-	}
-
 	.notes {
 		white-space: pre-wrap;
 		word-break: break-word;
-	}
-
-	.copy-btn {
-		background: none;
-		border: none;
-		padding: 0;
-		margin: 0;
-		font: inherit;
-		color: inherit;
-		text-align: right;
-		cursor: pointer;
-		word-break: break-all;
-
-		&:hover {
-			text-decoration: underline;
-		}
 	}
 </style>
