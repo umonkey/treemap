@@ -3,7 +3,9 @@
 	import { locale } from '$lib/locale';
 	import { goto, routes } from '$lib/routes';
 	import { hasPermission } from '$lib/stores/authStore';
-	import Dialog from '$lib/components/layout/Dialog.svelte';
+	import MapPanel from '$lib/components/layout/MapPanel.svelte';
+	import Button from '$lib/ui/button/Button.svelte';
+	import Buttons from '$lib/ui/buttons/Buttons.svelte';
 	import LocationIcon from '$lib/icons/LocationIcon.svelte';
 	import TagIcon from '$lib/icons/TagIcon.svelte';
 	import { formatDate } from '$lib/utils/strings';
@@ -28,17 +30,7 @@
 	<title>{title}</title>
 </svelte:head>
 
-<Dialog
-	title={locale.waterTitle()}
-	onCancel={() => goto(routes.map())}
-	buttons={[
-		{
-			title: locale.waterMoveButton(),
-			onClick: () => goto(routes.waterMove(id)),
-			disabled: !$hasPermission('water:manage')
-		}
-	]}
->
+<MapPanel title={locale.waterTitle()} onClose={() => goto(routes.map())}>
 	{#if pageState.source}
 		<div class="props">
 			<div class="line">
@@ -65,7 +57,16 @@
 	{:else}
 		<p>Loading...</p>
 	{/if}
-</Dialog>
+
+	<Buttons>
+		<Button
+			type="button"
+			onClick={() => goto(routes.waterMove(id))}
+			disabled={!$hasPermission('water:manage')}
+			nowrap>{locale.waterMoveButton()}</Button
+		>
+	</Buttons>
+</MapPanel>
 
 <style>
 	.props {

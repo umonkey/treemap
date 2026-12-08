@@ -33,7 +33,17 @@
 
 ## Page structure
 
-All pages are wrapped with the `Dialog` component. Example:
+Map detail panels (tree, user, water details and water move) are wrapped with the `MapPanel` component. It docks to the left on desktops, becomes a bottom sheet on phones and owns the shared header close button. Pass `nopadding` for full-bleed content such as tabs, and `fullscreen` for a panel that must cover the viewport on phones. Example:
+
+```svelte
+import MapPanel from '$lib/components/layout/MapPanel.svelte';
+
+<MapPanel title={locale.waterTitle()} onClose={() => goto(routes.map())}>
+	<!-- panel contents go here -->
+</MapPanel>
+```
+
+Modal and content pages (`/search`, `/profile`, `/saved`, `/updates`, `/privacy`) are wrapped with the `Dialog` component. Example:
 
 ```svelte
 import Dialog from '$lib/components/layout/Dialog.svelte';

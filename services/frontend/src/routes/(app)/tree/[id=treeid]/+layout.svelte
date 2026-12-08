@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { setContext } from 'svelte';
 	import { page } from '$app/state';
-	import { mapBottomPadding } from '$lib/components/map/mapBottomPadding';
-	import CloseIcon from '$lib/icons/CloseIcon.svelte';
 	import SpinnerIcon from '$lib/icons/SpinnerIcon.svelte';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
@@ -10,6 +8,7 @@
 	import { formatSpecies } from '$lib/utils/trees';
 	import { hasPermission } from '$lib/stores/authStore';
 	import { mapPoiStore } from '$lib/stores/mapPoi.svelte';
+	import MapPanel from '$lib/components/layout/MapPanel.svelte';
 	import QuickEdit from '$lib/components/QuickEdit.svelte';
 	import ClipboardUploader from '$lib/components/photos/ClipboardUploader.svelte';
 	import TreeTabs from './components/TreeTabs.svelte';
@@ -90,186 +89,68 @@
 	<title>{title}</title>
 </svelte:head>
 
-<div
-	class="tree"
-	class:loading={state.loading}
-	class:fullscreen={isFullscreenForm}
-	use:mapBottomPadding
->
+{#snippet header()}
 	{#if state.tree}
 		{@const tree = state.tree}
 		{@const badge = stateBadge(tree.state, hasDefects)}
 		{@const badgeState =
 			(tree.state === 'alive' || tree.state === 'healthy') && hasDefects ? 'poor' : tree.state}
 
-		<div class="header padded">
-			<div class="title">
-				<span class="species">
-					<QuickEdit url={routes.treeEditSpecies(id)}>{formatSpecies(tree.species)}</QuickEdit>
-				</span>
-				{#if badge}
-					<span class="state-badge" data-state={badgeState}>{badge}</span>
-				{/if}
-			</div>
-			<button
-				class="close"
-				aria-label={locale.editCancel()}
-				onclick={() => state.handleClose(page.url.pathname)}
-			>
-				<CloseIcon />
-			</button>
-		</div>
-
-		<div class="subtitle padded">
-			<span class="pin" aria-hidden="true">📍</span>
-			<div class="addr">{tree.address ?? 'Address unknown'}</div>
-		</div>
-
-		<div class="tabs">
-			<TreeTabs {tree} observations={state.observations} />
-		</div>
-
-		<ClipboardUploader treeId={id} />
-
-		<div class="content padded">
-			{@render children()}
-		</div>
-	{:else if state.loading}
-		<div class="loading-state"><SpinnerIcon /></div>
+		<span class="species">
+			<QuickEdit url={routes.treeEditSpecies(id)}>{formatSpecies(tree.species)}</QuickEdit>
+		</span>
+		{#if badge}
+			<span class="state-badge" data-state={badgeState}>{badge}</span>
+		{/if}
 	{:else if state.error || (state.statusCode !== undefined && state.statusCode !== 200)}
-		<div class="header padded">
-			<div class="title">
-				<span
-					>{state.statusCode === 404
-						? locale.treeNotFound()
-						: (state.error?.description ?? locale.treeNotFound())}</span
-				>
-			</div>
-			<button
-				class="close"
-				aria-label={locale.editCancel()}
-				onclick={() => state.handleClose(page.url.pathname)}
-			>
-				<CloseIcon />
-			</button>
-		</div>
+		<span
+			>{state.statusCode === 404
+				? locale.treeNotFound()
+				: (state.error?.description ?? locale.treeNotFound())}</span
+		>
 	{/if}
-</div>
+{/snippet}
+
+<MapPanel
+	onClose={() => state.handleClose(page.url.pathname)}
+	nopadding
+	fullscreen={isFullscreenForm}
+	{header}
+>
+	<div class="tree-body" class:fullscreen={isFullscreenForm}>
+		{#if state.tree}
+			{@const tree = state.tree}
+
+			<div class="subtitle padded">
+				<span class="pin" aria-hidden="true">📍</span>
+				<div class="addr">{tree.address ?? 'Address unknown'}</div>
+			</div>
+
+			<div class="tabs">
+				<TreeTabs {tree} observations={state.observations} />
+			</div>
+
+			<ClipboardUploader treeId={id} />
+
+			<div class="content padded">
+				{@render children()}
+			</div>
+		{:else if state.loading}
+			<div class="loading-state"><SpinnerIcon /></div>
+		{/if}
+	</div>
+</MapPanel>
 
 <style>
-	.tree {
-		z-index: 2;
+	.tree-body {
+		--action-btn-bg: light-dark(#fff, var(--gray-8));
+		--action-btn-hover-bg: light-dark(var(--gray-0), var(--gray-7));
 
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-sm);
-
-		padding: var(--space-sm) 0;
-		line-height: 1.5em;
-
-		/* Default positioning for small phones */
-		position: fixed;
-		bottom: 0px;
-
-		width: 100%;
-		min-height: 132px;
-		box-sizing: border-box;
-		background-color: light-dark(var(--gray-1), var(--gray-9));
-		--action-btn-bg: light-dark(#fff, var(--gray-8));
-		--action-btn-hover-bg: light-dark(var(--gray-0), var(--gray-7));
-		border-top-left-radius: var(--radius-md);
-		border-top-right-radius: var(--radius-md);
-		border-right: 1px solid var(--color-border);
-
-		.loading-state {
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			height: 100%;
-			min-height: 100px;
-
-			:global(svg) {
-				width: 20px;
-				height: 20px;
-			}
-		}
-
-		.header {
-			display: flex;
-			flex-direction: row;
-			gap: var(--space-xs);
-
-			.close {
-				flex-basis: 30px;
-				flex-grow: 0;
-				flex-shrink: 0;
-
-				width: 30px;
-				height: 30px;
-				cursor: pointer;
-
-				background-color: transparent;
-				border: none;
-				color: var(--color-text);
-				opacity: 0.5;
-			}
-		}
-
-		.title {
-			flex-grow: 1;
-			flex-shrink: 1;
-			min-width: 0;
-			display: flex;
-			flex-direction: row;
-			align-items: center;
-			gap: var(--space-sm);
-			font-size: 120%;
-			line-height: 30px;
-
-			.species {
-				min-width: 0;
-				font-style: italic;
-				white-space: nowrap;
-				overflow: hidden;
-				text-overflow: ellipsis;
-			}
-
-			.state-badge {
-				flex-shrink: 0;
-				font-size: var(--text-xs);
-				font-weight: 600;
-				line-height: 1.4;
-				padding: var(--space-2xs) var(--space-sm);
-				border-radius: var(--radius-round);
-				background-color: color-mix(in srgb, var(--color-success) 16%, transparent);
-				color: var(--color-success);
-
-				&[data-state='poor'] {
-					background-color: color-mix(in srgb, var(--amber-6) 16%, transparent);
-					color: light-dark(var(--amber-8), var(--amber-4));
-				}
-
-				&[data-state='dead'] {
-					background-color: color-mix(in srgb, var(--color-danger) 15%, transparent);
-					color: var(--color-danger);
-				}
-
-				&[data-state='stump'] {
-					background-color: color-mix(in srgb, var(--amber-6) 16%, transparent);
-					color: light-dark(var(--amber-8), var(--amber-4));
-				}
-
-				&[data-state='gone'] {
-					background-color: var(--color-surface-2);
-					color: var(--color-text-muted);
-				}
-
-				&[data-state='replaced'] {
-					background-color: color-mix(in srgb, var(--blue-6) 16%, transparent);
-					color: light-dark(var(--blue-8), var(--blue-4));
-				}
-			}
-		}
+		flex: 1;
+		min-height: 0;
 	}
 
 	.padded {
@@ -303,12 +184,60 @@
 		}
 	}
 
-	/* Make it narrow on large mobile devices */
-	@media (min-width: 600px) and (max-width: 1023px) {
-		.tree {
-			width: 500px;
-			left: calc((100vw - 500px) / 2);
-			border-width: 0;
+	.loading-state {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		height: 100%;
+		min-height: 100px;
+
+		:global(svg) {
+			width: 20px;
+			height: 20px;
+		}
+	}
+
+	.species {
+		min-width: 0;
+		font-style: italic;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.state-badge {
+		flex-shrink: 0;
+		font-size: var(--text-xs);
+		font-weight: 600;
+		line-height: 1.4;
+		padding: var(--space-2xs) var(--space-sm);
+		border-radius: var(--radius-round);
+		background-color: color-mix(in srgb, var(--color-success) 16%, transparent);
+		color: var(--color-success);
+
+		&[data-state='poor'] {
+			background-color: color-mix(in srgb, var(--amber-6) 16%, transparent);
+			color: light-dark(var(--amber-8), var(--amber-4));
+		}
+
+		&[data-state='dead'] {
+			background-color: color-mix(in srgb, var(--color-danger) 15%, transparent);
+			color: var(--color-danger);
+		}
+
+		&[data-state='stump'] {
+			background-color: color-mix(in srgb, var(--amber-6) 16%, transparent);
+			color: light-dark(var(--amber-8), var(--amber-4));
+		}
+
+		&[data-state='gone'] {
+			background-color: var(--color-surface-2);
+			color: var(--color-text-muted);
+		}
+
+		&[data-state='replaced'] {
+			background-color: color-mix(in srgb, var(--blue-6) 16%, transparent);
+			color: light-dark(var(--blue-8), var(--blue-4));
 		}
 	}
 
@@ -316,77 +245,25 @@
 	 * This is for desktops.
 	 */
 	@media (min-width: 1024px) {
-		.tree {
-			position: fixed;
-			top: 0;
-			left: 0;
-			width: var(--sidebar-width-desktop);
-			height: 100vh;
-			border-radius: 0px;
-			border-left: 0;
-
-			.title {
-				margin-bottom: var(--space-sm);
-			}
-
-			/* Keep the close button reachable at the panel's top-right on desktop. */
-			.header .close {
-				position: absolute;
-				top: var(--space-sm);
-				right: var(--space-sm);
-				z-index: 1;
-			}
-		}
-
 		.content {
 			overflow-y: auto;
 		}
 	}
 
 	/**
-	 * On mobile, the panel has a fixed 50dvh height so switching tabs does not
-	 * jump the layout; overflowing tab content scrolls internally.
+	 * On mobile, the panel has a fixed height so switching tabs does not jump
+	 * the layout; overflowing tab content scrolls internally.
 	 **/
 	@media screen and (max-width: 1023px) {
-		.tree {
-			position: fixed;
-			bottom: var(--bottom-nav-height);
-			height: 50dvh;
-			padding-bottom: var(--space-sm);
-			border-width: 0;
-			overflow: hidden;
-
-			animation: slideUp 0.2s ease-out;
-
-			.content {
-				flex: 1 1 auto;
-				min-height: 0;
-				overflow-y: auto;
-			}
+		.content {
+			flex: 1 1 auto;
+			min-height: 0;
+			overflow-y: auto;
 		}
 
-		.tree.fullscreen {
-			top: 0;
-			bottom: 0;
-			left: 0;
-			width: 100%;
-			height: 100dvh;
-			border-radius: 0;
-			z-index: calc(var(--z-mobile-nav) + 1);
-
-			.subtitle,
-			.tabs {
-				display: none;
-			}
-		}
-	}
-
-	@keyframes slideUp {
-		from {
-			transform: translateY(100%);
-		}
-		to {
-			transform: translateY(0);
+		.tree-body.fullscreen .subtitle,
+		.tree-body.fullscreen .tabs {
+			display: none;
 		}
 	}
 </style>

@@ -25,6 +25,7 @@
 	/* Block sizes */
 	--header-height: 41px;
 	--bottom-nav-height: 50px;
+	--map-panel-height: 50dvh;
 	--narrow-width: 600px;
 	--sidebar-width-desktop: 400px;
 
