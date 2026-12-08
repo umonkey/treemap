@@ -234,6 +234,10 @@ class EnglishLocale {
 		return `Added: ${date}`;
 	}
 
+	public waterNotFound(): string {
+		return 'Water source not found.';
+	}
+
 	public addRowConfirmButton(count: number): string {
 		return `Add ${count} trees`;
 	}
@@ -575,7 +579,7 @@ class EnglishLocale {
 	}
 
 	public noPhotos(): string {
-		return 'There are no images for this tree.';
+		return 'No images uploaded here yet — be the first.';
 	}
 
 	public photoReadDenied(): string {
@@ -1171,6 +1175,10 @@ class RussianLocale extends EnglishLocale {
 		return `Добавлено: ${date}`;
 	}
 
+	public override waterNotFound(): string {
+		return 'Источник воды не найден.';
+	}
+
 	public addCancelButton(): string {
 		return 'Отмена';
 	}
@@ -1484,7 +1492,7 @@ class RussianLocale extends EnglishLocale {
 	}
 
 	public noPhotos(): string {
-		return 'Для этого дерева нет изображений.';
+		return 'Здесь пока нет изображений — станьте первым.';
 	}
 
 	public photoReadDenied(): string {
@@ -2088,6 +2096,10 @@ class ArmenianLocale extends EnglishLocale {
 		return `Ավելացված: ${date}`;
 	}
 
+	public override waterNotFound(): string {
+		return 'Ջրի աղբյուրը չի գտնվել։';
+	}
+
 	public addCancelButton(): string {
 		return 'Չեղարկել';
 	}
@@ -2405,7 +2417,7 @@ class ArmenianLocale extends EnglishLocale {
 	}
 
 	public noPhotos(): string {
-		return 'Այս ծառի համար պատկերներ չկան:';
+		return 'Այստեղ դեռ պատկերներ չկան. եղեք առաջինը:';
 	}
 
 	public photoReadDenied(): string {

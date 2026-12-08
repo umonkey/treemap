@@ -30,7 +30,7 @@
 	>
 		<div class="comments">
 			{#each pageState.comments as comment (comment.id)}
-				<Comment {comment} showTreeLink />
+				<Comment {comment} showEntityLink />
 			{/each}
 		</div>
 	</InfiniteScroll>

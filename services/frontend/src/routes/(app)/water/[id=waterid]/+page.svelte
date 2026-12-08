@@ -1,94 +1,100 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { getContext } from 'svelte';
+	import LikeButton from '$lib/components/LikeButton.svelte';
+	import { handleShareWater } from '$lib/hooks/shareWater';
+	import EditIcon from '$lib/icons/EditIcon.svelte';
+	import MoveIcon from '$lib/icons/MoveIcon.svelte';
+	import PaperPlaneIcon from '$lib/icons/PaperPlaneIcon.svelte';
 	import { locale } from '$lib/locale';
-	import { goto, routes } from '$lib/routes';
+	import { routes } from '$lib/routes';
 	import { hasPermission } from '$lib/stores/authStore';
-	import MapPanel from '$lib/components/layout/MapPanel.svelte';
-	import Button from '$lib/ui/button/Button.svelte';
-	import Buttons from '$lib/ui/buttons/Buttons.svelte';
-	import LocationIcon from '$lib/icons/LocationIcon.svelte';
-	import TagIcon from '$lib/icons/TagIcon.svelte';
-	import { formatDate } from '$lib/utils/strings';
-	import { PageState } from './hooks.svelte.ts';
+	import WaterSheet from './components/WaterSheet.svelte';
+	import { WATER_CONTEXT_KEY, type WaterLayoutState } from './layout.svelte.ts';
+	import '$lib/styles/variables.css';
 
-	const pageState = new PageState();
-
-	const id = $derived($page.params.id as string);
-
-	$effect(() => {
-		pageState.reload(id);
-	});
-
-	const title = $derived(
-		pageState.source
-			? `${locale.waterTitle()} — ${locale.appTitle()}`
-			: `${locale.waterTitle()} — ${locale.appTitle()}`
-	);
+	const layoutState = getContext<WaterLayoutState>(WATER_CONTEXT_KEY);
 </script>
 
-<svelte:head>
-	<title>{title}</title>
-</svelte:head>
+{#if layoutState.source}
+	{@const source = layoutState.source}
 
-<MapPanel title={locale.waterTitle()} onClose={() => goto(routes.map())}>
-	{#if pageState.source}
-		<div class="props">
-			<div class="line">
-				<div class="icon">
-					<TagIcon />
-				</div>
-				<div class="value">{locale.waterStatus(pageState.source.status)}</div>
-			</div>
-			<div class="line">
-				<div class="icon">
-					<LocationIcon />
-				</div>
-				<div class="value">
-					{pageState.source.lat.toFixed(6)}, {pageState.source.lon.toFixed(6)}
-				</div>
-			</div>
-			<div class="line">
-				<div class="icon">
-					<LocationIcon />
-				</div>
-				<div class="value">{locale.waterAddedAt(formatDate(pageState.source.created_at))}</div>
-			</div>
-		</div>
-	{:else}
-		<p>Loading...</p>
-	{/if}
+	<div class="action-row">
+		<LikeButton entityType="water" entityId={source.id} />
+		<button type="button" class="action-btn" onclick={() => handleShareWater(source.id)}>
+			<span class="btn-icon"><PaperPlaneIcon /></span>
+			<span>{locale.actionShare()}</span>
+		</button>
+	</div>
 
-	<Buttons>
-		<Button
-			type="button"
-			onClick={() => goto(routes.waterMove(id))}
-			disabled={!$hasPermission('water:manage')}
-			nowrap>{locale.waterMoveButton()}</Button
-		>
-	</Buttons>
-</MapPanel>
+	<WaterSheet {source} />
+
+	<div class="action-row">
+		{#if $hasPermission('water:manage')}
+			<a class="action-btn" href={routes.waterEdit(source.id)}>
+				<span class="btn-icon"><EditIcon /></span>
+				<span>{locale.actionEdit()}</span>
+			</a>
+			<a class="action-btn" href={routes.waterMove(source.id)}>
+				<span class="btn-icon"><MoveIcon /></span>
+				<span>{locale.actionMove()}</span>
+			</a>
+		{:else}
+			<button type="button" class="action-btn" disabled>
+				<span class="btn-icon"><EditIcon /></span>
+				<span>{locale.actionEdit()}</span>
+			</button>
+			<button type="button" class="action-btn" disabled>
+				<span class="btn-icon"><MoveIcon /></span>
+				<span>{locale.actionMove()}</span>
+			</button>
+		{/if}
+	</div>
+{/if}
 
 <style>
-	.props {
-		opacity: 0.7;
+	.action-row {
 		display: flex;
-		flex-direction: column;
+		flex-direction: row;
+		gap: var(--space-md);
+	}
+
+	.action-btn {
+		flex: 1 1 0;
+		min-width: 0;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
 		gap: var(--space-xs);
+		height: 30px;
+		padding: 0 var(--space-sm);
+		box-sizing: border-box;
+		border-radius: var(--radius-md);
+		border: 1px solid var(--color-sep);
+		background-color: var(--action-btn-bg, var(--color-surface-2));
+		color: var(--color-text);
+		font: inherit;
+		font-size: var(--text-xs);
+		font-weight: 500;
+		text-decoration: none;
+		cursor: pointer;
 
-		.line {
-			white-space: nowrap;
-			overflow: hidden;
-			text-overflow: ellipsis;
-
-			display: flex;
-			flex-direction: row;
-			align-items: center;
-			gap: var(--space-sm);
-
-			.icon {
-				width: 20px;
-				height: 20px;
-			}
+		&:hover:not(:disabled) {
+			background-color: var(--action-btn-hover-bg, var(--color-surface-3));
 		}
+
+		&:disabled {
+			opacity: 0.5;
+			cursor: not-allowed;
+		}
+	}
+
+	.btn-icon {
+		width: 15px;
+		height: 15px;
+		flex-shrink: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
 	}
 </style>

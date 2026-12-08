@@ -1,11 +1,22 @@
 <script lang="ts">
 	import GalleryIcon from '$lib/icons/GalleryIcon.svelte';
+	import type { UploadTarget } from '$lib/db';
 	import { hasPermission } from '$lib/stores/authStore';
 	import { isTouchDevice } from '$lib/utils/device';
 	import { GalleryUploader } from './GalleryUploader.svelte.ts';
 	import { locale } from './photos.lang';
 
-	const { treeId, inline = false }: { treeId: string; inline?: boolean } = $props();
+	const {
+		treeId,
+		targetType = 'tree',
+		targetId = treeId ?? '',
+		inline = false
+	}: {
+		treeId?: string;
+		targetType?: UploadTarget;
+		targetId?: string;
+		inline?: boolean;
+	} = $props();
 
 	const state = new GalleryUploader();
 </script>
@@ -26,7 +37,7 @@
 			type="file"
 			accept="image/jpeg,image/png,image/heic,image/heif,image/webp"
 			multiple
-			onchange={(e) => state.handleChange(treeId, e)}
+			onchange={(e) => state.handleChange(targetType, targetId, e)}
 		/>
 	</label>
 {/if}

@@ -1,7 +1,8 @@
 import { getTreeFiles } from '$lib/api/trees';
+import { getWaterFiles } from '$lib/api/waterFiles';
 import FALLBACK from '$lib/assets/tree.jpg';
 import { uploadBus } from '$lib/buses/upload';
-import { db } from '$lib/db';
+import { db, type UploadTarget } from '$lib/db';
 import { locale } from '$lib/locale';
 import { locale as photosLocale } from './photos.lang';
 import { hasPermission } from '$lib/stores/authStore';
@@ -28,9 +29,20 @@ export class Gallery {
 	currentId = $state<string | null>(null);
 	selected = $state<IGalleryItem | null>(null);
 	dragging = $state<boolean>(false);
+	/** What the gallery's photos belong to. */
+	targetType: UploadTarget = 'tree';
+	/** Explicit upload permission; when unset the `photo:create` permission is used. */
+	canUpload: boolean | undefined = undefined;
 	private species = '';
+	private currentTarget: UploadTarget = 'tree';
 	private dragDepth = 0;
 	private viewerHash = new ViewerHashController();
+
+	/** Configure the gallery target before loading it. */
+	configure = (targetType: UploadTarget, canUpload?: boolean) => {
+		this.targetType = targetType;
+		this.canUpload = canUpload;
+	};
 
 	openViewer = (item: IGalleryItem) => {
 		this.selected = item;
@@ -58,7 +70,7 @@ export class Gallery {
 		if (id) this.applyHashId(id);
 	};
 
-	private canEdit = (): boolean => get(hasPermission)('photo:create');
+	private canEdit = (): boolean => this.canUpload ?? get(hasPermission)('photo:create');
 
 	// Only file drags (from the OS or a file manager) should activate the drop
 	// zone; in-page element drags must keep their default behaviour.
@@ -95,7 +107,7 @@ export class Gallery {
 		if (this.dragDepth === 0) this.dragging = false;
 	};
 
-	handleDrop = async (treeId: string, event: DragEvent) => {
+	handleDrop = async (targetId: string, event: DragEvent, targetType = this.targetType) => {
 		if (!this.canEdit()) return; // Let the browser handle drops for non-editors.
 
 		event.preventDefault();
@@ -107,14 +119,22 @@ export class Gallery {
 		);
 
 		for (const file of files) {
-			await queuePhoto(treeId, file);
+			await queuePhoto(targetType, targetId, file);
 		}
 	};
 
 	reload = async (id: string, species: string) => {
-		if (this.currentId === id && this.species === species) return;
+		if (
+			this.currentId === id &&
+			this.species === species &&
+			this.currentTarget === this.targetType
+		) {
+			return;
+		}
+
 		this.currentId = id;
 		this.species = species;
+		this.currentTarget = this.targetType;
 		await this.fetch(id, false);
 	};
 
@@ -122,7 +142,8 @@ export class Gallery {
 		if (!silent) this.loading = true;
 
 		try {
-			const res = await getTreeFiles(id);
+			const res = this.targetType === 'water' ? await getWaterFiles(id) : await getTreeFiles(id);
+
 			if (res.status === 200 && res.data) {
 				this.slides = this.formatSlides(res.data);
 				this.syncFromHash();
@@ -138,13 +159,13 @@ export class Gallery {
 		}
 	};
 
-	watchUploads = (id: string) => {
+	watchUploads = (id: string, targetType = this.targetType) => {
 		if (!id) return;
 
 		let timer: ReturnType<typeof setTimeout> | undefined;
 
-		const handler = (treeId: string) => {
-			if (treeId !== id) return;
+		const handler = (payload: { targetType: UploadTarget; targetId: string }) => {
+			if (payload.targetType !== targetType || payload.targetId !== id) return;
 
 			if (timer) clearTimeout(timer);
 
@@ -162,10 +183,16 @@ export class Gallery {
 		};
 	};
 
-	watchQueue = (id: string) => {
+	watchQueue = (id: string, targetType = this.targetType) => {
 		if (!id) return;
 
-		const query = liveQuery(() => db.uploads.where('tree_id').equals(id.toString()).toArray());
+		const query = liveQuery(() =>
+			db.uploads
+				.where('target_id')
+				.equals(id.toString())
+				.filter((upload) => upload.target_type === targetType)
+				.toArray()
+		);
 
 		const subscription = query.subscribe({
 			next: (data) => {

@@ -165,7 +165,7 @@ Table mcp_tokens {
   }
 }
 
-// Polymorphic comment thread; entity_type is open text, but the backend accepts only 'tree' and 'panorama' today.
+// Polymorphic comment thread; entity_type is open text, but the backend accepts only 'tree', 'water', and 'panorama' today.
 // A null added_by marks a system comment.
 Table comments {
   id int [pk]

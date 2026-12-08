@@ -14,9 +14,18 @@ Water availability is a first-order constraint on tree survival. The water sourc
 
 Water sources are shown on the map as a translucent blue disc showing the 50 meter coverage area of each operational source, with a clickable dot that opens the source details page. The layer can be toggled from the layers panel.
 
-Users with the `water:manage` permission can add a new water source from the map control and move existing sources by re-centering the map. The Move button on the details page is disabled without this permission.
+Users with the `water:manage` permission can add a new water source from the map control, move existing sources by re-centering the map, and change a source's status. The Edit and Move actions on the details page are disabled without this permission.
 
 Each source tracks a lifecycle status (`operational`, `dead`, or `gone`); retired sources disappear from the map while dead sources remain visible for maintenance planning.
+
+### Details sidebar
+
+The details page uses a sidebar shared by every water tab, so the title and tabs stay visible while you browse.
+
+- Info: like and share the source, review its status, coordinates, object ID, and author, and open the Edit or Move form.
+- Photos: browse photos attached to the source and add new ones. Viewing requires `photo:read`; adding requires `water:manage`.
+- Issues: report and discuss problems with the source. Posting requires `comment:create`.
+- Log: review the change history, including new coordinates and status changes. Existing sources start with an empty log.
 
 ## Operational Notes
 

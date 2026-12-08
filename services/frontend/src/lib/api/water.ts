@@ -1,4 +1,4 @@
-import type { IResponse, IWaterSource } from '$lib/types';
+import type { IResponse, IWaterHistoryList, IWaterSource, IWaterUpdatePayload } from '$lib/types';
 import { getAuthHeaders, request } from './client';
 
 export type IWaterFeature = {
@@ -66,4 +66,28 @@ export async function updateWaterLocation(
 			...getAuthHeaders()
 		}
 	});
+}
+
+// Update any editable fields of a water source.
+export async function updateWater(
+	id: string,
+	payload: IWaterUpdatePayload
+): Promise<IResponse<IWaterSource>> {
+	return await request('PATCH', `api/water/${id}`, {
+		body: JSON.stringify(payload),
+		headers: {
+			'Content-Type': 'application/json',
+			...getAuthHeaders()
+		}
+	});
+}
+
+// Return the change history of a water source.
+export async function getWaterHistory(
+	id: string,
+	limit?: number
+): Promise<IResponse<IWaterHistoryList>> {
+	const query = limit !== undefined ? `?${new URLSearchParams({ limit: limit.toString() })}` : '';
+
+	return await request('GET', `api/water/${id}/history${query}`);
 }

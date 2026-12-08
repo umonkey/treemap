@@ -25,10 +25,17 @@
 	const formatSize = (bytes: number) => {
 		return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
 	};
+
+	// Wave three adds `routes.waterPhotos`; use the literal path until then.
+	const targetHref = $derived(
+		upload.target_type === 'water'
+			? `/water/${upload.target_id}/photos`
+			: routes.treePhotos(upload.target_id)
+	);
 </script>
 
 <div class="upload-item">
-	<a href={routes.treePhotos(upload.tree_id)} class="link">
+	<a href={targetHref} class="link">
 		{#if objectUrl}
 			<img src={objectUrl} alt="Thumbnail" class="thumbnail" />
 		{/if}

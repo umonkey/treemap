@@ -4,13 +4,19 @@
  * The goal is to unblock the UI asap so that the user doesn't have to wait
  * for the files to finish uploading to continue operating.
  *
- * To start an upload, just call addPhotoToUploadQueue() with the tree and file info.
+ * To start an upload, just call addPhotoToUploadQueue() with the target and file info.
  *
  * Additionally, when the app starts, call processUploadQueue() to restart any
  * previously failed attempts.
  */
 
-import { addPhotos, createUploadTicket, finishUpload, putFileToStorage } from '$lib/api/uploads';
+import {
+	addPhotos,
+	addWaterPhotos,
+	createUploadTicket,
+	finishUpload,
+	putFileToStorage
+} from '$lib/api/uploads';
 import { uploadBus } from '$lib/buses/upload';
 import { showError } from '$lib/errors';
 import { uploadStore } from '$lib/stores/upload';
@@ -18,7 +24,7 @@ import { setUploading } from '$lib/stores/upload';
 import { isDataSaving, isLowPower } from '$lib/utils/device';
 import { createThumbnail } from '$lib/utils/images';
 import { get } from 'svelte/store';
-import { db, type IUpload, type UploadStage } from './db';
+import { db, type IUpload, type UploadStage, type UploadTarget } from './db';
 
 // Maximum number of attempts per queue run.
 const MAX_RETRY_ATTEMPTS = 5;
@@ -102,15 +108,20 @@ let isProcessing = false;
 /**
  * Add a photo to the upload queue.
  */
-export async function addPhotoToUploadQueue(tree_id: string, file: File) {
-	if (!tree_id) {
+export async function addPhotoToUploadQueue(
+	targetType: UploadTarget,
+	targetId: string,
+	file: File
+) {
+	if (!targetId) {
 		showError('Could not add the photo, please try again.');
 		return;
 	}
 
 	// 1. Save the original image as soon as possible to avoid InvalidBlob errors.
 	const id = await db.uploads.add({
-		tree_id: tree_id.toString(),
+		target_type: targetType,
+		target_id: targetId.toString(),
 		status: 'pending',
 		image: file,
 		thumbnail: undefined,
@@ -141,9 +152,14 @@ export async function solidifyFile(file: File, name = file.name): Promise<File> 
 }
 
 /** Solidify a photo and add it to the upload queue, reporting failures to the user. */
-export async function queuePhoto(treeId: string, file: File, name = file.name): Promise<void> {
+export async function queuePhoto(
+	targetType: UploadTarget,
+	targetId: string,
+	file: File,
+	name = file.name
+): Promise<void> {
 	try {
-		await addPhotoToUploadQueue(treeId, await solidifyFile(file, name));
+		await addPhotoToUploadQueue(targetType, targetId, await solidifyFile(file, name));
 	} catch (e) {
 		console.error('Failed to append file:', e);
 		showError(
@@ -157,7 +173,7 @@ export const autoStartUpload = async () => {
 	await db.uploads.where('status').equals('completed').delete();
 
 	// Remove invalid entries.
-	await db.uploads.filter((u) => !u.tree_id).delete();
+	await db.uploads.filter((u) => !u.target_id).delete();
 
 	if (get(uploadStore).autoupload) {
 		if (isDataSaving()) {
@@ -257,7 +273,10 @@ export async function processUploadQueue() {
 
 				await db.uploads.delete(uploadId);
 
-				uploadBus.emit('success', pending.tree_id);
+				uploadBus.emit('success', {
+					targetType: pending.target_type,
+					targetId: pending.target_id
+				});
 
 				// Let slow networks cool down.
 				const delay = getSuccessDelay();
@@ -307,7 +326,7 @@ export async function processUploadQueue() {
 }
 
 /**
- * Upload a single queue item and attach it to a tree.
+ * Upload a single queue item and attach it to its target.
  *
  * Resumes at the last persisted stage: the bytes are never transferred again
  * once the file id is stored, and a finished file is only attached again.
@@ -419,11 +438,14 @@ export async function processUpload(
 
 		// Attachment is idempotent server-side (INSERT OR IGNORE plus a UNIQUE
 		// constraint), so retrying after a successful attach is harmless.
-		const attachRes = await addPhotos(item.tree_id, [file_id]);
+		const attachRes =
+			item.target_type === 'water'
+				? await addWaterPhotos(item.target_id, [file_id])
+				: await addPhotos(item.target_id, [file_id]);
 
 		if (attachRes.status >= 400) {
 			throw new UploadError(
-				attachRes.error?.description || 'Failed to attach the photo to the tree',
+				attachRes.error?.description || 'Failed to attach the photo',
 				attachRes.status,
 				'finished',
 				attachRes.error?.code

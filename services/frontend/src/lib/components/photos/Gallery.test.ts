@@ -1,5 +1,6 @@
 import { pushState, replaceState } from '$app/navigation';
 import { getTreeFiles } from '$lib/api/trees';
+import { getWaterFiles } from '$lib/api/waterFiles';
 import type { IGalleryItem, ITreeFile } from '$lib/types';
 import { queuePhoto } from '$lib/upload';
 import { formatDateShort } from '$lib/utils/strings';
@@ -16,6 +17,10 @@ vi.mock('$app/navigation', () => ({
 
 vi.mock('$lib/api/trees', () => ({
 	getTreeFiles: vi.fn()
+}));
+
+vi.mock('$lib/api/waterFiles', () => ({
+	getWaterFiles: vi.fn()
 }));
 
 vi.mock('$lib/upload', () => ({
@@ -37,6 +42,7 @@ vi.mock('$lib/stores/userStore', async () => {
 });
 
 const mockedGetTreeFiles = vi.mocked(getTreeFiles);
+const mockedGetWaterFiles = vi.mocked(getWaterFiles);
 const mockedQueuePhoto = vi.mocked(queuePhoto);
 const mockedPushState = vi.mocked(pushState);
 const mockedReplaceState = vi.mocked(replaceState);
@@ -68,6 +74,7 @@ describe('Gallery', () => {
 		auth.allowed = true;
 		users.byId.clear();
 		mockedGetTreeFiles.mockReset();
+		mockedGetWaterFiles.mockReset();
 		mockedQueuePhoto.mockReset();
 		mockedPushState.mockReset();
 		mockedReplaceState.mockReset();
@@ -82,7 +89,7 @@ describe('Gallery', () => {
 		await gallery.handleDrop('123', event);
 
 		expect(mockedQueuePhoto).toHaveBeenCalledTimes(1);
-		expect(mockedQueuePhoto).toHaveBeenCalledWith('123', file);
+		expect(mockedQueuePhoto).toHaveBeenCalledWith('tree', '123', file);
 		expect(preventDefault).toHaveBeenCalledTimes(1);
 	});
 
@@ -95,8 +102,8 @@ describe('Gallery', () => {
 		await gallery.handleDrop('123', event);
 
 		expect(mockedQueuePhoto).toHaveBeenCalledTimes(2);
-		expect(mockedQueuePhoto).toHaveBeenNthCalledWith(1, '123', first);
-		expect(mockedQueuePhoto).toHaveBeenNthCalledWith(2, '123', second);
+		expect(mockedQueuePhoto).toHaveBeenNthCalledWith(1, 'tree', '123', first);
+		expect(mockedQueuePhoto).toHaveBeenNthCalledWith(2, 'tree', '123', second);
 		expect(preventDefault).toHaveBeenCalledTimes(1);
 	});
 
@@ -288,5 +295,51 @@ describe('Gallery', () => {
 
 		expect(gallery.slides[2].label).toBe('custom_tag');
 		expect(gallery.slides[2].description).toBe(expectedDate);
+	});
+
+	test('loads water files when configured for a water source', async () => {
+		const files: ITreeFile[] = [
+			{
+				id: 'f1',
+				added_at: 1700000000,
+				added_by: 'u1',
+				urls: { small: '/s1.jpg', large: '/l1.jpg' }
+			}
+		];
+
+		users.byId.set('u1', { id: 'u1', name: 'Alice' });
+		mockedGetWaterFiles.mockResolvedValue({ status: 200, data: files });
+
+		const gallery = new Gallery();
+		gallery.configure('water');
+		await gallery.reload('water-1', '');
+
+		expect(mockedGetWaterFiles).toHaveBeenCalledWith('water-1');
+		expect(mockedGetTreeFiles).not.toHaveBeenCalled();
+		expect(gallery.slides).toHaveLength(1);
+		expect(gallery.slides[0].authorName).toBe('Alice');
+	});
+
+	test('queues water uploads with the water target', async () => {
+		const file = photo();
+		const { event } = dragEvent([file]);
+		const gallery = new Gallery();
+		gallery.configure('water');
+
+		await gallery.handleDrop('water-1', event);
+
+		expect(mockedQueuePhoto).toHaveBeenCalledWith('water', 'water-1', file);
+	});
+
+	test('honours an explicit canUpload override over the permission', async () => {
+		auth.allowed = true;
+		const { event, preventDefault } = dragEvent([photo()]);
+		const gallery = new Gallery();
+		gallery.configure('water', false);
+
+		await gallery.handleDrop('water-1', event);
+
+		expect(mockedQueuePhoto).not.toHaveBeenCalled();
+		expect(preventDefault).not.toHaveBeenCalled();
 	});
 });

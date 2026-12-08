@@ -4,13 +4,14 @@ use serde::Serialize;
 
 /// The entity a comment can be attached to.
 ///
-/// Trees and panoramas can be commented on today. A future surface adds a
-/// variant here and support in the comment loader; the database column stays
-/// open text.
+/// Trees, water sources, and panoramas can be commented on. A future surface
+/// adds a variant here and support in the comment loader; the database column
+/// stays open text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum CommentEntity {
     Tree,
+    Water,
     Panorama,
 }
 
@@ -18,6 +19,7 @@ impl CommentEntity {
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Tree => "tree",
+            Self::Water => "water",
             Self::Panorama => "panorama",
         }
     }
@@ -29,6 +31,7 @@ impl CommentEntity {
     pub fn parse(value: &str) -> Option<Self> {
         match value.to_lowercase().as_str() {
             "tree" => Some(Self::Tree),
+            "water" => Some(Self::Water),
             "panorama" => Some(Self::Panorama),
             _ => None,
         }
@@ -86,6 +89,8 @@ mod tests {
     fn test_parse_known_entity_type() {
         assert_eq!(Some(CommentEntity::Tree), CommentEntity::parse("tree"));
         assert_eq!(Some(CommentEntity::Tree), CommentEntity::parse("TREE"));
+        assert_eq!(Some(CommentEntity::Water), CommentEntity::parse("water"));
+        assert_eq!(Some(CommentEntity::Water), CommentEntity::parse("WATER"));
         assert_eq!(
             Some(CommentEntity::Panorama),
             CommentEntity::parse("panorama")
@@ -98,12 +103,13 @@ mod tests {
 
     #[test]
     fn test_parse_unknown_entity_type() {
-        assert_eq!(None, CommentEntity::parse("water"));
+        assert_eq!(None, CommentEntity::parse("vehicle"));
     }
 
     #[test]
     fn test_as_str() {
         assert_eq!("tree", CommentEntity::Tree.as_str());
+        assert_eq!("water", CommentEntity::Water.as_str());
         assert_eq!("panorama", CommentEntity::Panorama.as_str());
     }
 
@@ -111,7 +117,7 @@ mod tests {
     fn test_from_attributes_rejects_unknown_entity_type() {
         let attributes = Attributes::from(&[
             ("id".to_string(), Value::from(1)),
-            ("entity_type".to_string(), Value::from("water")),
+            ("entity_type".to_string(), Value::from("vehicle")),
             ("entity_id".to_string(), Value::from(10)),
             ("added_at".to_string(), Value::from(0)),
             ("added_by".to_string(), Value::from(Some(1u64))),

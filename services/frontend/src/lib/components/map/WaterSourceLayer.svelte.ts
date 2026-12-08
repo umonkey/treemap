@@ -89,7 +89,7 @@ export class WaterSourceLayerLogic {
 
 		console.debug(`[WaterSourceLayer] Water source ${id} clicked.`);
 
-		await goto(routes.waterDetails(id));
+		await goto(routes.waterDetails(id) + mapPoiStore.waterTab);
 
 		if (navigator.vibrate) {
 			navigator.vibrate(50);

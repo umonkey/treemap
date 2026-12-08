@@ -11,10 +11,21 @@ pub struct AddWaterPayload {
 
 #[derive(Debug, Deserialize)]
 pub struct UpdateWaterPayload {
-    pub lat: f64,
-    pub lon: f64,
+    pub lat: Option<f64>,
+    pub lon: Option<f64>,
+    pub status: Option<String>,
     #[serde(default)]
     pub files: Vec<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateWaterPhotosPayload {
+    pub files: Vec<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct WaterHistoryQuery {
+    pub limit: Option<u64>,
 }
 
 #[derive(Debug, Deserialize)]

@@ -120,6 +120,30 @@ export interface IWaterSource {
 	created_at: number;
 	created_by: string;
 	updated_at: number;
+	files?: ITreeFile[];
+	users?: IUser[];
+	comment_count?: number;
+}
+
+export interface IWaterUpdatePayload {
+	lat?: number | null;
+	lon?: number | null;
+	status?: string | null;
+	files?: string[];
+}
+
+export interface IWaterHistoryChange {
+	id: string;
+	added_at: number;
+	added_by: string;
+	name: string;
+	value: string;
+}
+
+export interface IWaterHistoryList {
+	props: IWaterHistoryChange[];
+	users: IUser[];
+	next_cursor?: string | null;
 }
 
 export interface IStats {

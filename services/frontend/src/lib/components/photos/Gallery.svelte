@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SpinnerIcon from '$lib/icons/SpinnerIcon.svelte';
 	import UploadIcon from '$lib/icons/UploadIcon.svelte';
+	import type { UploadTarget } from '$lib/db';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
 	import { hasPermission } from '$lib/stores/authStore';
@@ -13,8 +14,16 @@
 	const {
 		id,
 		count,
-		species
-	}: { id: string; count?: number | undefined; species?: string | undefined } = $props();
+		species,
+		targetType = 'tree',
+		canUpload
+	}: {
+		id: string;
+		count?: number | undefined;
+		species?: string | undefined;
+		targetType?: UploadTarget;
+		canUpload?: boolean | undefined;
+	} = $props();
 
 	const gallery = new Gallery();
 
@@ -29,15 +38,16 @@
 	);
 
 	$effect(() => {
+		gallery.configure(targetType, canUpload);
 		gallery.reload(id, species ?? '');
 	});
 
 	$effect(() => {
-		return gallery.watchQueue(id);
+		return gallery.watchQueue(id, targetType);
 	});
 
 	$effect(() => {
-		return gallery.watchUploads(id);
+		return gallery.watchUploads(id, targetType);
 	});
 
 	$effect(() => gallery.watchHash());
@@ -54,17 +64,17 @@
 	ondragover={gallery.handleDragOver}
 	ondragenter={gallery.handleDragEnter}
 	ondragleave={gallery.handleDragLeave}
-	ondrop={(event) => gallery.handleDrop(id, event)}
+	ondrop={(event) => gallery.handleDrop(id, event, targetType)}
 >
 	{#if gallery.error}
 		<p>{gallery.error}</p>
 	{/if}
 
-	{#if $hasPermission('photo:create')}
+	{#if canUpload ?? $hasPermission('photo:create')}
 		<div class="uploaders">
 			<Buttons>
-				<CameraUploader treeId={id} inline />
-				<GalleryUploader treeId={id} inline />
+				<CameraUploader treeId={id} {targetType} targetId={id} inline />
+				<GalleryUploader treeId={id} {targetType} targetId={id} inline />
 			</Buttons>
 		</div>
 	{/if}

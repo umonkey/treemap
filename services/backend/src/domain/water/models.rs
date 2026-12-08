@@ -22,6 +22,19 @@ impl WaterStatus {
             Self::Gone => "gone",
         }
     }
+
+    /// Parse a requested status.
+    ///
+    /// Unlike `From<&str>`, an unknown value is not mapped to a default: the
+    /// request must reject it instead of silently storing `operational`.
+    pub fn parse(value: &str) -> Option<Self> {
+        match value.to_lowercase().as_str() {
+            "operational" => Some(Self::Operational),
+            "dead" => Some(Self::Dead),
+            "gone" => Some(Self::Gone),
+            _ => None,
+        }
+    }
 }
 
 impl fmt::Display for WaterStatus {
@@ -32,12 +45,7 @@ impl fmt::Display for WaterStatus {
 
 impl From<&str> for WaterStatus {
     fn from(s: &str) -> Self {
-        match s.to_lowercase().as_str() {
-            "operational" => Self::Operational,
-            "dead" => Self::Dead,
-            "gone" => Self::Gone,
-            _ => Self::Operational,
-        }
+        Self::parse(s).unwrap_or_default()
     }
 }
 
@@ -123,5 +131,30 @@ impl WaterSource {
             ("lon".to_string(), Value::from(self.lon)),
             ("status".to_string(), Value::from(self.status.as_str())),
         ])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_status() {
+        assert_eq!(
+            Some(WaterStatus::Operational),
+            WaterStatus::parse("operational")
+        );
+        assert_eq!(Some(WaterStatus::Dead), WaterStatus::parse("DEAD"));
+        assert_eq!(Some(WaterStatus::Gone), WaterStatus::parse("Gone"));
+    }
+
+    #[test]
+    fn test_parse_rejects_unknown_status() {
+        assert_eq!(None, WaterStatus::parse("broken"));
+    }
+
+    #[test]
+    fn test_from_still_defaults_unknown_status_for_database_reads() {
+        assert_eq!(WaterStatus::Operational, WaterStatus::from("broken"));
     }
 }

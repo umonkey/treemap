@@ -1,10 +1,21 @@
 <script lang="ts">
 	import CameraIcon from '$lib/icons/CameraIcon.svelte';
+	import type { UploadTarget } from '$lib/db';
 	import { hasPermission } from '$lib/stores/authStore';
 	import { CameraUploader } from './CameraUploader.svelte.ts';
 	import { locale } from './photos.lang';
 
-	const { treeId, inline = false }: { treeId: string; inline?: boolean } = $props();
+	const {
+		treeId,
+		targetType = 'tree',
+		targetId = treeId ?? '',
+		inline = false
+	}: {
+		treeId?: string;
+		targetType?: UploadTarget;
+		targetId?: string;
+		inline?: boolean;
+	} = $props();
 
 	const state = new CameraUploader();
 </script>
@@ -25,7 +36,7 @@
 			type="file"
 			accept="image/jpeg,image/png,image/heic,image/heif,image/webp"
 			capture="environment"
-			onchange={(e) => state.handleChange(treeId, e)}
+			onchange={(e) => state.handleChange(targetType, targetId, e)}
 		/>
 	</label>
 {/if}
