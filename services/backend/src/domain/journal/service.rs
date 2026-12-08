@@ -112,17 +112,21 @@ impl JournalService {
             .await
     }
 
-    pub async fn tree_history(
+    pub async fn entity_history(
         &self,
-        tree_id: u64,
+        instance_id: u64,
+        kind: EntityKind,
+        entity_id: u64,
+        field: Option<&str>,
         limit: Option<u64>,
         offset: Option<u64>,
     ) -> Result<Vec<JournalChange>> {
         self.entries
-            .find_changes(EntityKind::Tree, tree_id, limit, offset)
+            .find_entity_changes(instance_id, kind, entity_id, field, limit, offset)
             .await
     }
 
+    #[cfg(test)]
     pub async fn water_history(
         &self,
         water_id: u64,

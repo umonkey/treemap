@@ -1,10 +1,7 @@
 use super::schemas::AddTreePayload;
 use super::schemas::*;
-use crate::actions::pagination::{
-    parse_pair_cursor, parse_u64_cursor, take_page_with_has_more, PaginationQuery,
-};
+use crate::actions::pagination::{parse_pair_cursor, take_page_with_has_more, PaginationQuery};
 use crate::actions::tree::schemas::ObservationRead;
-use crate::domain::journal::JournalService;
 use crate::domain::observation::ObservationService;
 use crate::domain::panorama::PanoramaService;
 use crate::domain::tree::NewTreeDefaultsResponse;
@@ -15,7 +12,6 @@ use crate::domain::tree::{
 use crate::services::app::{
     CurrentInstance, OptionalUserId, RequireAccess, RequirePermission, TreeCreate, TreeRead, UserId,
 };
-use crate::services::history_loader::{HistoryList, HistoryLoader};
 use crate::services::tree_loader::SingleTreeResponse;
 use crate::services::tree_loader::{TreeList, TreeLoader};
 use crate::services::Injected;
@@ -166,39 +162,6 @@ pub async fn get_tree_defaults_action(
 ) -> Result<Json<NewTreeDefaultsResponse>> {
     let response = service.get_defaults(instance.id, *user_id).await?;
     Ok(Json(response))
-}
-
-#[get("/{id:\\d+}/history")]
-pub async fn get_tree_history_action(
-    _access: RequireAccess<TreeRead>,
-    instance: CurrentInstance,
-    path: Path<PathInfo>,
-    query: Query<PaginationQuery>,
-    tree_service: Injected<TreeService>,
-    service: Injected<JournalService>,
-    loader: Injected<HistoryLoader>,
-) -> Result<Json<HistoryList>> {
-    tree_service
-        .get_tree_for_instance(path.id, instance.id)
-        .await?;
-
-    let offset = parse_u64_cursor(query.cursor.as_deref())?.unwrap_or(0);
-    let limit = query.limit.map(|l| l.max(1));
-    let mut changes = service
-        .tree_history(path.id, limit.map(|l| l + 1), Some(offset))
-        .await?;
-
-    let next_cursor = match limit {
-        Some(l) if take_page_with_has_more(&mut changes, l) => Some((offset + l).to_string()),
-        _ => None,
-    };
-
-    let res = loader
-        .load_list(&changes)
-        .await?
-        .with_next_cursor(next_cursor);
-
-    Ok(Json(res))
 }
 
 #[get("/{id:\\d+}/observations")]

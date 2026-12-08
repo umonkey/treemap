@@ -1,7 +1,7 @@
 import { locale as appLocale } from '$lib/locale';
 import { routes } from '$lib/routes';
 import { getUser } from '$lib/stores/userStore';
-import type { IChange } from '$lib/types';
+import type { IHistoryChange } from '$lib/types';
 import { get } from 'svelte/store';
 import { locale } from './lang';
 
@@ -41,7 +41,7 @@ const formatGirth = (value: string): string => {
 	return appLocale.centimeters(Math.round(meters * 100).toString());
 };
 
-const formatChangeLine = (change: IChange): HistoryLine => {
+const formatChangeLine = (change: IHistoryChange): HistoryLine => {
 	if (change.name === 'lat') {
 		return { text: locale.setNewCoordinates() };
 	}
@@ -108,10 +108,14 @@ const formatChangeLine = (change: IChange): HistoryLine => {
 		return { text: locale.plantingDateSetTo(change.value) };
 	}
 
+	if (change.name === 'status') {
+		return { text: locale.statusSetTo(appLocale.waterStatus(change.value)) };
+	}
+
 	return { text: locale.setField(change.name, change.value) };
 };
 
-export const format = (changes: IChange[]): HistoryGroup[] => {
+export const format = (changes: IHistoryChange[]): HistoryGroup[] => {
 	const groups = new Map<string, MutableGroup>();
 	const resolveUser = get(getUser);
 

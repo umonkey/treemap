@@ -1,8 +1,9 @@
 import { goto } from '$app/navigation';
-import { getTree, getTreeHistory, updateTreeState } from '$lib/api/trees';
+import { getFieldJournal } from '$lib/api/journal';
+import { getTree, updateTreeState } from '$lib/api/trees';
 import { DEFAULT_TREE } from '$lib/constants';
 import { authStore } from '$lib/stores/authStore';
-import type { IChangeList, IResponse, ISingleTree, ITree } from '$lib/types';
+import type { IHistoryList, IResponse, ISingleTree, ITree } from '$lib/types';
 import { cleanup, render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, test, vi } from 'vitest';
@@ -14,10 +15,13 @@ vi.mock('$app/navigation', async () => {
 	};
 });
 
+vi.mock('$lib/api/journal', () => ({
+	getFieldJournal: vi.fn()
+}));
+
 vi.mock('$lib/api/trees', () => ({
 	getTree: vi.fn(),
-	updateTreeState: vi.fn(),
-	getTreeHistory: vi.fn()
+	updateTreeState: vi.fn()
 }));
 
 const mockedGoto = vi.mocked(goto);
@@ -72,7 +76,7 @@ describe('TreeDeadForm', async () => {
 			permissions: []
 		});
 
-		vi.mocked(getTreeHistory).mockImplementation(async (): Promise<IResponse<IChangeList>> => {
+		vi.mocked(getFieldJournal).mockImplementation(async (): Promise<IResponse<IHistoryList>> => {
 			return {
 				status: 200,
 				data: {

@@ -132,7 +132,7 @@ export interface IWaterUpdatePayload {
 	files?: string[];
 }
 
-export interface IWaterHistoryChange {
+export interface IHistoryChange {
 	id: string;
 	added_at: number;
 	added_by: string;
@@ -140,8 +140,8 @@ export interface IWaterHistoryChange {
 	value: string;
 }
 
-export interface IWaterHistoryList {
-	props: IWaterHistoryChange[];
+export interface IHistoryList {
+	props: IHistoryChange[];
 	users: IUser[];
 	next_cursor?: string | null;
 }
@@ -228,20 +228,7 @@ export interface IUserFileList {
 	next_cursor?: string | null;
 }
 
-export interface IChange {
-	id: string;
-	tree_id: string;
-	name: string;
-	value: string;
-	added_at: number;
-	added_by: string;
-}
-
-export interface IChangeList {
-	props: IChange[];
-	users: IUser[];
-	next_cursor?: string | null;
-}
+export type JournalEntityType = 'tree' | 'water_source' | 'panorama' | 'user';
 
 export interface IUserHistoryChange {
 	id: string;

@@ -16,7 +16,6 @@ pub fn tree_router(cfg: &mut ServiceConfig) {
         .service(get_tag_values_action)
         .service(get_tree_action)
         .service(get_tree_defaults_action)
-        .service(get_tree_history_action)
         .service(get_tree_observations_action)
         .service(add_tree_observation_action)
         .service(get_tree_stats_action)

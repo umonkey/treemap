@@ -13,8 +13,11 @@ interface StringList {
 	crownSpreadSetTo: (value: string) => string;
 	addressSetTo: (value: string) => string;
 	plantingDateSetTo: (value: string) => string;
+	statusSetTo: (value: string) => string;
 	anotherTree: () => string;
 	unknownUser: () => string;
+	noChangeHistory: () => string;
+	errorLoading: (description: string) => string;
 }
 
 class English implements StringList {
@@ -30,8 +33,11 @@ class English implements StringList {
 	crownSpreadSetTo = (value: string) => `Crown spread set to ${value}`;
 	addressSetTo = (value: string) => `Address set to ${value}`;
 	plantingDateSetTo = (value: string) => `Planting date set to ${value}`;
+	statusSetTo = (value: string) => `Status set to ${value}`;
 	anotherTree = () => 'another tree';
 	unknownUser = () => '(unknown user)';
+	noChangeHistory = () => 'No change history yet.';
+	errorLoading = (description: string) => `Error loading the change history: ${description}`;
 }
 
 class Russian extends English {
@@ -47,8 +53,11 @@ class Russian extends English {
 	crownSpreadSetTo = (value: string) => `Диаметр кроны установлен в ${value}`;
 	addressSetTo = (value: string) => `Адрес установлен: ${value}`;
 	plantingDateSetTo = (value: string) => `Год посадки установлен в ${value}`;
+	statusSetTo = (value: string) => `Статус установлен: ${value}`;
 	anotherTree = () => 'другое дерево';
 	unknownUser = () => '(неизвестный пользователь)';
+	noChangeHistory = () => 'История изменений пока пуста.';
+	errorLoading = (description: string) => `Не удалось загрузить историю изменений: ${description}`;
 }
 
 class Armenian extends English {
@@ -64,8 +73,12 @@ class Armenian extends English {
 	crownSpreadSetTo = (value: string) => `Պսակի տրամագիծը սահմանվել է ${value}`;
 	addressSetTo = (value: string) => `Հասցեն սահմանվել է ${value}`;
 	plantingDateSetTo = (value: string) => `Տնկման տարին սահմանվել է ${value}`;
+	statusSetTo = (value: string) => `Կարգավիճակը սահմանվել է ${value}`;
 	anotherTree = () => 'մեկ այլ ծառով';
 	unknownUser = () => '(անհայտ օգտատեր)';
+	noChangeHistory = () => 'Փոփոխությունների պատմությունը դեռ դատարկ է։';
+	errorLoading = (description: string) =>
+		`Չհաջողվեց բեռնել փոփոխությունների պատմությունը: ${description}`;
 }
 
 const getLocale = (): StringList => {

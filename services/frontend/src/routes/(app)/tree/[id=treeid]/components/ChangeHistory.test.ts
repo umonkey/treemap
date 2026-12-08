@@ -1,35 +1,10 @@
 import PLACEHOLDER from '$lib/assets/cat.jpeg';
 import { addUsers } from '$lib/stores/userStore';
-import type { IChange } from '$lib/types';
+import type { IHistoryChange } from '$lib/types';
 import { describe, expect, it } from 'vitest';
-import { filter, format } from './ChangeHistory';
+import { format } from './ChangeHistory';
 
 describe('ChangeHistory hooks', () => {
-	it('should filter correctly', () => {
-		const input = [
-			{
-				id: 'change1',
-				tree_id: 'tree1',
-				name: 'height',
-				value: '1',
-				added_at: 0,
-				added_by: 'user1'
-			},
-			{
-				id: 'change2',
-				tree_id: 'tree1',
-				name: 'diameter',
-				value: '1',
-				added_at: 0,
-				added_by: 'user1'
-			}
-		] as IChange[];
-
-		const filtered = filter(input, 'height');
-		expect(filtered).toHaveLength(1);
-		expect(filtered[0].name).toBe('height');
-	});
-
 	it('should format correctly', () => {
 		addUsers([
 			{
@@ -47,13 +22,12 @@ describe('ChangeHistory hooks', () => {
 		const input = [
 			{
 				id: 'change1',
-				tree_id: 'tree1',
 				name: 'height',
 				value: '1',
 				added_at: 1745570403,
 				added_by: 'user1'
 			}
-		] as IChange[];
+		] as IHistoryChange[];
 
 		const res = format(input);
 
@@ -72,13 +46,12 @@ describe('ChangeHistory hooks', () => {
 		const input = [
 			{
 				id: 'change2',
-				tree_id: 'tree1',
 				name: 'height',
 				value: '2',
 				added_at: 1745570403,
 				added_by: 'missing-user'
 			}
-		] as IChange[];
+		] as IHistoryChange[];
 
 		const res = format(input);
 
@@ -97,7 +70,6 @@ describe('ChangeHistory hooks', () => {
 		const input = [
 			{
 				id: 'change3',
-				tree_id: 'tree1',
 				name: 'circumference',
 				value: '1.44',
 				added_at: 1745570403,
@@ -105,7 +77,6 @@ describe('ChangeHistory hooks', () => {
 			},
 			{
 				id: 'change4',
-				tree_id: 'tree1',
 				name: 'circumference',
 				value: '0.89',
 				added_at: 1745570403,
@@ -113,7 +84,6 @@ describe('ChangeHistory hooks', () => {
 			},
 			{
 				id: 'change5',
-				tree_id: 'tree1',
 				name: 'circumference',
 				value: '1.236',
 				added_at: 1745570403,
@@ -121,13 +91,12 @@ describe('ChangeHistory hooks', () => {
 			},
 			{
 				id: 'change6',
-				tree_id: 'tree1',
 				name: 'circumference',
 				value: '0',
 				added_at: 1745570403,
 				added_by: 'missing-user'
 			}
-		] as IChange[];
+		] as IHistoryChange[];
 
 		const res = format(input);
 
@@ -138,7 +107,6 @@ describe('ChangeHistory hooks', () => {
 		const input = [
 			{
 				id: 'change7',
-				tree_id: 'tree1',
 				name: 'circumference',
 				value: '',
 				added_at: 1745570403,
@@ -146,7 +114,6 @@ describe('ChangeHistory hooks', () => {
 			},
 			{
 				id: 'change8',
-				tree_id: 'tree1',
 				name: 'circumference',
 				value: '   ',
 				added_at: 1745570403,
@@ -154,13 +121,12 @@ describe('ChangeHistory hooks', () => {
 			},
 			{
 				id: 'change9',
-				tree_id: 'tree1',
 				name: 'circumference',
 				value: 'invalid',
 				added_at: 1745570403,
 				added_by: 'missing-user'
 			}
-		] as IChange[];
+		] as IHistoryChange[];
 
 		const res = format(input);
 

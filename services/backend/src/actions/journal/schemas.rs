@@ -2,6 +2,19 @@ use crate::domain::journal::{Change, Cursor, JournalEntry};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Deserialize)]
+pub struct EntityHistoryPath {
+    pub entity_type: String,
+    pub entity_id: u64,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct FieldHistoryPath {
+    pub entity_type: String,
+    pub entity_id: u64,
+    pub field_name: String,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct JournalQuery {
     pub cursor: Option<String>,
     pub limit: Option<u64>,
