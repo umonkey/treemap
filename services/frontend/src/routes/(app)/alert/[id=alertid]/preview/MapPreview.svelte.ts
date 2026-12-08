@@ -1,11 +1,10 @@
-import { getAlert, getAlertPhotos, type IAlert } from '$lib/api/alerts';
+import { getAlert, type IAlert } from '$lib/api/alerts';
 import { mapBus } from '$lib/buses/mapBus';
 import { showError } from '$lib/errors';
 import { goto, routes } from '$lib/routes';
 
 export class PreviewState {
 	alert = $state<IAlert>();
-	photos = $state<string[]>([]);
 	expand = $state<boolean>(false);
 	loading = $state<boolean>(false);
 
@@ -20,7 +19,6 @@ export class PreviewState {
 
 	public clear = () => {
 		this.alert = undefined;
-		this.photos = [];
 		this.expand = false;
 
 		mapBus.emit('pin', undefined);
@@ -43,14 +41,6 @@ export class PreviewState {
 				showError(res.error.description);
 			}
 			this.loading = false;
-		});
-
-		getAlertPhotos(id).then((res) => {
-			if (res.status === 200 && res.data) {
-				this.photos = res.data.photos;
-			} else {
-				this.photos = [];
-			}
 		});
 	};
 

@@ -1,15 +1,13 @@
-import { getAlertFull, getAlertPhotos, type IAlertRecord } from '$lib/api/alerts';
+import { getAlertFull, type IAlertRecord } from '$lib/api/alerts';
 import type { IUser } from '$lib/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageState } from './page.svelte';
 
 vi.mock('$lib/api/alerts', () => ({
-	getAlertFull: vi.fn(),
-	getAlertPhotos: vi.fn()
+	getAlertFull: vi.fn()
 }));
 
 const mockedGetAlertFull = vi.mocked(getAlertFull);
-const mockedGetAlertPhotos = vi.mocked(getAlertPhotos);
 
 const user: IUser = {
 	id: '42',
@@ -42,18 +40,12 @@ const alert: IAlertRecord = {
 describe('alert detail PageState', () => {
 	beforeEach(() => {
 		mockedGetAlertFull.mockReset();
-		mockedGetAlertPhotos.mockReset();
-		mockedGetAlertPhotos.mockResolvedValue({ status: 200, data: { photos: [] } });
 	});
 
-	it('loads the alert, users, and photos', async () => {
+	it('loads the alert and users', async () => {
 		mockedGetAlertFull.mockResolvedValueOnce({
 			status: 200,
 			data: { alert, users: [user] }
-		});
-		mockedGetAlertPhotos.mockResolvedValueOnce({
-			status: 200,
-			data: { photos: ['https://example.com/photo.jpg'] }
 		});
 
 		const state = new PageState();
@@ -62,7 +54,6 @@ describe('alert detail PageState', () => {
 
 		expect(state.alert).toEqual(alert);
 		expect(state.users).toEqual([user]);
-		expect(state.photos).toEqual(['https://example.com/photo.jpg']);
 		expect(state.error).toBeUndefined();
 	});
 
@@ -79,25 +70,6 @@ describe('alert detail PageState', () => {
 		expect(state.error).toEqual({ code: 'NotFound', description: 'Alert not found.' });
 		expect(state.alert).toBeUndefined();
 		expect(state.users).toEqual([]);
-	});
-
-	it('keeps the alert visible when photos fail', async () => {
-		mockedGetAlertFull.mockResolvedValueOnce({
-			status: 200,
-			data: { alert, users: [user] }
-		});
-		mockedGetAlertPhotos.mockResolvedValueOnce({
-			status: 500,
-			error: { code: 'ServerError', description: 'Photos failed.' }
-		});
-
-		const state = new PageState();
-
-		await state.reload('7');
-
-		expect(state.alert).toEqual(alert);
-		expect(state.error).toBeUndefined();
-		expect(state.photos).toEqual([]);
 	});
 
 	it('never matches a Telegram id against platform users', () => {

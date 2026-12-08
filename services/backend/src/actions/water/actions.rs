@@ -66,23 +66,6 @@ pub async fn update_water_action(
     Ok(Json(WaterSourceRead::from_source(&source)))
 }
 
-#[post("/{id:\\d+}/photos")]
-pub async fn add_water_photos_action(
-    user_id: RequirePermission<WaterManage>,
-    instance: CurrentInstance,
-    path: Path<PathInfo>,
-    payload: Json<UpdateWaterPhotosPayload>,
-    service: Injected<WaterFileService>,
-) -> Result<HttpResponse> {
-    let file_ids = parse_file_ids(&payload.files)?;
-
-    service
-        .attach(instance.id, path.id, *user_id, file_ids)
-        .await?;
-
-    Ok(HttpResponse::NoContent().finish())
-}
-
 #[get("/{id:\\d+}/history")]
 pub async fn get_water_history_action(
     _access: RequireAccess<TreeRead>,

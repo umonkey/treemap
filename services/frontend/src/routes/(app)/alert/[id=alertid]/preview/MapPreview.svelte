@@ -4,10 +4,10 @@
 	import ChatIcon from '$lib/icons/ChatIcon.svelte';
 	import SpinnerIcon from '$lib/icons/SpinnerIcon.svelte';
 	import { routes } from '$lib/routes';
+	import { hasPermission } from '$lib/stores/authStore';
 	import { PreviewState } from './MapPreview.svelte.ts';
 	import { formatDateTime } from '$lib/utils/strings';
-	import LazyImage from '$lib/ui/lazy-image/LazyImage.svelte';
-	import DefaultImage from '$lib/assets/tree.jpg';
+	import Gallery from '$lib/components/photos/Gallery.svelte';
 	import { locale } from './lang';
 	import '$lib/styles/variables.css';
 
@@ -58,19 +58,7 @@
 			</div>
 		</div>
 
-		{#if previewState.photos.length > 0}
-			<div class="gallery">
-				<div class="images">
-					{#each previewState.photos as photo}
-						<div class="tile">
-							<a href={photo} target="_blank" rel="noopener noreferrer">
-								<LazyImage src={photo} alt={locale.photoAlt()} fallback={DefaultImage} />
-							</a>
-						</div>
-					{/each}
-				</div>
-			</div>
-		{/if}
+		<Gallery id={alert.id} targetType="alert" canUpload={$hasPermission('photo:create')} />
 	{:else if previewState.loading}
 		<div class="loading-state">
 			<SpinnerIcon />
@@ -199,38 +187,6 @@
 
 				.value {
 					word-break: break-word;
-				}
-			}
-		}
-
-		.gallery {
-			height: 75px;
-			line-height: 75px;
-			margin-top: var(--space-xs);
-
-			.images {
-				display: flex;
-				flex-direction: row;
-				gap: var(--space-sm);
-
-				overflow-x: auto;
-				scroll-snap-type: x mandatory;
-				scrollbar-width: none;
-
-				.tile {
-					width: 75px;
-					height: 75px;
-					border-radius: var(--radius-sm);
-					overflow: hidden;
-					flex-shrink: 0;
-					flex-grow: 0;
-					background-color: var(--color-surface-3);
-
-					a {
-						display: block;
-						width: 75px;
-						height: 75px;
-					}
 				}
 			}
 		}

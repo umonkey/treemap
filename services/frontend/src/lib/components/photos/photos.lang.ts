@@ -5,6 +5,7 @@ interface StringList {
 	pickFromGallery: () => string;
 	addPhotos: () => string;
 	addFromGallery: () => string;
+	upload: () => string;
 	categoryLabel: (category: string) => string;
 }
 
@@ -26,6 +27,7 @@ class English implements StringList {
 	pickFromGallery = () => 'Pick from gallery';
 	addPhotos = () => 'Add photos';
 	addFromGallery = () => 'Add from gallery';
+	upload = () => 'Upload';
 	categoryLabel = (category: string) => this.categories[category] ?? category;
 }
 
@@ -47,6 +49,7 @@ class Russian extends English {
 	pickFromGallery = () => 'Выбрать из галереи';
 	addPhotos = () => 'Добавить фото';
 	addFromGallery = () => 'Добавить из галереи';
+	upload = () => 'Загрузить';
 }
 
 class Armenian extends English {
@@ -67,6 +70,7 @@ class Armenian extends English {
 	pickFromGallery = () => 'Ընտրել պատկերասրահից';
 	addPhotos = () => 'Ավելացնել լուսանկարներ';
 	addFromGallery = () => 'Ավելացնել պատկերասրահից';
+	upload = () => 'Վերբեռնել';
 }
 
 const getLocale = (): StringList => {

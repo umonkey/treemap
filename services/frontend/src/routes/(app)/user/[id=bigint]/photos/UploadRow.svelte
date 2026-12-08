@@ -26,12 +26,16 @@
 		return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
 	};
 
-	// Wave three adds `routes.waterPhotos`; use the literal path until then.
-	const targetHref = $derived(
-		upload.target_type === 'water'
-			? `/water/${upload.target_id}/photos`
-			: routes.treePhotos(upload.target_id)
-	);
+	const targetHref = $derived.by(() => {
+		switch (upload.target_type) {
+			case 'water':
+				return routes.waterPhotos(upload.target_id);
+			case 'alert':
+				return routes.alertPreview(upload.target_id);
+			default:
+				return routes.treePhotos(upload.target_id);
+		}
+	});
 </script>
 
 <div class="upload-item">

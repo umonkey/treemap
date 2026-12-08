@@ -1,8 +1,9 @@
+import { menuBus } from '$lib/buses/menuBus';
 import { type IUpload, db } from '$lib/db';
 import { processUploadQueue, restartUploadQueue } from '$lib/upload';
 import { liveQuery } from 'dexie';
 
-export class PageState {
+export class UploadQueueState {
 	uploads = $state<IUpload[]>([]);
 
 	onMount = () => {
@@ -24,5 +25,17 @@ export class PageState {
 
 	restartQueue = () => {
 		restartUploadQueue();
+	};
+
+	openMenu = (upload: IUpload, event: MouseEvent) => {
+		if (upload.id === undefined) {
+			return;
+		}
+
+		menuBus.emit('showUpload', {
+			uploadId: upload.id,
+			x: event.clientX,
+			y: event.clientY
+		});
 	};
 }

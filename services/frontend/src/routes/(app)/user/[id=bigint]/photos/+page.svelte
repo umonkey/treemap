@@ -3,8 +3,9 @@
 	import InfiniteScroll from '$lib/components/layout/InfiniteScroll.svelte';
 	import ImageViewer from '$lib/components/photos/ImageViewer.svelte';
 	import { locale } from '$lib/locale';
-	import { hasPermission } from '$lib/stores/authStore';
+	import { authStore, hasPermission } from '$lib/stores/authStore';
 	import { UserPhotosPageState } from './page.svelte.ts';
+	import UploadQueue from './UploadQueue.svelte';
 
 	const pageState = new UserPhotosPageState();
 	const id = $derived(page.params.id as string);
@@ -24,6 +25,10 @@
 		target.style.opacity = '1';
 	};
 </script>
+
+{#if $authStore?.user.id === id}
+	<UploadQueue />
+{/if}
 
 {#if !$hasPermission('photo:read')}
 	<p>{locale.photoReadDenied()}</p>

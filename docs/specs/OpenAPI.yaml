@@ -35,7 +35,9 @@ tags:
   - name: Water
     description: Water source management and GeoJSON map data
   - name: Alerts
-    description: Field alerts, active alert GeoJSON, and alert photos
+    description: Field alerts and active alert GeoJSON
+  - name: Photos
+    description: Listing and attaching photos for trees, water sources, and alerts
   - name: Comments
     description: Comments on trees, water sources, and panoramas
   - name: Likes
@@ -603,33 +605,6 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /api/trees/{id}/photos:
-    parameters:
-      - $ref: "#/components/parameters/NumericId"
-    post:
-      tags: [Trees]
-      summary: Attach uploaded photos to a tree
-      description: Requires permission `photo:create`.
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdatePhotos"
-      responses:
-        "204":
-          description: Photos attached
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
   /api/trees/{id}/replace:
     parameters:
       - $ref: "#/components/parameters/NumericId"
@@ -1005,33 +980,6 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /api/water/{id}/photos:
-    parameters:
-      - $ref: "#/components/parameters/NumericId"
-    post:
-      tags: [Water]
-      summary: Attach uploaded photos to a water source
-      description: Requires permission `water:manage`.
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdatePhotos"
-      responses:
-        "204":
-          description: Photos attached
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
   /api/water/{id}/history:
     parameters:
       - $ref: "#/components/parameters/NumericId"
@@ -1184,26 +1132,54 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /api/alerts/{id}/photos:
+  # -------------------------------------------------------------------------
+  # Photos
+  # -------------------------------------------------------------------------
+  /api/photos/{entity_type}/{id}:
     parameters:
+      - name: entity_type
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [tree, water, alert]
       - $ref: "#/components/parameters/NumericId"
     get:
-      tags: [Alerts]
-      summary: List alert photo URLs
+      tags: [Photos]
+      summary: List photos for an entity
+      description: Requires permission `photo:read`.
       responses:
         "200":
-          description: Array of photo URLs
+          description: Photos attached to the target entity
           content:
             application/json:
               schema:
-                type: object
-                required: [photos]
-                properties:
-                  photos:
-                    type: array
-                    items:
-                      type: string
-                      format: uri
+                $ref: "#/components/schemas/PhotoListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags: [Photos]
+      summary: Attach uploaded photos to an entity
+      description: Requires permission `photo:create` for `tree` and `alert`, or `water:manage` for `water`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddPhotosPayload"
+      responses:
+        "204":
+          description: Photos attached
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -3157,7 +3133,16 @@ components:
             type: string
           default: []
 
-    UpdatePhotos:
+    PhotoListResponse:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/FileRead"
+
+    AddPhotosPayload:
       type: object
       required: [files]
       properties:

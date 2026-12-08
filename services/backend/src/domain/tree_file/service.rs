@@ -2,6 +2,7 @@
 
 use super::models::TreeFile;
 use super::repository::TreeFileRepository;
+use crate::actions::file::FileRead;
 use crate::domain::file::{File, FileKind, FileRepository};
 use crate::domain::tree::TreeRepository;
 use crate::domain::user::UserRepository;
@@ -13,6 +14,7 @@ use crate::types::{Error, Result};
 use crate::utils::{get_timestamp, get_unique_id};
 use log::info;
 use std::cmp::Reverse;
+use std::collections::HashSet;
 use std::sync::Arc;
 
 pub struct TreeFileService {
@@ -112,6 +114,63 @@ impl TreeFileService {
             .set_thumbnail(tree_id, file_id, self.bot_user_id)
             .await
     }
+
+    /// Return listable files attached to `tree_id`, sorted for gallery display.
+    pub async fn list_files(
+        &self,
+        instance_id: u64,
+        tree_id: u64,
+        base_url: &str,
+    ) -> Result<Vec<FileRead>> {
+        let tree = self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
+
+        if tree.instance_id != instance_id {
+            return Err(Error::TreeNotFound);
+        }
+
+        let mut files = Vec::new();
+        let mut seen = HashSet::new();
+
+        for link in self.tree_files.find_by_tree(tree_id).await? {
+            if link.is_deleted() {
+                continue;
+            }
+
+            if !seen.insert(link.file_id) {
+                continue;
+            }
+
+            if let Some(details) = self.files.get_details(link.file_id).await? {
+                if details.is_listable() {
+                    files.push(FileRead::from_file_details(&details, base_url));
+                }
+            }
+        }
+
+        sort_tree_files(&mut files);
+
+        Ok(files)
+    }
+}
+
+fn category_rank(category: Option<&str>) -> u8 {
+    match category {
+        Some("whole_tree") => 0,
+        Some("leaf") => 1,
+        Some("fruit") => 2,
+        Some("damage") => 3,
+        _ => 4,
+    }
+}
+
+fn sort_tree_files(files: &mut [FileRead]) {
+    files.sort_by_key(|file| {
+        (
+            category_rank(file.ai_category.as_deref()),
+            Reverse(file.added_at),
+            Reverse(file.id.parse::<u64>().unwrap_or(0)),
+        )
+    });
 }
 
 fn thumbnail_sort_key(file: &File) -> (Reverse<u8>, u64, u64) {

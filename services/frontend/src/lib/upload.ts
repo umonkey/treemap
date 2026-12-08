@@ -10,13 +10,8 @@
  * previously failed attempts.
  */
 
-import {
-	addPhotos,
-	addWaterPhotos,
-	createUploadTicket,
-	finishUpload,
-	putFileToStorage
-} from '$lib/api/uploads';
+import { addPhotos } from '$lib/api/photos';
+import { createUploadTicket, finishUpload, putFileToStorage } from '$lib/api/uploads';
 import { uploadBus } from '$lib/buses/upload';
 import { showError } from '$lib/errors';
 import { uploadStore } from '$lib/stores/upload';
@@ -438,10 +433,7 @@ export async function processUpload(
 
 		// Attachment is idempotent server-side (INSERT OR IGNORE plus a UNIQUE
 		// constraint), so retrying after a successful attach is harmless.
-		const attachRes =
-			item.target_type === 'water'
-				? await addWaterPhotos(item.target_id, [file_id])
-				: await addPhotos(item.target_id, [file_id]);
+		const attachRes = await addPhotos(item.target_type, item.target_id, [file_id]);
 
 		if (attachRes.status >= 400) {
 			throw new UploadError(

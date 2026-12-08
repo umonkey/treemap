@@ -2,12 +2,14 @@
 
 use super::models::WaterFile;
 use super::repository::WaterFileRepository;
+use crate::actions::file::FileRead;
 use crate::domain::file::FileRepository;
 use crate::domain::water::WaterRepository;
 use crate::services::{Context, Injectable};
 use crate::types::{Error, Result};
 use crate::utils::{get_timestamp, get_unique_id};
 use log::info;
+use std::collections::HashSet;
 use std::sync::Arc;
 
 pub struct WaterFileService {
@@ -62,6 +64,45 @@ impl WaterFileService {
         );
 
         Ok(())
+    }
+
+    /// Return listable files attached to `water_source_id`.
+    pub async fn list_files(
+        &self,
+        instance_id: u64,
+        water_source_id: u64,
+        base_url: &str,
+    ) -> Result<Vec<FileRead>> {
+        let source = self
+            .sources
+            .get(water_source_id)
+            .await?
+            .ok_or(Error::WaterNotFound)?;
+
+        if source.instance_id != instance_id {
+            return Err(Error::WaterNotFound);
+        }
+
+        let mut files = Vec::new();
+        let mut seen = HashSet::new();
+
+        for link in self
+            .water_files
+            .find_by_water_source(water_source_id)
+            .await?
+        {
+            if !seen.insert(link.file_id) {
+                continue;
+            }
+
+            if let Some(details) = self.files.get_details(link.file_id).await? {
+                if details.is_listable() {
+                    files.push(FileRead::from_file_details(&details, base_url));
+                }
+            }
+        }
+
+        Ok(files)
     }
 }
 

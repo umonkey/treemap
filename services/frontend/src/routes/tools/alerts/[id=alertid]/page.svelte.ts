@@ -1,11 +1,10 @@
-import { getAlertFull, getAlertPhotos, type IAlertRecord } from '$lib/api/alerts';
+import { getAlertFull, type IAlertRecord } from '$lib/api/alerts';
 import type { IError, IUser } from '$lib/types';
 import { onPageFocus } from '$lib/utils/onPageFocus';
 
 export class PageState {
 	alert = $state<IAlertRecord | undefined>(undefined);
 	users = $state<IUser[]>([]);
-	photos = $state<string[]>([]);
 	isLoading = $state<boolean>(false);
 	error = $state<IError | undefined>(undefined);
 	currentId: string | undefined = undefined;
@@ -21,7 +20,7 @@ export class PageState {
 		}
 		this.error = undefined;
 
-		const [full, photos] = await Promise.all([getAlertFull(id), getAlertPhotos(id)]);
+		const full = await getAlertFull(id);
 
 		if (!options?.silent) {
 			this.isLoading = false;
@@ -37,12 +36,6 @@ export class PageState {
 				code: 'load_failed',
 				description: `HTTP ${full.status}`
 			};
-		}
-
-		if (photos.status === 200 && photos.data) {
-			this.photos = photos.data.photos;
-		} else {
-			this.photos = [];
 		}
 	};
 

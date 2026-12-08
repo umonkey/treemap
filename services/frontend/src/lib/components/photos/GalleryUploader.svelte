@@ -2,7 +2,6 @@
 	import GalleryIcon from '$lib/icons/GalleryIcon.svelte';
 	import type { UploadTarget } from '$lib/db';
 	import { hasPermission } from '$lib/stores/authStore';
-	import { isTouchDevice } from '$lib/utils/device';
 	import { GalleryUploader } from './GalleryUploader.svelte.ts';
 	import { locale } from './photos.lang';
 
@@ -21,7 +20,7 @@
 	const state = new GalleryUploader();
 </script>
 
-{#if $hasPermission('photo:create') && isTouchDevice()}
+{#if $hasPermission('photo:create')}
 	<label
 		class="tile gallery"
 		class:inline

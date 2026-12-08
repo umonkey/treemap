@@ -4,7 +4,6 @@ use crate::actions::pagination::{
     parse_pair_cursor, parse_u64_cursor, take_page_with_has_more, PaginationQuery,
 };
 use crate::actions::tree::schemas::ObservationRead;
-use crate::domain::file::parse_file_ids;
 use crate::domain::journal::JournalService;
 use crate::domain::observation::ObservationService;
 use crate::domain::panorama::PanoramaService;
@@ -13,10 +12,8 @@ use crate::domain::tree::ReplaceTreeRequest;
 use crate::domain::tree::{
     AddTreeRequest, GetTreesRequest, TreeService, TreeStats, UpdateTreeRequest,
 };
-use crate::domain::tree_file::TreeFileService;
 use crate::services::app::{
-    CurrentInstance, OptionalUserId, PhotoCreate, RequireAccess, RequirePermission, TreeCreate,
-    TreeRead, UserId,
+    CurrentInstance, OptionalUserId, RequireAccess, RequirePermission, TreeCreate, TreeRead, UserId,
 };
 use crate::services::history_loader::{HistoryList, HistoryLoader};
 use crate::services::tree_loader::SingleTreeResponse;
@@ -34,31 +31,6 @@ const MAX_PAGE_SIZE: u64 = 50;
 #[derive(Debug, Deserialize)]
 pub struct PathInfo {
     pub id: u64,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct UpdatePhotos {
-    pub files: Vec<String>,
-}
-
-#[post("/{id:\\d+}/photos")]
-pub async fn add_photos_action(
-    user_id: RequirePermission<PhotoCreate>,
-    instance: CurrentInstance,
-    path: Path<PathInfo>,
-    payload: Json<UpdatePhotos>,
-    tree_service: Injected<TreeService>,
-    service: Injected<TreeFileService>,
-) -> Result<HttpResponse> {
-    tree_service
-        .get_tree_for_instance(path.id, instance.id)
-        .await?;
-
-    let file_ids = parse_file_ids(&payload.files)?;
-
-    service.attach(path.id, *user_id, file_ids).await?;
-
-    Ok(HttpResponse::NoContent().finish())
 }
 
 #[post("")]

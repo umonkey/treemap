@@ -2,12 +2,14 @@
 
 use super::models::AlertFile;
 use super::repository::AlertFileRepository;
+use crate::actions::file::FileRead;
 use crate::domain::alert::{Alert, AlertRepository};
-use crate::domain::file::{file_url, FileRepository};
+use crate::domain::file::FileRepository;
 use crate::services::{Context, Injectable};
 use crate::types::{Error, Result};
 use crate::utils::{get_timestamp, get_unique_id};
 use log::info;
+use std::collections::HashSet;
 use std::sync::Arc;
 
 const MAX_ALERT_PHOTOS: usize = 10;
@@ -104,13 +106,14 @@ impl AlertFileService {
         Ok(alert)
     }
 
-    /// Return public URLs for the visible files attached to an alert.
-    pub async fn get_urls(
+    /// Attach files to an existing alert.
+    pub async fn attach(
         &self,
         instance_id: u64,
         alert_id: u64,
-        base_url: &str,
-    ) -> Result<Vec<String>> {
+        user_id: u64,
+        file_ids: Vec<u64>,
+    ) -> Result<()> {
         let alert = self
             .alerts
             .get(alert_id)
@@ -121,23 +124,71 @@ impl AlertFileService {
             return Err(Error::AlertNotFound);
         }
 
-        let links = self.alert_files.find_by_alert(alert_id).await?;
+        for file_id in &file_ids {
+            let file = self.files.get(*file_id).await?.ok_or(Error::FileNotFound)?;
 
-        let mut urls = Vec::new();
+            if file.is_deleted() || file.instance_id != instance_id {
+                return Err(Error::FileNotFound);
+            }
 
-        for link in links {
+            if file.created_by != user_id {
+                return Err(Error::AccessDenied);
+            }
+        }
+
+        for file_id in &file_ids {
+            self.alert_files
+                .add(&AlertFile {
+                    id: get_unique_id()?,
+                    alert_id,
+                    file_id: *file_id,
+                    added_at: get_timestamp(),
+                    added_by: user_id,
+                })
+                .await?;
+        }
+
+        info!(
+            "Attached {} file(s) to alert {alert_id} for user {user_id}.",
+            file_ids.len()
+        );
+
+        Ok(())
+    }
+
+    /// Return listable files attached to an alert.
+    pub async fn list_files(
+        &self,
+        instance_id: u64,
+        alert_id: u64,
+        base_url: &str,
+    ) -> Result<Vec<FileRead>> {
+        let alert = self
+            .alerts
+            .get(alert_id)
+            .await?
+            .ok_or(Error::AlertNotFound)?;
+
+        if alert.instance_id != instance_id {
+            return Err(Error::AlertNotFound);
+        }
+
+        let mut files = Vec::new();
+        let mut seen = HashSet::new();
+
+        for link in self.alert_files.find_by_alert(alert_id).await? {
+            if !seen.insert(link.file_id) {
+                continue;
+            }
+
             if let Some(details) = self.files.get_details(link.file_id).await? {
-                if !details.is_listable() || details.file.instance_id != instance_id {
-                    continue;
-                }
-
-                if let Some(variant) = details.original().or_else(|| details.small()) {
-                    urls.push(file_url(base_url, &variant.key));
+                if details.is_listable() && details.file.instance_id == instance_id {
+                    files.push(FileRead::from_file_details(&details, base_url));
                 }
             }
         }
 
-        Ok(urls)
+        Ok(files)
     }
 }
 
