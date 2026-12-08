@@ -112,6 +112,10 @@ const formatChangeLine = (change: IHistoryChange): HistoryLine => {
 		return { text: locale.statusSetTo(appLocale.waterStatus(change.value)) };
 	}
 
+	if (change.name === 'description') {
+		return { text: locale.setDescription(change.value) };
+	}
+
 	return { text: locale.setField(change.name, change.value) };
 };
 

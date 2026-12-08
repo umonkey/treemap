@@ -2,7 +2,7 @@ use super::schemas::{AddAlertPayload, AlertHistoryQuery, AlertRead, UpdateAlertP
 use crate::domain::alert::{Alert, AlertRepository, AlertService};
 use crate::domain::comment::{CommentEntity, CommentRepository};
 use crate::domain::iam::IamService;
-use crate::domain::journal::JournalService;
+use crate::domain::journal::{EntityKind, JournalService};
 use crate::domain::media::{MediaEntity, MediaService};
 use crate::infra::secrets::{get_secret_or, EnvVar};
 use crate::services::alert_loader::{AlertFull, AlertList, AlertLoader};
@@ -139,7 +139,9 @@ pub async fn get_alert_history_action(
     }
 
     let limit = query.limit.map(|limit| limit.max(1));
-    let changes = service.alert_history(alert.id, limit, None).await?;
+    let changes = service
+        .entity_history(instance.id, EntityKind::Alert, alert.id, None, limit, None)
+        .await?;
     let res = loader.load_list(&changes).await?;
 
     Ok(Json(res))

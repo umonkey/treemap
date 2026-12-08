@@ -146,20 +146,6 @@ export interface IHistoryList {
 	next_cursor?: string | null;
 }
 
-export interface IAlertHistoryChange {
-	id: string;
-	added_at: number;
-	added_by: string;
-	name: string;
-	value: string;
-}
-
-export interface IAlertHistoryResponse {
-	props: IAlertHistoryChange[];
-	users: IUser[];
-	next_cursor?: string | null;
-}
-
 export interface IStats {
 	count: number;
 }
@@ -242,7 +228,7 @@ export interface IUserFileList {
 	next_cursor?: string | null;
 }
 
-export type JournalEntityType = 'tree' | 'water_source' | 'panorama' | 'user';
+export type JournalEntityType = 'tree' | 'water_source' | 'panorama' | 'user' | 'alert';
 
 export interface IUserHistoryChange {
 	id: string;

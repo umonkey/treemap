@@ -14,6 +14,7 @@ interface StringList {
 	addressSetTo: (value: string) => string;
 	plantingDateSetTo: (value: string) => string;
 	statusSetTo: (value: string) => string;
+	setDescription: (value: string) => string;
 	anotherTree: () => string;
 	unknownUser: () => string;
 	noChangeHistory: () => string;
@@ -34,6 +35,7 @@ class English implements StringList {
 	addressSetTo = (value: string) => `Address set to ${value}`;
 	plantingDateSetTo = (value: string) => `Planting date set to ${value}`;
 	statusSetTo = (value: string) => `Status set to ${value}`;
+	setDescription = (value: string) => `Description set to "${value}"`;
 	anotherTree = () => 'another tree';
 	unknownUser = () => '(unknown user)';
 	noChangeHistory = () => 'No change history yet.';
@@ -54,6 +56,7 @@ class Russian extends English {
 	addressSetTo = (value: string) => `Адрес установлен: ${value}`;
 	plantingDateSetTo = (value: string) => `Год посадки установлен в ${value}`;
 	statusSetTo = (value: string) => `Статус установлен: ${value}`;
+	setDescription = (value: string) => `Описание изменено: "${value}"`;
 	anotherTree = () => 'другое дерево';
 	unknownUser = () => '(неизвестный пользователь)';
 	noChangeHistory = () => 'История изменений пока пуста.';
@@ -74,6 +77,7 @@ class Armenian extends English {
 	addressSetTo = (value: string) => `Հասցեն սահմանվել է ${value}`;
 	plantingDateSetTo = (value: string) => `Տնկման տարին սահմանվել է ${value}`;
 	statusSetTo = (value: string) => `Կարգավիճակը սահմանվել է ${value}`;
+	setDescription = (value: string) => `Նկարագրությունը սահմանվել է "${value}"`;
 	anotherTree = () => 'մեկ այլ ծառով';
 	unknownUser = () => '(անհայտ օգտատեր)';
 	noChangeHistory = () => 'Փոփոխությունների պատմությունը դեռ դատարկ է։';

@@ -1,4 +1,4 @@
-import type { IAlertHistoryResponse, IResponse, IUser } from '$lib/types';
+import type { IResponse, IUser } from '$lib/types';
 import { getAuthHeaders, request } from './client';
 
 export interface IAlertProperties {
@@ -115,17 +115,6 @@ export async function getAlertList(): Promise<IResponse<IAlertList>> {
 
 export async function getAlertFull(id: string): Promise<IResponse<IAlertFull>> {
 	return await request<IAlertFull>('GET', `api/alerts/${id}/full`, {
-		headers: getAuthHeaders()
-	});
-}
-
-export async function getAlertHistory(
-	id: string,
-	limit?: number
-): Promise<IResponse<IAlertHistoryResponse>> {
-	const query = limit !== undefined ? `?${new URLSearchParams({ limit: limit.toString() })}` : '';
-
-	return await request<IAlertHistoryResponse>('GET', `api/alerts/${id}/history${query}`, {
 		headers: getAuthHeaders()
 	});
 }

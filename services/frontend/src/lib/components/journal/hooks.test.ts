@@ -349,4 +349,10 @@ describe('journal/hooks', () => {
 
 		expect(groups[0].lines[0].text).toBe(locale.statusSetTo(appLocale.waterStatus('dead')));
 	});
+
+	it('formats description changes using setDescription', () => {
+		const groups = format([makeChange({ name: 'description', value: 'Broken branch' })]);
+
+		expect(groups[0].lines[0].text).toBe(locale.setDescription('Broken branch'));
+	});
 });
