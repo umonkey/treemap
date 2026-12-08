@@ -37,6 +37,8 @@
 		};
 	});
 
+	$effect(() => state.init());
+
 	$effect(() => {
 		if (id) state.reload(id);
 	});

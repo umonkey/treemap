@@ -151,7 +151,7 @@ async function checkAndNotify() {
 			tag: 'upload-reminder',
 			renotify: true,
 			data: {
-				url: '/profile/uploads'
+				url: '/profile'
 			}
 		});
 	}

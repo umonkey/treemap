@@ -1,10 +1,13 @@
-//! Attach files to trees and manage tree thumbnails.
+//! Attach files to domain entities, list media, and manage tree thumbnails.
 
-use super::models::TreeFile;
-use super::repository::TreeFileRepository;
+use super::models::{Media, MediaEntity};
+use super::repository::MediaRepository;
+use crate::actions::file::FileRead;
+use crate::domain::alert::{Alert, AlertRepository};
 use crate::domain::file::{File, FileKind, FileRepository};
 use crate::domain::tree::TreeRepository;
 use crate::domain::user::UserRepository;
+use crate::domain::water::WaterRepository;
 use crate::infra::queue::Queue;
 use crate::infra::secrets::{get_secret_parsed, EnvVar};
 use crate::services::queue_consumer::UpdateTreeThumbnailMessage;
@@ -13,66 +16,155 @@ use crate::types::{Error, Result};
 use crate::utils::{get_timestamp, get_unique_id};
 use log::info;
 use std::cmp::Reverse;
+use std::collections::HashSet;
 use std::sync::Arc;
 
-pub struct TreeFileService {
+const MAX_ALERT_PHOTOS: usize = 10;
+const MAX_DESCRIPTION_LEN: usize = 2000;
+
+pub struct MediaService {
+    alerts: Arc<AlertRepository>,
     files: Arc<FileRepository>,
-    tree_files: Arc<TreeFileRepository>,
+    media: Arc<MediaRepository>,
+    sources: Arc<WaterRepository>,
     trees: Arc<TreeRepository>,
     users: Arc<UserRepository>,
     queue: Arc<Queue>,
     bot_user_id: u64,
 }
 
-impl TreeFileService {
-    /// Attach files to a tree. Files may still be pending or processing.
-    pub async fn attach(&self, tree_id: u64, user_id: u64, file_ids: Vec<u64>) -> Result<()> {
-        let user = self.users.get(user_id).await?.ok_or(Error::UserNotFound)?;
+impl MediaService {
+    /// Attach files to an entity. Files may still be pending or processing.
+    pub async fn attach(
+        &self,
+        instance_id: u64,
+        entity_type: MediaEntity,
+        entity_id: u64,
+        user_id: u64,
+        file_ids: Vec<u64>,
+    ) -> Result<()> {
+        self.require_entity(instance_id, entity_type, entity_id)
+            .await?;
 
-        self.trees.get(tree_id).await?.ok_or(Error::TreeNotFound)?;
+        self.validate_owned_files(instance_id, user_id, &file_ids)
+            .await?;
 
         for (index, file_id) in file_ids.iter().enumerate() {
-            let file = self.files.get(*file_id).await?.ok_or(Error::FileNotFound)?;
-
-            if file.is_deleted() || file.instance_id != user.instance_id {
-                return Err(Error::FileNotFound);
-            }
-
-            if file.created_by != user_id {
-                return Err(Error::AccessDenied);
-            }
-
             let added = self
-                .tree_files
-                .add(&TreeFile {
+                .media
+                .add(&Media {
                     id: get_unique_id()?,
-                    tree_id,
+                    entity_type,
+                    entity_id,
                     file_id: *file_id,
                     sort_order: index as u64,
                     added_at: get_timestamp(),
                     added_by: user_id,
-                    ..Default::default()
+                    deleted_at: None,
+                    deleted_by: None,
                 })
                 .await?;
 
-            if added {
+            if added && entity_type == MediaEntity::Tree {
                 self.users.increment_files_count(user_id, 1).await?;
             }
         }
 
-        self.trees.update_images_timestamp(tree_id).await?;
+        if entity_type == MediaEntity::Tree {
+            self.trees.update_images_timestamp(entity_id).await?;
 
-        if !file_ids.is_empty() {
-            let message = UpdateTreeThumbnailMessage { id: tree_id };
-            self.queue.push(&message.encode()).await?;
+            if !file_ids.is_empty() {
+                let message = UpdateTreeThumbnailMessage { id: entity_id };
+                self.queue.push(&message.encode()).await?;
+            }
         }
 
         info!(
-            "Attached {} file(s) to tree {tree_id} for user {user_id}.",
-            file_ids.len()
+            "Attached {} file(s) to {} {entity_id} for user {user_id}.",
+            file_ids.len(),
+            entity_type.as_str()
         );
 
         Ok(())
+    }
+
+    /// Create a web alert and attach the caller's files.
+    pub async fn create_alert(
+        &self,
+        instance_id: u64,
+        user_id: u64,
+        lat: f64,
+        lon: f64,
+        description: String,
+        files: Vec<String>,
+    ) -> Result<Alert> {
+        let description = normalize_description(&description)?;
+
+        if !lat.is_finite()
+            || !lon.is_finite()
+            || !(-90.0..=90.0).contains(&lat)
+            || !(-180.0..=180.0).contains(&lon)
+        {
+            return Err(Error::BadRequestMessage(
+                "Alert coordinates are out of range.".to_string(),
+            ));
+        }
+
+        if files.is_empty() {
+            return Err(Error::BadRequestMessage(
+                "At least one photo is required.".to_string(),
+            ));
+        }
+
+        if files.len() > MAX_ALERT_PHOTOS {
+            return Err(Error::BadRequestMessage(format!(
+                "At most {MAX_ALERT_PHOTOS} photos are allowed."
+            )));
+        }
+
+        let mut file_ids: Vec<u64> = Vec::new();
+
+        for file in &files {
+            let file_id: u64 = file
+                .parse()
+                .map_err(|_| Error::BadRequestMessage(format!("Invalid file id: {file}")))?;
+
+            if !file_ids.contains(&file_id) {
+                file_ids.push(file_id);
+            }
+        }
+
+        self.validate_owned_files(instance_id, user_id, &file_ids)
+            .await?;
+
+        let alert = self
+            .alerts
+            .create(instance_id, user_id, lat, lon, &description)
+            .await?;
+
+        for (index, file_id) in file_ids.iter().enumerate() {
+            self.media
+                .add(&Media {
+                    id: get_unique_id()?,
+                    entity_type: MediaEntity::Alert,
+                    entity_id: alert.id,
+                    file_id: *file_id,
+                    sort_order: index as u64,
+                    added_at: get_timestamp(),
+                    added_by: user_id,
+                    deleted_at: None,
+                    deleted_by: None,
+                })
+                .await?;
+        }
+
+        info!(
+            "Alert {} created by user {user_id} with {} photos.",
+            alert.id,
+            file_ids.len()
+        );
+
+        Ok(alert)
     }
 
     /// Select the best listable photo for `tree_id` and update `thumbnail_file_id`.
@@ -81,7 +173,10 @@ impl TreeFileService {
             return Ok(());
         }
 
-        let links = self.tree_files.find_by_tree(tree_id).await?;
+        let links = self
+            .media
+            .find_by_entity(MediaEntity::Tree, tree_id)
+            .await?;
         let mut best: Option<File> = None;
 
         for link in links {
@@ -112,6 +207,131 @@ impl TreeFileService {
             .set_thumbnail(tree_id, file_id, self.bot_user_id)
             .await
     }
+
+    /// Return listable files attached to `(entity_type, entity_id)`.
+    pub async fn list_files(
+        &self,
+        instance_id: u64,
+        entity_type: MediaEntity,
+        entity_id: u64,
+        base_url: &str,
+    ) -> Result<Vec<FileRead>> {
+        self.require_entity(instance_id, entity_type, entity_id)
+            .await?;
+
+        let mut files = Vec::new();
+        let mut seen = HashSet::new();
+
+        for link in self.media.find_by_entity(entity_type, entity_id).await? {
+            if link.is_deleted() {
+                continue;
+            }
+
+            if !seen.insert(link.file_id) {
+                continue;
+            }
+
+            if let Some(details) = self.files.get_details(link.file_id).await? {
+                if details.is_listable() && details.file.instance_id == instance_id {
+                    files.push(FileRead::from_file_details(&details, base_url));
+                }
+            }
+        }
+
+        if entity_type == MediaEntity::Tree {
+            sort_tree_files(&mut files);
+        }
+
+        Ok(files)
+    }
+
+    async fn require_entity(
+        &self,
+        instance_id: u64,
+        entity_type: MediaEntity,
+        entity_id: u64,
+    ) -> Result<()> {
+        match entity_type {
+            MediaEntity::Tree => {
+                let tree = self
+                    .trees
+                    .get(entity_id)
+                    .await?
+                    .ok_or(Error::TreeNotFound)?;
+
+                if tree.instance_id != instance_id {
+                    return Err(Error::TreeNotFound);
+                }
+            }
+
+            MediaEntity::Water => {
+                let source = self
+                    .sources
+                    .get(entity_id)
+                    .await?
+                    .ok_or(Error::WaterNotFound)?;
+
+                if source.instance_id != instance_id {
+                    return Err(Error::WaterNotFound);
+                }
+            }
+
+            MediaEntity::Alert => {
+                let alert = self
+                    .alerts
+                    .get(entity_id)
+                    .await?
+                    .ok_or(Error::AlertNotFound)?;
+
+                if alert.instance_id != instance_id {
+                    return Err(Error::AlertNotFound);
+                }
+            }
+        }
+
+        Ok(())
+    }
+
+    async fn validate_owned_files(
+        &self,
+        instance_id: u64,
+        user_id: u64,
+        file_ids: &[u64],
+    ) -> Result<()> {
+        for file_id in file_ids {
+            let file = self.files.get(*file_id).await?.ok_or(Error::FileNotFound)?;
+
+            if file.is_deleted() || file.instance_id != instance_id {
+                return Err(Error::FileNotFound);
+            }
+
+            if file.created_by != user_id {
+                return Err(Error::AccessDenied);
+            }
+        }
+
+        Ok(())
+    }
+}
+
+fn category_rank(category: Option<&str>) -> u8 {
+    match category {
+        Some("whole_tree") => 0,
+        Some("leaf") => 1,
+        Some("fruit") => 2,
+        Some("damage") => 3,
+        _ => 4,
+    }
+}
+
+pub fn sort_tree_files(files: &mut [FileRead]) {
+    files.sort_by_key(|file| {
+        (
+            category_rank(file.ai_category.as_deref()),
+            Reverse(file.added_at),
+            Reverse(file.id.parse::<u64>().unwrap_or(0)),
+        )
+    });
 }
 
 fn thumbnail_sort_key(file: &File) -> (Reverse<u8>, u64, u64) {
@@ -125,11 +345,31 @@ fn thumbnail_sort_key(file: &File) -> (Reverse<u8>, u64, u64) {
     (Reverse(priority), file.created_at, file.id)
 }
 
-impl Injectable for TreeFileService {
+fn normalize_description(description: &str) -> Result<String> {
+    let description = description.trim().to_string();
+
+    if description.is_empty() {
+        return Err(Error::BadRequestMessage(
+            "Alert description is required.".to_string(),
+        ));
+    }
+
+    if description.chars().count() > MAX_DESCRIPTION_LEN {
+        return Err(Error::BadRequestMessage(format!(
+            "Alert description must be at most {MAX_DESCRIPTION_LEN} characters."
+        )));
+    }
+
+    Ok(description)
+}
+
+impl Injectable for MediaService {
     fn inject(ctx: &dyn Context) -> Result<Self> {
         Ok(Self {
+            alerts: Arc::new(ctx.build::<AlertRepository>()?),
             files: Arc::new(ctx.build::<FileRepository>()?),
-            tree_files: Arc::new(ctx.build::<TreeFileRepository>()?),
+            media: Arc::new(ctx.build::<MediaRepository>()?),
+            sources: Arc::new(ctx.build::<WaterRepository>()?),
             trees: Arc::new(ctx.build::<TreeRepository>()?),
             users: Arc::new(ctx.build::<UserRepository>()?),
             queue: ctx.queue(),
@@ -147,7 +387,7 @@ mod tests {
     use crate::infra::database::Value;
     use crate::services::{AppState, ContextExt};
 
-    async fn setup() -> (AppState, TreeFileService) {
+    async fn setup() -> (AppState, MediaService) {
         let state = AppState::new()
             .await
             .expect("Error creating app state.")
@@ -156,8 +396,8 @@ mod tests {
             .expect("Error creating session state.");
 
         let service = state
-            .build::<TreeFileService>()
-            .expect("Error creating TreeFileService.");
+            .build::<MediaService>()
+            .expect("Error creating MediaService.");
 
         (state, service)
     }
@@ -188,41 +428,44 @@ mod tests {
         user_id: u64,
         kind: FileKind,
         status: FileStatus,
-        is_visible: bool,
         created_at: u64,
-        deleted_at: Option<u64>,
         ai_category: Option<&str>,
     ) {
-        let files = state
-            .build::<FileRepository>()
-            .expect("Error creating FileRepository.");
-
-        files
-            .add(&File {
+        seed_file_full(
+            state,
+            File {
                 id: file_id,
                 instance_id: 1,
                 kind,
                 status,
-                is_visible,
+                is_visible: true,
                 created_at,
                 created_by: user_id,
-                deleted_at,
                 ai_category: ai_category.map(str::to_string),
                 ..Default::default()
-            })
-            .await
-            .expect("Error inserting file.");
+            },
+        )
+        .await;
+    }
+
+    async fn seed_file_full(state: &AppState, file: File) {
+        let files = state
+            .build::<FileRepository>()
+            .expect("Error creating FileRepository.");
+
+        files.add(&file).await.expect("Error inserting file.");
     }
 
     async fn link_file(state: &AppState, link_id: u64, tree_id: u64, file_id: u64, deleted: bool) {
         let links = state
-            .build::<TreeFileRepository>()
-            .expect("Error creating TreeFileRepository.");
+            .build::<MediaRepository>()
+            .expect("Error creating MediaRepository.");
 
         links
-            .add(&TreeFile {
+            .add(&Media {
                 id: link_id,
-                tree_id,
+                entity_type: MediaEntity::Tree,
+                entity_id: tree_id,
                 file_id,
                 sort_order: 0,
                 added_at: 100,
@@ -253,18 +496,7 @@ mod tests {
         seed_tree(&state, 100, 1).await;
 
         // Untagged newer photo (created_at=500).
-        seed_file(
-            &state,
-            10,
-            1,
-            FileKind::Photo,
-            FileStatus::Ready,
-            true,
-            500,
-            None,
-            None,
-        )
-        .await;
+        seed_file(&state, 10, 1, FileKind::Photo, FileStatus::Ready, 500, None).await;
         link_file(&state, 1, 100, 10, false).await;
 
         service
@@ -288,9 +520,7 @@ mod tests {
             1,
             FileKind::Photo,
             FileStatus::Ready,
-            true,
             200,
-            None,
             Some("fruit"),
         )
         .await;
@@ -317,9 +547,7 @@ mod tests {
             1,
             FileKind::Photo,
             FileStatus::Ready,
-            true,
             150,
-            None,
             Some("leaf"),
         )
         .await;
@@ -346,9 +574,7 @@ mod tests {
             1,
             FileKind::Photo,
             FileStatus::Ready,
-            true,
             100,
-            None,
             Some("whole_tree"),
         )
         .await;
@@ -375,9 +601,7 @@ mod tests {
             1,
             FileKind::Photo,
             FileStatus::Ready,
-            true,
             100,
-            None,
             Some("whole_tree"),
         )
         .await;
@@ -413,38 +637,43 @@ mod tests {
             1,
             FileKind::Photo,
             FileStatus::Pending,
-            true,
             900,
-            None,
             Some("whole_tree"),
         )
         .await;
         link_file(&state, 10, 101, 20, false).await;
 
-        seed_file(
+        seed_file_full(
             &state,
-            21,
-            1,
-            FileKind::Photo,
-            FileStatus::Ready,
-            true,
-            900,
-            Some(100),
-            Some("whole_tree"),
+            File {
+                id: 21,
+                instance_id: 1,
+                kind: FileKind::Photo,
+                status: FileStatus::Ready,
+                is_visible: true,
+                created_at: 900,
+                created_by: 1,
+                deleted_at: Some(100),
+                ai_category: Some("whole_tree".to_string()),
+                ..Default::default()
+            },
         )
         .await;
         link_file(&state, 11, 101, 21, false).await;
 
-        seed_file(
+        seed_file_full(
             &state,
-            22,
-            1,
-            FileKind::Photo,
-            FileStatus::Ready,
-            false,
-            900,
-            None,
-            Some("whole_tree"),
+            File {
+                id: 22,
+                instance_id: 1,
+                kind: FileKind::Photo,
+                status: FileStatus::Ready,
+                is_visible: false,
+                created_at: 900,
+                created_by: 1,
+                ai_category: Some("whole_tree".to_string()),
+                ..Default::default()
+            },
         )
         .await;
         link_file(&state, 12, 101, 22, false).await;
@@ -455,9 +684,7 @@ mod tests {
             1,
             FileKind::Video,
             FileStatus::Ready,
-            true,
             900,
-            None,
             Some("whole_tree"),
         )
         .await;
@@ -469,9 +696,7 @@ mod tests {
             1,
             FileKind::Photo,
             FileStatus::Ready,
-            true,
             900,
-            None,
             Some("whole_tree"),
         )
         .await;
@@ -484,9 +709,7 @@ mod tests {
             1,
             FileKind::Photo,
             FileStatus::Ready,
-            true,
             50,
-            None,
             Some("bark"),
         )
         .await;
@@ -555,8 +778,8 @@ mod tests {
     async fn test_attach_enqueues_update_tree_thumbnail() {
         let state = AppState::new().await.expect("Error creating app state.");
         let service = state
-            .build::<TreeFileService>()
-            .expect("Error creating TreeFileService.");
+            .build::<MediaService>()
+            .expect("Error creating MediaService.");
 
         let user_id = get_unique_id().expect("Error generating user id.");
         let tree_id = get_unique_id().expect("Error generating tree id.");
@@ -569,15 +792,13 @@ mod tests {
             user_id,
             FileKind::Photo,
             FileStatus::Pending,
-            true,
             100,
-            None,
             None,
         )
         .await;
 
         service
-            .attach(tree_id, user_id, vec![file_id])
+            .attach(1, MediaEntity::Tree, tree_id, user_id, vec![file_id])
             .await
             .expect("Attach should succeed.");
 

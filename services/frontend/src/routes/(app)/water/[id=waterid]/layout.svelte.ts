@@ -4,6 +4,7 @@ import { showError } from '$lib/errors';
 import { goto, routes } from '$lib/routes';
 import { addUsers } from '$lib/stores/userStore';
 import type { IError, IWaterSource } from '$lib/types';
+import { onPageFocus } from '$lib/utils/onPageFocus';
 
 export const WATER_CONTEXT_KEY = Symbol('water-layout');
 
@@ -14,33 +15,49 @@ export class WaterLayoutState {
 	error = $state<IError>();
 	statusCode = $state<number>();
 
-	public reload = (id: string) => {
+	public init = () => {
+		return onPageFocus(() => {
+			if (this.id && !this.loading) {
+				this.reload(this.id, { silent: true });
+			}
+		});
+	};
+
+	public reload = (id: string, options?: { silent?: boolean }) => {
+		const silent = options?.silent ?? false;
 		this.id = id;
-		this.source = undefined;
-		this.error = undefined;
-		this.statusCode = undefined;
-		this.loading = true;
+		if (!silent) {
+			this.source = undefined;
+			this.error = undefined;
+			this.statusCode = undefined;
+			this.loading = true;
+		}
 
 		getWater(id).then((res) => {
 			if (this.id !== id) {
 				return;
 			}
 
-			this.statusCode = res.status;
-
 			if (res.status === 200 && res.data) {
+				this.statusCode = res.status;
 				this.source = res.data;
 				addUsers(res.data.users ?? []);
 
-				mapBus.emit('move', { lat: res.data.lat, lng: res.data.lon });
-			} else {
+				if (!silent) {
+					mapBus.emit('move', { lat: res.data.lat, lng: res.data.lon });
+				}
+			} else if (!silent) {
+				this.statusCode = res.status;
 				this.source = undefined;
 				this.error = res.error;
 				if (res.status !== 404 && res.error) {
 					showError(res.error.description);
 				}
 			}
-			this.loading = false;
+
+			if (!silent) {
+				this.loading = false;
+			}
 		});
 	};
 

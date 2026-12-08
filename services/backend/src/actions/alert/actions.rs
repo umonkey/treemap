@@ -1,12 +1,11 @@
-use super::schemas::{AddAlertPayload, AlertPhotosResponse, AlertRead, UpdateAlertPayload};
+use super::schemas::{AddAlertPayload, AlertRead, UpdateAlertPayload};
 use crate::domain::alert::{AlertRepository, AlertService};
-use crate::domain::alert_file::AlertFileService;
 use crate::domain::iam::IamService;
-use crate::infra::secrets::{get_secret_or, EnvVar};
+use crate::domain::media::MediaService;
 use crate::services::alert_loader::{AlertFull, AlertList, AlertLoader};
 use crate::services::app::{
-    AlertCreate, AlertManage, CurrentInstance, OptionalUserId, PhotoRead, RequireAccess,
-    RequirePermission, TreeRead, UserId,
+    AlertCreate, AlertManage, CurrentInstance, OptionalUserId, RequireAccess, RequirePermission,
+    TreeRead, UserId,
 };
 use crate::services::Injected;
 use crate::types::{Error, Result};
@@ -27,7 +26,7 @@ pub async fn add_alert_action(
     instance: CurrentInstance,
     user_id: RequirePermission<AlertCreate>,
     payload: Json<AddAlertPayload>,
-    service: Injected<AlertFileService>,
+    service: Injected<MediaService>,
 ) -> Result<Json<AlertRead>> {
     let alert = service
         .create_alert(
@@ -124,17 +123,4 @@ pub async fn update_alert_action(
         .await?;
 
     Ok(Json(AlertRead::from_domain(&alert, true)))
-}
-
-#[get("/{id:\\d+}/photos")]
-pub async fn get_alert_photos_action(
-    _access: RequireAccess<PhotoRead>,
-    instance: CurrentInstance,
-    path: Path<PathInfo>,
-    photos: Injected<AlertFileService>,
-) -> Result<Json<AlertPhotosResponse>> {
-    let base_url = get_secret_or(EnvVar::FilesBaseUrl, "https://treemap.am/files/");
-    let photos = photos.get_urls(instance.id, path.id, &base_url).await?;
-
-    Ok(Json(AlertPhotosResponse { photos }))
 }

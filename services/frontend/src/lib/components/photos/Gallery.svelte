@@ -4,12 +4,13 @@
 	import type { UploadTarget } from '$lib/db';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
-	import { hasPermission } from '$lib/stores/authStore';
+	import { authStore, hasPermission } from '$lib/stores/authStore';
 	import Buttons from '$lib/ui/buttons/Buttons.svelte';
 	import CameraUploader from './CameraUploader.svelte';
 	import { Gallery } from './Gallery.svelte.ts';
 	import GalleryUploader from './GalleryUploader.svelte';
 	import ImageViewer from './ImageViewer.svelte';
+	import { locale as photosLocale } from './photos.lang';
 
 	const {
 		id,
@@ -75,6 +76,18 @@
 			<Buttons>
 				<CameraUploader treeId={id} {targetType} targetId={id} inline />
 				<GalleryUploader treeId={id} {targetType} targetId={id} inline />
+				{#if gallery.queue.length > 0}
+					<button
+						type="button"
+						class="upload-btn"
+						onclick={gallery.startUpload}
+						title={photosLocale.upload()}
+						aria-label={photosLocale.upload()}
+					>
+						<UploadIcon />
+						<span>{photosLocale.upload()}</span>
+					</button>
+				{/if}
 			</Buttons>
 		</div>
 	{/if}
@@ -85,7 +98,12 @@
 
 	<div class="grid">
 		{#each gallery.queue as item (item.id)}
-			<a class="tile queued" class:busy={item.busy} href={routes.uploads()} title="Uploading">
+			<a
+				class="tile queued"
+				class:busy={item.busy}
+				href={$authStore?.user.id ? routes.userPhotos($authStore.user.id) : routes.profile()}
+				title="Uploading"
+			>
 				<img src={item.src} alt="Uploading" onload={handleLoad} />
 				{#if item.busy}
 					<div class="spinner"><SpinnerIcon /></div>
@@ -174,6 +192,33 @@
 
 	.uploaders {
 		margin-bottom: var(--space-sm);
+	}
+
+	.upload-btn {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: auto;
+		height: 34px;
+		padding: var(--space-xs) var(--space-sm);
+		gap: var(--space-xs);
+		border: none;
+		border-radius: var(--radius-md);
+		background-color: var(--color-primary);
+		color: var(--color-primary-fg);
+		font: inherit;
+		font-size: var(--text-xs);
+		line-height: 1;
+		white-space: nowrap;
+		cursor: pointer;
+		flex-shrink: 0;
+
+		:global(svg) {
+			display: block;
+			width: 18px;
+			height: 18px;
+			flex-shrink: 0;
+		}
 	}
 
 	.grid {

@@ -3,7 +3,6 @@
 
 #[allow(dead_code)]
 pub mod alert;
-pub mod alert_file;
 pub mod alert_photo;
 pub mod api_token;
 pub mod batch;
@@ -20,6 +19,7 @@ pub mod journal;
 pub mod like;
 pub mod login;
 pub mod mcp_token;
+pub mod media;
 pub mod observation;
 pub mod panorama;
 pub mod photo;
@@ -32,9 +32,7 @@ pub mod street;
 pub mod tag;
 #[allow(dead_code)]
 pub mod tree;
-pub mod tree_file;
 #[allow(dead_code)]
 pub mod upload;
 pub mod user;
 pub mod water;
-pub mod water_file;

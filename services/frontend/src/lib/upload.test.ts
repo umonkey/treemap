@@ -1,17 +1,14 @@
-import {
-	addPhotos,
-	addWaterPhotos,
-	createUploadTicket,
-	finishUpload,
-	putFileToStorage
-} from '$lib/api/uploads';
+import { addPhotos } from '$lib/api/photos';
+import { createUploadTicket, finishUpload, putFileToStorage } from '$lib/api/uploads';
 import { db, type IUpload } from '$lib/db';
 import { getRetryDelay, isRetryableError, processUpload, UploadError } from '$lib/upload';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
+vi.mock('$lib/api/photos', () => ({
+	addPhotos: vi.fn()
+}));
+
 vi.mock('$lib/api/uploads', () => ({
-	addPhotos: vi.fn(),
-	addWaterPhotos: vi.fn(),
 	createUploadTicket: vi.fn(),
 	finishUpload: vi.fn(),
 	putFileToStorage: vi.fn()
@@ -77,7 +74,7 @@ describe('processUpload', () => {
 		expect(finishUpload).toHaveBeenCalledTimes(1);
 		expect(finishUpload).toHaveBeenCalledWith('file-1');
 		expect(addPhotos).toHaveBeenCalledTimes(1);
-		expect(addPhotos).toHaveBeenCalledWith('tree-1', ['file-1']);
+		expect(addPhotos).toHaveBeenCalledWith('tree', 'tree-1', ['file-1']);
 		expect(createUploadTicket).not.toHaveBeenCalled();
 		expect(putFileToStorage).not.toHaveBeenCalled();
 	});
@@ -89,7 +86,7 @@ describe('processUpload', () => {
 		await expect(processUpload(item)).resolves.toBe('file-1');
 
 		expect(addPhotos).toHaveBeenCalledTimes(1);
-		expect(addPhotos).toHaveBeenCalledWith('tree-1', ['file-1']);
+		expect(addPhotos).toHaveBeenCalledWith('tree', 'tree-1', ['file-1']);
 		expect(createUploadTicket).not.toHaveBeenCalled();
 		expect(putFileToStorage).not.toHaveBeenCalled();
 		expect(finishUpload).not.toHaveBeenCalled();
@@ -116,7 +113,7 @@ describe('processUpload', () => {
 			onProgress
 		);
 		expect(finishUpload).toHaveBeenCalledWith('file-2');
-		expect(addPhotos).toHaveBeenCalledWith('tree-1', ['file-2']);
+		expect(addPhotos).toHaveBeenCalledWith('tree', 'tree-1', ['file-2']);
 
 		const updated = await db.uploads.get(item.id as number);
 		expect(updated?.stage).toBe('finished');
@@ -154,20 +151,34 @@ describe('processUpload', () => {
 		expect(isRetryableError(uploadError.status, uploadError.code)).toBe(false);
 	});
 
-	test('attaches a water photo through the water endpoint', async () => {
+	test('attaches a water photo through the unified photos endpoint', async () => {
 		const item = await addRecord({
 			target_type: 'water',
 			target_id: 'water-1',
 			stage: 'finished',
 			file_id: 'file-1'
 		});
-		vi.mocked(addWaterPhotos).mockResolvedValue({ status: 204 });
+		vi.mocked(addPhotos).mockResolvedValue({ status: 204 });
 
 		await expect(processUpload(item)).resolves.toBe('file-1');
 
-		expect(addWaterPhotos).toHaveBeenCalledTimes(1);
-		expect(addWaterPhotos).toHaveBeenCalledWith('water-1', ['file-1']);
-		expect(addPhotos).not.toHaveBeenCalled();
+		expect(addPhotos).toHaveBeenCalledTimes(1);
+		expect(addPhotos).toHaveBeenCalledWith('water', 'water-1', ['file-1']);
+	});
+
+	test('attaches an alert photo through the unified photos endpoint', async () => {
+		const item = await addRecord({
+			target_type: 'alert',
+			target_id: 'alert-1',
+			stage: 'finished',
+			file_id: 'file-1'
+		});
+		vi.mocked(addPhotos).mockResolvedValue({ status: 204 });
+
+		await expect(processUpload(item)).resolves.toBe('file-1');
+
+		expect(addPhotos).toHaveBeenCalledTimes(1);
+		expect(addPhotos).toHaveBeenCalledWith('alert', 'alert-1', ['file-1']);
 	});
 
 	test('backs off exponentially with jitter and a cap', () => {

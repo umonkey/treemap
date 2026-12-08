@@ -1,32 +1,6 @@
 import type { IResponse, IUploadTicket } from '$lib/types';
 import { getAuthHeaders, request } from './client';
 
-// Add previously uploaded files as photos to a tree.
-export async function addPhotos(tree_id: string, files: string[]): Promise<IResponse<void>> {
-	const headers: HeadersInit = {
-		'Content-Type': 'application/json',
-		...getAuthHeaders()
-	};
-
-	return await request('POST', `api/trees/${tree_id}/photos`, {
-		body: JSON.stringify({ files }),
-		headers
-	});
-}
-
-// Add previously uploaded files as photos to a water source.
-export async function addWaterPhotos(water_id: string, files: string[]): Promise<IResponse<void>> {
-	const headers: HeadersInit = {
-		'Content-Type': 'application/json',
-		...getAuthHeaders()
-	};
-
-	return await request('POST', `api/water/${water_id}/photos`, {
-		body: JSON.stringify({ files }),
-		headers
-	});
-}
-
 /**
  * Ask the API for a presigned upload ticket.
  */

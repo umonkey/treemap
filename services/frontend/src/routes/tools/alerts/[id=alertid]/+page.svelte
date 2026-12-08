@@ -3,7 +3,9 @@
 	import { page } from '$app/state';
 	import { locale as appLocale } from '$lib/locale';
 	import { routes } from '$lib/routes';
+	import { hasPermission } from '$lib/stores/authStore';
 	import { formatDateTime } from '$lib/utils/strings';
+	import Gallery from '$lib/components/photos/Gallery.svelte';
 	import AuthWrapper from '$lib/ui/auth-wrapper/AuthWrapper.svelte';
 	import Button from '$lib/ui/button/Button.svelte';
 	import PageHeader from '$lib/ui/header/PageHeader.svelte';
@@ -104,18 +106,10 @@
 				<p class="pre-wrap">{alert.description || locale.emptyValue()}</p>
 			</section>
 
-			{#if pageState.photos.length > 0}
-				<section>
-					<h2>{locale.photos()}</h2>
-					<div class="photo-grid">
-						{#each pageState.photos as photo}
-							<a href={photo} target="_blank" rel="noopener noreferrer">
-								<img src={photo} alt={locale.photoAlt(alert.id)} loading="lazy" />
-							</a>
-						{/each}
-					</div>
-				</section>
-			{/if}
+			<section>
+				<h2>{locale.photos()}</h2>
+				<Gallery id={alert.id} targetType="alert" canUpload={$hasPermission('photo:create')} />
+			</section>
 		{/if}
 
 		<div class="actions">
@@ -157,27 +151,6 @@
 
 	section {
 		margin-top: var(--space-lg);
-	}
-
-	.photo-grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-		gap: var(--space-sm);
-	}
-
-	.photo-grid a {
-		display: block;
-		aspect-ratio: 1;
-		overflow: hidden;
-		border-radius: var(--radius-sm);
-		background-color: var(--color-surface-2);
-	}
-
-	.photo-grid img {
-		display: block;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
 	}
 
 	.actions {

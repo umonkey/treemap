@@ -15,11 +15,6 @@ pub struct UpdateAlertPayload {
 }
 
 #[derive(Debug, Serialize)]
-pub struct AlertPhotosResponse {
-    pub photos: Vec<String>,
-}
-
-#[derive(Debug, Serialize)]
 pub struct AlertRead {
     pub id: String,
     pub lat: Option<f64>,

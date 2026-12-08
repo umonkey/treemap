@@ -105,14 +105,6 @@ export async function updateAlert(
 	});
 }
 
-export interface IAlertPhotoList {
-	photos: string[];
-}
-
-export async function getAlertPhotos(id: string): Promise<IResponse<IAlertPhotoList>> {
-	return await request<IAlertPhotoList>('GET', `api/alerts/${id}/photos`);
-}
-
 export async function getAlertList(): Promise<IResponse<IAlertList>> {
 	return await request<IAlertList>('GET', 'api/alerts', {
 		headers: getAuthHeaders()

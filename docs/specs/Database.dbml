@@ -369,9 +369,10 @@ Table files_variants {
   }
 }
 
-Table trees_files {
+Table media {
   id int [pk]
-  tree_id int [not null]
+  entity_type text [not null, note: 'tree | water | alert']
+  entity_id int [not null]
   file_id int [not null]
   sort_order int [not null, default: 0]
   added_at int [not null]
@@ -380,8 +381,9 @@ Table trees_files {
   deleted_by int
 
   Indexes {
-    (tree_id, file_id) [unique]
-    tree_id
+    (entity_type, entity_id, file_id) [unique]
+    (entity_type, entity_id)
+    file_id
   }
 }
 
@@ -413,7 +415,7 @@ Table chatbot_alerts {
   }
 }
 
-// Legacy read-only photos; new uploads use chatbot_alerts_files.
+// Legacy read-only photos; new uploads use media.
 Table chatbot_alerts_photos {
   id int [pk, increment]
   alert_id int [not null]
@@ -421,18 +423,6 @@ Table chatbot_alerts_photos {
 
   Indexes {
     alert_id
-  }
-}
-
-Table chatbot_alerts_files {
-  id int [pk]
-  alert_id int [not null, note: 'References chatbot_alerts.id']
-  file_id int [not null]
-  added_at int [not null]
-  added_by int [not null]
-
-  Indexes {
-    (alert_id, file_id) [unique]
   }
 }
 
@@ -451,18 +441,6 @@ Table chatbot_outbox {
 
   Indexes {
     (status, next_retry_at)
-  }
-}
-
-Table water_source_files {
-  id int [pk]
-  water_source_id int [not null]
-  file_id int [not null]
-  added_at int [not null]
-  added_by int [not null]
-
-  Indexes {
-    (water_source_id, file_id) [unique]
   }
 }
 
@@ -571,18 +549,11 @@ Ref: files.created_by > users.id
 Ref: files.deleted_by > users.id
 Ref: files_variants.file_id > files.id
 Ref: trees.thumbnail_file_id > files.id
-Ref: trees_files.tree_id > trees.id
-Ref: trees_files.file_id > files.id
-Ref: trees_files.added_by > users.id
-Ref: trees_files.deleted_by > users.id
+Ref: media.file_id > files.id
+Ref: media.added_by > users.id
+Ref: media.deleted_by > users.id
 Ref: chatbot_alerts.created_by > users.id [note: 'Logical only; no SQL FK']
 Ref: chatbot_alerts_photos.alert_id > chatbot_alerts.id
-Ref: chatbot_alerts_files.alert_id > chatbot_alerts.id
-Ref: chatbot_alerts_files.file_id > files.id
-Ref: chatbot_alerts_files.added_by > users.id
-Ref: water_source_files.water_source_id > water_source.id
-Ref: water_source_files.file_id > files.id
-Ref: water_source_files.added_by > users.id
 Ref: trees.instance_id > instances.id
 Ref: tags.instance_id > instances.id
 Ref: users.instance_id > instances.id

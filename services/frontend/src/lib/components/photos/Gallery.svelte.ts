@@ -1,5 +1,4 @@
-import { getTreeFiles } from '$lib/api/trees';
-import { getWaterFiles } from '$lib/api/waterFiles';
+import { getPhotos } from '$lib/api/photos';
 import FALLBACK from '$lib/assets/tree.jpg';
 import { uploadBus } from '$lib/buses/upload';
 import { db, type UploadTarget } from '$lib/db';
@@ -8,7 +7,7 @@ import { locale as photosLocale } from './photos.lang';
 import { hasPermission } from '$lib/stores/authStore';
 import { getUser } from '$lib/stores/userStore';
 import type { IGalleryItem, ITreeFile } from '$lib/types';
-import { queuePhoto } from '$lib/upload';
+import { processUploadQueue, queuePhoto } from '$lib/upload';
 import { findSpeciesPhotos } from '$lib/utils/photos';
 import { fileAttribution, formatDateShort } from '$lib/utils/strings';
 import { liveQuery } from 'dexie';
@@ -123,6 +122,10 @@ export class Gallery {
 		}
 	};
 
+	startUpload = () => {
+		processUploadQueue();
+	};
+
 	reload = async (id: string, species: string) => {
 		if (
 			this.currentId === id &&
@@ -142,7 +145,7 @@ export class Gallery {
 		if (!silent) this.loading = true;
 
 		try {
-			const res = this.targetType === 'water' ? await getWaterFiles(id) : await getTreeFiles(id);
+			const res = await getPhotos(this.targetType, id);
 
 			if (res.status === 200 && res.data) {
 				this.slides = this.formatSlides(res.data);

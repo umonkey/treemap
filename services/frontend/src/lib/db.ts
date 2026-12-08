@@ -7,7 +7,7 @@ import Dexie, { type EntityTable } from 'dexie';
 export type UploadStage = 'new' | 'uploaded' | 'finished';
 
 /** The kind of object a queued photo will be attached to. */
-export type UploadTarget = 'tree' | 'water';
+export type UploadTarget = 'tree' | 'water' | 'alert';
 
 export interface IUpload {
 	id?: number;

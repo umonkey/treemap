@@ -19,11 +19,6 @@ pub struct UpdateWaterPayload {
 }
 
 #[derive(Debug, Deserialize)]
-pub struct UpdateWaterPhotosPayload {
-    pub files: Vec<String>,
-}
-
-#[derive(Debug, Deserialize)]
 pub struct WaterHistoryQuery {
     pub limit: Option<u64>,
 }

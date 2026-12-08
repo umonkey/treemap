@@ -1,8 +1,7 @@
 import { pushState, replaceState } from '$app/navigation';
-import { getTreeFiles } from '$lib/api/trees';
-import { getWaterFiles } from '$lib/api/waterFiles';
+import { getPhotos } from '$lib/api/photos';
 import type { IGalleryItem, ITreeFile } from '$lib/types';
-import { queuePhoto } from '$lib/upload';
+import { processUploadQueue, queuePhoto } from '$lib/upload';
 import { formatDateShort } from '$lib/utils/strings';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { Gallery } from './Gallery.svelte.ts';
@@ -15,16 +14,13 @@ vi.mock('$app/navigation', () => ({
 	replaceState: vi.fn()
 }));
 
-vi.mock('$lib/api/trees', () => ({
-	getTreeFiles: vi.fn()
-}));
-
-vi.mock('$lib/api/waterFiles', () => ({
-	getWaterFiles: vi.fn()
+vi.mock('$lib/api/photos', () => ({
+	getPhotos: vi.fn()
 }));
 
 vi.mock('$lib/upload', () => ({
-	queuePhoto: vi.fn()
+	queuePhoto: vi.fn(),
+	processUploadQueue: vi.fn()
 }));
 
 vi.mock('$lib/stores/authStore', async () => {
@@ -41,9 +37,9 @@ vi.mock('$lib/stores/userStore', async () => {
 	};
 });
 
-const mockedGetTreeFiles = vi.mocked(getTreeFiles);
-const mockedGetWaterFiles = vi.mocked(getWaterFiles);
+const mockedGetPhotos = vi.mocked(getPhotos);
 const mockedQueuePhoto = vi.mocked(queuePhoto);
+const mockedProcessUploadQueue = vi.mocked(processUploadQueue);
 const mockedPushState = vi.mocked(pushState);
 const mockedReplaceState = vi.mocked(replaceState);
 
@@ -73,9 +69,9 @@ describe('Gallery', () => {
 	beforeEach(() => {
 		auth.allowed = true;
 		users.byId.clear();
-		mockedGetTreeFiles.mockReset();
-		mockedGetWaterFiles.mockReset();
+		mockedGetPhotos.mockReset();
 		mockedQueuePhoto.mockReset();
+		mockedProcessUploadQueue.mockReset();
 		mockedPushState.mockReset();
 		mockedReplaceState.mockReset();
 		window.location.hash = '';
@@ -279,11 +275,12 @@ describe('Gallery', () => {
 			}
 		];
 
-		mockedGetTreeFiles.mockResolvedValue({ status: 200, data: files });
+		mockedGetPhotos.mockResolvedValue({ status: 200, data: files });
 
 		const gallery = new Gallery();
 		await gallery.reload('123', '');
 
+		expect(mockedGetPhotos).toHaveBeenCalledWith('tree', '123');
 		expect(gallery.slides).toHaveLength(3);
 
 		expect(gallery.slides[0].label).toBe('Whole tree');
@@ -308,16 +305,45 @@ describe('Gallery', () => {
 		];
 
 		users.byId.set('u1', { id: 'u1', name: 'Alice' });
-		mockedGetWaterFiles.mockResolvedValue({ status: 200, data: files });
+		mockedGetPhotos.mockResolvedValue({ status: 200, data: files });
 
 		const gallery = new Gallery();
 		gallery.configure('water');
 		await gallery.reload('water-1', '');
 
-		expect(mockedGetWaterFiles).toHaveBeenCalledWith('water-1');
-		expect(mockedGetTreeFiles).not.toHaveBeenCalled();
+		expect(mockedGetPhotos).toHaveBeenCalledWith('water', 'water-1');
 		expect(gallery.slides).toHaveLength(1);
 		expect(gallery.slides[0].authorName).toBe('Alice');
+	});
+
+	test('loads alert files when configured for an alert', async () => {
+		const files: ITreeFile[] = [
+			{
+				id: 'f1',
+				added_at: 1700000000,
+				added_by: 'u1',
+				urls: { small: '/s1.jpg', large: '/l1.jpg' }
+			}
+		];
+
+		users.byId.set('u1', { id: 'u1', name: 'Alice' });
+		mockedGetPhotos.mockResolvedValue({ status: 200, data: files });
+
+		const gallery = new Gallery();
+		gallery.configure('alert');
+		await gallery.reload('alert-1', '');
+
+		expect(mockedGetPhotos).toHaveBeenCalledWith('alert', 'alert-1');
+		expect(gallery.slides).toHaveLength(1);
+		expect(gallery.slides[0].authorName).toBe('Alice');
+	});
+
+	test('startUpload triggers processUploadQueue', () => {
+		const gallery = new Gallery();
+
+		gallery.startUpload();
+
+		expect(mockedProcessUploadQueue).toHaveBeenCalledTimes(1);
 	});
 
 	test('queues water uploads with the water target', async () => {

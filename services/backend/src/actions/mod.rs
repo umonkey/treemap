@@ -12,6 +12,7 @@ pub mod like;
 pub mod login;
 pub mod mcp;
 pub mod me;
+pub mod media;
 pub mod meta;
 pub mod pagination;
 pub mod panorama;

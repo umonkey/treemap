@@ -18,6 +18,7 @@ use crate::actions::login::login_router;
 
 use crate::actions::mcp::{mcp_api_router, mcp_router};
 use crate::actions::me::me_router;
+use crate::actions::media::media_router;
 use crate::actions::meta::meta_router;
 use crate::actions::panorama::{get_panoramas_geo_json_action, panorama_router};
 use crate::actions::settings::settings_router;
@@ -190,6 +191,7 @@ fn configure_api(cfg: &mut web::ServiceConfig) {
         .service(web::scope("/files").configure(file_router))
         .service(web::scope("/heatmap").configure(heatmap_router))
         .service(web::scope("/alerts").configure(alert_router))
+        .service(web::scope("/media").configure(media_router))
         .service(web::scope("/me").configure(me_router))
         .service(web::scope("/species").configure(species_router))
         .service(web::scope("/stats").configure(stats_router))

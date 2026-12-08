@@ -9,8 +9,7 @@ pub use tag_actions::*;
 use actix_web::web::ServiceConfig;
 
 pub fn tree_router(cfg: &mut ServiceConfig) {
-    cfg.service(add_photos_action)
-        .service(add_trees_action)
+    cfg.service(add_trees_action)
         .service(delete_tree_tag_action)
         .service(get_liked_trees_action)
         .service(get_new_trees_action)

@@ -45,7 +45,7 @@ impl AlertPhotoRepository {
     ) -> anyhow::Result<bool> {
         let conn = self.db.connect().await?;
 
-        let sql = "INSERT OR IGNORE INTO chatbot_alerts_files (alert_id, file_id, added_at, added_by) VALUES (?, ?, unixepoch(), ?)";
+        let sql = "INSERT OR IGNORE INTO media (entity_type, entity_id, file_id, added_at, added_by) VALUES ('alert', ?, ?, unixepoch(), ?)";
         let params = vec![
             Value::Integer(alert_id),
             Value::Integer(file_id as i64),
@@ -74,9 +74,9 @@ impl AlertPhotoRepository {
                        WHERE alert_id = ?
                        UNION ALL
                        SELECT v.`key` AS variant_key, 1 AS source, l.id AS sort_id
-                       FROM chatbot_alerts_files l
+                       FROM media l
                        JOIN files_variants v ON v.file_id = l.file_id AND v.name = 'original'
-                       WHERE l.alert_id = ?
+                       WHERE l.entity_type = 'alert' AND l.entity_id = ? AND l.deleted_at IS NULL
                    )
                    ORDER BY source ASC, sort_id ASC";
         let params = vec![Value::Integer(alert_id), Value::Integer(alert_id)];
@@ -93,7 +93,7 @@ impl AlertPhotoRepository {
 }
 
 async fn count_by_alert_id(conn: &libsql::Connection, alert_id: i64) -> anyhow::Result<i64> {
-    let sql = "SELECT (SELECT COUNT(*) FROM chatbot_alerts_files WHERE alert_id = ?)
+    let sql = "SELECT (SELECT COUNT(*) FROM media WHERE entity_type = 'alert' AND entity_id = ? AND deleted_at IS NULL)
                     + (SELECT COUNT(*) FROM chatbot_alerts_photos WHERE alert_id = ?)";
     let params = vec![Value::Integer(alert_id), Value::Integer(alert_id)];
     let mut stmt = conn.prepare(sql).await?;

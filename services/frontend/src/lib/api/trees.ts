@@ -12,7 +12,6 @@ import type {
 	ISingleTree,
 	ITree,
 	ITreeDefaults,
-	ITreeFile,
 	ITreeList,
 	ITreeUpdatePayload
 } from '$lib/types';
@@ -44,24 +43,6 @@ export async function getTree(id: string, nocache?: boolean): Promise<IResponse<
 	}
 
 	return res;
-}
-
-export async function getTreeFiles(id: string): Promise<IResponse<ITreeFile[]>> {
-	const res = await getTree(id, true);
-
-	if (res.status === 200 && res.data) {
-		return {
-			status: 200,
-			data: res.data.files ?? [],
-			error: undefined
-		};
-	}
-
-	return {
-		status: res.status,
-		data: undefined,
-		error: res.error
-	};
 }
 
 export async function getTreeDefaults(): Promise<IResponse<ITreeDefaults>> {
