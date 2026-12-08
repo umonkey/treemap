@@ -17,8 +17,7 @@ vi.mock('$lib/errors', () => ({
 vi.mock('$lib/routes', () => ({
 	goto: vi.fn(),
 	routes: {
-		home: () => '/',
-		userDetails: (id: string) => `/user/${id}`
+		home: () => '/'
 	}
 }));
 
@@ -28,8 +27,8 @@ vi.mock('$lib/stores/userStore', () => ({
 
 const mockedGetUser = vi.mocked(getUser);
 const mockedShowError = vi.mocked(showError);
-const mockedGoto = vi.mocked(goto);
 const mockedAddUsers = vi.mocked(addUsers);
+const mockedGoto = vi.mocked(goto);
 
 const makeUserWithRights = (id: string, name = `User ${id}`): IUserWithRights => ({
 	user: {
@@ -50,36 +49,26 @@ describe('UserLayoutState', () => {
 	beforeEach(() => {
 		mockedGetUser.mockReset();
 		mockedShowError.mockClear();
-		mockedGoto.mockClear();
 		mockedAddUsers.mockClear();
+		mockedGoto.mockClear();
 	});
 
 	test('handleClose does nothing when id is unset', async () => {
 		const state = new UserLayoutState();
 
-		await state.handleClose(true);
+		await state.handleClose();
 
 		expect(mockedGoto).not.toHaveBeenCalled();
 	});
 
-	test('handleClose navigates home from root user route', async () => {
+	test('handleClose closes panel to home when id is set', async () => {
 		const state = new UserLayoutState();
 		state.id = '42';
 
-		await state.handleClose(true);
+		await state.handleClose();
 
 		expect(mockedGoto).toHaveBeenCalledOnce();
 		expect(mockedGoto).toHaveBeenCalledWith(routes.home());
-	});
-
-	test('handleClose navigates to user details from nested route', async () => {
-		const state = new UserLayoutState();
-		state.id = '42';
-
-		await state.handleClose(false);
-
-		expect(mockedGoto).toHaveBeenCalledOnce();
-		expect(mockedGoto).toHaveBeenCalledWith(routes.userDetails('42'));
 	});
 
 	test('reload clears previous state immediately and loads user on 200', async () => {

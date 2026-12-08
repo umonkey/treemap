@@ -54,27 +54,33 @@ describe('AlertLayoutState', () => {
 	test('handleClose does nothing when id is undefined', async () => {
 		const logic = new AlertLayoutState();
 
-		await logic.handleClose(true);
+		await logic.handleClose(routes.alertDetails('42'));
 
+		expect(mockedMapBusEmit).not.toHaveBeenCalled();
 		expect(mockedGoto).not.toHaveBeenCalled();
 	});
 
-	test('handleClose clears pin and navigates to map when isRoot is true', async () => {
-		const logic = new AlertLayoutState();
-		logic.id = '42';
+	test('handleClose clears pin and navigates to map on details and tab routes', async () => {
+		for (const pathname of [routes.alertDetails('42'), routes.alertHistory('42'), undefined]) {
+			mockedMapBusEmit.mockClear();
+			mockedGoto.mockClear();
 
-		await logic.handleClose(true);
+			const logic = new AlertLayoutState();
+			logic.id = '42';
 
-		expect(mockedMapBusEmit).toHaveBeenCalledWith('pin', undefined);
-		expect(mockedGoto).toHaveBeenCalledOnce();
-		expect(mockedGoto).toHaveBeenCalledWith(routes.map());
+			await logic.handleClose(pathname);
+
+			expect(mockedMapBusEmit).toHaveBeenCalledWith('pin', undefined);
+			expect(mockedGoto).toHaveBeenCalledOnce();
+			expect(mockedGoto).toHaveBeenCalledWith(routes.map());
+		}
 	});
 
-	test('handleClose navigates to alert details when isRoot is false', async () => {
+	test('handleClose navigates to alert details without clearing pin when on alertEdit', async () => {
 		const logic = new AlertLayoutState();
 		logic.id = '42';
 
-		await logic.handleClose(false);
+		await logic.handleClose(routes.alertEdit('42'));
 
 		expect(mockedMapBusEmit).not.toHaveBeenCalled();
 		expect(mockedGoto).toHaveBeenCalledOnce();

@@ -1,7 +1,7 @@
 import { getWater } from '$lib/api/water';
 import { mapBus } from '$lib/buses/mapBus';
 import { showError } from '$lib/errors';
-import { goto, routes } from '$lib/routes';
+import { routes, goto } from '$lib/routes';
 import { addUsers } from '$lib/stores/userStore';
 import type { IError, IWaterSource } from '$lib/types';
 import { onPageFocus } from '$lib/utils/onPageFocus';
@@ -93,11 +93,16 @@ export class WaterLayoutState {
 		};
 	};
 
-	public handleClose = async (isRoot: boolean) => {
+	public handleClose = async (pathname?: string) => {
 		if (!this.id) {
 			return;
 		}
 
-		await goto(isRoot ? routes.map() : routes.waterDetails(this.id));
+		if (pathname === routes.waterEdit(this.id) || pathname === routes.waterMove(this.id)) {
+			await goto(routes.waterDetails(this.id));
+			return;
+		}
+
+		await goto(routes.map());
 	};
 }

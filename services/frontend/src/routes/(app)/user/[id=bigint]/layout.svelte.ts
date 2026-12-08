@@ -56,11 +56,11 @@ export class UserLayoutState {
 		});
 	};
 
-	public handleClose = async (isRoot: boolean) => {
+	public handleClose = async () => {
 		if (!this.id) {
 			return;
 		}
 
-		await goto(isRoot ? routes.home() : routes.userDetails(this.id));
+		await goto(routes.home());
 	};
 }

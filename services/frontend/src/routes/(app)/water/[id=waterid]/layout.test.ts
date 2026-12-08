@@ -70,29 +70,35 @@ describe('WaterLayoutState', () => {
 	test('handleClose does nothing when id is undefined', async () => {
 		const logic = new WaterLayoutState();
 
-		await logic.handleClose(true);
+		await logic.handleClose(routes.waterDetails('42'));
 
 		expect(mockedGoto).not.toHaveBeenCalled();
 	});
 
-	test('handleClose navigates to map when isRoot is true', async () => {
+	test('handleClose navigates to map route on details and tab routes', async () => {
 		const logic = new WaterLayoutState();
 		logic.id = '42';
 
-		await logic.handleClose(true);
+		await logic.handleClose(routes.waterDetails('42'));
+		await logic.handleClose(routes.waterHistory('42'));
+		await logic.handleClose();
 
-		expect(mockedGoto).toHaveBeenCalledOnce();
-		expect(mockedGoto).toHaveBeenCalledWith(routes.map());
+		expect(mockedGoto).toHaveBeenCalledTimes(3);
+		expect(mockedGoto).toHaveBeenNthCalledWith(1, routes.map());
+		expect(mockedGoto).toHaveBeenNthCalledWith(2, routes.map());
+		expect(mockedGoto).toHaveBeenNthCalledWith(3, routes.map());
 	});
 
-	test('handleClose navigates to water details when isRoot is false', async () => {
+	test('handleClose navigates to water details when on waterEdit or waterMove', async () => {
 		const logic = new WaterLayoutState();
 		logic.id = '42';
 
-		await logic.handleClose(false);
+		await logic.handleClose(routes.waterEdit('42'));
+		await logic.handleClose(routes.waterMove('42'));
 
-		expect(mockedGoto).toHaveBeenCalledOnce();
-		expect(mockedGoto).toHaveBeenCalledWith(routes.waterDetails('42'));
+		expect(mockedGoto).toHaveBeenCalledTimes(2);
+		expect(mockedGoto).toHaveBeenNthCalledWith(1, routes.waterDetails('42'));
+		expect(mockedGoto).toHaveBeenNthCalledWith(2, routes.waterDetails('42'));
 	});
 
 	test('reload clears previous state immediately and loads water source on 200', async () => {

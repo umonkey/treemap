@@ -5,7 +5,6 @@
 	import UserPic from '$lib/components/layout/UserPic.svelte';
 	import SpinnerIcon from '$lib/icons/SpinnerIcon.svelte';
 	import { locale } from '$lib/locale';
-	import { routes } from '$lib/routes';
 	import UserTabs from './components/UserTabs.svelte';
 	import { USER_CONTEXT_KEY, UserLayoutState } from './layout.svelte.ts';
 
@@ -15,8 +14,6 @@
 	setContext(USER_CONTEXT_KEY, state);
 
 	const id = $derived(page.params.id as string);
-
-	const isRoot = $derived(page.url.pathname === routes.userDetails(id));
 
 	$effect(() => state.init());
 
@@ -35,7 +32,7 @@
 	<title>{title}</title>
 </svelte:head>
 
-<MapPanel onClose={() => state.handleClose(isRoot)} nopadding>
+<MapPanel onClose={state.handleClose} nopadding>
 	{#snippet header()}
 		{#if state.userWithRights}
 			{@const userWithRights = state.userWithRights}

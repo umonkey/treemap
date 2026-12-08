@@ -4,7 +4,6 @@
 	import MapPanel from '$lib/components/layout/MapPanel.svelte';
 	import SpinnerIcon from '$lib/icons/SpinnerIcon.svelte';
 	import { locale as appLocale } from '$lib/locale';
-	import { routes } from '$lib/routes';
 	import { hasPermission } from '$lib/stores/authStore';
 	import { mapPoiStore } from '$lib/stores/mapPoi.svelte';
 	import AlertTabs from './components/AlertTabs.svelte';
@@ -18,8 +17,6 @@
 	setContext(ALERT_CONTEXT_KEY, state);
 
 	const id = $derived(page.params.id as string);
-
-	const isRoot = $derived(page.url.pathname === routes.alertDetails(id));
 
 	// The POI store appends this to alert URLs so map clicks keep the open tab.
 	const tabSuffix = $derived(
@@ -63,7 +60,7 @@
 	{/if}
 {/snippet}
 
-<MapPanel onClose={() => state.handleClose(isRoot)} nopadding {header}>
+<MapPanel onClose={() => state.handleClose(page.url.pathname)} nopadding {header}>
 	<div class="alert-body">
 		{#if state.alert}
 			{@const alert = state.alert}

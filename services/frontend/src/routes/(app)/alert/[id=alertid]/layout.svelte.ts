@@ -83,16 +83,17 @@ export class AlertLayoutState {
 		};
 	};
 
-	public handleClose = async (isRoot: boolean) => {
+	public handleClose = async (pathname?: string) => {
 		if (!this.id) {
 			return;
 		}
 
-		if (isRoot) {
-			mapBus.emit('pin', undefined);
-			await goto(routes.map());
-		} else {
+		if (pathname === routes.alertEdit(this.id)) {
 			await goto(routes.alertDetails(this.id));
+			return;
 		}
+
+		mapBus.emit('pin', undefined);
+		await goto(routes.map());
 	};
 }
