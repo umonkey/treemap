@@ -3,7 +3,7 @@
 	import InfiniteScroll from '$lib/components/layout/InfiniteScroll.svelte';
 	import ImageViewer from '$lib/components/photos/ImageViewer.svelte';
 	import { locale } from '$lib/locale';
-	import { authStore, hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import { UserPhotosPageState } from './page.svelte.ts';
 	import UploadQueue from './UploadQueue.svelte';
 
@@ -13,7 +13,7 @@
 	const isEmpty = $derived(!pageState.error && !pageState.loading && pageState.slides.length === 0);
 
 	$effect(() => {
-		if (id && $hasPermission('photo:read')) {
+		if (id && authStore.hasPermission('photo:read')) {
 			pageState.reload(id);
 		}
 	});
@@ -26,11 +26,11 @@
 	};
 </script>
 
-{#if $authStore?.user.id === id}
+{#if authStore.value?.user.id === id}
 	<UploadQueue />
 {/if}
 
-{#if !$hasPermission('photo:read')}
+{#if !authStore.hasPermission('photo:read')}
 	<p>{locale.photoReadDenied()}</p>
 {:else if pageState.error && pageState.slides.length === 0}
 	<p>{pageState.error}</p>

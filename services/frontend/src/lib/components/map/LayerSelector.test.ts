@@ -1,6 +1,5 @@
-import { get } from 'svelte/store';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mapLayerStore } from '$lib/stores/mapLayerStore';
+import { mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
 import { LayerSelector } from './LayerSelector.svelte.ts';
 
 const resetStore = (genus = true, center = false, stickyPoints = false) => {
@@ -51,12 +50,12 @@ describe('LayerSelector', () => {
 		selector.toggleGenus();
 
 		expect(selector.genus).toBe(false);
-		expect(get(mapLayerStore).genus).toBe(false);
+		expect(mapLayerStore.state.genus).toBe(false);
 
 		selector.toggleGenus();
 
 		expect(selector.genus).toBe(true);
-		expect(get(mapLayerStore).genus).toBe(true);
+		expect(mapLayerStore.state.genus).toBe(true);
 	});
 
 	it('reports sticky points as off when the crosshair is off even if stored as enabled', () => {
@@ -89,8 +88,8 @@ describe('LayerSelector', () => {
 
 		expect(selector.center).toBe(false);
 		expect(selector.stickyPoints).toBe(false);
-		expect(get(mapLayerStore).center).toBe(false);
-		expect(get(mapLayerStore).stickyPoints).toBe(false);
+		expect(mapLayerStore.state.center).toBe(false);
+		expect(mapLayerStore.state.stickyPoints).toBe(false);
 	});
 
 	it('does not toggle or persist sticky points while the crosshair is off', () => {
@@ -102,7 +101,7 @@ describe('LayerSelector', () => {
 		selector.toggleStickyPoints();
 
 		expect(selector.stickyPoints).toBe(false);
-		expect(get(mapLayerStore).stickyPoints).toBe(false);
+		expect(mapLayerStore.state.stickyPoints).toBe(false);
 	});
 
 	it('does not turn sticky points back on when the crosshair is re-enabled', () => {
@@ -115,7 +114,7 @@ describe('LayerSelector', () => {
 
 		expect(selector.center).toBe(true);
 		expect(selector.stickyPoints).toBe(false);
-		expect(get(mapLayerStore).center).toBe(true);
-		expect(get(mapLayerStore).stickyPoints).toBe(false);
+		expect(mapLayerStore.state.center).toBe(true);
+		expect(mapLayerStore.state.stickyPoints).toBe(false);
 	});
 });

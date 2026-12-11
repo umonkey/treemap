@@ -11,7 +11,7 @@ import type {
 	IUserList,
 	IUserWithRights
 } from '$lib/types';
-import { authStore } from '$lib/stores/authStore';
+import { authStore } from '$lib/stores/authStore.svelte';
 import { userStore } from '$lib/stores/userStore.svelte';
 import { getAuthHeaders, request } from './client';
 

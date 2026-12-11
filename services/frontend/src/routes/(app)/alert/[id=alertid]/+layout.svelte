@@ -4,7 +4,7 @@
 	import MapPanel from '$lib/components/layout/MapPanel.svelte';
 	import SpinnerIcon from '$lib/icons/SpinnerIcon.svelte';
 	import { locale as appLocale } from '$lib/locale';
-	import { hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import { mapPoiStore } from '$lib/stores/mapPoi.svelte';
 	import AlertTabs from './components/AlertTabs.svelte';
 	import { activeAlertTab } from './components/AlertTabs.svelte.ts';
@@ -20,7 +20,7 @@
 
 	// The POI store appends this to alert URLs so map clicks keep the open tab.
 	const tabSuffix = $derived(
-		activeAlertTab(page.url.pathname, id, $hasPermission('photo:read'))?.suffix ?? ''
+		activeAlertTab(page.url.pathname, id, authStore.hasPermission('photo:read'))?.suffix ?? ''
 	);
 
 	$effect(() => {

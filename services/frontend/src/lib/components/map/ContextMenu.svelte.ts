@@ -3,10 +3,9 @@ import { mapBus } from '$lib/buses/mapBus';
 import { menuBus, type IMapMenuEvent } from '$lib/buses/menuBus';
 import type { IContextMenuPosition } from '$lib/components/menu/BaseContextMenu.svelte.ts';
 import { goto } from '$lib/routes';
-import { combineQuery, missingQuery } from '$lib/stores/mapLayerStore';
-import { searchStore } from '$lib/stores/searchStore';
+import { combineQuery, mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
+import { searchStore } from '$lib/stores/searchStore.svelte';
 import type { IBounds, ILatLng } from '$lib/types';
-import { get } from 'svelte/store';
 
 export class ContextMenuLogic {
 	open = $state(false);
@@ -17,7 +16,7 @@ export class ContextMenuLogic {
 
 	downloadUrl = $derived(
 		getSearchTreesGeoJSON(
-			combineQuery(get(searchStore), get(missingQuery)) ?? '',
+			combineQuery(searchStore.value, mapLayerStore.missingQuery) ?? '',
 			this.bounds?.zoom,
 			this.bounds
 		)

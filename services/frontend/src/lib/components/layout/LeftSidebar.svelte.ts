@@ -1,7 +1,6 @@
 import { signInWithGoogle } from '$lib/auth';
-import { mobileSidebarStore } from '$lib/stores/mobileSidebarStore';
-import { pwaStore } from '$lib/stores/pwaStore';
-import { get } from 'svelte/store';
+import { mobileSidebarStore } from '$lib/stores/mobileSidebarStore.svelte';
+import { pwaStore } from '$lib/stores/pwaStore.svelte';
 
 class ComponentState {
 	public close = () => {
@@ -9,7 +8,7 @@ class ComponentState {
 	};
 
 	public install = () => {
-		const event = get(pwaStore);
+		const event = pwaStore.event;
 		if (event) {
 			event.prompt();
 			this.close();

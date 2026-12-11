@@ -1,10 +1,9 @@
 import { mapBus } from '$lib/buses/mapBus';
 import { goto } from '$lib/routes';
-import { stickyPointsLayer } from '$lib/stores/mapLayerStore';
+import { mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
 import { mapPoiStore } from '$lib/stores/mapPoi.svelte';
 import type { ILatLng } from '$lib/types';
 import type { Map, MapLibreEvent } from 'maplibre-gl';
-import { get } from 'svelte/store';
 
 export class NearestPoiLogic {
 	private map: Map | undefined;
@@ -86,7 +85,7 @@ export class NearestPoiLogic {
 			return;
 		}
 
-		if (!get(stickyPointsLayer) || !this.visible) {
+		if (!mapLayerStore.stickyPoints || !this.visible) {
 			return;
 		}
 

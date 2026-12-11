@@ -1,5 +1,5 @@
 import { verifyToken } from '$lib/api/users';
-import { authStore } from '$lib/stores/authStore';
+import { authStore } from '$lib/stores/authStore.svelte';
 import { goto, routes } from '$lib/routes';
 
 export class PageState {

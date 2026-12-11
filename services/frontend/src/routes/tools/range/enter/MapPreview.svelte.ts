@@ -4,8 +4,7 @@ import { locale } from '$lib/locale';
 import type { ILatLng } from '$lib/types';
 import circle from '@turf/circle';
 import type { ITriangulatedTree } from '../store.svelte';
-import { locationStore } from '$lib/stores/locationStore';
-import { get } from 'svelte/store';
+import { locationStore } from '$lib/stores/locationStore.svelte';
 
 export interface IGcpWithRadius extends ILatLng {
 	radius: number;
@@ -19,7 +18,7 @@ export class RangeMapPreviewState {
 	layer = `https://api.maptiler.com/maps/base-v4-light/style.json?key=${config.mapTilerKey}&language=${locale.lang}`;
 
 	get operatorPos() {
-		return get(locationStore);
+		return locationStore.value;
 	}
 
 	getValidGcp = (gcps: IGcpWithRadius[]) =>

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import CloseIcon from '$lib/icons/CloseIcon.svelte';
 	import { locale } from '$lib/locale';
-	import { isSidebarVisible } from '$lib/stores/mobileSidebarStore';
+	import { mobileSidebarStore } from '$lib/stores/mobileSidebarStore.svelte';
 	import ToolGrid from './ToolGrid.svelte';
 	import { ToolsSidebarLogic } from './ToolsSidebar.svelte.ts';
 
@@ -12,7 +12,7 @@
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <div
 	class="overlay"
-	class:visible={!!$isSidebarVisible}
+	class:visible={!!mobileSidebarStore.visible}
 	onclick={componentState.handleOverlayClick}
 >
 	<div class="canvas">

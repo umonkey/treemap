@@ -1,6 +1,5 @@
 import { routes, goto } from '$lib/routes';
-import { locationStore } from '$lib/stores/locationStore';
-import { get } from 'svelte/store';
+import { locationStore } from '$lib/stores/locationStore.svelte';
 import { rangeStore } from '../store.svelte';
 import { triangulateTree } from '$lib/utils/triangulation';
 import type { IGcpWithRadius } from './MapPreview.svelte.ts';
@@ -48,7 +47,7 @@ export class RangeEnterState {
 	);
 
 	suggestedLocation = $derived.by(() => {
-		const operatorPos = get(locationStore);
+		const operatorPos = locationStore.value;
 		const inputGcps = this.gcps.map((g, i) => ({
 			lat: g.lat,
 			lng: g.lng,

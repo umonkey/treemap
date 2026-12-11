@@ -1,4 +1,4 @@
-import { mapMode } from '$lib/stores/mapMode';
+import { mapMode } from '$lib/stores/mapMode.svelte';
 import { getTree, updateTreeLocation } from '$lib/api/trees';
 import { mapBus } from '$lib/buses/mapBus';
 import { moveOriginState } from '$lib/stores/moveOriginState.svelte.ts';

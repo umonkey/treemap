@@ -3,7 +3,7 @@
 	import CircumferenceIcon from '$lib/icons/CircumferenceIcon.svelte';
 	import SpinnerIcon from '$lib/icons/SpinnerIcon.svelte';
 	import { routes } from '$lib/routes';
-	import { authStore } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import LazyImage from '$lib/ui/lazy-image/LazyImage.svelte';
 
 	type Item = {
@@ -27,7 +27,9 @@
 <div class="items" class:small={!!small}>
 	{#each reversed(items) as item}
 		<a
-			href={$authStore?.user.id ? routes.userPhotos($authStore.user.id) : routes.profile()}
+			href={authStore.value?.user.id
+				? routes.userPhotos(authStore.value.user.id)
+				: routes.profile()}
 			class="item preview"
 			class:uploading={item.busy}
 			class:error={item.error}

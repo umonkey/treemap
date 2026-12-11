@@ -1,10 +1,9 @@
 import { goto } from '$app/navigation';
 import { routes } from '$lib/routes';
-import { authStore } from '$lib/stores/authStore';
+import { authStore } from '$lib/stores/authStore.svelte';
 import type { ILoginResponse } from '$lib/types';
 import { cleanup, render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
-import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import SignOutButton from './SignOutButton.svelte';
 
@@ -54,7 +53,7 @@ describe('SignOutButton', () => {
 
 		await user.click(screen.getByRole('button'));
 
-		expect(get(authStore)).toBeUndefined();
+		expect(authStore.value).toBeUndefined();
 		expect(mockedGoto).toHaveBeenCalledWith(routes.home());
 	});
 });

@@ -2,7 +2,7 @@
 	import BackIcon from '$lib/icons/BackIcon.svelte';
 	import BarsIcon from '$lib/icons/BarsIcon.svelte';
 	import { goto } from '$lib/routes';
-	import { mobileSidebarStore } from '$lib/stores/mobileSidebarStore';
+	import { mobileSidebarStore } from '$lib/stores/mobileSidebarStore.svelte';
 
 	const { title, back = true } = $props<{
 		title: string;
@@ -18,7 +18,7 @@
 	};
 
 	const onBars = () => {
-		mobileSidebarStore.update((state) => !state);
+		mobileSidebarStore.toggle();
 	};
 </script>
 

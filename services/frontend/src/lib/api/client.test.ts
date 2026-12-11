@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { request } from './client';
-import { authStore } from '$lib/stores/authStore';
+import { authStore } from '$lib/stores/authStore.svelte';
 import { recordRequestDuration } from '$lib/utils/network';
 
 vi.mock('$lib/utils/network', () => ({

@@ -1,8 +1,7 @@
 import { hasLike, likeEntity, unlikeEntity } from '$lib/api/likes';
 import { checkLike, like, unlike } from '$lib/likes';
-import { isAuthenticated } from '$lib/stores/authStore';
-import { isLiked, likeKey, likeStore } from '$lib/stores/likeStore';
-import { get } from 'svelte/store';
+import { authStore } from '$lib/stores/authStore.svelte';
+import { likeKey, likeStore } from '$lib/stores/likeStore.svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('$lib/api/likes', () => ({
@@ -17,18 +16,17 @@ const mockedUnlikeEntity = vi.mocked(unlikeEntity);
 
 const mockAuthenticated = { value: true };
 
-vi.mock('$lib/stores/authStore', () => ({
-	isAuthenticated: {
-		subscribe: (run: (value: boolean) => void) => {
-			run(mockAuthenticated.value);
-			return () => {};
+vi.mock('$lib/stores/authStore.svelte', () => ({
+	authStore: {
+		get isAuthenticated() {
+			return mockAuthenticated.value;
 		}
 	}
 }));
 
 describe('likes', () => {
 	beforeEach(() => {
-		likeStore.set({});
+		likeStore.reset();
 		mockAuthenticated.value = true;
 		vi.clearAllMocks();
 	});
@@ -37,12 +35,11 @@ describe('likes', () => {
 		expect(likeKey('tree', '42')).toBe('tree:42');
 		expect(likeKey('user', '42')).toBe('user:42');
 
-		likeStore.set({ 'tree:42': true });
+		likeStore.set('tree', '42', true);
 
-		const check = get(isLiked);
-		expect(check('tree', '42')).toBe(true);
-		expect(check('user', '42')).toBe(false);
-		expect(check('water', '42')).toBe(false);
+		expect(likeStore.isLiked('tree', '42')).toBe(true);
+		expect(likeStore.isLiked('user', '42')).toBe(false);
+		expect(likeStore.isLiked('water', '42')).toBe(false);
 	});
 
 	it('checkLike skips when unauthenticated', async () => {
@@ -51,8 +48,8 @@ describe('likes', () => {
 		await checkLike('tree', '10');
 
 		expect(mockedHasLike).not.toHaveBeenCalled();
-		expect(get(likeStore)).toEqual({});
-		expect(get(isAuthenticated)).toBe(false);
+		expect(likeStore.items).toEqual({});
+		expect(authStore.isAuthenticated).toBe(false);
 	});
 
 	it('checkLike fetches via hasLike and caches the result', async () => {
@@ -63,8 +60,8 @@ describe('likes', () => {
 
 		expect(mockedHasLike).toHaveBeenCalledTimes(1);
 		expect(mockedHasLike).toHaveBeenCalledWith('user', '99');
-		expect(get(likeStore)).toEqual({ 'user:99': true });
-		expect(get(isLiked)('user', '99')).toBe(true);
+		expect(likeStore.items).toEqual({ 'user:99': true });
+		expect(likeStore.isLiked('user', '99')).toBe(true);
 	});
 
 	it('checkLike caches false when entity is not liked', async () => {
@@ -74,8 +71,8 @@ describe('likes', () => {
 		await checkLike('tree', '7');
 
 		expect(mockedHasLike).toHaveBeenCalledTimes(1);
-		expect(get(likeStore)).toEqual({ 'tree:7': false });
-		expect(get(isLiked)('tree', '7')).toBe(false);
+		expect(likeStore.items).toEqual({ 'tree:7': false });
+		expect(likeStore.isLiked('tree', '7')).toBe(false);
 	});
 
 	it('like updates likeStore on success and ignores errors', async () => {
@@ -83,29 +80,29 @@ describe('likes', () => {
 
 		await like('user', '5');
 		expect(mockedLikeEntity).toHaveBeenCalledWith('user', '5');
-		expect(get(isLiked)('user', '5')).toBe(true);
+		expect(likeStore.isLiked('user', '5')).toBe(true);
 
 		mockedLikeEntity.mockResolvedValueOnce({
 			status: 404,
 			error: { code: 'not_found', description: 'Not found' }
 		});
 		await like('user', '6');
-		expect(get(isLiked)('user', '6')).toBe(false);
+		expect(likeStore.isLiked('user', '6')).toBe(false);
 	});
 
 	it('unlike updates likeStore on success and ignores errors', async () => {
-		likeStore.set({ 'tree:1': true, 'tree:2': true });
+		likeStore.addAll({ 'tree:1': true, 'tree:2': true });
 		mockedUnlikeEntity.mockResolvedValueOnce({ status: 204 });
 
 		await unlike('tree', '1');
 		expect(mockedUnlikeEntity).toHaveBeenCalledWith('tree', '1');
-		expect(get(isLiked)('tree', '1')).toBe(false);
+		expect(likeStore.isLiked('tree', '1')).toBe(false);
 
 		mockedUnlikeEntity.mockResolvedValueOnce({
 			status: 500,
 			error: { code: 'server_error', description: 'Error' }
 		});
 		await unlike('tree', '2');
-		expect(get(isLiked)('tree', '2')).toBe(true);
+		expect(likeStore.isLiked('tree', '2')).toBe(true);
 	});
 });

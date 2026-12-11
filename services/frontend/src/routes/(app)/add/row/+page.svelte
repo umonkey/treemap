@@ -4,12 +4,11 @@
 	import Button from '$lib/ui/button/Button.svelte';
 	import Buttons from '$lib/ui/buttons/Buttons.svelte';
 	import CloseIcon from '$lib/icons/CloseIcon.svelte';
-	import { mapMode } from '$lib/stores/mapMode';
+	import { mapMode } from '$lib/stores/mapMode.svelte';
 	import { onMount } from 'svelte';
 	import RowSizeInput from '$lib/components/map/RowSizeInput.svelte';
 	import { mapRowState } from '$lib/stores/mapRowState.svelte';
-	import { get } from 'svelte/store';
-	import { mapStore } from '$lib/stores/mapStore';
+	import { mapStore } from '$lib/stores/mapStore.svelte';
 	import CloseOnEscape from '$lib/components/layout/CloseOnEscape.svelte';
 	import { mapBottomPadding } from '$lib/components/map/mapBottomPadding';
 	import '$lib/styles/variables.css';
@@ -17,11 +16,11 @@
 	const pageState = new PageState();
 
 	onMount(() => {
-		$mapMode = 'add-row';
-		mapRowState.init(get(mapStore)?.center);
+		mapMode.set('add-row');
+		mapRowState.init(mapStore.center);
 
 		return () => {
-			$mapMode = undefined;
+			mapMode.set(undefined);
 		};
 	});
 

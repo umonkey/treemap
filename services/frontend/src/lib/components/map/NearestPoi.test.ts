@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mapLayerStore } from '$lib/stores/mapLayerStore';
+import { mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
 import { mapPoiStore } from '$lib/stores/mapPoi.svelte';
 import * as routesModule from '$lib/routes';
 import type { Map, MapLibreEvent } from 'maplibre-gl';

@@ -1,4 +1,4 @@
-import { mobileSidebarStore } from '$lib/stores/mobileSidebarStore';
+import { mobileSidebarStore } from '$lib/stores/mobileSidebarStore.svelte';
 
 export class ToolsSidebarLogic {
 	public close = () => {

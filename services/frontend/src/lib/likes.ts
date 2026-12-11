@@ -1,39 +1,29 @@
 import { hasLike, likeEntity, unlikeEntity } from '$lib/api/likes';
-import { isAuthenticated } from '$lib/stores/authStore';
-import { likeKey, likeStore } from '$lib/stores/likeStore';
+import { authStore } from '$lib/stores/authStore.svelte';
+import { likeKey, likeStore } from '$lib/stores/likeStore.svelte';
 import type { LikeEntityType } from '$lib/types';
-import { get } from 'svelte/store';
 
 export const checkLike = async (entityType: LikeEntityType, entityId: string): Promise<void> => {
 	const key = likeKey(entityType, entityId);
 
-	if (key in get(likeStore)) {
+	if (key in likeStore.items) {
 		return;
 	}
 
-	if (!get(isAuthenticated)) {
+	if (!authStore.isAuthenticated) {
 		return;
 	}
 
 	const liked = await hasLike(entityType, entityId);
-
-	likeStore.update((likes) => ({
-		...likes,
-		[key]: liked
-	}));
+	likeStore.set(entityType, entityId, liked);
 };
 
 export const like = async (entityType: LikeEntityType, entityId: string): Promise<void> => {
 	const res = await likeEntity(entityType, entityId);
 
 	if (res.status < 400) {
-		const key = likeKey(entityType, entityId);
-		likeStore.update((likes) => ({
-			...likes,
-			[key]: true
-		}));
-
-		console.debug(`[likes] ${key} liked.`);
+		likeStore.set(entityType, entityId, true);
+		console.debug(`[likes] ${likeKey(entityType, entityId)} liked.`);
 	}
 };
 
@@ -41,12 +31,7 @@ export const unlike = async (entityType: LikeEntityType, entityId: string): Prom
 	const res = await unlikeEntity(entityType, entityId);
 
 	if (res.status < 400) {
-		const key = likeKey(entityType, entityId);
-		likeStore.update((likes) => ({
-			...likes,
-			[key]: false
-		}));
-
-		console.debug(`[likes] ${key} unliked.`);
+		likeStore.set(entityType, entityId, false);
+		console.debug(`[likes] ${likeKey(entityType, entityId)} unliked.`);
 	}
 };

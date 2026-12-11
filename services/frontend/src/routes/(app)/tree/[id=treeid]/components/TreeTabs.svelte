@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import TabRenderer from '$lib/components/TabRenderer.svelte';
 	import type { IObservation, ISingleTree } from '$lib/types';
-	import { hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import { countObservations } from '$lib/utils/observations';
 	import { activeTreeTab, treeTabs } from './TreeTabs.svelte.ts';
 
@@ -25,13 +25,15 @@
 	};
 
 	const tabs = $derived(
-		treeTabs(id, $hasPermission('photo:read')).map((tab) => ({
+		treeTabs(id, authStore.hasPermission('photo:read')).map((tab) => ({
 			...tab,
 			badge: badgeForTab(tab.id)
 		}))
 	);
 
-	const active = $derived(activeTreeTab(page.url.pathname, id, $hasPermission('photo:read'))?.id);
+	const active = $derived(
+		activeTreeTab(page.url.pathname, id, authStore.hasPermission('photo:read'))?.id
+	);
 </script>
 
 <TabRenderer {active} {tabs} replaceState />

@@ -9,7 +9,7 @@
 	import { mapState } from '$lib/components/map/MapLibre.svelte.ts';
 	import { componentState } from '$lib/components/map/NearestTree.svelte.ts';
 	import { formatMeters } from '$lib/utils/trees';
-	import { mapMode } from '$lib/stores/mapMode';
+	import { mapMode } from '$lib/stores/mapMode.svelte';
 	import CloseOnEscape from '$lib/components/layout/CloseOnEscape.svelte';
 	import { mapBottomPadding } from '$lib/components/map/mapBottomPadding';
 	import { onMount } from 'svelte';
@@ -18,9 +18,9 @@
 	const pageState = new PageState();
 
 	onMount(() => {
-		$mapMode = 'add';
+		mapMode.set('add');
 		return () => {
-			$mapMode = undefined;
+			mapMode.set(undefined);
 		};
 	});
 </script>

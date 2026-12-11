@@ -2,7 +2,7 @@
 	import { locale as appLocale } from '$lib/locale';
 	import CheckIcon from '$lib/icons/CheckIcon.svelte';
 	import CopyIcon from '$lib/icons/CopyIcon.svelte';
-	import { isAuthenticated } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import Button from '$lib/ui/button/Button.svelte';
 	import Buttons from '$lib/ui/buttons/Buttons.svelte';
 	import Form from '$lib/ui/form/Form.svelte';
@@ -27,7 +27,7 @@
 <article>
 	<PageHeader text={locale.heading()} />
 
-	{#if !$isAuthenticated}
+	{#if !authStore.isAuthenticated}
 		<p>{locale.signInPrompt()}</p>
 		<div class="sign-in">
 			<SignInButton />

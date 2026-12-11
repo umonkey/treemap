@@ -1,9 +1,8 @@
 import { config } from '$lib/env';
-import { authStore, isAuthenticated } from '$lib/stores/authStore';
+import { authStore } from '$lib/stores/authStore.svelte';
 import type { IRawError, IResponse } from '$lib/types';
 import { Response } from '$lib/types_response';
 import { recordRequestDuration } from '$lib/utils/network';
-import { get } from 'svelte/store';
 
 export async function request<T>(
 	method: string,
@@ -84,8 +83,8 @@ export async function request<T>(
 }
 
 export function getAuthHeaders(): HeadersInit {
-	if (get(isAuthenticated)) {
-		const token = get(authStore)?.token;
+	if (authStore.isAuthenticated) {
+		const token = authStore.value?.token;
 
 		if (token) {
 			return {

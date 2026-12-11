@@ -23,12 +23,9 @@ vi.mock('$lib/upload', () => ({
 	processUploadQueue: vi.fn()
 }));
 
-vi.mock('$lib/stores/authStore', async () => {
-	const { writable } = await import('svelte/store');
-	return {
-		hasPermission: writable(() => auth.allowed)
-	};
-});
+vi.mock('$lib/stores/authStore.svelte', () => ({
+	authStore: { hasPermission: () => auth.allowed }
+}));
 
 vi.mock('$lib/stores/userStore.svelte', () => ({
 	userStore: { get: (id: string) => users.byId.get(id) }

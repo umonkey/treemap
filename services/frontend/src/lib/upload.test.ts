@@ -16,14 +16,16 @@ vi.mock('$lib/api/uploads', () => ({
 
 // Keep the module's import-time auto-start from processing the queue while the
 // tests drive processUpload directly.
-vi.mock('$lib/stores/upload', async () => {
-	const { writable } = await import('svelte/store');
-
-	return {
-		uploadStore: writable({ pending: 0, autoupload: false, uploading: false }),
-		setUploading: vi.fn()
-	};
-});
+vi.mock('$lib/stores/upload.svelte', () => ({
+	uploadStore: {
+		pending: 0,
+		autoupload: false,
+		uploading: false,
+		setUploading: vi.fn(),
+		setAutoupload: vi.fn(),
+		setPending: vi.fn()
+	}
+}));
 
 const makeRecord = (overrides: Partial<IUpload> = {}): IUpload => ({
 	target_type: 'tree',

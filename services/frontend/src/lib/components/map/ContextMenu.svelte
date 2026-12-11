@@ -9,7 +9,7 @@
 	import WaterIcon from '$lib/icons/WaterIcon.svelte';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
-	import { hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import { ContextMenuLogic } from './ContextMenu.svelte.ts';
 
 	const componentState = new ContextMenuLogic();
@@ -20,25 +20,25 @@
 		{
 			icon: MapTreeIcon,
 			label: locale.addTitle(),
-			disabled: !$hasPermission('tree:create'),
+			disabled: !authStore.hasPermission('tree:create'),
 			onClick: () => componentState.handleNavigate(routes.addTree())
 		},
 		{
 			icon: Ruler,
 			label: locale.addRowTitle(),
-			disabled: !$hasPermission('tree:create'),
+			disabled: !authStore.hasPermission('tree:create'),
 			onClick: () => componentState.handleNavigate(routes.addRow())
 		},
 		{
 			icon: WaterIcon,
 			label: locale.waterAddTitle(),
-			disabled: !$hasPermission('water:manage'),
+			disabled: !authStore.hasPermission('water:manage'),
 			onClick: () => componentState.handleNavigate(routes.addWater())
 		},
 		{
 			icon: MegaphoneIcon,
 			label: locale.addAlertTitle(),
-			disabled: !$hasPermission('alert:create'),
+			disabled: !authStore.hasPermission('alert:create'),
 			onClick: () => componentState.handleNavigate(routes.addAlert())
 		},
 		{

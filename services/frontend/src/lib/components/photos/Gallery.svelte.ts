@@ -4,14 +4,13 @@ import { uploadBus } from '$lib/buses/upload';
 import { db, type UploadTarget } from '$lib/db';
 import { locale } from '$lib/locale';
 import { locale as photosLocale } from './photos.lang';
-import { hasPermission } from '$lib/stores/authStore';
+import { authStore } from '$lib/stores/authStore.svelte';
 import { userStore } from '$lib/stores/userStore.svelte';
 import type { IGalleryItem, ITreeFile } from '$lib/types';
 import { processUploadQueue, queuePhoto } from '$lib/upload';
 import { findSpeciesPhotos } from '$lib/utils/photos';
 import { fileAttribution, formatDateShort } from '$lib/utils/strings';
 import { liveQuery } from 'dexie';
-import { get } from 'svelte/store';
 import { ViewerHashController } from './viewerHash';
 
 export type QueuedPhoto = {
@@ -69,7 +68,7 @@ export class Gallery {
 		if (id) this.applyHashId(id);
 	};
 
-	private canEdit = (): boolean => this.canUpload ?? get(hasPermission)('photo:create');
+	private canEdit = (): boolean => this.canUpload ?? authStore.hasPermission('photo:create');
 
 	// Only file drags (from the OS or a file manager) should activate the drop
 	// zone; in-page element drags must keep their default behaviour.

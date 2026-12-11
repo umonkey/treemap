@@ -1,6 +1,6 @@
 import { getWater, updateWaterLocation } from '$lib/api/water';
 import { mapBus } from '$lib/buses/mapBus';
-import { mapMode } from '$lib/stores/mapMode';
+import { mapMode } from '$lib/stores/mapMode.svelte';
 import { moveOriginState } from '$lib/stores/moveOriginState.svelte.ts';
 import { waterStore } from '$lib/stores/waterStore.svelte';
 import { goto, routes } from '$lib/routes';

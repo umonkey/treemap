@@ -2,13 +2,12 @@ import { getSearchTreesCSV, searchTrees } from '$lib/api/trees';
 import { mapBus } from '$lib/buses/mapBus';
 import { showError } from '$lib/errors';
 import { goto, routes } from '$lib/routes';
-import { combineQuery, missingQuery } from '$lib/stores/mapLayerStore';
-import { mapMode } from '$lib/stores/mapMode';
-import { mapStore } from '$lib/stores/mapStore';
-import { searchStore } from '$lib/stores/searchStore';
+import { combineQuery, mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
+import { mapMode } from '$lib/stores/mapMode.svelte';
+import { mapStore } from '$lib/stores/mapStore.svelte';
+import { searchStore } from '$lib/stores/searchStore.svelte';
 import { treeStore } from '$lib/stores/treeStore.svelte';
 import type { IBounds, ITree } from '$lib/types';
-import { get } from 'svelte/store';
 
 export class SearchResultsSidebarLogic {
 	treeIds = $state<string[]>([]);
@@ -26,8 +25,8 @@ export class SearchResultsSidebarLogic {
 
 	getDownloadUrl = () => {
 		return getSearchTreesCSV(
-			combineQuery(this.query, get(missingQuery)) ?? '',
-			this.zoom ?? get(mapStore).zoom,
+			combineQuery(this.query, mapLayerStore.missingQuery) ?? '',
+			this.zoom ?? mapStore.zoom,
 			this.bounds
 		);
 	};
@@ -58,7 +57,7 @@ export class SearchResultsSidebarLogic {
 		this.query = query;
 		this.error = null;
 
-		const effective = combineQuery(query, get(missingQuery));
+		const effective = combineQuery(query, mapLayerStore.missingQuery);
 
 		if (!effective) {
 			this.treeIds = [];
@@ -73,7 +72,7 @@ export class SearchResultsSidebarLogic {
 		this.loading = true;
 
 		try {
-			const res = await searchTrees(effective, this.zoom ?? get(mapStore).zoom, this.bounds);
+			const res = await searchTrees(effective, this.zoom ?? mapStore.zoom, this.bounds);
 			if (res.status === 200 && res.data) {
 				treeStore.add(res.data.trees);
 				this.treeIds = res.data.trees
@@ -114,7 +113,7 @@ export class SearchResultsSidebarLogic {
 	handleBounds = (bounds: IBounds) => {
 		this.bounds = bounds;
 		this.zoom = bounds.zoom;
-		if (this.query.trim() || get(missingQuery)) {
+		if (this.query.trim() || mapLayerStore.missingQuery) {
 			void this.reload(this.query, bounds.zoom, bounds);
 		}
 	};
@@ -126,20 +125,8 @@ export class SearchResultsSidebarLogic {
 		mapMode.set('search');
 		mapBus.on('bounds', this.handleBounds);
 
-		let previousMissing = get(missingQuery);
-		const unsubMissing = missingQuery.subscribe((value) => {
-			if (value === previousMissing) {
-				return;
-			}
-			previousMissing = value;
-			if (this.query.trim() || value) {
-				void this.reload(this.query, this.zoom, this.bounds);
-			}
-		});
-
 		return () => {
 			mapBus.off('bounds', this.handleBounds);
-			unsubMissing();
 			this.selectedTreeId = null;
 			this.bounds = undefined;
 			this.zoom = undefined;

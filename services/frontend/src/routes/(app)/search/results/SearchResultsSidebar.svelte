@@ -6,6 +6,7 @@
 	import { formatSpecies, formatState, shortDetails } from '$lib/utils/trees';
 	import { locale } from './lang';
 	import { SearchResultsSidebarLogic } from './SearchResultsSidebar.svelte.ts';
+	import { mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
 	import { untrack } from 'svelte';
 	import '$lib/styles/variables.css';
 
@@ -19,6 +20,7 @@
 
 	$effect(() => {
 		const q = query;
+		void mapLayerStore.missingQuery;
 		untrack(() => {
 			componentState.reload(q);
 		});

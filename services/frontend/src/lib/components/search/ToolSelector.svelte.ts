@@ -1,5 +1,4 @@
-import { mapLayerStore } from '$lib/stores/mapLayerStore';
-import { get } from 'svelte/store';
+import { mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
 import { locale } from './ToolSelector.lang';
 
 export class ToolSelector {
@@ -15,7 +14,7 @@ export class ToolSelector {
 	activeTool = $state<number>(1);
 
 	public init = () => {
-		const layers = get(mapLayerStore);
+		const layers = mapLayerStore.state;
 
 		if (layers.missingHeight) this.activeTool = 2;
 		else if (layers.missingDiameter) this.activeTool = 3;
@@ -28,13 +27,12 @@ export class ToolSelector {
 	public selectTool = (id: number) => {
 		this.activeTool = id;
 
-		mapLayerStore.update((store) => {
-			store.missingHeight = id === 2;
-			store.missingDiameter = id === 3;
-			store.missingCircumference = id === 4;
-			store.missingObservations = id === 5;
-			store.missingPhotos = id === 6;
-			return store;
+		mapLayerStore.patch({
+			missingHeight: id === 2,
+			missingDiameter: id === 3,
+			missingCircumference: id === 4,
+			missingObservations: id === 5,
+			missingPhotos: id === 6
 		});
 	};
 }

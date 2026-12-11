@@ -1,11 +1,10 @@
 import type { UploadTarget } from '$lib/db';
-import { hasPermission } from '$lib/stores/authStore';
+import { authStore } from '$lib/stores/authStore.svelte';
 import { queuePhoto } from '$lib/upload';
-import { get } from 'svelte/store';
 
 export class ClipboardUploader {
 	handlePaste = async (targetType: UploadTarget, targetId: string, event: ClipboardEvent) => {
-		if (!get(hasPermission)('photo:create')) {
+		if (!authStore.hasPermission('photo:create')) {
 			return;
 		}
 

@@ -8,9 +8,9 @@
 	import UserIcon from '$lib/icons/UserIcon.svelte';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
-	import { authStore, isAuthenticated } from '$lib/stores/authStore';
-	import { mobileSidebarStore } from '$lib/stores/mobileSidebarStore';
-	import { uploadStore } from '$lib/stores/upload';
+	import { authStore } from '$lib/stores/authStore.svelte';
+	import { mobileSidebarStore } from '$lib/stores/mobileSidebarStore.svelte';
+	import { uploadStore } from '$lib/stores/upload.svelte';
 
 	const toggleSidebar = () => {
 		mobileSidebarStore.set(true);
@@ -26,20 +26,20 @@
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="nav-item" onclick={toggleSidebar}>
 		<div>
-			{#if $uploadStore.uploading}
+			{#if uploadStore.uploading}
 				<SpinnerIcon />
-			{:else if $isAuthenticated}
+			{:else if authStore.isAuthenticated}
 				<UserPic
-					src={$authStore?.user?.picture}
-					name={$authStore?.user?.name}
+					src={authStore.value?.user?.picture}
+					name={authStore.value?.user?.name}
 					alt="userpic"
 					class="user-pic-nav"
 				/>
 			{:else}
 				<UserIcon />
 			{/if}
-			{#if $uploadStore.pending > 0}
-				<span class="badge">{$uploadStore.pending}</span>
+			{#if uploadStore.pending > 0}
+				<span class="badge">{uploadStore.pending}</span>
 			{/if}
 		</div>
 	</div>

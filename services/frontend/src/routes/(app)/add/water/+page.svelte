@@ -6,7 +6,7 @@
 	import LocationIcon from '$lib/icons/LocationIcon.svelte';
 	import CloseIcon from '$lib/icons/CloseIcon.svelte';
 	import { mapState } from '$lib/components/map/MapLibre.svelte.ts';
-	import { mapMode } from '$lib/stores/mapMode';
+	import { mapMode } from '$lib/stores/mapMode.svelte';
 	import CloseOnEscape from '$lib/components/layout/CloseOnEscape.svelte';
 	import { mapBottomPadding } from '$lib/components/map/mapBottomPadding';
 	import { onMount } from 'svelte';
@@ -15,9 +15,9 @@
 	const pageState = new PageState();
 
 	onMount(() => {
-		$mapMode = 'add';
+		mapMode.set('add');
 		return () => {
-			$mapMode = undefined;
+			mapMode.set(undefined);
 		};
 	});
 </script>

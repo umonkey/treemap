@@ -6,11 +6,11 @@
 	import PageHeader from '$lib/ui/header/PageHeader.svelte';
 	import AuthWrapper from '$lib/ui/auth-wrapper/AuthWrapper.svelte';
 	import CheckInput from '$lib/ui/check-input/CheckInput.svelte';
-	import { hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 
 	const pageState = new PageState();
 
-	const canEdit = $derived($hasPermission('pano:edit'));
+	const canEdit = $derived(authStore.hasPermission('pano:edit'));
 
 	const totalBytes = $derived(pageState.panoramas.reduce((acc, p) => acc + (p.file_size ?? 0), 0));
 
