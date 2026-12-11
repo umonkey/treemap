@@ -1,6 +1,6 @@
 import { locale as appLocale } from '$lib/locale';
 import { routes } from '$lib/routes';
-import { getUser } from '$lib/stores/userStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { IHistoryChange } from '$lib/types';
 import { locale } from './lang';
 
@@ -151,7 +151,7 @@ export const format = (changes: IHistoryChange[]): HistoryGroup[] => {
 				existing.latestAddedAt = change.added_at;
 			}
 		} else {
-			const user = getUser(change.added_by);
+			const user = userStore.get(change.added_by);
 			groups.set(key, {
 				date,
 				userId: change.added_by,

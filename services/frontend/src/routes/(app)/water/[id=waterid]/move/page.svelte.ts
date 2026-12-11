@@ -2,7 +2,7 @@ import { getWater, updateWaterLocation } from '$lib/api/water';
 import { mapBus } from '$lib/buses/mapBus';
 import { mapMode } from '$lib/stores/mapMode';
 import { moveOriginState } from '$lib/stores/moveOriginState.svelte.ts';
-import { getWaterSource } from '$lib/stores/waterStore.svelte';
+import { waterStore } from '$lib/stores/waterStore.svelte';
 import { goto, routes } from '$lib/routes';
 import { roundCoord } from '$lib/utils/strings';
 import { getDistance } from '$lib/utils';
@@ -10,7 +10,7 @@ import type { IWaterSource, ILatLng } from '$lib/types';
 
 export class PageState {
 	id = $state<string | undefined>(undefined);
-	source = $derived(this.id ? getWaterSource(this.id) : undefined);
+	source = $derived(this.id ? waterStore.get(this.id) : undefined);
 	busy = $state(false);
 	error = $state<string | undefined>(undefined);
 	center = $state<ILatLng | undefined>(undefined);

@@ -6,7 +6,7 @@
 
 	import TreeForm from '$lib/components/forms/TreeForm.svelte';
 	import { locale } from '$lib/locale';
-	import { getTree } from '$lib/stores/treeStore.svelte';
+	import { treeStore } from '$lib/stores/treeStore.svelte';
 	import NotesInput from '$lib/ui/notes-input/NotesInput.svelte';
 	import SpeciesInput from '$lib/ui/species-input/SpeciesInput.svelte';
 	import StateInput from '$lib/ui/state-input/StateInput.svelte';
@@ -18,7 +18,7 @@
 	const { loading, busy, loadError, saveError, species, currentState, year, notes, save, close } =
 		$derived(editor(id));
 
-	const tree = $derived(getTree(id));
+	const tree = $derived(treeStore.get(id));
 </script>
 
 {#if $loading}

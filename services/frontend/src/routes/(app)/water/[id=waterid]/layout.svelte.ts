@@ -2,8 +2,8 @@ import { getWater } from '$lib/api/water';
 import { mapBus } from '$lib/buses/mapBus';
 import { showError } from '$lib/errors';
 import { routes, goto } from '$lib/routes';
-import { addUsers } from '$lib/stores/userStore.svelte';
-import { addWaterSources, waterStore } from '$lib/stores/waterStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
+import { waterStore } from '$lib/stores/waterStore.svelte';
 import type { IError, IWaterSource } from '$lib/types';
 import { onPageFocus } from '$lib/utils/onPageFocus';
 
@@ -47,8 +47,8 @@ export class WaterLayoutState {
 			if (res.status === 200 && res.data) {
 				this.statusCode = res.status;
 				this.response = res.data;
-				addWaterSources([res.data]);
-				addUsers(res.data.users ?? []);
+				waterStore.add([res.data]);
+				userStore.add(res.data.users ?? []);
 
 				if (!silent) {
 					mapBus.emit('move', { lat: res.data.lat, lng: res.data.lon });
@@ -74,7 +74,7 @@ export class WaterLayoutState {
 	 */
 	public applyUpdate = (updated: IWaterSource) => {
 		this.id = updated.id;
-		addWaterSources([updated]);
+		waterStore.add([updated]);
 	};
 
 	/** Increment the issues badge without remounting the whole panel. */

@@ -1,5 +1,5 @@
-import { addAlerts } from '$lib/stores/alertStore.svelte';
-import { addUsers } from '$lib/stores/userStore.svelte';
+import { alertStore } from '$lib/stores/alertStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { IResponse, IUser } from '$lib/types';
 import { getAuthHeaders, request } from './client';
 
@@ -90,7 +90,7 @@ export async function addAlert(req: IAddAlertRequest): Promise<IResponse<IAlert>
 	});
 
 	if (res.status >= 200 && res.status < 300 && res.data) {
-		addAlerts([res.data]);
+		alertStore.add([res.data]);
 	}
 
 	return res;
@@ -102,7 +102,7 @@ export async function getAlert(id: string): Promise<IResponse<IAlert>> {
 	});
 
 	if (res.status === 200 && res.data) {
-		addAlerts([res.data]);
+		alertStore.add([res.data]);
 	}
 
 	return res;
@@ -121,7 +121,7 @@ export async function updateAlert(
 	});
 
 	if (res.status === 200 && res.data) {
-		addAlerts([res.data]);
+		alertStore.add([res.data]);
 	}
 
 	return res;
@@ -133,7 +133,7 @@ export async function getAlertList(): Promise<IResponse<IAlertList>> {
 	});
 
 	if (res.status === 200 && res.data) {
-		addUsers(res.data.users ?? []);
+		userStore.add(res.data.users ?? []);
 	}
 
 	return res;
@@ -145,7 +145,7 @@ export async function getAlertFull(id: string): Promise<IResponse<IAlertFull>> {
 	});
 
 	if (res.status === 200 && res.data) {
-		addUsers(res.data.users ?? []);
+		userStore.add(res.data.users ?? []);
 	}
 
 	return res;

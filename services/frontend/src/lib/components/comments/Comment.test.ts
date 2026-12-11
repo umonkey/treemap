@@ -1,6 +1,6 @@
 import { locale } from '$lib/locale';
 import { routes } from '$lib/routes';
-import { addUsers } from '$lib/stores/userStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { IComment, IUser } from '$lib/types';
 import { cleanup, render } from '@testing-library/svelte';
 import { afterEach, describe, expect, test } from 'vitest';
@@ -50,7 +50,7 @@ describe('Comment', () => {
 	});
 
 	test('renders an author link with user name when user is loaded', () => {
-		addUsers([user({ id: 'user1', name: 'Alice' })]);
+		userStore.add([user({ id: 'user1', name: 'Alice' })]);
 
 		const { container } = render(Comment, {
 			props: { comment: comment({ added_by: 'user1' }) }

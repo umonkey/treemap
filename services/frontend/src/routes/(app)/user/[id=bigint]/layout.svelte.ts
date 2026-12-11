@@ -1,7 +1,7 @@
 import { getUser } from '$lib/api/users';
 import { showError } from '$lib/errors';
 import { goto, routes } from '$lib/routes';
-import { addUsers, userStore } from '$lib/stores/userStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { IError, IUserWithRights } from '$lib/types';
 import { onPageFocus } from '$lib/utils/onPageFocus';
 
@@ -49,7 +49,7 @@ export class UserLayoutState {
 				this.statusCode = res.status;
 				this.error = undefined;
 				this.response = res.data;
-				addUsers([res.data.user]);
+				userStore.add([res.data.user]);
 			} else if (!silent) {
 				this.statusCode = res.status;
 				this.response = undefined;

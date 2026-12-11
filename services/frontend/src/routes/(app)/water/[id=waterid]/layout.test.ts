@@ -3,8 +3,8 @@ import { getWater } from '$lib/api/water';
 import { mapBus } from '$lib/buses/mapBus';
 import { showError } from '$lib/errors';
 import { routes } from '$lib/routes';
-import { addUsers } from '$lib/stores/userStore.svelte';
-import { addWaterSources, waterStore } from '$lib/stores/waterStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
+import { waterStore } from '$lib/stores/waterStore.svelte';
 import type { IResponse, IUser, IWaterSource } from '$lib/types';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { WaterLayoutState } from './layout.svelte.ts';
@@ -28,14 +28,16 @@ vi.mock('$lib/errors', () => ({
 }));
 
 vi.mock('$lib/stores/userStore.svelte', () => ({
-	addUsers: vi.fn()
+	userStore: {
+		add: vi.fn()
+	}
 }));
 
 const mockedGoto = vi.mocked(goto);
 const mockedGetWater = vi.mocked(getWater);
 const mockedMapBusEmit = vi.mocked(mapBus.emit);
 const mockedShowError = vi.mocked(showError);
-const mockedAddUsers = vi.mocked(addUsers);
+const mockedAddUsers = vi.mocked(userStore.add);
 
 const makeUser = (id: string): IUser => ({
 	id,
@@ -283,7 +285,7 @@ describe('WaterLayoutState', () => {
 		});
 		logic.id = 'water-1';
 		logic.response = initial;
-		addWaterSources([initial]);
+		waterStore.add([initial]);
 
 		const updated = makeWaterSource('water-1', { status: 'broken', lat: 40.25, lon: 44.55 });
 		logic.applyUpdate(updated);
@@ -304,7 +306,7 @@ describe('WaterLayoutState', () => {
 		logic.id = 'water-1';
 		const initial = makeWaterSource('water-1');
 		logic.response = initial;
-		addWaterSources([initial]);
+		waterStore.add([initial]);
 		logic.applyCommentAdded();
 		expect(logic.source?.comment_count).toBe(1);
 

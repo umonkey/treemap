@@ -1,12 +1,12 @@
 import { getUser, updateUser } from '$lib/api/users';
 import { showError } from '$lib/errors';
-import { addUsers, getUser as getCachedUser, userStore } from '$lib/stores/userStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import { goto } from '$app/navigation';
 import type { IError } from '$lib/types';
 
 export class PageState {
 	currentId = $state<string>('');
-	user = $derived(this.currentId ? (getCachedUser(this.currentId) ?? null) : null);
+	user = $derived(this.currentId ? (userStore.get(this.currentId) ?? null) : null);
 	loading = $state<boolean>(true);
 	saving = $state<boolean>(false);
 	error = $state<IError | null>(null);
@@ -23,7 +23,7 @@ export class PageState {
 		try {
 			const res = await getUser(id);
 			if (res.status === 200 && res.data) {
-				addUsers([res.data.user]);
+				userStore.add([res.data.user]);
 				this.name = res.data.user.name;
 			} else {
 				this.error = res.error || {

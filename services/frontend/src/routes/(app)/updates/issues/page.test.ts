@@ -1,6 +1,6 @@
 import { getRecentComments } from '$lib/api/comments';
-import { addTrees } from '$lib/stores/treeStore.svelte';
-import { addUsers } from '$lib/stores/userStore.svelte';
+import { treeStore } from '$lib/stores/treeStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { IComment } from '$lib/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageState } from './page.svelte.ts';
@@ -10,16 +10,16 @@ vi.mock('$lib/api/comments', () => ({
 }));
 
 vi.mock('$lib/stores/userStore.svelte', () => ({
-	addUsers: vi.fn()
+	userStore: { add: vi.fn() }
 }));
 
 vi.mock('$lib/stores/treeStore.svelte', () => ({
-	addTrees: vi.fn()
+	treeStore: { add: vi.fn() }
 }));
 
 const mockedGetRecentComments = vi.mocked(getRecentComments);
-const mockedAddUsers = vi.mocked(addUsers);
-const mockedAddTrees = vi.mocked(addTrees);
+const mockedAddUsers = vi.mocked(userStore.add);
+const mockedAddTrees = vi.mocked(treeStore.add);
 
 const comment = (overrides: Partial<IComment> = {}): IComment => ({
 	id: '1',

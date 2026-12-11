@@ -31,7 +31,7 @@ vi.mock('$lib/stores/authStore', async () => {
 });
 
 vi.mock('$lib/stores/userStore.svelte', () => ({
-	getUser: (id: string) => users.byId.get(id)
+	userStore: { get: (id: string) => users.byId.get(id) }
 }));
 
 const mockedGetPhotos = vi.mocked(getPhotos);

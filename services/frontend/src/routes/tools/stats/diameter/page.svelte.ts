@@ -1,12 +1,12 @@
 import { getTopDiameter } from '$lib/api/stats';
-import { addTrees, getTree } from '$lib/stores/treeStore.svelte';
-import { addUsers } from '$lib/stores/userStore.svelte';
+import { treeStore } from '$lib/stores/treeStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { IError, ITree } from '$lib/types';
 
 export class PageState {
 	loading = $state<boolean>(true);
 	ids = $state<string[]>([]);
-	trees = $derived(this.ids.map((id) => getTree(id)).filter((t): t is ITree => Boolean(t)));
+	trees = $derived(this.ids.map((id) => treeStore.get(id)).filter((t): t is ITree => Boolean(t)));
 	error = $state<IError | undefined>(undefined);
 
 	reload = async () => {
@@ -16,8 +16,8 @@ export class PageState {
 			const { status, data: list, error: err } = await getTopDiameter();
 
 			if (status === 200 && list) {
-				addTrees(list.trees);
-				addUsers(list.users);
+				treeStore.add(list.trees);
+				userStore.add(list.users);
 
 				this.ids = list.trees.map((t) => t.id);
 				this.error = undefined;

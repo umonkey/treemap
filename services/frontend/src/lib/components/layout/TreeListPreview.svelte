@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { routes } from '$lib/routes';
-	import { getTree } from '$lib/stores/treeStore.svelte';
+	import { treeStore } from '$lib/stores/treeStore.svelte';
 	import { formatSpecies } from '$lib/utils/trees';
 
 	import LazyTreeThumbnail from '$lib/components/LazyTreeThumbnail.svelte';
 
 	const { id }: { id: string } = $props();
 
-	const tree = $derived(getTree(id));
+	const tree = $derived(treeStore.get(id));
 </script>
 
 {#if tree}

@@ -3,7 +3,7 @@ import { getAlert, type IAlert } from '$lib/api/alerts';
 import { mapBus } from '$lib/buses/mapBus';
 import { showError } from '$lib/errors';
 import { routes } from '$lib/routes';
-import { addAlerts, alertStore } from '$lib/stores/alertStore.svelte';
+import { alertStore } from '$lib/stores/alertStore.svelte';
 import type { IResponse } from '$lib/types';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { AlertLayoutState } from './layout.svelte.ts';
@@ -238,7 +238,7 @@ describe('AlertLayoutState', () => {
 		logic.id = 'alert-1';
 		const initial = makeAlert('alert-1', { comment_count: 0 });
 		logic.response = initial;
-		addAlerts([initial]);
+		alertStore.add([initial]);
 		logic.applyCommentAdded();
 		expect(logic.alert?.comment_count).toBe(1);
 

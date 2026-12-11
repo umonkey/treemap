@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
-	import { getTree } from '$lib/stores/treeStore.svelte';
-	import { getUser } from '$lib/stores/userStore.svelte';
+	import { treeStore } from '$lib/stores/treeStore.svelte';
+	import { userStore } from '$lib/stores/userStore.svelte';
 	import { formatDate } from '$lib/utils/strings';
 	import { formatSpecies } from '$lib/utils/trees';
 	import LazyTreeThumbnail from '$lib/components/LazyTreeThumbnail.svelte';
@@ -15,8 +15,8 @@
 		extra?: string | undefined;
 	} = $props();
 
-	const tree = $derived(getTree(id));
-	const user = $derived(tree ? getUser(tree.added_by) : undefined);
+	const tree = $derived(treeStore.get(id));
+	const user = $derived(tree ? userStore.get(tree.added_by) : undefined);
 	const date = $derived(tree ? formatDate(tree.added_at) : '');
 </script>
 

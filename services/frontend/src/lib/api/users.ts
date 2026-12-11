@@ -12,7 +12,7 @@ import type {
 	IUserWithRights
 } from '$lib/types';
 import { authStore } from '$lib/stores/authStore';
-import { addUsers } from '$lib/stores/userStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import { getAuthHeaders, request } from './client';
 
 export async function getMe(): Promise<IResponse<IMeResponse>> {
@@ -124,7 +124,7 @@ export async function getUsers(): Promise<IResponse<IUserList>> {
 	});
 
 	if (res.status === 200 && res.data) {
-		addUsers(res.data.users.map((entry) => entry.user));
+		userStore.add(res.data.users.map((entry) => entry.user));
 	}
 
 	return res;
@@ -139,7 +139,7 @@ export async function getUser(id: string): Promise<IResponse<IUserWithRights>> {
 	});
 
 	if (res.status === 200 && res.data) {
-		addUsers([res.data.user]);
+		userStore.add([res.data.user]);
 	}
 
 	return res;
@@ -155,7 +155,7 @@ export async function createUser(props: ICreateUserRequest): Promise<IResponse<I
 	});
 
 	if (res.status >= 200 && res.status < 300 && res.data) {
-		addUsers([res.data.user]);
+		userStore.add([res.data.user]);
 	}
 
 	return res;

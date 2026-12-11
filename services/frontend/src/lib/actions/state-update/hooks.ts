@@ -2,8 +2,8 @@
 
 import { getTree, updateTreeState } from '$lib/api/trees';
 import { goto, routes } from '$lib/routes';
-import { addTrees } from '$lib/stores/treeStore.svelte';
-import { addUsers } from '$lib/stores/userStore.svelte';
+import { treeStore } from '$lib/stores/treeStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { ITree } from '$lib/types';
 import { writable } from 'svelte/store';
 
@@ -22,8 +22,8 @@ export const stateUpdater = (tree_id: string, state: string) => {
 		const p1 = getTree(tree_id).then((res) => {
 			if (res.status === 200 && res.data) {
 				tree.set(res.data);
-				addTrees([res.data]);
-				addUsers(res.data.users);
+				treeStore.add([res.data]);
+				userStore.add(res.data.users);
 			} else if (res.error) {
 				error.set(res.error.description);
 			}
@@ -40,7 +40,7 @@ export const stateUpdater = (tree_id: string, state: string) => {
 		await updateTreeState(tree_id, state)
 			.then((res) => {
 				if (res.status === 200 && res.data) {
-					addTrees([res.data]);
+					treeStore.add([res.data]);
 					goto(routes.treePhotos(tree_id));
 				} else if (res.error) {
 					error.set(res.error.description);

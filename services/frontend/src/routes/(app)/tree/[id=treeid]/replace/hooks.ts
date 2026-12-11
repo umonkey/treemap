@@ -4,7 +4,7 @@
 
 import { getTree, replaceTree } from '$lib/api/trees';
 import { goto, routes } from '$lib/routes';
-import { addUsers } from '$lib/stores/userStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { IReplaceTreeRequest } from '$lib/types';
 import { get } from 'svelte/store';
 import { writable } from 'svelte/store';
@@ -33,7 +33,7 @@ export const editor = (tree_id: string) => {
 						loadError.set('This tree has already been replaced.');
 					}
 
-					addUsers(res.data.users);
+					userStore.add(res.data.users);
 				} else if (res.error) {
 					loadError.set(res.error.description);
 				}

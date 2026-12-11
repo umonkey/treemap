@@ -2,7 +2,7 @@
 	import CopyableText from '$lib/components/CopyableText.svelte';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
-	import { getUser } from '$lib/stores/userStore.svelte';
+	import { userStore } from '$lib/stores/userStore.svelte';
 	import type { ITree } from '$lib/types';
 	import { formatState } from '$lib/utils/trees';
 
@@ -15,7 +15,7 @@
 	const hasLocation = $derived(Number.isFinite(tree.lat) && Number.isFinite(tree.lon));
 	const coordsText = $derived(hasLocation ? `${tree.lat.toFixed(6)}, ${tree.lon.toFixed(6)}` : '');
 	const hasId = $derived(Boolean(tree.id));
-	const addedByUser = $derived(tree.added_by ? getUser(tree.added_by) : undefined);
+	const addedByUser = $derived(tree.added_by ? userStore.get(tree.added_by) : undefined);
 	const hasAddedBy = $derived(Boolean(tree.added_by));
 	const hasReplaces = $derived(Boolean(tree.replaces));
 	const hasReplacedBy = $derived(Boolean(tree.replaced_by));

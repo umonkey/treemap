@@ -1,8 +1,8 @@
 import { mapMode } from '$lib/stores/mapMode';
-import { getTree as getTreeApi, updateTreeLocation } from '$lib/api/trees';
+import { getTree, updateTreeLocation } from '$lib/api/trees';
 import { mapBus } from '$lib/buses/mapBus';
 import { moveOriginState } from '$lib/stores/moveOriginState.svelte.ts';
-import { getTree } from '$lib/stores/treeStore.svelte';
+import { treeStore } from '$lib/stores/treeStore.svelte';
 import { goto, routes } from '$lib/routes';
 import { roundCoord } from '$lib/utils/strings';
 import { getDistance } from '$lib/utils';
@@ -10,7 +10,7 @@ import type { ILatLng } from '$lib/types';
 
 export class PageState {
 	id = $state<string>();
-	tree = $derived(this.id ? getTree(this.id) : undefined);
+	tree = $derived(this.id ? treeStore.get(this.id) : undefined);
 	busy = $state(false);
 	error = $state<string | undefined>(undefined);
 	center = $state<ILatLng | undefined>(undefined);
@@ -30,7 +30,7 @@ export class PageState {
 		mapMode.set('move');
 		mapBus.on('center', this.handleCenter);
 
-		getTreeApi(id).then((res) => {
+		getTree(id).then((res) => {
 			if (res.data) {
 				this.center = { lat: res.data.lat, lng: res.data.lon };
 				moveOriginState.origin = { lat: res.data.lat, lng: res.data.lon };

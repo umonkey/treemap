@@ -1,5 +1,5 @@
-import { addTrees } from '$lib/stores/treeStore.svelte';
-import { addUsers } from '$lib/stores/userStore.svelte';
+import { treeStore } from '$lib/stores/treeStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type {
 	IHeatMapList,
 	IResponse,
@@ -16,8 +16,8 @@ async function fetchTreeStats(path: string): Promise<IResponse<ITreeList>> {
 	const res = await request<ITreeList>('GET', path);
 
 	if (res.status === 200 && res.data) {
-		addTrees(res.data.trees);
-		addUsers(res.data.users);
+		treeStore.add(res.data.trees);
+		userStore.add(res.data.users);
 	}
 
 	return res;

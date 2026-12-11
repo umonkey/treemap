@@ -1,6 +1,6 @@
 import { getRecentComments } from '$lib/api/comments';
-import { addTrees } from '$lib/stores/treeStore.svelte';
-import { addUsers } from '$lib/stores/userStore.svelte';
+import { treeStore } from '$lib/stores/treeStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { IComment } from '$lib/types';
 
 export class PageState {
@@ -14,8 +14,8 @@ export class PageState {
 			const { status, data } = await getRecentComments();
 
 			if (status === 200 && data) {
-				addUsers(data.users);
-				addTrees(data.trees);
+				userStore.add(data.users);
+				treeStore.add(data.trees);
 				this.comments = data.comments
 					.filter((comment) => comment.entity_type === 'tree')
 					.sort((a, b) => b.added_at - a.added_at);

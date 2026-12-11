@@ -6,7 +6,7 @@ import { combineQuery, missingQuery } from '$lib/stores/mapLayerStore';
 import { mapMode } from '$lib/stores/mapMode';
 import { mapStore } from '$lib/stores/mapStore';
 import { searchStore } from '$lib/stores/searchStore';
-import { addTrees, getTree } from '$lib/stores/treeStore.svelte';
+import { treeStore } from '$lib/stores/treeStore.svelte';
 import type { IBounds, ITree } from '$lib/types';
 import { get } from 'svelte/store';
 
@@ -14,7 +14,7 @@ export class SearchResultsSidebarLogic {
 	treeIds = $state<string[]>([]);
 	trees = $derived(
 		this.treeIds
-			.map((id) => getTree(id))
+			.map((id) => treeStore.get(id))
 			.filter((t): t is ITree => Boolean(t && t.state !== 'placeholder' && t.state !== 'gone'))
 	);
 	selectedTreeId = $state<string | null>(null);
@@ -75,7 +75,7 @@ export class SearchResultsSidebarLogic {
 		try {
 			const res = await searchTrees(effective, this.zoom ?? get(mapStore).zoom, this.bounds);
 			if (res.status === 200 && res.data) {
-				addTrees(res.data.trees);
+				treeStore.add(res.data.trees);
 				this.treeIds = res.data.trees
 					.filter((t) => t.state !== 'placeholder' && t.state !== 'gone')
 					.map((t) => t.id);

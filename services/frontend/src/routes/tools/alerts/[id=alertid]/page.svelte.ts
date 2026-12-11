@@ -1,5 +1,5 @@
 import { getAlertFull, type IAlertRecord } from '$lib/api/alerts';
-import { addUsers, getUser } from '$lib/stores/userStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { IError, IUser } from '$lib/types';
 import { onPageFocus } from '$lib/utils/onPageFocus';
 
@@ -28,7 +28,7 @@ export class PageState {
 
 		if (full.status === 200 && full.data) {
 			this.alert = full.data.alert;
-			addUsers(full.data.users ?? []);
+			userStore.add(full.data.users ?? []);
 		} else {
 			this.alert = undefined;
 			this.error = full.error ?? {
@@ -43,7 +43,7 @@ export class PageState {
 			return undefined;
 		}
 
-		return getUser(alert.created_by);
+		return userStore.get(alert.created_by);
 	};
 
 	public setup = () => {

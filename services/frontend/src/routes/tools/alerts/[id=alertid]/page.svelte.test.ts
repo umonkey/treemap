@@ -1,5 +1,5 @@
 import { getAlertFull, type IAlertRecord } from '$lib/api/alerts';
-import { addUsers, getUser, userStore } from '$lib/stores/userStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { IUser } from '$lib/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageState } from './page.svelte';
@@ -55,7 +55,7 @@ describe('alert detail PageState', () => {
 		await state.reload('7');
 
 		expect(state.alert).toEqual(alert);
-		expect(getUser(user.id)).toEqual(user);
+		expect(userStore.get(user.id)).toEqual(user);
 		expect(state.error).toBeUndefined();
 	});
 
@@ -75,7 +75,7 @@ describe('alert detail PageState', () => {
 
 	it('never matches a Telegram id against platform users', () => {
 		const state = new PageState();
-		addUsers([user]);
+		userStore.add([user]);
 
 		expect(state.reporter({ ...alert, source: 'telegram' })).toBeUndefined();
 	});

@@ -1,5 +1,5 @@
 import { getComments } from '$lib/api/comments';
-import { addUsers } from '$lib/stores/userStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { IComment } from '$lib/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommentThreadState } from './CommentThread.svelte.ts';
@@ -9,11 +9,11 @@ vi.mock('$lib/api/comments', () => ({
 }));
 
 vi.mock('$lib/stores/userStore.svelte', () => ({
-	addUsers: vi.fn()
+	userStore: { add: vi.fn(), get: vi.fn(), update: vi.fn(), clear: vi.fn() }
 }));
 
 const mockedGetComments = vi.mocked(getComments);
-const mockedAddUsers = vi.mocked(addUsers);
+const mockedAddUsers = vi.mocked(userStore.add);
 
 const comment = (overrides: Partial<IComment> = {}): IComment => ({
 	id: '1',

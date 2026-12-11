@@ -2,7 +2,7 @@ import { getAlert, type IAlert } from '$lib/api/alerts';
 import { mapBus } from '$lib/buses/mapBus';
 import { showError } from '$lib/errors';
 import { goto, routes } from '$lib/routes';
-import { addAlerts, alertStore } from '$lib/stores/alertStore.svelte';
+import { alertStore } from '$lib/stores/alertStore.svelte';
 import type { IError } from '$lib/types';
 import { onPageFocus } from '$lib/utils/onPageFocus';
 
@@ -52,7 +52,7 @@ export class AlertLayoutState {
 			if (res.status === 200 && res.data) {
 				this.statusCode = res.status;
 				this.response = res.data;
-				addAlerts([res.data]);
+				alertStore.add([res.data]);
 
 				if (!silent && res.data.lat !== null && res.data.lon !== null) {
 					const ll = { lat: res.data.lat, lng: res.data.lon };
@@ -76,7 +76,7 @@ export class AlertLayoutState {
 
 	public applyUpdate = (updated: IAlert) => {
 		this.id = updated.id;
-		addAlerts([updated]);
+		alertStore.add([updated]);
 	};
 
 	/** Increment the comments badge without remounting the whole panel. */

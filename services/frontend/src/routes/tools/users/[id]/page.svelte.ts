@@ -1,5 +1,5 @@
 import { getUser } from '$lib/api/users';
-import { addUsers, getUser as getCachedUser } from '$lib/stores/userStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { IUserWithRights, IError } from '$lib/types';
 
 export class PageState {
@@ -8,7 +8,7 @@ export class PageState {
 		this.response
 			? {
 					...this.response,
-					user: getCachedUser(this.response.user.id) ?? this.response.user
+					user: userStore.get(this.response.user.id) ?? this.response.user
 				}
 			: null
 	);
@@ -25,7 +25,7 @@ export class PageState {
 		try {
 			const res = await getUser(id);
 			if (res.status === 200 && res.data) {
-				addUsers([res.data.user]);
+				userStore.add([res.data.user]);
 				this.response = res.data;
 			} else {
 				this.error = res.error || {

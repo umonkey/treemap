@@ -1,5 +1,5 @@
 import { locale as appLocale } from '$lib/locale';
-import { addUsers } from '$lib/stores/userStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { IHistoryChange } from '$lib/types';
 import { describe, expect, it } from 'vitest';
 import { format } from './hooks';
@@ -16,7 +16,7 @@ const makeChange = (overrides: Partial<IHistoryChange> = {}): IHistoryChange => 
 
 describe('journal/hooks', () => {
 	it('groups changes by ISO date and user, sorted descending by date', () => {
-		addUsers([
+		userStore.add([
 			{
 				id: 'user-1',
 				name: 'John Doe',

@@ -1,7 +1,7 @@
 import { getUpdatedTrees } from '$lib/api/trees';
 import { routes } from '$lib/routes';
-import { addTrees, getTree } from '$lib/stores/treeStore.svelte';
-import { addUsers } from '$lib/stores/userStore.svelte';
+import { treeStore } from '$lib/stores/treeStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { ITree } from '$lib/types';
 import { formatDate } from '$lib/utils/strings';
 import { formatSpecies } from '$lib/utils/trees';
@@ -32,7 +32,7 @@ export class PageState {
 	treeIds = $state<string[]>([]);
 	tiles = $derived(
 		this.treeIds
-			.map((id) => getTree(id))
+			.map((id) => treeStore.get(id))
 			.filter((t): t is ITree => Boolean(t))
 			.map(formatTile)
 	);
@@ -56,8 +56,8 @@ export class PageState {
 			const { status, data } = await getUpdatedTrees(params);
 
 			if (status < 400 && data) {
-				addTrees(data.trees);
-				addUsers(data.users);
+				treeStore.add(data.trees);
+				userStore.add(data.users);
 
 				this.treeIds = [...this.treeIds, ...data.trees.map((t) => t.id)];
 				this.error = false;

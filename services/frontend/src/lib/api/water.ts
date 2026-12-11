@@ -1,5 +1,5 @@
-import { addUsers } from '$lib/stores/userStore.svelte';
-import { addWaterSources } from '$lib/stores/waterStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
+import { waterStore } from '$lib/stores/waterStore.svelte';
 import type { IResponse, IWaterSource, IWaterUpdatePayload } from '$lib/types';
 import { getAuthHeaders, request } from './client';
 
@@ -44,8 +44,8 @@ export async function getWater(id: string): Promise<IResponse<IWaterSource>> {
 	const res = await request<IWaterSource>('GET', `api/water/${id}`);
 
 	if (res.status === 200 && res.data) {
-		addWaterSources([res.data]);
-		addUsers(res.data.users ?? []);
+		waterStore.add([res.data]);
+		userStore.add(res.data.users ?? []);
 	}
 
 	return res;
@@ -62,7 +62,7 @@ export async function addWater(lat: number, lon: number): Promise<IResponse<IWat
 	});
 
 	if (res.status >= 200 && res.status < 300 && res.data) {
-		addWaterSources([res.data]);
+		waterStore.add([res.data]);
 	}
 
 	return res;
@@ -81,7 +81,7 @@ async function patchWater(
 	});
 
 	if (res.status === 200 && res.data) {
-		addWaterSources([res.data]);
+		waterStore.add([res.data]);
 	}
 
 	return res;
