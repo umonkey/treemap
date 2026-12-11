@@ -1,4 +1,4 @@
-import { getSearchTreesCSV, searchTrees } from '$lib/api/trees';
+import { downloadSearchTreesCSV, searchTrees } from '$lib/api/trees';
 import { mapBus } from '$lib/buses/mapBus';
 import { showError } from '$lib/errors';
 import { goto, routes } from '$lib/routes';
@@ -8,6 +8,7 @@ import { mapStore } from '$lib/stores/mapStore.svelte';
 import { searchStore } from '$lib/stores/searchStore.svelte';
 import { treeStore } from '$lib/stores/treeStore.svelte';
 import type { IBounds, ITree } from '$lib/types';
+import { saveBlob } from '$lib/utils/download';
 
 export class SearchResultsSidebarLogic {
 	treeIds = $state<string[]>([]);
@@ -23,12 +24,18 @@ export class SearchResultsSidebarLogic {
 	bounds: IBounds | undefined = undefined;
 	zoom = $state<number | undefined>(undefined);
 
-	getDownloadUrl = () => {
-		return getSearchTreesCSV(
+	download = async () => {
+		const res = await downloadSearchTreesCSV(
 			combineQuery(this.query, mapLayerStore.missingQuery) ?? '',
 			this.zoom ?? mapStore.zoom,
 			this.bounds
 		);
+
+		if (res.status === 200 && res.data) {
+			saveBlob(res.data, 'trees.csv');
+		} else if (res.error) {
+			showError(res.error.description);
+		}
 	};
 
 	selectTree = (tree: ITree) => {

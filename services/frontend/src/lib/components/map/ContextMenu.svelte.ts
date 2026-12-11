@@ -1,11 +1,13 @@
-import { getSearchTreesGeoJSON } from '$lib/api/trees';
+import { downloadSearchTreesGeoJSON } from '$lib/api/trees';
 import { mapBus } from '$lib/buses/mapBus';
 import { menuBus, type IMapMenuEvent } from '$lib/buses/menuBus';
 import type { IContextMenuPosition } from '$lib/components/menu/BaseContextMenu.svelte.ts';
+import { showError } from '$lib/errors';
 import { goto } from '$lib/routes';
 import { combineQuery, mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
 import { searchStore } from '$lib/stores/searchStore.svelte';
 import type { IBounds, ILatLng } from '$lib/types';
+import { saveBlob } from '$lib/utils/download';
 
 export class ContextMenuLogic {
 	open = $state(false);
@@ -13,14 +15,6 @@ export class ContextMenuLogic {
 	private coords: ILatLng | undefined = undefined;
 	position = $state<IContextMenuPosition | undefined>(undefined);
 	private bounds = $state<IBounds | undefined>(undefined);
-
-	downloadUrl = $derived(
-		getSearchTreesGeoJSON(
-			combineQuery(searchStore.value, mapLayerStore.missingQuery) ?? '',
-			this.bounds?.zoom,
-			this.bounds
-		)
-	);
 
 	private handleShow = (event: IMapMenuEvent) => {
 		console.debug(`Showing menu for ${event.lat},${event.lng}`);
@@ -62,8 +56,20 @@ export class ContextMenuLogic {
 		}
 	};
 
-	public handleDownload = () => {
+	public handleDownload = async () => {
 		this.open = false;
+
+		const res = await downloadSearchTreesGeoJSON(
+			combineQuery(searchStore.value, mapLayerStore.missingQuery) ?? '',
+			this.bounds?.zoom,
+			this.bounds
+		);
+
+		if (res.error) {
+			showError(res.error.description);
+		} else if (res.status === 200 && res.data) {
+			saveBlob(res.data, 'trees.geojson');
+		}
 	};
 
 	public subscribe = () => {

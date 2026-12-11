@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+	downloadSearchTreesCSV,
+	downloadSearchTreesGeoJSON,
 	getLikedTrees,
 	getNewTrees,
+	getSearchTreesCSV,
 	getSearchTreesGeoJSON,
 	getTree,
 	getUpdatedTrees
@@ -14,6 +17,7 @@ import * as client from './client';
 
 vi.mock('./client', () => ({
 	request: vi.fn(),
+	requestBlob: vi.fn(),
 	getAuthHeaders: vi.fn(() => ({ Authorization: 'Bearer test-token' }))
 }));
 
@@ -44,6 +48,63 @@ describe('getSearchTreesGeoJSON', () => {
 		expect(params.get('w')).toBe('-180');
 		expect(params.get('zoom')).toBe('10');
 		expect(params.get('search')).toBe('');
+	});
+});
+
+describe('getSearchTreesCSV', () => {
+	it('builds a search.csv URL with the same parameters as GeoJSON', () => {
+		const url = getSearchTreesCSV('Oak & Pine', 12, { n: 41, e: 45, s: 40, w: 44 });
+
+		expect(url.startsWith(`${config.apiRoot}api/trees/search.csv?`)).toBe(true);
+
+		const params = new URLSearchParams(url.split('?')[1]);
+
+		expect(params.get('n')).toBe('41');
+		expect(params.get('zoom')).toBe('12');
+		expect(params.get('search')).toBe('Oak & Pine');
+	});
+});
+
+describe('downloadSearchTreesGeoJSON', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+	});
+
+	it('requests the search.geojson export as a blob', async () => {
+		const mockResponse = { status: 200, data: new Blob(['{}']) };
+		vi.mocked(client.requestBlob).mockResolvedValue(mockResponse);
+
+		const res = await downloadSearchTreesGeoJSON('liriodendron', 16, {
+			n: 41,
+			e: 45,
+			s: 40,
+			w: 44
+		});
+
+		expect(client.requestBlob).toHaveBeenCalledWith(
+			'GET',
+			'api/trees/search.geojson?n=41&e=45&s=40&w=44&zoom=16&search=liriodendron'
+		);
+		expect(res).toBe(mockResponse);
+	});
+});
+
+describe('downloadSearchTreesCSV', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+	});
+
+	it('requests the search.csv export as a blob and encodes the query', async () => {
+		const mockResponse = { status: 200, data: new Blob(['id']) };
+		vi.mocked(client.requestBlob).mockResolvedValue(mockResponse);
+
+		const res = await downloadSearchTreesCSV('Oak & Pine');
+
+		expect(client.requestBlob).toHaveBeenCalledWith(
+			'GET',
+			'api/trees/search.csv?n=90&e=180&s=-90&w=-180&zoom=10&search=Oak+%26+Pine'
+		);
+		expect(res).toBe(mockResponse);
 	});
 });
 

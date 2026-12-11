@@ -4,10 +4,11 @@ import type { IRawError, IResponse } from '$lib/types';
 import { Response } from '$lib/types_response';
 import { recordRequestDuration } from '$lib/utils/network';
 
-export async function request<T>(
+async function send<T>(
 	method: string,
 	path: string,
-	options?: RequestInit
+	options?: RequestInit,
+	parse: (response: Awaited<ReturnType<typeof fetch>>) => Promise<T> = (response) => response.json()
 ): Promise<IResponse<T>> {
 	const root = config.apiRoot;
 	const start = performance.now();
@@ -60,7 +61,7 @@ export async function request<T>(
 
 		return {
 			status: response.status,
-			data: await response.json(),
+			data: await parse(response),
 			error: undefined
 		};
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -80,6 +81,22 @@ export async function request<T>(
 	} finally {
 		recordRequestDuration((performance.now() - start) / 1000);
 	}
+}
+
+export async function request<T>(
+	method: string,
+	path: string,
+	options?: RequestInit
+): Promise<IResponse<T>> {
+	return send<T>(method, path, options);
+}
+
+export async function requestBlob(
+	method: string,
+	path: string,
+	options?: RequestInit
+): Promise<IResponse<Blob>> {
+	return send<Blob>(method, path, options, (response) => response.blob());
 }
 
 export function getAuthHeaders(): HeadersInit {

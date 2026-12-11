@@ -14,7 +14,7 @@ import type {
 	ITreeList,
 	ITreeUpdatePayload
 } from '$lib/types';
-import { getAuthHeaders, request } from './client';
+import { getAuthHeaders, request, requestBlob } from './client';
 
 // Return a single tree.
 export async function getTree(id: string): Promise<IResponse<ISingleTree>> {
@@ -274,8 +274,8 @@ export async function searchTrees(
 	return res;
 }
 
-export function getSearchTreesCSV(query: string, zoom?: number, bounds?: IBounds): string {
-	const params = new URLSearchParams({
+function searchTreesParams(query: string, zoom?: number, bounds?: IBounds): URLSearchParams {
+	return new URLSearchParams({
 		n: (bounds ? bounds.n : 90).toString(),
 		e: (bounds ? bounds.e : 180).toString(),
 		s: (bounds ? bounds.s : -90).toString(),
@@ -283,19 +283,34 @@ export function getSearchTreesCSV(query: string, zoom?: number, bounds?: IBounds
 		zoom: (zoom ?? 10).toString(),
 		search: query
 	});
+}
 
-	return `${config.apiRoot}api/trees/search.csv?${params.toString()}`;
+export function getSearchTreesCSV(query: string, zoom?: number, bounds?: IBounds): string {
+	return `${config.apiRoot}api/trees/search.csv?${searchTreesParams(query, zoom, bounds).toString()}`;
 }
 
 export function getSearchTreesGeoJSON(query: string, zoom?: number, bounds?: IBounds): string {
-	const params = new URLSearchParams({
-		n: (bounds ? bounds.n : 90).toString(),
-		e: (bounds ? bounds.e : 180).toString(),
-		s: (bounds ? bounds.s : -90).toString(),
-		w: (bounds ? bounds.w : -180).toString(),
-		zoom: (zoom ?? 10).toString(),
-		search: query
-	});
+	return `${config.apiRoot}api/trees/search.geojson?${searchTreesParams(query, zoom, bounds).toString()}`;
+}
 
-	return `${config.apiRoot}api/trees/search.geojson?${params.toString()}`;
+export async function downloadSearchTreesGeoJSON(
+	query: string,
+	zoom?: number,
+	bounds?: IBounds
+): Promise<IResponse<Blob>> {
+	return await requestBlob(
+		'GET',
+		`api/trees/search.geojson?${searchTreesParams(query, zoom, bounds).toString()}`
+	);
+}
+
+export async function downloadSearchTreesCSV(
+	query: string,
+	zoom?: number,
+	bounds?: IBounds
+): Promise<IResponse<Blob>> {
+	return await requestBlob(
+		'GET',
+		`api/trees/search.csv?${searchTreesParams(query, zoom, bounds).toString()}`
+	);
 }

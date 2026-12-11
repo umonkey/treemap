@@ -44,8 +44,6 @@
 		{
 			icon: DownloadIcon,
 			label: locale.downloadData(),
-			href: componentState.downloadUrl,
-			download: true,
 			separator: true,
 			onClick: componentState.handleDownload
 		},

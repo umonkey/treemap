@@ -37,14 +37,14 @@
 			{/if}
 		</div>
 		{#if componentState.trees.length > 0}
-			<a
+			<button
+				type="button"
 				class="icon-btn download"
 				aria-label={locale.download()}
-				href={componentState.getDownloadUrl()}
-				download
+				onclick={() => componentState.download()}
 			>
 				<DownloadIcon />
-			</a>
+			</button>
 		{/if}
 		<button class="icon-btn close" aria-label={locale.close()} onclick={componentState.handleClose}>
 			<CloseIcon />

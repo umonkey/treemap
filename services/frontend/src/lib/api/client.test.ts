@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { request } from './client';
+import { request, requestBlob } from './client';
 import { authStore } from '$lib/stores/authStore.svelte';
 import { recordRequestDuration } from '$lib/utils/network';
 
@@ -144,5 +144,66 @@ describe('API Client request', () => {
 		const sentRequest = vi.mocked(fetch).mock.calls[0][0] as Request;
 		expect(sentRequest.headers.get('Authorization')).toBe('Bearer my-jwt-token');
 		expect(sentRequest.headers.get('Content-Type')).toBe('application/json');
+	});
+});
+
+describe('API Client requestBlob', () => {
+	const originalFetch = global.fetch;
+	const originalWarn = console.warn;
+
+	beforeEach(() => {
+		vi.stubGlobal('fetch', vi.fn());
+		console.warn = vi.fn();
+	});
+
+	afterEach(() => {
+		authStore.set(undefined);
+		global.fetch = originalFetch;
+		console.warn = originalWarn;
+		vi.restoreAllMocks();
+	});
+
+	it('should return the response body as a Blob', async () => {
+		const blob = new Blob(['{"type":"FeatureCollection"}'], { type: 'application/geo+json' });
+		const mockResponse = {
+			ok: true,
+			status: 200,
+			blob: async () => blob
+		};
+		vi.mocked(fetch).mockResolvedValueOnce(mockResponse as unknown as Response);
+
+		const res = await requestBlob('GET', 'api/trees/search.geojson?search=liriodendron');
+
+		expect(res.status).toBe(200);
+		expect(res.data).toBe(blob);
+		expect(res.error).toBeUndefined();
+		expect(recordRequestDuration).toHaveBeenCalledTimes(1);
+
+		const sentRequest = vi.mocked(fetch).mock.calls[0][0] as Request;
+		expect(sentRequest.method).toBe('GET');
+		expect(sentRequest.url).toContain('api/trees/search.geojson?search=liriodendron');
+	});
+
+	it('should parse a JSON error body for HTTP errors', async () => {
+		const mockResponse = {
+			ok: false,
+			status: 403,
+			json: async () => ({
+				error: {
+					code: 'origin_required',
+					description: 'Origin header is required to identify the instance.'
+				}
+			})
+		};
+		vi.mocked(fetch).mockResolvedValueOnce(mockResponse as unknown as Response);
+
+		const res = await requestBlob('GET', 'api/trees/search.geojson');
+
+		expect(res.status).toBe(403);
+		expect(res.data).toBeUndefined();
+		expect(res.error).toEqual({
+			code: 'origin_required',
+			description: 'Origin header is required to identify the instance.'
+		});
 	});
 });

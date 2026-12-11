@@ -1,5 +1,5 @@
 import { goto } from '$app/navigation';
-import { searchTrees } from '$lib/api/trees';
+import { downloadSearchTreesCSV, searchTrees } from '$lib/api/trees';
 import { mapBus } from '$lib/buses/mapBus';
 import { DEFAULT_TREE } from '$lib/constants';
 import { routes } from '$lib/routes';
@@ -7,6 +7,7 @@ import { mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
 import { mapMode } from '$lib/stores/mapMode.svelte';
 import { mapStore } from '$lib/stores/mapStore.svelte';
 import { searchStore } from '$lib/stores/searchStore.svelte';
+import { saveBlob } from '$lib/utils/download';
 import { cleanup, render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -55,17 +56,11 @@ vi.mock('$app/navigation', () => ({
 
 vi.mock('$lib/api/trees', () => ({
 	searchTrees: vi.fn(),
-	getSearchTreesCSV: vi.fn((query, zoom, bounds) => {
-		const params = new URLSearchParams({
-			n: (bounds ? bounds.n : 90).toString(),
-			e: (bounds ? bounds.e : 180).toString(),
-			s: (bounds ? bounds.s : -90).toString(),
-			w: (bounds ? bounds.w : -180).toString(),
-			zoom: (zoom ?? 10).toString(),
-			search: query
-		});
-		return `http://localhost/api/trees/search.csv?${params.toString()}`;
-	})
+	downloadSearchTreesCSV: vi.fn()
+}));
+
+vi.mock('$lib/utils/download', () => ({
+	saveBlob: vi.fn()
 }));
 
 vi.mock('$lib/buses/mapBus', () => ({
@@ -78,6 +73,8 @@ vi.mock('$lib/buses/mapBus', () => ({
 
 const mockedGoto = vi.mocked(goto);
 const mockedSearchTrees = vi.mocked(searchTrees);
+const mockedDownloadSearchTreesCSV = vi.mocked(downloadSearchTreesCSV);
+const mockedSaveBlob = vi.mocked(saveBlob);
 const mockedMapBusEmit = vi.mocked(mapBus.emit);
 const mockedMapBusOn = vi.mocked(mapBus.on);
 const mockedMapBusOff = vi.mocked(mapBus.off);
@@ -106,6 +103,8 @@ describe('Search Results Page', () => {
 		mockedGoto.mockClear();
 		mockedMapBusEmit.mockClear();
 		mockedSearchTrees.mockReset();
+		mockedDownloadSearchTreesCSV.mockReset();
+		mockedSaveBlob.mockReset();
 		resetMapLayerStore();
 		searchStore.set(undefined);
 		mapStore.set({
@@ -350,6 +349,7 @@ describe('Search Results Page', () => {
 	});
 
 	test('renders download button when trees are present, and not when empty', async () => {
+		const user = userEvent.setup();
 		mockedSearchTrees.mockResolvedValueOnce({
 			status: 200,
 			data: {
@@ -357,13 +357,22 @@ describe('Search Results Page', () => {
 				users: []
 			}
 		});
+		mockedDownloadSearchTreesCSV.mockResolvedValueOnce({
+			status: 200,
+			data: new Blob(['csv'])
+		});
 
 		render(Page);
 
 		await waitFor(() => {
-			const downloadBtn = screen.getByRole('link', { name: /Download CSV/i });
-			expect(downloadBtn).toBeTruthy();
-			expect(downloadBtn.getAttribute('href')).toContain('api/trees/search.csv');
+			expect(screen.getByRole('button', { name: /Download CSV/i })).toBeTruthy();
+		});
+
+		await user.click(screen.getByRole('button', { name: /Download CSV/i }));
+
+		await waitFor(() => {
+			expect(mockedDownloadSearchTreesCSV).toHaveBeenCalledWith('oak', 15, undefined);
+			expect(mockedSaveBlob).toHaveBeenCalledWith(expect.any(Blob), 'trees.csv');
 		});
 
 		cleanup();
@@ -380,7 +389,7 @@ describe('Search Results Page', () => {
 
 		await waitFor(() => {
 			expect(screen.getByText(/No trees found/i)).toBeTruthy();
-			const downloadBtn = screen.queryByRole('link', { name: /Download CSV/i });
+			const downloadBtn = screen.queryByRole('button', { name: /Download CSV/i });
 			expect(downloadBtn).toBeNull();
 		});
 	});
@@ -743,14 +752,22 @@ describe('Search Results Page', () => {
 			expect(mockedMapBusOff).toHaveBeenCalledWith('bounds', logic.handleBounds);
 		});
 
-		test('getDownloadUrl returns correct CSV search URL', () => {
+		test('download requests the CSV export and saves the blob', async () => {
 			const logic = new SearchResultsSidebarLogic();
 			logic.query = 'oak';
 			logic.bounds = { n: 41, e: 45, s: 40, w: 44 };
-			const url = logic.getDownloadUrl();
-			expect(url).toContain('api/trees/search.csv');
-			expect(url).toContain('search=oak');
-			expect(url).toContain('n=41');
+			const blob = new Blob(['csv']);
+			mockedDownloadSearchTreesCSV.mockResolvedValueOnce({ status: 200, data: blob });
+
+			await logic.download();
+
+			expect(mockedDownloadSearchTreesCSV).toHaveBeenCalledWith('oak', 15, {
+				n: 41,
+				e: 45,
+				s: 40,
+				w: 44
+			});
+			expect(mockedSaveBlob).toHaveBeenCalledWith(blob, 'trees.csv');
 		});
 	});
 });

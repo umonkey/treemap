@@ -1,11 +1,27 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ContextMenuLogic } from './ContextMenu.svelte.ts';
+import { downloadSearchTreesGeoJSON } from '$lib/api/trees';
 import { mapBus } from '$lib/buses/mapBus';
 import { menuBus } from '$lib/buses/menuBus';
+import { showError } from '$lib/errors';
+import { mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
 import { searchStore } from '$lib/stores/searchStore.svelte';
+import { saveBlob } from '$lib/utils/download';
 
 vi.mock('$lib/routes', () => ({
 	goto: vi.fn().mockResolvedValue(undefined)
+}));
+
+vi.mock('$lib/api/trees', () => ({
+	downloadSearchTreesGeoJSON: vi.fn()
+}));
+
+vi.mock('$lib/utils/download', () => ({
+	saveBlob: vi.fn()
+}));
+
+vi.mock('$lib/errors', () => ({
+	showError: vi.fn()
 }));
 
 describe('ContextMenuLogic', () => {
@@ -13,6 +29,13 @@ describe('ContextMenuLogic', () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks();
+		mapLayerStore.patch({
+			missingHeight: false,
+			missingDiameter: false,
+			missingCircumference: false,
+			missingObservations: false,
+			missingPhotos: false
+		});
 		logic = new ContextMenuLogic();
 	});
 
@@ -36,30 +59,37 @@ describe('ContextMenuLogic', () => {
 		cleanup();
 	});
 
-	it('builds a GeoJSON download URL from the viewport and search query', () => {
+	it('downloads the GeoJSON export for the viewport and combined query', async () => {
+		const blob = new Blob(['{}'], { type: 'application/geo+json' });
+		vi.mocked(downloadSearchTreesGeoJSON).mockResolvedValue({ status: 200, data: blob });
+
+		const bounds = { n: 41, e: 45, s: 40, w: 44, zoom: 16 };
 		searchStore.set('liriodendron');
+		mapLayerStore.patch({ missingHeight: true });
 
 		const cleanup = logic.subscribe();
-		mapBus.emit('bounds', { n: 41, e: 45, s: 40, w: 44, zoom: 16 });
+		mapBus.emit('bounds', bounds);
+		logic.open = true;
 
-		const url = logic.downloadUrl;
-		expect(url).toContain('api/trees/search.geojson');
-		expect(url).toContain('n=41');
-		expect(url).toContain('e=45');
-		expect(url).toContain('s=40');
-		expect(url).toContain('w=44');
-		expect(url).toContain('zoom=16');
-		expect(url).toContain('search=liriodendron');
+		await logic.handleDownload();
+
+		expect(logic.open).toBe(false);
+		expect(downloadSearchTreesGeoJSON).toHaveBeenCalledWith('liriodendron no:height', 16, bounds);
+		expect(saveBlob).toHaveBeenCalledWith(blob, 'trees.geojson');
+		expect(showError).not.toHaveBeenCalled();
 
 		cleanup();
 		searchStore.set(undefined);
+		mapLayerStore.patch({ missingHeight: false });
 	});
 
-	it('closes the menu when a download starts', () => {
-		logic.open = true;
+	it('shows the error description and saves nothing when the export fails', async () => {
+		const error = { code: 'internal', description: 'Export failed' };
+		vi.mocked(downloadSearchTreesGeoJSON).mockResolvedValue({ status: 500, error });
 
-		logic.handleDownload();
+		await logic.handleDownload();
 
-		expect(logic.open).toBe(false);
+		expect(showError).toHaveBeenCalledWith('Export failed');
+		expect(saveBlob).not.toHaveBeenCalled();
 	});
 });
