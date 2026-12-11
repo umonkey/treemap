@@ -32,6 +32,7 @@ Every request that changes the repository must use the `wave-orchestrator` skill
 - No lint suppressions: never add `-A`/`--allow` lint flags or new `#[allow]` attributes to make `make check` pass. Fix the code or align the toolchain; the gate must stay green without suppressions.
 - Container limitations: Docker daemon is unavailable inside this container. Do NOT run `docker` or `docker compose` commands.
 - Formatting: terminal-friendly ASCII/Unicode only (no LaTeX formulas).
+- Comments: write one only when it is crucial for understanding an algorithm or a non-obvious invariant. Never restate what the code does, and never narrate a change.
 - ADRs: only for a contract shared across features or services, or an irreversible trade-off. Do not add one for an isolated tool, an additive feature, or routine work. Follow `.agents/skills/adr/SKILL.md` and ask the operator when unsure.
 - Product scope: before planning a change or evaluating a GitHub issue, read `docs/Goals.md` and flag any conflict with its non-goals or issue evaluation criteria.
 - You NEVER access or ask to access files ending with `.env`.

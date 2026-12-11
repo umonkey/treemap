@@ -4,6 +4,7 @@
 	import FileUploader from '$lib/ui/file-uploader/FileUploader.svelte';
 	import Form from '$lib/ui/form/Form.svelte';
 	import DisplayNameInput from './DisplayNameInput.svelte';
+	import LanguageInput from './LanguageInput.svelte';
 	import WakeLockInput from './WakeLockInput.svelte';
 	import { SettingsPage } from './page.svelte.ts';
 
@@ -24,6 +25,8 @@
 			<DisplayNameInput bind:value={pageState.name} onSave={pageState.handleNameBlur} />
 
 			<WakeLockInput />
+
+			<LanguageInput />
 
 			<FileUploader
 				label="Update profile picture:"

@@ -6,7 +6,7 @@
 	import { locale } from './lang';
 
 	const pageState = new ExportPage();
-	const lang = getLanguageCode();
+	const lang = $derived(getLanguageCode());
 
 	$effect(() => {
 		pageState.reload();

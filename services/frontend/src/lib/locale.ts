@@ -1,3 +1,7 @@
+import { languageStore, type LangCode } from '$lib/stores/languageStore.svelte';
+
+export type { LangCode };
+
 class EnglishLocale {
 	public readonly lang: string = 'en';
 
@@ -2673,45 +2677,29 @@ class ArmenianLocale extends EnglishLocale {
 	}
 }
 
-type LangCode = 'en' | 'ru' | 'hy';
-
-export const getLanguageCode = (): LangCode => {
-	const languages = navigator.languages || [navigator.language || 'en-US'];
-
-	for (const lang of languages) {
-		if (lang.startsWith('ru')) {
-			return 'ru';
-		}
-
-		if (lang.startsWith('hy')) {
-			return 'hy';
-		}
-	}
-
-	return 'en';
-};
-
-const guessLocale = () => {
-	const lang = getLanguageCode();
-
-	if (lang === 'ru') {
-		return new RussianLocale();
-	}
-
-	if (lang === 'hy') {
-		return new ArmenianLocale();
-	}
-
-	return new EnglishLocale();
-};
-
 type LangList<T> = {
 	[key in LangCode]: T;
 };
 
-export const localize = <T>(args: LangList<T>): T => {
-	const lang = getLanguageCode();
-	return args[lang];
+const reactiveLocale = <T extends object>(select: () => T): T =>
+	new Proxy({} as T, {
+		get(_target, property) {
+			const source = select();
+			const value = Reflect.get(source, property);
+
+			return typeof value === 'function' ? value.bind(source) : value;
+		}
+	});
+
+export const getLanguageCode = (): LangCode => languageStore.code;
+
+export const localize = <T extends object>(args: LangList<T>): T =>
+	reactiveLocale(() => args[languageStore.code]);
+
+const locales: LangList<EnglishLocale> = {
+	en: new EnglishLocale(),
+	ru: new RussianLocale(),
+	hy: new ArmenianLocale()
 };
 
-export const locale = guessLocale();
+export const locale = reactiveLocale(() => locales[languageStore.code]);

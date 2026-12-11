@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '@fontsource-variable/inter';
+	import { languageStore } from '$lib/stores/languageStore.svelte';
 	import { type BeforeInstallPromptEvent, pwaStore } from '$lib/stores/pwaStore.svelte';
 	import { settingsState } from '$lib/stores/settings.svelte';
 	import { autoStartUpload } from '$lib/upload';
@@ -18,6 +19,10 @@
 	import '$lib/styles/defaults.css';
 
 	const { children } = $props();
+
+	$effect(() => {
+		document.documentElement.lang = languageStore.code;
+	});
 
 	onMount(() => {
 		validateStoredToken();

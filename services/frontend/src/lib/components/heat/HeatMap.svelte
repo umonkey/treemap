@@ -7,7 +7,7 @@
 		data: IHeatMap[];
 	};
 
-	const days = [
+	const days = $derived([
 		locale.shortMonday(),
 		'',
 		locale.shortWednesday(),
@@ -15,7 +15,7 @@
 		locale.shortFriday(),
 		'',
 		locale.shortSunday()
-	];
+	]);
 
 	const { data }: Props = $props();
 

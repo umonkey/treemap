@@ -19,11 +19,11 @@
 	const id = $derived(page.params.id as string);
 	const canManage = $derived(authStore.hasPermission('water:manage'));
 
-	const statuses = [
+	const statuses = $derived([
 		{ id: 'operational', label: locale.waterStatus('operational') },
 		{ id: 'dead', label: locale.waterStatus('dead') },
 		{ id: 'gone', label: locale.waterStatus('gone') }
-	];
+	]);
 
 	$effect(() => {
 		if (!canManage) {

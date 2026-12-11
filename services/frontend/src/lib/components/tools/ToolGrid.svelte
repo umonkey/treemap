@@ -6,7 +6,7 @@
 
 	const { onSelect }: { onSelect: () => void } = $props();
 
-	const lang = getLanguageCode();
+	const lang = $derived(getLanguageCode());
 
 	const visibleTools = $derived(
 		tools.filter((tool) => !tool.permission || authStore.hasPermission(tool.permission))

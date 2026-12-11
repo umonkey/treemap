@@ -13,7 +13,7 @@
 		onChange: (value: string) => void;
 	} = $props();
 
-	const states = [
+	const states = $derived([
 		{ id: 'unknown', label: locale.stateUnknown() },
 		{ id: 'alive', label: locale.stateAlive() },
 		{ id: 'dead', label: locale.stateDead() },
@@ -21,7 +21,7 @@
 		{ id: 'stump', label: locale.stateStump() },
 		{ id: 'replaced', label: locale.stateReplaced() },
 		{ id: 'error', label: locale.stateError() }
-	];
+	]);
 </script>
 
 <FormElement label={label ? locale.stateLabel() : undefined}>
