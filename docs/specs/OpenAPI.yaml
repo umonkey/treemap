@@ -1082,6 +1082,28 @@ paths:
   # -------------------------------------------------------------------------
   # Photos
   # -------------------------------------------------------------------------
+  /api/media/recent:
+    get:
+      tags: [Photos]
+      summary: List recent photos in the instance
+      description: Returns ready, visible, non-deleted photos for the current instance, newest first. Requires permission `photo:read`.
+      parameters:
+        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200":
+          description: Recent photos, newest first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PhotoFeedResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
   /api/media/{entity_type}/{id}:
     parameters:
       - name: entity_type
@@ -3168,6 +3190,17 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/FileRead"
+
+    PhotoFeedResponse:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/FileRead"
+        next_cursor:
+          type: [string, "null"]
 
     AddPhotosPayload:
       type: object

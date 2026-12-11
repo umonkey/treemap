@@ -12,6 +12,13 @@ pub struct MediaListResponse {
     pub files: Vec<FileRead>,
 }
 
+#[derive(Debug, Serialize)]
+pub struct PhotoFeedResponse {
+    pub files: Vec<FileRead>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_cursor: Option<String>,
+}
+
 #[derive(Debug, Deserialize)]
 pub struct AddMediaPayload {
     pub files: Vec<String>,

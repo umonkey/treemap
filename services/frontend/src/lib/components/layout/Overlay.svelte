@@ -4,16 +4,18 @@
 	const {
 		children,
 		onClick,
-		backdrop = 'dim'
+		backdrop = 'dim',
+		blocking = true
 	}: {
 		children: Snippet;
 		onClick?: () => void;
 		backdrop?: 'dim' | 'none';
+		blocking?: boolean;
 	} = $props();
 </script>
 
-<div class="overlay" class:no-dim={backdrop === 'none'}>
-	{#if onClick}
+<div class="overlay" class:no-dim={backdrop === 'none'} class:nonblocking={!blocking}>
+	{#if onClick && blocking}
 		<button class="backdrop" onclick={onClick} aria-label="Dismiss"></button>
 	{/if}
 
@@ -40,6 +42,10 @@
 		background: transparent;
 		backdrop-filter: none;
 		animation: none;
+	}
+
+	.overlay.nonblocking {
+		pointer-events: none;
 	}
 
 	.backdrop {

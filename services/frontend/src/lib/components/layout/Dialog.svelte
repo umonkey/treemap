@@ -18,7 +18,8 @@
 		header,
 		nopadding,
 		onCancel,
-		variant = 'standard'
+		variant = 'standard',
+		blocking = true
 	} = $props<{
 		title: string;
 		children: Snippet;
@@ -27,6 +28,7 @@
 		header?: Snippet;
 		onCancel?: () => void;
 		variant?: 'standard' | 'bottom';
+		blocking?: boolean;
 	}>();
 
 	const state = new DialogState();
@@ -44,8 +46,8 @@
 	<title>{title}</title>
 </svelte:head>
 
-<Overlay onClick={close} backdrop="none">
-	<form class="dialog" class:variant-bottom={variant === 'bottom'}>
+<Overlay onClick={blocking ? close : undefined} backdrop="none" {blocking}>
+	<form class="dialog" class:variant-bottom={variant === 'bottom'} class:nonblocking={!blocking}>
 		{#if header}
 			{@render header()}
 		{:else}
@@ -92,6 +94,10 @@
 		border-radius: var(--radius-lg);
 		overflow: hidden;
 		box-shadow: var(--shadow-lg);
+
+		&.nonblocking {
+			pointer-events: auto;
+		}
 	}
 
 	.button {

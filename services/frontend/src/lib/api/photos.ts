@@ -1,5 +1,5 @@
 import type { UploadTarget } from '$lib/db';
-import type { IResponse, ITreeFile } from '$lib/types';
+import type { IPhotoFeed, IResponse, ITreeFile } from '$lib/types';
 import { getAuthHeaders, request } from './client';
 
 export type PhotoEntityType = UploadTarget;
@@ -30,6 +30,27 @@ export async function getPhotos(
 		data: undefined,
 		error: res.error
 	};
+}
+
+/**
+ * Return the most recent listable photos across the instance.
+ */
+export async function getRecentPhotos({
+	limit = 24,
+	cursor
+}: {
+	limit?: number;
+	cursor?: string | null;
+} = {}): Promise<IResponse<IPhotoFeed>> {
+	const params = new URLSearchParams({
+		limit: limit.toString()
+	});
+
+	if (cursor) {
+		params.set('cursor', cursor);
+	}
+
+	return await request<IPhotoFeed>('GET', `api/media/recent?${params.toString()}`);
 }
 
 /**

@@ -6,7 +6,7 @@
 	const { children } = $props();
 </script>
 
-<Dialog title={locale.sideUpdates()}>
+<Dialog title={locale.sideUpdates()} blocking={false}>
 	<Tabs />
 	{@render children()}
 </Dialog>

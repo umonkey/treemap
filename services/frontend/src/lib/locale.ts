@@ -133,6 +133,18 @@ class EnglishLocale {
 		return 'No open issues.';
 	}
 
+	public tabPhotos(): string {
+		return 'Photos';
+	}
+
+	public photosLoading(): string {
+		return 'Loading photos...';
+	}
+
+	public photosError(): string {
+		return 'Error loading photos.';
+	}
+
 	public addressLabel(): string {
 		return 'Address';
 	}
@@ -1066,6 +1078,18 @@ class RussianLocale extends EnglishLocale {
 		return 'Открытых проблем нет.';
 	}
 
+	public tabPhotos(): string {
+		return 'Фотографии';
+	}
+
+	public photosLoading(): string {
+		return 'Загрузка фотографий...';
+	}
+
+	public photosError(): string {
+		return 'Ошибка загрузки фотографий.';
+	}
+
 	public addressUnknown(): string {
 		return 'Адрес не указан';
 	}
@@ -1985,6 +2009,18 @@ class ArmenianLocale extends EnglishLocale {
 
 	public updatesIssuesEmpty(): string {
 		return 'Բաց խնդիրներ չկան։';
+	}
+
+	public tabPhotos(): string {
+		return 'Լուսանկարներ';
+	}
+
+	public photosLoading(): string {
+		return 'Լուսանկարները բեռնվում են...';
+	}
+
+	public photosError(): string {
+		return 'Լուսանկարները բեռնելու սխալ։';
 	}
 
 	public addressUnknown(): string {

@@ -24,7 +24,7 @@
 	<title>{locale.sideSearch()} — {locale.appTitle()}</title>
 </svelte:head>
 
-<Dialog title={locale.searchTitle()} {buttons}>
+<Dialog title={locale.searchTitle()} {buttons} blocking={false}>
 	<SearchBar
 		value={pageState.query}
 		onInput={pageState.handleInput}

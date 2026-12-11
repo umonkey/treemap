@@ -59,7 +59,7 @@
 <svelte:window onresize={viewer.handleResize} />
 
 <div class="viewer" role="dialog" aria-modal="true">
-	<button class="backdrop" aria-label="Close" onclick={onClose}></button>
+	<button type="button" class="backdrop" aria-label="Close" onclick={onClose}></button>
 	<div
 		class="track"
 		class:transitioning={viewer.swipeTransitioning}
@@ -109,7 +109,7 @@
 			</div>
 		{/if}
 	</div>
-	<button class="close" aria-label="Close" onclick={onClose}><CloseIcon /></button>
+	<button type="button" class="close" aria-label="Close" onclick={onClose}><CloseIcon /></button>
 	{#if item.authorId && item.authorName}
 		<p class="caption">
 			{#if item.dateLabel}{`${item.dateLabel} by`}

@@ -50,6 +50,16 @@ describe('ImageViewer', () => {
 		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 
+	test('keeps its buttons from submitting a form', () => {
+		const { getAllByLabelText } = render(ImageViewer, {
+			props: { item, onClose: vi.fn() }
+		});
+
+		for (const button of getAllByLabelText('Close')) {
+			expect(button.getAttribute('type')).toBe('button');
+		}
+	});
+
 	test('renders plain description when author metadata is absent', () => {
 		const onClose = vi.fn();
 		const { getByText, queryByRole } = render(ImageViewer, { props: { item, onClose } });

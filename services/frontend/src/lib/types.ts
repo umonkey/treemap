@@ -228,6 +228,11 @@ export interface IUserFileList {
 	next_cursor?: string | null;
 }
 
+export interface IPhotoFeed {
+	files: ITreeFile[];
+	next_cursor?: string | null;
+}
+
 export type JournalEntityType = 'tree' | 'water_source' | 'panorama' | 'user' | 'alert';
 
 export interface IUserHistoryChange {

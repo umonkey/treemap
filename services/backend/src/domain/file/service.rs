@@ -132,6 +132,22 @@ impl FileService {
         limit: u64,
     ) -> Result<Vec<FileDetails>> {
         let files = self.files.find_by_user(user_id, cursor, limit).await?;
+
+        self.load_details(files).await
+    }
+
+    pub async fn list_recent(
+        &self,
+        instance_id: u64,
+        cursor: Option<(u64, u64)>,
+        limit: u64,
+    ) -> Result<Vec<FileDetails>> {
+        let files = self.files.find_recent(instance_id, cursor, limit).await?;
+
+        self.load_details(files).await
+    }
+
+    async fn load_details(&self, files: Vec<File>) -> Result<Vec<FileDetails>> {
         let mut result = Vec::with_capacity(files.len());
 
         for file in files {

@@ -3,7 +3,7 @@
 	import { locale } from '$lib/locale';
 </script>
 
-<Dialog title={locale.sidePrivacy()}>
+<Dialog title={locale.sidePrivacy()} blocking={false}>
 	<article>
 		<p>
 			This Privacy Policy describes how we collect, use, and handle your personal information when

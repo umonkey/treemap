@@ -23,7 +23,7 @@
 	);
 </script>
 
-<Dialog {title}>
+<Dialog {title} blocking={false}>
 	<Tabs active={activeTab} />
 	{@render children()}
 </Dialog>

@@ -18,7 +18,7 @@ const NOINDEX_PATTERNS: &[&str] = &[
     r"^/alert(/.*)?$",
     r"^/water(/.*)?$",
     r"^/panoramas(/.*)?$",
-    r"^/updates/?$",
+    r"^/updates(/.*)?$",
     r"^/search/?$",
     r"^/layers/?$",
     r"^/profile(/.*)?$",
@@ -253,6 +253,8 @@ mod tests {
             "/water/123/move",
             "/panoramas/123",
             "/updates",
+            "/updates/issues",
+            "/updates/photos",
             "/search",
             "/layers",
         ] {

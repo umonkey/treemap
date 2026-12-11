@@ -1,5 +1,7 @@
-use super::schemas::{AddMediaPayload, MediaListResponse, MediaPath};
-use crate::domain::file::parse_file_ids;
+use super::schemas::{AddMediaPayload, MediaListResponse, MediaPath, PhotoFeedResponse};
+use crate::actions::file::FileRead;
+use crate::actions::pagination::{parse_pair_cursor, take_page_with_has_more, PaginationQuery};
+use crate::domain::file::{parse_file_ids, FileService};
 use crate::domain::iam::IamService;
 use crate::domain::media::{MediaEntity, MediaService};
 use crate::infra::secrets::{get_secret_or, EnvVar};
@@ -8,12 +10,45 @@ use crate::services::app::{
 };
 use crate::services::Injected;
 use crate::types::{Error, Result};
-use actix_web::web::{Json, Path};
+use actix_web::web::{Json, Path, Query};
 use actix_web::{get, post, FromRequest, HttpRequest, HttpResponse};
+
+const DEFAULT_PAGE_SIZE: u64 = 50;
+const MAX_PAGE_SIZE: u64 = 50;
 
 fn parse_entity_type(raw: &str) -> Result<MediaEntity> {
     MediaEntity::parse(raw)
         .ok_or_else(|| Error::BadRequestMessage(format!("Unknown media entity type: {raw}")))
+}
+
+#[get("/recent")]
+pub async fn list_recent_photos_action(
+    _access: RequireAccess<PhotoRead>,
+    instance: CurrentInstance,
+    query: Query<PaginationQuery>,
+    file_service: Injected<FileService>,
+) -> Result<Json<PhotoFeedResponse>> {
+    let cursor = parse_pair_cursor(query.cursor.as_deref())?;
+    let limit = query.clamped_limit(DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
+    let mut items = file_service
+        .list_recent(instance.id, cursor, limit + 1)
+        .await?;
+    let has_more = take_page_with_has_more(&mut items, limit);
+    let next_cursor = if has_more {
+        items
+            .last()
+            .map(|details| format!("{}:{}", details.file.created_at, details.file.id))
+    } else {
+        None
+    };
+
+    let base_url = file_service.base_url();
+    let files = items
+        .iter()
+        .map(|details| FileRead::from_file_details(details, base_url))
+        .collect();
+
+    Ok(Json(PhotoFeedResponse { files, next_cursor }))
 }
 
 #[get("/{entity_type}/{id:\\d+}")]
@@ -162,24 +197,27 @@ mod tests {
         (state, format!("Bearer {plaintext}"))
     }
 
-    async fn seed_ready_file(state: &AppState, id: u64, created_by: u64) {
+    fn ready_file(id: u64, created_by: u64) -> File {
+        File {
+            id,
+            instance_id: 1,
+            created_at: 1000,
+            created_by,
+            kind: FileKind::Photo,
+            status: FileStatus::Ready,
+            is_visible: true,
+            ..Default::default()
+        }
+    }
+
+    async fn seed_file(state: &AppState, file: File) {
         let files = state
             .build::<FileRepository>()
             .expect("Error creating FileRepository.");
 
-        files
-            .add(&File {
-                id,
-                instance_id: 1,
-                created_at: 1000,
-                created_by,
-                kind: FileKind::Photo,
-                status: FileStatus::Ready,
-                is_visible: true,
-                ..Default::default()
-            })
-            .await
-            .expect("Error adding file.");
+        let id = file.id;
+
+        files.add(&file).await.expect("Error adding file.");
 
         state
             .database
@@ -235,9 +273,9 @@ mod tests {
             .await
             .expect("Error adding alert.");
 
-        seed_ready_file(&state, 101, 7).await;
-        seed_ready_file(&state, 102, 7).await;
-        seed_ready_file(&state, 103, 7).await;
+        seed_file(&state, ready_file(101, 7)).await;
+        seed_file(&state, ready_file(102, 7)).await;
+        seed_file(&state, ready_file(103, 7)).await;
 
         let app = test::init_service(
             App::new()
@@ -285,6 +323,88 @@ mod tests {
     }
 
     #[actix_web::test]
+    async fn test_recent_photos_filters_orders_and_paginates() {
+        let (state, auth) = setup().await;
+
+        let file_at = |id: u64, created_at: u64| File {
+            created_at,
+            ..ready_file(id, 7)
+        };
+
+        seed_file(&state, file_at(1, 1000)).await;
+        seed_file(&state, file_at(2, 2000)).await;
+        seed_file(&state, file_at(3, 2000)).await;
+
+        let mut deleted = file_at(4, 3000);
+        deleted.deleted_at = Some(3001);
+        seed_file(&state, deleted).await;
+
+        let mut unready = file_at(5, 4000);
+        unready.status = FileStatus::Processing;
+        seed_file(&state, unready).await;
+
+        let mut video = file_at(6, 5000);
+        video.kind = FileKind::Video;
+        seed_file(&state, video).await;
+
+        let mut other_instance = file_at(7, 6000);
+        other_instance.instance_id = 2;
+        seed_file(&state, other_instance).await;
+
+        let mut hidden = file_at(8, 7000);
+        hidden.is_visible = false;
+        seed_file(&state, hidden).await;
+
+        let app = test::init_service(
+            App::new()
+                .app_data(web::Data::from(state.clone()))
+                .service(web::scope("/api/media").configure(media_router)),
+        )
+        .await;
+
+        let first_req = test::TestRequest::get()
+            .uri("/api/media/recent?limit=2")
+            .insert_header(("Origin", "https://test.treemaps.app"))
+            .insert_header(("Authorization", auth.clone()))
+            .to_request();
+        let first_resp = test::call_service(&app, first_req).await;
+        assert_eq!(first_resp.status(), StatusCode::OK);
+
+        let body: Value = test::read_body_json(first_resp).await;
+        let ids: Vec<&str> = body["files"]
+            .as_array()
+            .expect("files array")
+            .iter()
+            .map(|file| file["id"].as_str().expect("file id"))
+            .collect();
+        assert_eq!(ids, vec!["3", "2"]);
+
+        let cursor = body["next_cursor"]
+            .as_str()
+            .expect("next cursor")
+            .to_string();
+        assert_eq!(cursor, "2000:2");
+
+        let second_req = test::TestRequest::get()
+            .uri(&format!("/api/media/recent?limit=2&cursor={cursor}"))
+            .insert_header(("Origin", "https://test.treemaps.app"))
+            .insert_header(("Authorization", auth))
+            .to_request();
+        let second_resp = test::call_service(&app, second_req).await;
+        assert_eq!(second_resp.status(), StatusCode::OK);
+
+        let body: Value = test::read_body_json(second_resp).await;
+        let ids: Vec<&str> = body["files"]
+            .as_array()
+            .expect("files array")
+            .iter()
+            .map(|file| file["id"].as_str().expect("file id"))
+            .collect();
+        assert_eq!(ids, vec!["1"]);
+        assert!(body.get("next_cursor").is_none());
+    }
+
+    #[actix_web::test]
     async fn test_post_media_requires_entity_permission() {
         let (state, auth) = setup().await;
 
@@ -315,7 +435,7 @@ mod tests {
             .await
             .expect("Error adding water source.");
 
-        seed_ready_file(&state, 201, 7).await;
+        seed_file(&state, ready_file(201, 7)).await;
 
         let app = test::init_service(
             App::new()

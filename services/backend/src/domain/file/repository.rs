@@ -62,6 +62,46 @@ impl FileRepository {
         rows.iter().map(File::from_attributes).collect()
     }
 
+    pub async fn find_recent(
+        &self,
+        instance_id: u64,
+        cursor: Option<(u64, u64)>,
+        limit: u64,
+    ) -> Result<Vec<File>> {
+        let rows = match cursor {
+            Some((created_at, id)) => {
+                let sql = format!(
+                    "SELECT * FROM `{FILES}` WHERE instance_id = ?1 AND kind = ?2 AND deleted_at IS NULL AND is_visible = 1 AND status = ?3 AND (created_at < ?4 OR (created_at = ?4 AND id < ?5)) ORDER BY created_at DESC, id DESC LIMIT ?6"
+                );
+                let params = [
+                    Value::from(instance_id as i64),
+                    Value::from(FileKind::Photo.as_str()),
+                    Value::from(FileStatus::Ready.as_str()),
+                    Value::from(created_at as i64),
+                    Value::from(id as i64),
+                    Value::from(limit as i64),
+                ];
+
+                self.db.fetch_sql(&sql, &params).await?
+            }
+            None => {
+                let sql = format!(
+                    "SELECT * FROM `{FILES}` WHERE instance_id = ?1 AND kind = ?2 AND deleted_at IS NULL AND is_visible = 1 AND status = ?3 ORDER BY created_at DESC, id DESC LIMIT ?4"
+                );
+                let params = [
+                    Value::from(instance_id as i64),
+                    Value::from(FileKind::Photo.as_str()),
+                    Value::from(FileStatus::Ready.as_str()),
+                    Value::from(limit as i64),
+                ];
+
+                self.db.fetch_sql(&sql, &params).await?
+            }
+        };
+
+        rows.iter().map(File::from_attributes).collect()
+    }
+
     pub async fn get_details(&self, id: u64) -> Result<Option<FileDetails>> {
         let file = match self.get(id).await? {
             Some(file) => file,
