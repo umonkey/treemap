@@ -12,7 +12,7 @@
 	{#if authStore.hasPermission('photo:read')}
 		{@const tree = layoutState.tree}
 
-		<Gallery id={tree.id} count={tree.files?.length} species={tree.species} />
+		<Gallery id={tree.id} count={tree.files?.length} species={tree.species} fullwidth />
 	{:else}
 		<p>{locale.photoReadDenied()}</p>
 	{/if}

@@ -17,13 +17,15 @@
 		count,
 		species,
 		targetType = 'tree',
-		canUpload
+		canUpload,
+		fullwidth = false
 	}: {
 		id: string;
 		count?: number | undefined;
 		species?: string | undefined;
 		targetType?: UploadTarget;
 		canUpload?: boolean | undefined;
+		fullwidth?: boolean;
 	} = $props();
 
 	const gallery = new Gallery();
@@ -96,7 +98,7 @@
 		<p class="empty">{locale.noPhotos()}</p>
 	{/if}
 
-	<div class="grid">
+	<div class="grid" class:fullwidth>
 		{#each gallery.queue as item (item.id)}
 			<a
 				class="tile queued"
@@ -227,6 +229,11 @@
 		display: grid;
 		grid-template-columns: repeat(3, 1fr);
 		gap: var(--space-sm);
+
+		&.fullwidth {
+			gap: 1px;
+			margin-inline: calc(-1 * var(--space-sm));
+		}
 	}
 
 	.tile {

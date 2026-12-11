@@ -83,7 +83,8 @@
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(3, 1fr);
-		gap: var(--space-sm);
+		gap: 1px;
+		margin-inline: calc(-1 * var(--space-sm));
 	}
 
 	.tile {

@@ -67,7 +67,8 @@
 	.tiles {
 		display: grid;
 		grid-template-columns: repeat(3, 1fr);
-		grid-gap: 1px;
+		gap: 1px;
+		margin-inline: calc(-1 * var(--space-sm));
 
 		.tile {
 			aspect-ratio: 1/1;

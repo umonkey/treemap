@@ -69,7 +69,8 @@
 	.tiles {
 		display: grid;
 		grid-template-columns: repeat(3, 1fr);
-		gap: var(--space-2xs);
+		gap: 1px;
+		margin-inline: calc(-1 * var(--space-sm));
 
 		.tile {
 			position: relative;
