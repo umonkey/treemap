@@ -179,6 +179,7 @@ CREATE INDEX IF NOT EXISTS `mcp_tokens_user` ON `mcp_tokens` (`user_id`);
 
 CREATE TABLE IF NOT EXISTS comments (
     `id` INT NOT NULL,
+    `instance_id` INT NOT NULL DEFAULT 1,
     `entity_type` TEXT NOT NULL,
     `entity_id` INT NOT NULL,
     `added_at` INT NOT NULL,
@@ -188,6 +189,7 @@ CREATE TABLE IF NOT EXISTS comments (
 );
 CREATE INDEX IF NOT EXISTS comments_entity ON comments (entity_type, entity_id);
 CREATE INDEX IF NOT EXISTS comments_added_at ON comments (added_at);
+CREATE INDEX IF NOT EXISTS comments_instance_added_at ON comments (instance_id, added_at);
 
 
 CREATE TABLE IF NOT EXISTS species (

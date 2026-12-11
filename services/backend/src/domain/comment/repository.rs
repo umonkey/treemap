@@ -23,13 +23,9 @@ impl CommentRepository {
 
     pub async fn find_recent(&self, instance_id: u64, count: u64) -> Result<Vec<Comment>> {
         let sql = format!(
-            "SELECT c.* FROM `{TABLE}` c \
-             WHERE (c.entity_type = 'tree' AND EXISTS (SELECT 1 FROM trees t WHERE t.id = c.entity_id AND t.instance_id = ?1)) \
-                OR (c.entity_type = 'water' AND EXISTS (SELECT 1 FROM water_source w WHERE w.id = c.entity_id AND w.instance_id = ?1)) \
-                OR (c.entity_type = 'panorama' AND EXISTS (SELECT 1 FROM panoramas p WHERE p.id = c.entity_id AND p.instance_id = ?1)) \
-                OR (c.entity_type = 'alert' AND EXISTS (SELECT 1 FROM chatbot_alerts a WHERE a.id = c.entity_id AND a.instance_id = ?1)) \
-             ORDER BY c.added_at DESC LIMIT ?2"
+            "SELECT * FROM `{TABLE}` WHERE instance_id = ?1 ORDER BY added_at DESC LIMIT ?2"
         );
+
         let rows = self
             .db
             .fetch_sql(
@@ -146,6 +142,7 @@ mod tests {
     fn comment(id: u64, entity_type: CommentEntity, entity_id: u64) -> Comment {
         Comment {
             id,
+            instance_id: 1,
             entity_type,
             entity_id,
             added_at: 0,
@@ -305,5 +302,43 @@ mod tests {
             .unwrap();
         let second_ids: Vec<u64> = second.iter().map(|c| c.id).collect();
         assert_eq!(second_ids, vec![1]);
+    }
+
+    #[tokio::test]
+    async fn test_find_recent_isolates_instances_orders_desc_and_limits() {
+        let repo = setup().await;
+
+        let mut c1 = comment(1, CommentEntity::Tree, 10);
+        c1.instance_id = 1;
+        c1.added_at = 100;
+
+        let mut c2 = comment(2, CommentEntity::Water, 11);
+        c2.instance_id = 1;
+        c2.added_at = 300;
+
+        let mut c3 = comment(3, CommentEntity::Alert, 12);
+        c3.instance_id = 1;
+        c3.added_at = 200;
+
+        let mut other_instance = comment(4, CommentEntity::Tree, 13);
+        other_instance.instance_id = 2;
+        other_instance.added_at = 500;
+
+        for c in [&c1, &c2, &c3, &other_instance] {
+            repo.add(c).await.unwrap();
+        }
+
+        let recent_limited = repo.find_recent(1, 2).await.unwrap();
+        let limited_ids: Vec<u64> = recent_limited.iter().map(|c| c.id).collect();
+        assert_eq!(limited_ids, vec![2, 3]);
+        assert!(recent_limited.iter().all(|c| c.instance_id == 1));
+
+        let recent_all = repo.find_recent(1, 10).await.unwrap();
+        let all_ids: Vec<u64> = recent_all.iter().map(|c| c.id).collect();
+        assert_eq!(all_ids, vec![2, 3, 1]);
+
+        let other = repo.find_recent(2, 10).await.unwrap();
+        let other_ids: Vec<u64> = other.iter().map(|c| c.id).collect();
+        assert_eq!(other_ids, vec![4]);
     }
 }

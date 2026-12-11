@@ -426,6 +426,7 @@ mod tests {
             .comments
             .add(&crate::domain::comment::Comment {
                 id: 1,
+                instance_id: 1,
                 entity_type: crate::domain::comment::CommentEntity::Tree,
                 entity_id: 2,
                 added_by: Some(1),
