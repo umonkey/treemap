@@ -1,8 +1,7 @@
-import { get } from 'svelte/store';
 import { addObservations, getObservations } from '$lib/api/observations';
-import { getUser as getUserApi } from '$lib/api/users';
+import { getUser } from '$lib/api/users';
 import { showError } from '$lib/errors';
-import { addUsers, getUser } from '$lib/stores/userStore';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { IObservation } from '$lib/types';
 
 export type ObservationField = Exclude<
@@ -55,11 +54,11 @@ export class ObservationsPage {
 				if (
 					this.observation.created_by &&
 					this.observation.created_by !== '0' &&
-					!get(getUser)(this.observation.created_by)
+					!userStore.get(this.observation.created_by)
 				) {
-					getUserApi(this.observation.created_by).then((res) => {
+					getUser(this.observation.created_by).then((res) => {
 						if (res.data) {
-							addUsers([res.data.user]);
+							userStore.add([res.data.user]);
 						}
 					});
 				}

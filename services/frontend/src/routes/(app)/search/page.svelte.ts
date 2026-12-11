@@ -1,6 +1,5 @@
 import { goto, routes } from '$lib/routes';
-import { mapLayerStore } from '$lib/stores/mapLayerStore';
-import { get } from 'svelte/store';
+import { mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
 
 export class PageState {
 	query = $state<string>('');
@@ -116,55 +115,40 @@ export class PageState {
 
 		const noHeightRegex = /\bno:height\b/i;
 		if (noHeightRegex.test(remaining)) {
-			if (!get(mapLayerStore).missingHeight) {
-				mapLayerStore.update((store) => {
-					store.missingHeight = true;
-					return store;
-				});
+			if (!mapLayerStore.state.missingHeight) {
+				mapLayerStore.patch({ missingHeight: true });
 			}
 			remaining = remaining.replace(noHeightRegex, '');
 		}
 
 		const noDiameterRegex = /\bno:diameter\b/i;
 		if (noDiameterRegex.test(remaining)) {
-			if (!get(mapLayerStore).missingDiameter) {
-				mapLayerStore.update((store) => {
-					store.missingDiameter = true;
-					return store;
-				});
+			if (!mapLayerStore.state.missingDiameter) {
+				mapLayerStore.patch({ missingDiameter: true });
 			}
 			remaining = remaining.replace(noDiameterRegex, '');
 		}
 
 		const noCircumferenceRegex = /\bno:circumference\b/i;
 		if (noCircumferenceRegex.test(remaining)) {
-			if (!get(mapLayerStore).missingCircumference) {
-				mapLayerStore.update((store) => {
-					store.missingCircumference = true;
-					return store;
-				});
+			if (!mapLayerStore.state.missingCircumference) {
+				mapLayerStore.patch({ missingCircumference: true });
 			}
 			remaining = remaining.replace(noCircumferenceRegex, '');
 		}
 
 		const noObservationsRegex = /\bno:observations\b/i;
 		if (noObservationsRegex.test(remaining)) {
-			if (!get(mapLayerStore).missingObservations) {
-				mapLayerStore.update((store) => {
-					store.missingObservations = true;
-					return store;
-				});
+			if (!mapLayerStore.state.missingObservations) {
+				mapLayerStore.patch({ missingObservations: true });
 			}
 			remaining = remaining.replace(noObservationsRegex, '');
 		}
 
 		const noPhotosRegex = /\b(no:photo|noimage|nophoto)\b/i;
 		if (noPhotosRegex.test(remaining)) {
-			if (!get(mapLayerStore).missingPhotos) {
-				mapLayerStore.update((store) => {
-					store.missingPhotos = true;
-					return store;
-				});
+			if (!mapLayerStore.state.missingPhotos) {
+				mapLayerStore.patch({ missingPhotos: true });
 			}
 			remaining = remaining.replace(noPhotosRegex, '');
 		}

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { locale as appLocale } from '$lib/locale';
 	import { routes } from '$lib/routes';
-	import { getUser } from '$lib/stores/userStore';
+	import { userStore } from '$lib/stores/userStore.svelte';
 	import type { IComment } from '$lib/types';
 	import { formatDate } from '$lib/utils/strings';
 	import { locale as commentsLocale } from './comments.lang';
@@ -23,7 +23,7 @@
 		return commentsLocale.daysAgo(diffDays);
 	};
 
-	const user = $derived(comment.added_by ? $getUser(comment.added_by) : undefined);
+	const user = $derived(comment.added_by ? userStore.get(comment.added_by) : undefined);
 	const date = $derived(formatDate(comment.added_at));
 	const relativeDate = $derived(formatRelativeDate(comment.added_at));
 

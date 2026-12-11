@@ -8,7 +8,7 @@
 	import PaperPlaneIcon from '$lib/icons/PaperPlaneIcon.svelte';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
-	import { authStore } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import { USER_CONTEXT_KEY, type UserLayoutState } from './layout.svelte.ts';
 	import '$lib/styles/variables.css';
 
@@ -16,7 +16,7 @@
 
 	const isOwnProfile = $derived(
 		Boolean(
-			layoutState.userWithRights && $authStore?.user.id === layoutState.userWithRights.user.id
+			layoutState.userWithRights && authStore.value?.user.id === layoutState.userWithRights.user.id
 		)
 	);
 </script>

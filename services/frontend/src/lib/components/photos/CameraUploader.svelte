@@ -1,7 +1,7 @@
 <script lang="ts">
 	import CameraIcon from '$lib/icons/CameraIcon.svelte';
 	import type { UploadTarget } from '$lib/db';
-	import { hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import { CameraUploader } from './CameraUploader.svelte.ts';
 	import { locale } from './photos.lang';
 
@@ -20,7 +20,7 @@
 	const state = new CameraUploader();
 </script>
 
-{#if $hasPermission('photo:create')}
+{#if authStore.hasPermission('photo:create')}
 	<label
 		class="tile camera"
 		class:inline

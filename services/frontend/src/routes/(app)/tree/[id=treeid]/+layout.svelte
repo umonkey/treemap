@@ -6,7 +6,7 @@
 	import { routes } from '$lib/routes';
 	import { hasObservationDefects } from '$lib/utils/observations';
 	import { formatSpecies } from '$lib/utils/trees';
-	import { hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import { mapPoiStore } from '$lib/stores/mapPoi.svelte';
 	import MapPanel from '$lib/components/layout/MapPanel.svelte';
 	import QuickEdit from '$lib/components/QuickEdit.svelte';
@@ -24,7 +24,7 @@
 
 	// The POI store appends this to tree URLs so map clicks keep the open tab.
 	const tabSuffix = $derived(
-		activeTreeTab(page.url.pathname, id, $hasPermission('photo:read'))?.suffix ?? ''
+		activeTreeTab(page.url.pathname, id, authStore.hasPermission('photo:read'))?.suffix ?? ''
 	);
 
 	$effect(() => {

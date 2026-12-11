@@ -44,6 +44,7 @@ impl CommentEntity {
 #[derive(Clone, Debug, Serialize)]
 pub struct Comment {
     pub id: u64,
+    pub instance_id: u64,
     pub entity_type: CommentEntity,
     pub entity_id: u64,
     pub added_at: u64,
@@ -61,6 +62,7 @@ impl Comment {
 
         Ok(Self {
             id: attributes.require_u64("id")?,
+            instance_id: attributes.require_u64("instance_id")?,
             entity_type,
             entity_id: attributes.require_u64("entity_id")?,
             added_at: attributes.require_u64("added_at")?,
@@ -72,6 +74,10 @@ impl Comment {
     pub fn to_attributes(&self) -> Attributes {
         Attributes::from(&[
             ("id".to_string(), Value::from(self.id as i64)),
+            (
+                "instance_id".to_string(),
+                Value::from(self.instance_id as i64),
+            ),
             (
                 "entity_type".to_string(),
                 Value::from(self.entity_type.as_str()),
@@ -133,5 +139,29 @@ mod tests {
         let result = Comment::from_attributes(&attributes);
 
         assert!(matches!(result, Err(Error::DatabaseStructure(_))));
+    }
+
+    #[test]
+    fn test_attributes_round_trip() {
+        let comment = Comment {
+            id: 42,
+            instance_id: 7,
+            entity_type: CommentEntity::Tree,
+            entity_id: 100,
+            added_at: 123456,
+            added_by: Some(9),
+            message: "Healthy canopy".to_string(),
+        };
+
+        let restored = Comment::from_attributes(&comment.to_attributes())
+            .expect("Error round-tripping comment attributes.");
+
+        assert_eq!(42, restored.id);
+        assert_eq!(7, restored.instance_id);
+        assert_eq!(CommentEntity::Tree, restored.entity_type);
+        assert_eq!(100, restored.entity_id);
+        assert_eq!(123456, restored.added_at);
+        assert_eq!(Some(9), restored.added_by);
+        assert_eq!("Healthy canopy", restored.message);
     }
 }

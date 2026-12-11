@@ -1,4 +1,5 @@
 import { getAlertFull, type IAlertRecord } from '$lib/api/alerts';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { IUser } from '$lib/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageState } from './page.svelte';
@@ -39,6 +40,7 @@ const alert: IAlertRecord = {
 
 describe('alert detail PageState', () => {
 	beforeEach(() => {
+		userStore.clear();
 		mockedGetAlertFull.mockReset();
 	});
 
@@ -53,7 +55,7 @@ describe('alert detail PageState', () => {
 		await state.reload('7');
 
 		expect(state.alert).toEqual(alert);
-		expect(state.users).toEqual([user]);
+		expect(userStore.get(user.id)).toEqual(user);
 		expect(state.error).toBeUndefined();
 	});
 
@@ -69,12 +71,11 @@ describe('alert detail PageState', () => {
 
 		expect(state.error).toEqual({ code: 'NotFound', description: 'Alert not found.' });
 		expect(state.alert).toBeUndefined();
-		expect(state.users).toEqual([]);
 	});
 
 	it('never matches a Telegram id against platform users', () => {
 		const state = new PageState();
-		state.users = [user];
+		userStore.add([user]);
 
 		expect(state.reporter({ ...alert, source: 'telegram' })).toBeUndefined();
 	});

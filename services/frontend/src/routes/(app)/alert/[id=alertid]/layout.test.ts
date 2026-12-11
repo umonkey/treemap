@@ -3,6 +3,7 @@ import { getAlert, type IAlert } from '$lib/api/alerts';
 import { mapBus } from '$lib/buses/mapBus';
 import { showError } from '$lib/errors';
 import { routes } from '$lib/routes';
+import { alertStore } from '$lib/stores/alertStore.svelte';
 import type { IResponse } from '$lib/types';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { AlertLayoutState } from './layout.svelte.ts';
@@ -45,6 +46,7 @@ const makeAlert = (id: string, overrides: Partial<IAlert> = {}): IAlert => ({
 
 describe('AlertLayoutState', () => {
 	beforeEach(() => {
+		alertStore.clear();
 		mockedGoto.mockClear();
 		mockedGetAlert.mockReset();
 		mockedMapBusEmit.mockClear();
@@ -97,7 +99,8 @@ describe('AlertLayoutState', () => {
 		);
 
 		const logic = new AlertLayoutState();
-		logic.alert = makeAlert('old-alert');
+		logic.id = 'old-alert';
+		logic.response = makeAlert('old-alert');
 		logic.statusCode = 500;
 		logic.error = { code: 'OldError', description: 'Old error' };
 
@@ -125,7 +128,8 @@ describe('AlertLayoutState', () => {
 		mockedGetAlert.mockResolvedValue({ status: 404, error });
 
 		const logic = new AlertLayoutState();
-		logic.alert = makeAlert('old-alert');
+		logic.id = 'old-alert';
+		logic.response = makeAlert('old-alert');
 
 		logic.reload('missing-alert');
 
@@ -199,7 +203,7 @@ describe('AlertLayoutState', () => {
 
 		const logic = new AlertLayoutState();
 		logic.id = 'alert-1';
-		logic.alert = initialAlert;
+		logic.response = initialAlert;
 		logic.statusCode = 200;
 
 		logic.reload('alert-1', { silent: true });
@@ -231,12 +235,15 @@ describe('AlertLayoutState', () => {
 		logic.applyCommentAdded();
 		expect(logic.alert).toBeUndefined();
 
-		logic.alert = makeAlert('alert-1', { comment_count: 0 });
+		logic.id = 'alert-1';
+		const initial = makeAlert('alert-1', { comment_count: 0 });
+		logic.response = initial;
+		alertStore.add([initial]);
 		logic.applyCommentAdded();
-		expect(logic.alert.comment_count).toBe(1);
+		expect(logic.alert?.comment_count).toBe(1);
 
 		logic.applyCommentAdded();
-		expect(logic.alert.comment_count).toBe(2);
+		expect(logic.alert?.comment_count).toBe(2);
 	});
 
 	test('init registers focus listener and clears pin on cleanup', async () => {

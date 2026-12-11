@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { getStats } from '$lib/api/stats';
-	import { statsStore } from '$lib/stores/statsStore';
+	import { statsStore } from '$lib/stores/statsStore.svelte';
 	import { onMount } from 'svelte';
 
 	onMount(async () => {

@@ -2,15 +2,20 @@ import { getSearchTreesCSV, searchTrees } from '$lib/api/trees';
 import { mapBus } from '$lib/buses/mapBus';
 import { showError } from '$lib/errors';
 import { goto, routes } from '$lib/routes';
-import { combineQuery, missingQuery } from '$lib/stores/mapLayerStore';
-import { mapMode } from '$lib/stores/mapMode';
-import { mapStore } from '$lib/stores/mapStore';
-import { searchStore } from '$lib/stores/searchStore';
+import { combineQuery, mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
+import { mapMode } from '$lib/stores/mapMode.svelte';
+import { mapStore } from '$lib/stores/mapStore.svelte';
+import { searchStore } from '$lib/stores/searchStore.svelte';
+import { treeStore } from '$lib/stores/treeStore.svelte';
 import type { IBounds, ITree } from '$lib/types';
-import { get } from 'svelte/store';
 
 export class SearchResultsSidebarLogic {
-	trees = $state<ITree[]>([]);
+	treeIds = $state<string[]>([]);
+	trees = $derived(
+		this.treeIds
+			.map((id) => treeStore.get(id))
+			.filter((t): t is ITree => Boolean(t && t.state !== 'placeholder' && t.state !== 'gone'))
+	);
 	selectedTreeId = $state<string | null>(null);
 	loading = $state<boolean>(false);
 	error = $state<string | null>(null);
@@ -20,8 +25,8 @@ export class SearchResultsSidebarLogic {
 
 	getDownloadUrl = () => {
 		return getSearchTreesCSV(
-			combineQuery(this.query, get(missingQuery)) ?? '',
-			this.zoom ?? get(mapStore).zoom,
+			combineQuery(this.query, mapLayerStore.missingQuery) ?? '',
+			this.zoom ?? mapStore.zoom,
 			this.bounds
 		);
 	};
@@ -52,10 +57,10 @@ export class SearchResultsSidebarLogic {
 		this.query = query;
 		this.error = null;
 
-		const effective = combineQuery(query, get(missingQuery));
+		const effective = combineQuery(query, mapLayerStore.missingQuery);
 
 		if (!effective) {
-			this.trees = [];
+			this.treeIds = [];
 			this.selectedTreeId = null;
 			this.loading = false;
 			searchStore.set(undefined);
@@ -67,15 +72,18 @@ export class SearchResultsSidebarLogic {
 		this.loading = true;
 
 		try {
-			const res = await searchTrees(effective, this.zoom ?? get(mapStore).zoom, this.bounds);
+			const res = await searchTrees(effective, this.zoom ?? mapStore.zoom, this.bounds);
 			if (res.status === 200 && res.data) {
-				this.trees = res.data.trees.filter((t) => t.state !== 'placeholder' && t.state !== 'gone');
-				if (this.selectedTreeId && !this.trees.some((t) => t.id === this.selectedTreeId)) {
+				treeStore.add(res.data.trees);
+				this.treeIds = res.data.trees
+					.filter((t) => t.state !== 'placeholder' && t.state !== 'gone')
+					.map((t) => t.id);
+				if (this.selectedTreeId && !this.treeIds.includes(this.selectedTreeId)) {
 					this.selectedTreeId = null;
 					mapBus.emit('pin', undefined);
 				}
 			} else {
-				this.trees = [];
+				this.treeIds = [];
 				this.selectedTreeId = null;
 				mapBus.emit('pin', undefined);
 				if (res.error) {
@@ -84,7 +92,7 @@ export class SearchResultsSidebarLogic {
 				}
 			}
 		} catch (err) {
-			this.trees = [];
+			this.treeIds = [];
 			this.selectedTreeId = null;
 			mapBus.emit('pin', undefined);
 			const message = err instanceof Error ? err.message : 'Failed to search trees';
@@ -105,7 +113,7 @@ export class SearchResultsSidebarLogic {
 	handleBounds = (bounds: IBounds) => {
 		this.bounds = bounds;
 		this.zoom = bounds.zoom;
-		if (this.query.trim() || get(missingQuery)) {
+		if (this.query.trim() || mapLayerStore.missingQuery) {
 			void this.reload(this.query, bounds.zoom, bounds);
 		}
 	};
@@ -117,20 +125,8 @@ export class SearchResultsSidebarLogic {
 		mapMode.set('search');
 		mapBus.on('bounds', this.handleBounds);
 
-		let previousMissing = get(missingQuery);
-		const unsubMissing = missingQuery.subscribe((value) => {
-			if (value === previousMissing) {
-				return;
-			}
-			previousMissing = value;
-			if (this.query.trim() || value) {
-				void this.reload(this.query, this.zoom, this.bounds);
-			}
-		});
-
 		return () => {
 			mapBus.off('bounds', this.handleBounds);
-			unsubMissing();
 			this.selectedTreeId = null;
 			this.bounds = undefined;
 			this.zoom = undefined;

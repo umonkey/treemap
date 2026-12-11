@@ -45,6 +45,7 @@ impl CommentService {
 
         let comment = Comment {
             id,
+            instance_id,
             entity_type,
             entity_id,
             added_at: now,

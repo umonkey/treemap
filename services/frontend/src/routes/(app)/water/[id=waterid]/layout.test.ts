@@ -3,7 +3,8 @@ import { getWater } from '$lib/api/water';
 import { mapBus } from '$lib/buses/mapBus';
 import { showError } from '$lib/errors';
 import { routes } from '$lib/routes';
-import { addUsers } from '$lib/stores/userStore';
+import { userStore } from '$lib/stores/userStore.svelte';
+import { waterStore } from '$lib/stores/waterStore.svelte';
 import type { IResponse, IUser, IWaterSource } from '$lib/types';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { WaterLayoutState } from './layout.svelte.ts';
@@ -26,15 +27,17 @@ vi.mock('$lib/errors', () => ({
 	showError: vi.fn()
 }));
 
-vi.mock('$lib/stores/userStore', () => ({
-	addUsers: vi.fn()
+vi.mock('$lib/stores/userStore.svelte', () => ({
+	userStore: {
+		add: vi.fn()
+	}
 }));
 
 const mockedGoto = vi.mocked(goto);
 const mockedGetWater = vi.mocked(getWater);
 const mockedMapBusEmit = vi.mocked(mapBus.emit);
 const mockedShowError = vi.mocked(showError);
-const mockedAddUsers = vi.mocked(addUsers);
+const mockedAddUsers = vi.mocked(userStore.add);
 
 const makeUser = (id: string): IUser => ({
 	id,
@@ -60,6 +63,7 @@ const makeWaterSource = (id: string, overrides: Partial<IWaterSource> = {}): IWa
 
 describe('WaterLayoutState', () => {
 	beforeEach(() => {
+		waterStore.clear();
 		mockedGoto.mockClear();
 		mockedGetWater.mockReset();
 		mockedMapBusEmit.mockClear();
@@ -112,7 +116,8 @@ describe('WaterLayoutState', () => {
 		);
 
 		const logic = new WaterLayoutState();
-		logic.source = makeWaterSource('old-water');
+		logic.id = 'old-water';
+		logic.response = makeWaterSource('old-water');
 		logic.statusCode = 500;
 		logic.error = { code: 'OldError', description: 'Old error' };
 
@@ -139,7 +144,8 @@ describe('WaterLayoutState', () => {
 		mockedGetWater.mockResolvedValue({ status: 404, error });
 
 		const logic = new WaterLayoutState();
-		logic.source = makeWaterSource('old-water');
+		logic.id = 'old-water';
+		logic.response = makeWaterSource('old-water');
 
 		logic.reload('missing-water');
 
@@ -214,7 +220,7 @@ describe('WaterLayoutState', () => {
 
 		const logic = new WaterLayoutState();
 		logic.id = 'water-1';
-		logic.source = initialSource;
+		logic.response = initialSource;
 		logic.statusCode = 200;
 
 		logic.reload('water-1', { silent: true });
@@ -242,7 +248,7 @@ describe('WaterLayoutState', () => {
 
 		const logic = new WaterLayoutState();
 		logic.id = 'water-1';
-		logic.source = initialSource;
+		logic.response = initialSource;
 		logic.statusCode = 200;
 
 		logic.reload('water-1', { silent: true });
@@ -271,12 +277,15 @@ describe('WaterLayoutState', () => {
 		const users = [makeUser('user-1')];
 		const files = [{ id: 'file-1', small_id: 's1', large_id: 'l1' }];
 		const logic = new WaterLayoutState();
-		logic.source = makeWaterSource('water-1', {
+		const initial = makeWaterSource('water-1', {
 			status: 'active',
 			files,
 			users,
 			comment_count: 3
 		});
+		logic.id = 'water-1';
+		logic.response = initial;
+		waterStore.add([initial]);
 
 		const updated = makeWaterSource('water-1', { status: 'broken', lat: 40.25, lon: 44.55 });
 		logic.applyUpdate(updated);
@@ -294,12 +303,15 @@ describe('WaterLayoutState', () => {
 		logic.applyCommentAdded();
 		expect(logic.source).toBeUndefined();
 
-		logic.source = makeWaterSource('water-1');
+		logic.id = 'water-1';
+		const initial = makeWaterSource('water-1');
+		logic.response = initial;
+		waterStore.add([initial]);
 		logic.applyCommentAdded();
-		expect(logic.source.comment_count).toBe(1);
+		expect(logic.source?.comment_count).toBe(1);
 
 		logic.applyCommentAdded();
-		expect(logic.source.comment_count).toBe(2);
+		expect(logic.source?.comment_count).toBe(2);
 	});
 
 	test('init registers focus listener to silently reload when id is set and not loading, and cleans up', async () => {

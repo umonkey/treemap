@@ -8,7 +8,7 @@
 	import TreeContextMenu from '$lib/components/tree/TreeContextMenu.svelte';
 
 	import { page } from '$app/stores';
-	import { searchStore } from '$lib/stores/searchStore';
+	import { searchStore } from '$lib/stores/searchStore.svelte';
 
 	const { children } = $props();
 

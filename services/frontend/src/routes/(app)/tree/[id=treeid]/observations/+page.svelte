@@ -2,7 +2,7 @@
 	import { getContext } from 'svelte';
 	import { page } from '$app/state';
 	import { locale as appLocale } from '$lib/locale';
-	import { isAuthenticated } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import AuthWrapper from '$lib/ui/auth-wrapper/AuthWrapper.svelte';
 	import CheckInput from '$lib/ui/check-input/CheckInput.svelte';
 	import { TREE_CONTEXT_KEY, type TreeLayoutState } from '../layout.svelte.ts';
@@ -48,7 +48,7 @@
 					<td class="checkbox-cell">
 						<CheckInput
 							id={field.id}
-							disabled={pageState.loading || !$isAuthenticated}
+							disabled={pageState.loading || !authStore.isAuthenticated}
 							bind:value={pageState.observation[field.id]}
 							onChange={(value) => {
 								pageState.handleChange(field.id, value);

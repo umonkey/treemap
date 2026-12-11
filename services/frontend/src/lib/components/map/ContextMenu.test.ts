@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ContextMenuLogic } from './ContextMenu.svelte.ts';
 import { mapBus } from '$lib/buses/mapBus';
 import { menuBus } from '$lib/buses/menuBus';
-import { searchStore } from '$lib/stores/searchStore';
+import { searchStore } from '$lib/stores/searchStore.svelte';
 
 vi.mock('$lib/routes', () => ({
 	goto: vi.fn().mockResolvedValue(undefined)

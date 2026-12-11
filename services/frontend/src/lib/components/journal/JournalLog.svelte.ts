@@ -1,5 +1,5 @@
 import { getEntityJournal } from '$lib/api/journal';
-import { addUsers } from '$lib/stores/userStore';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { IError, IHistoryChange, JournalEntityType } from '$lib/types';
 import { onPageFocus } from '$lib/utils/onPageFocus';
 
@@ -55,7 +55,7 @@ export class JournalLogState {
 			}
 
 			if (res.status === 200 && res.data) {
-				addUsers(res.data.users);
+				userStore.add(res.data.users);
 				const fresh: IHistoryChange[] = [];
 				const freshIds = new Set<string>();
 
@@ -110,7 +110,7 @@ export class JournalLogState {
 			}
 
 			if (res.status === 200 && res.data) {
-				addUsers(res.data.users);
+				userStore.add(res.data.users);
 				const added: IHistoryChange[] = [];
 
 				for (const change of res.data.props) {

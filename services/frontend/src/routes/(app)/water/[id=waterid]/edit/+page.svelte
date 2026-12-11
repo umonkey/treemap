@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { locale } from '$lib/locale';
 	import { goto, routes } from '$lib/routes';
-	import { hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import Button from '$lib/ui/button/Button.svelte';
 	import Buttons from '$lib/ui/buttons/Buttons.svelte';
 	import DropdownInput from '$lib/ui/dropdown-input/DropdownInput.svelte';
@@ -17,7 +17,7 @@
 	const pageState = new PageState();
 
 	const id = $derived(page.params.id as string);
-	const canManage = $derived($hasPermission('water:manage'));
+	const canManage = $derived(authStore.hasPermission('water:manage'));
 
 	const statuses = [
 		{ id: 'operational', label: locale.waterStatus('operational') },

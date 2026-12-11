@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import { isActiveTool, tools } from './tools';
 
 	const visibleTools = $derived(
-		tools.filter((tool) => !tool.permission || $hasPermission(tool.permission))
+		tools.filter((tool) => !tool.permission || authStore.hasPermission(tool.permission))
 	);
 </script>
 

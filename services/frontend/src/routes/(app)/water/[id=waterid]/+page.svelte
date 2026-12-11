@@ -7,7 +7,7 @@
 	import PaperPlaneIcon from '$lib/icons/PaperPlaneIcon.svelte';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
-	import { hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import WaterSheet from './components/WaterSheet.svelte';
 	import { WATER_CONTEXT_KEY, type WaterLayoutState } from './layout.svelte.ts';
 	import '$lib/styles/variables.css';
@@ -29,7 +29,7 @@
 	<WaterSheet {source} />
 
 	<div class="action-row">
-		{#if $hasPermission('water:manage')}
+		{#if authStore.hasPermission('water:manage')}
 			<a class="action-btn" href={routes.waterEdit(source.id)}>
 				<span class="btn-icon"><EditIcon /></span>
 				<span>{locale.actionEdit()}</span>

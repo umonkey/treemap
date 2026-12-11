@@ -1,25 +1,17 @@
-import { settingsStore } from '$lib/stores/settingsStore';
+import { settingsStore } from '$lib/stores/settingsStore.svelte';
 import { releaseWakeLock, requestWakeLock } from './utils';
 
 class WakeLockState {
-	private keepAwake = $state(false);
-
-	constructor() {
-		settingsStore.subscribe((s) => {
-			this.keepAwake = s.keepAwake;
-		});
-	}
-
 	get enabled() {
-		return this.keepAwake;
+		return settingsStore.keepAwake;
 	}
 
 	set enabled(value: boolean) {
-		settingsStore.update((s) => ({ ...s, keepAwake: value }));
+		settingsStore.setKeepAwake(value);
 	}
 
 	async update() {
-		if (this.keepAwake) {
+		if (this.enabled) {
 			await requestWakeLock();
 		} else {
 			await releaseWakeLock();
@@ -27,11 +19,7 @@ class WakeLockState {
 	}
 
 	async handleVisibilityChange() {
-		if (
-			this.keepAwake &&
-			typeof document !== 'undefined' &&
-			document.visibilityState === 'visible'
-		) {
+		if (this.enabled && typeof document !== 'undefined' && document.visibilityState === 'visible') {
 			await requestWakeLock();
 		}
 	}

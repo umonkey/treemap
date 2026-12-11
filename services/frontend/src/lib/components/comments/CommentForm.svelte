@@ -1,7 +1,7 @@
 <script lang="ts">
 	import PaperPlaneIcon from '$lib/icons/PaperPlaneIcon.svelte';
 	import { locale as appLocale } from '$lib/locale';
-	import { hasPermission, isAuthenticated } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import type { CommentEntityType } from '$lib/types';
 	import Form from '$lib/ui/form/Form.svelte';
 	import SignInButton from '$lib/ui/sign-in-button/SignInButton.svelte';
@@ -19,7 +19,7 @@
 	} = $props();
 
 	const formState = new CommentFormLogic();
-	const canWrite = $derived($hasPermission('comment:create'));
+	const canWrite = $derived(authStore.hasPermission('comment:create'));
 
 	const handleSubmit = async () => {
 		if (!canWrite) {
@@ -36,7 +36,7 @@
 	};
 </script>
 
-{#if $isAuthenticated}
+{#if authStore.isAuthenticated}
 	<Form onSubmit={handleSubmit}>
 		<div class="input-row">
 			<input

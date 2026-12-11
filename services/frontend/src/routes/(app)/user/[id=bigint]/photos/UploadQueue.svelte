@@ -1,6 +1,6 @@
 <script lang="ts">
 	import AutoUploadCheckbox from '$lib/components/AutoUploadCheckbox.svelte';
-	import { uploadStore } from '$lib/stores/upload';
+	import { uploadStore } from '$lib/stores/upload.svelte';
 	import Button from '$lib/ui/button/Button.svelte';
 	import Buttons from '$lib/ui/buttons/Buttons.svelte';
 	import { onMount } from 'svelte';
@@ -17,7 +17,7 @@
 	<AutoUploadCheckbox />
 
 	<p class="hint">
-		{#if $uploadStore.autoupload}
+		{#if uploadStore.autoupload}
 			{locale.uploadsEnabledHint()}
 		{:else}
 			{locale.uploadsDisabledHint()}

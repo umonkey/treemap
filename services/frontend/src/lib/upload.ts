@@ -14,11 +14,9 @@ import { addPhotos } from '$lib/api/photos';
 import { createUploadTicket, finishUpload, putFileToStorage } from '$lib/api/uploads';
 import { uploadBus } from '$lib/buses/upload';
 import { showError } from '$lib/errors';
-import { uploadStore } from '$lib/stores/upload';
-import { setUploading } from '$lib/stores/upload';
+import { uploadStore } from '$lib/stores/upload.svelte';
 import { isDataSaving, isLowPower } from '$lib/utils/device';
 import { createThumbnail } from '$lib/utils/images';
-import { get } from 'svelte/store';
 import { db, type IUpload, type UploadStage, type UploadTarget } from './db';
 
 // Maximum number of attempts per queue run.
@@ -170,7 +168,7 @@ export const autoStartUpload = async () => {
 	// Remove invalid entries.
 	await db.uploads.filter((u) => !u.target_id).delete();
 
-	if (get(uploadStore).autoupload) {
+	if (uploadStore.autoupload) {
 		if (isDataSaving()) {
 			console.debug('[upload] Data saving mode is enabled, auto-upload skipped.');
 			return;
@@ -221,7 +219,7 @@ export async function processUploadQueue() {
 	console.debug('Going to process the upload queue.');
 
 	isProcessing = true;
-	setUploading(true);
+	uploadStore.setUploading(true);
 
 	// Auto-restart previously failed uploads, except the ones that need a
 	// manual retry because their error is not transient.
@@ -316,7 +314,7 @@ export async function processUploadQueue() {
 		}
 	} finally {
 		isProcessing = false;
-		setUploading(false);
+		uploadStore.setUploading(false);
 	}
 }
 

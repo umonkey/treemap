@@ -2,7 +2,7 @@
 	import { PageState } from './page.svelte.ts';
 	import { page } from '$app/state';
 	import { formatDateTime } from '$lib/utils/strings';
-	import { hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import PanoramaViewer from '$lib/components/panoramas/PanoramaViewer.svelte';
 	import { mapBottomPadding } from '$lib/components/map/mapBottomPadding';
 
@@ -14,7 +14,7 @@
 		pageState.image?.captured_at ? formatDateTime(pageState.image.captured_at) : ''
 	);
 
-	const canEdit = $derived($hasPermission('pano:edit'));
+	const canEdit = $derived(authStore.hasPermission('pano:edit'));
 
 	$effect(() => {
 		pageState.reload(id);

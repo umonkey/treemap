@@ -1,5 +1,6 @@
 import { createUser, getUsers } from '$lib/api/users';
 import { showError } from '$lib/errors';
+import { userStore } from '$lib/stores/userStore.svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageState } from './page.svelte';
 
@@ -21,6 +22,7 @@ describe('users PageState', () => {
 		mockedGetUsers.mockReset();
 		mockedCreateUser.mockReset();
 		mockedShowError.mockReset();
+		userStore.clear();
 	});
 
 	it('loads users from the API', async () => {

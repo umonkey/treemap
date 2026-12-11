@@ -4,10 +4,9 @@ import { showError } from '$lib/errors';
 import { extendBounds } from '$lib/map';
 import { goto, routes } from '$lib/routes';
 import { mapPoiStore } from '$lib/stores/mapPoi.svelte';
-import { mapZoom } from '$lib/stores/mapStore';
+import { mapStore } from '$lib/stores/mapStore.svelte';
 import type { IBounds } from '$lib/types';
 import { Debouncer } from '$lib/utils/debounce';
-import { get } from 'svelte/store';
 import { mapState } from './MapLibre.svelte.ts';
 
 type Properties = {
@@ -57,7 +56,7 @@ export class PanoramicLayerLogic {
 			return;
 		}
 
-		const zoom = get(mapZoom);
+		const zoom = mapStore.zoom;
 		const { n, s, e, w } = extendBounds(this.bounds, 1);
 
 		this.fetchDebouncer.run(() => {

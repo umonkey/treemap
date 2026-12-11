@@ -1,11 +1,11 @@
 import { getSpeciesMismatch } from '$lib/api/stats';
-import { addTrees } from '$lib/stores/treeStore';
-import { addUsers } from '$lib/stores/userStore';
-import type { IError, ITree } from '$lib/types';
+import { treeStore } from '$lib/stores/treeStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
+import type { IError } from '$lib/types';
 
 export class PageState {
 	loading = $state<boolean>(true);
-	data = $state<ITree[]>([]);
+	ids = $state<string[]>([]);
 	error = $state<IError | undefined>(undefined);
 
 	reload = async () => {
@@ -15,13 +15,13 @@ export class PageState {
 			const { status, data: stats, error: err } = await getSpeciesMismatch();
 
 			if (status === 200 && stats) {
-				addTrees(stats.trees);
-				addUsers(stats.users);
+				treeStore.add(stats.trees);
+				userStore.add(stats.users);
 
-				this.data = stats.trees;
+				this.ids = stats.trees.map((t) => t.id);
 				this.error = undefined;
 			} else {
-				this.data = [];
+				this.ids = [];
 				this.error = err;
 			}
 		} finally {

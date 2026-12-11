@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { genusLayer } from '$lib/stores/mapLayerStore';
+	import { mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
 	import type { SymbolLayerSpecification } from 'maplibre-gl';
 	import { SymbolLayer } from 'svelte-maplibre';
 
@@ -12,7 +12,7 @@
 	};
 </script>
 
-{#if $genusLayer}
+{#if mapLayerStore.genus}
 	<SymbolLayer
 		id="tree-genus"
 		minzoom={18}

@@ -1,12 +1,12 @@
 import PLACEHOLDER from '$lib/assets/cat.jpeg';
-import { addUsers } from '$lib/stores/userStore';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { IHistoryChange } from '$lib/types';
 import { describe, expect, it } from 'vitest';
 import { format } from './ChangeHistory';
 
 describe('ChangeHistory hooks', () => {
 	it('should format correctly', () => {
-		addUsers([
+		userStore.add([
 			{
 				id: 'user1',
 				name: 'John Doe',

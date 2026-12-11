@@ -17,13 +17,11 @@
 		<p>Loading...</p>
 	{:else if pageState.error}
 		<p>{pageState.error.description}</p>
-	{:else if pageState.data}
-		{#if pageState.data.length === 0}
-			<p>There are no wongly identified species, all good.</p>
-		{:else}
-			{#each pageState.data as tree}
-				<NewTreesListItem {tree} />
-			{/each}
-		{/if}
+	{:else if pageState.ids.length === 0}
+		<p>There are no wongly identified species, all good.</p>
+	{:else}
+		{#each pageState.ids as id (id)}
+			<NewTreesListItem {id} />
+		{/each}
 	{/if}
 </article>

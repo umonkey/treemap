@@ -1,24 +1,24 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
 	import { afterNavigate } from '$app/navigation';
-	import { authStore } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import { setSentryUser } from '$lib/utils/sentryUser';
 	import { onMount, tick } from 'svelte';
-	import { get } from 'svelte/store';
 	import { componentState } from './GoogleTracker.svelte.ts';
 
 	const { gaId } = componentState;
 
 	onMount(() => {
 		// One-shot setup. The stored session is read here, not subscribed to.
-		componentState.init(get(authStore)?.user?.id);
+		componentState.init(authStore.value?.user?.id);
+	});
 
-		// Keep both analytics destinations on the same authStore transition: this
-		// fires immediately, then on login, token refresh, profile edit and sign-out.
-		return authStore.subscribe((auth) => {
-			componentState.setUserId(auth?.user?.id);
-			setSentryUser(auth?.user);
-		});
+	// Keep both analytics destinations on the same authStore transition: this
+	// fires immediately, then on login, token refresh, profile edit and sign-out.
+	$effect(() => {
+		const auth = authStore.value;
+		componentState.setUserId(auth?.user?.id);
+		setSentryUser(auth?.user);
 	});
 
 	// Fires on the initial load and on every client-side navigation.

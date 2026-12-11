@@ -70,6 +70,7 @@ mod tests {
     fn test_from_record_maps_system_comment_without_author() {
         let record = Comment {
             id: 1,
+            instance_id: 1,
             entity_type: CommentEntity::Tree,
             entity_id: 10,
             added_at: 100,

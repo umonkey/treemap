@@ -1,7 +1,7 @@
 import { addTree } from '$lib/api/trees';
 import { DEFAULT_BBOX, DEFAULT_TREE } from '$lib/constants';
 import { routes } from '$lib/routes';
-import { authStore } from '$lib/stores/authStore';
+import { authStore } from '$lib/stores/authStore.svelte';
 import type { IAddTreesRequest, IResponse, ITreeList } from '$lib/types';
 import { bboxCenter } from '$lib/utils/geo';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';

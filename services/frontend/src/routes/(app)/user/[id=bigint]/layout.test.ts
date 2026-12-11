@@ -1,7 +1,7 @@
 import { getUser } from '$lib/api/users';
 import { showError } from '$lib/errors';
 import { goto, routes } from '$lib/routes';
-import { addUsers } from '$lib/stores/userStore';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { IResponse, IUserWithRights } from '$lib/types';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { UserLayoutState } from './layout.svelte.ts';
@@ -21,13 +21,8 @@ vi.mock('$lib/routes', () => ({
 	}
 }));
 
-vi.mock('$lib/stores/userStore', () => ({
-	addUsers: vi.fn()
-}));
-
 const mockedGetUser = vi.mocked(getUser);
 const mockedShowError = vi.mocked(showError);
-const mockedAddUsers = vi.mocked(addUsers);
 const mockedGoto = vi.mocked(goto);
 
 const makeUserWithRights = (id: string, name = `User ${id}`): IUserWithRights => ({
@@ -49,8 +44,8 @@ describe('UserLayoutState', () => {
 	beforeEach(() => {
 		mockedGetUser.mockReset();
 		mockedShowError.mockClear();
-		mockedAddUsers.mockClear();
 		mockedGoto.mockClear();
+		userStore.clear();
 	});
 
 	test('handleClose does nothing when id is unset', async () => {
@@ -81,7 +76,7 @@ describe('UserLayoutState', () => {
 		);
 
 		const state = new UserLayoutState();
-		state.userWithRights = makeUserWithRights('1', 'Old User');
+		state.response = makeUserWithRights('1', 'Old User');
 		state.statusCode = 200;
 		state.error = { code: 'OldError', description: 'Old error' };
 
@@ -100,8 +95,7 @@ describe('UserLayoutState', () => {
 		expect(state.statusCode).toBe(200);
 		expect(state.userWithRights).toEqual(updated);
 		expect(state.error).toBeUndefined();
-		expect(mockedAddUsers).toHaveBeenCalledOnce();
-		expect(mockedAddUsers).toHaveBeenCalledWith([updated.user]);
+		expect(userStore.get('2')).toEqual(updated.user);
 	});
 
 	test('reload handles 404 without calling showError', async () => {
@@ -109,7 +103,7 @@ describe('UserLayoutState', () => {
 		mockedGetUser.mockResolvedValue({ status: 404, error });
 
 		const state = new UserLayoutState();
-		state.userWithRights = makeUserWithRights('1');
+		state.response = makeUserWithRights('1');
 
 		state.reload('999');
 
@@ -183,7 +177,7 @@ describe('UserLayoutState', () => {
 
 		const state = new UserLayoutState();
 		state.id = '42';
-		state.userWithRights = initial;
+		state.response = initial;
 		state.statusCode = 200;
 
 		state.reload('42', { silent: true });
@@ -201,7 +195,7 @@ describe('UserLayoutState', () => {
 		expect(state.loading).toBe(false);
 		expect(state.statusCode).toBe(200);
 		expect(state.error).toBeUndefined();
-		expect(mockedAddUsers).toHaveBeenCalledWith([refreshed.user]);
+		expect(userStore.get('42')).toEqual(refreshed.user);
 	});
 
 	test('silent reload preserves existing data and suppresses showError on failure', async () => {
@@ -213,7 +207,7 @@ describe('UserLayoutState', () => {
 
 		const state = new UserLayoutState();
 		state.id = '42';
-		state.userWithRights = existing;
+		state.response = existing;
 		state.statusCode = 200;
 
 		state.reload('42', { silent: true });

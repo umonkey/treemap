@@ -1,10 +1,10 @@
 import { getFieldJournal } from '$lib/api/journal';
 import PLACEHOLDER from '$lib/assets/cat.jpeg';
 import { locale } from '$lib/locale';
-import { addUsers, getUser } from '$lib/stores/userStore';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { IHistoryChange } from '$lib/types';
 import { formatDate } from '$lib/utils/strings';
-import { get, writable } from 'svelte/store';
+import { writable } from 'svelte/store';
 
 type Record = {
 	date: string;
@@ -33,7 +33,7 @@ const formatValue = (change: IHistoryChange): string => {
 
 export const format = (changes: IHistoryChange[]): Record[] => {
 	return changes.map((change) => {
-		const user = get(getUser)(change.added_by);
+		const user = userStore.get(change.added_by);
 
 		return {
 			date: formatDate(change.added_at),
@@ -54,7 +54,7 @@ export const load = (id: string, propName: string, limit: number) => {
 		.then((res) => {
 			if (res.status >= 200 && res.status < 400 && res.data) {
 				history.set(res.data.props);
-				addUsers(res.data.users);
+				userStore.add(res.data.users);
 			} else {
 				error.set(true);
 			}

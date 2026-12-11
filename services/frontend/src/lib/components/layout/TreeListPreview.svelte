@@ -1,28 +1,29 @@
 <script lang="ts">
 	import { routes } from '$lib/routes';
-	import { getTree } from '$lib/stores/treeStore';
+	import { treeStore } from '$lib/stores/treeStore.svelte';
 	import { formatSpecies } from '$lib/utils/trees';
-	import { get } from 'svelte/store';
 
 	import LazyTreeThumbnail from '$lib/components/LazyTreeThumbnail.svelte';
 
 	const { id }: { id: string } = $props();
 
-	const tree = $derived(get(getTree)(id));
+	const tree = $derived(treeStore.get(id));
 </script>
 
-<div class="tree">
-	<div class="thumbnail">
-		<a href={routes.treeDetails(tree.id)}>
-			<LazyTreeThumbnail {tree} />
-		</a>
-	</div>
+{#if tree}
+	<div class="tree">
+		<div class="thumbnail">
+			<a href={routes.treeDetails(tree.id)}>
+				<LazyTreeThumbnail {tree} />
+			</a>
+		</div>
 
-	<div class="species">
-		<strong>{formatSpecies(tree.species)}</strong>{#if tree.address}
-			- {tree.address}{/if}
+		<div class="species">
+			<strong>{formatSpecies(tree.species)}</strong>{#if tree.address}
+				- {tree.address}{/if}
+		</div>
 	</div>
-</div>
+{/if}
 
 <style>
 	.tree {

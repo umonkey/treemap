@@ -8,12 +8,9 @@ vi.mock('$lib/upload', () => ({
 	queuePhoto: vi.fn()
 }));
 
-vi.mock('$lib/stores/authStore', async () => {
-	const { writable } = await import('svelte/store');
-	return {
-		hasPermission: writable(() => auth.allowed)
-	};
-});
+vi.mock('$lib/stores/authStore.svelte', () => ({
+	authStore: { hasPermission: () => auth.allowed }
+}));
 
 const mockedQueuePhoto = vi.mocked(queuePhoto);
 

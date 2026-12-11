@@ -1,3 +1,5 @@
+import { userStore } from '$lib/stores/userStore.svelte';
+import { waterStore } from '$lib/stores/waterStore.svelte';
 import type { IResponse, IWaterSource, IWaterUpdatePayload } from '$lib/types';
 import { getAuthHeaders, request } from './client';
 
@@ -39,18 +41,50 @@ export async function getWaterGeoJSON(
 
 // Return a single water source.
 export async function getWater(id: string): Promise<IResponse<IWaterSource>> {
-	return await request<IWaterSource>('GET', `api/water/${id}`);
+	const res = await request<IWaterSource>('GET', `api/water/${id}`);
+
+	if (res.status === 200 && res.data) {
+		waterStore.add([res.data]);
+		userStore.add(res.data.users ?? []);
+	}
+
+	return res;
 }
 
 // Add a new water source.
 export async function addWater(lat: number, lon: number): Promise<IResponse<IWaterSource>> {
-	return await request('POST', 'api/water', {
+	const res = await request<IWaterSource>('POST', 'api/water', {
 		body: JSON.stringify({ lat, lon }),
 		headers: {
 			'Content-Type': 'application/json',
 			...getAuthHeaders()
 		}
 	});
+
+	if (res.status >= 200 && res.status < 300 && res.data) {
+		waterStore.add([res.data]);
+	}
+
+	return res;
+}
+
+async function patchWater(
+	id: string,
+	payload: IWaterUpdatePayload
+): Promise<IResponse<IWaterSource>> {
+	const res = await request<IWaterSource>('PATCH', `api/water/${id}`, {
+		body: JSON.stringify(payload),
+		headers: {
+			'Content-Type': 'application/json',
+			...getAuthHeaders()
+		}
+	});
+
+	if (res.status === 200 && res.data) {
+		waterStore.add([res.data]);
+	}
+
+	return res;
 }
 
 // Update the coordinates of a water source.
@@ -59,13 +93,7 @@ export async function updateWaterLocation(
 	lat: number,
 	lon: number
 ): Promise<IResponse<IWaterSource>> {
-	return await request('PATCH', `api/water/${id}`, {
-		body: JSON.stringify({ lat, lon }),
-		headers: {
-			'Content-Type': 'application/json',
-			...getAuthHeaders()
-		}
-	});
+	return await patchWater(id, { lat, lon });
 }
 
 // Update any editable fields of a water source.
@@ -73,11 +101,5 @@ export async function updateWater(
 	id: string,
 	payload: IWaterUpdatePayload
 ): Promise<IResponse<IWaterSource>> {
-	return await request('PATCH', `api/water/${id}`, {
-		body: JSON.stringify(payload),
-		headers: {
-			'Content-Type': 'application/json',
-			...getAuthHeaders()
-		}
-	});
+	return await patchWater(id, payload);
 }

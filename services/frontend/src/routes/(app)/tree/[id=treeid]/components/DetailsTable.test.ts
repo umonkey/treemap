@@ -1,4 +1,4 @@
-import { addUsers } from '$lib/stores/userStore';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { ITree } from '$lib/types';
 import { cleanup, render } from '@testing-library/svelte';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -69,7 +69,7 @@ describe('DetailsTable', () => {
 	});
 
 	it('renders Added by row linking to user profile when added_by is present', () => {
-		addUsers([
+		userStore.add([
 			{
 				id: 'u1',
 				name: 'Alice',

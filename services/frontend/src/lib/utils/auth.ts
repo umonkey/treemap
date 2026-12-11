@@ -1,9 +1,8 @@
 import { verifyToken } from '$lib/api/users';
-import { authStore } from '$lib/stores/authStore';
-import { get } from 'svelte/store';
+import { authStore } from '$lib/stores/authStore.svelte';
 
 export const validateStoredToken = async () => {
-	const auth = get(authStore);
+	const auth = authStore.value;
 
 	if (auth === undefined) {
 		console.debug('[auth] Not authenticated.');
@@ -12,7 +11,7 @@ export const validateStoredToken = async () => {
 
 	if (auth.token === undefined) {
 		console.debug('[auth] No auth token stored.');
-		authStore.update(() => undefined);
+		authStore.set(undefined);
 		return;
 	}
 
@@ -22,7 +21,7 @@ export const validateStoredToken = async () => {
 
 	if (res.status === 401) {
 		console.info('[auth] Token expired.');
-		authStore.update(() => undefined);
+		authStore.set(undefined);
 		return;
 	}
 

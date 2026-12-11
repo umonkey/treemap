@@ -1,13 +1,12 @@
 import { mapBus } from '$lib/buses/mapBus';
 import { config } from '$lib/env';
 import { locale } from '$lib/locale';
-import { mapLayerStore } from '$lib/stores/mapLayerStore';
-import { mapStore } from '$lib/stores/mapStore';
+import { mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
+import { mapStore } from '$lib/stores/mapStore.svelte';
 import { settingsState } from '$lib/stores/settings.svelte';
 import type { ILatLng } from '$lib/types';
 import { Debouncer } from '$lib/utils/debounce';
 import { type LngLatBounds, type Map, type StyleSpecification } from 'maplibre-gl';
-import { get } from 'svelte/store';
 import { MapBouncer } from './MapBouncer';
 import { isNonActionableMapError } from './mapErrors';
 
@@ -53,9 +52,9 @@ class MapLibre {
 	storeDebouncer = new Debouncer(500);
 
 	public constructor() {
-		this.zoom = get(mapStore)?.zoom ?? 13;
-		this.bearing = get(mapStore)?.bearing ?? 0;
-		this.center = get(mapStore)?.center ?? settingsState.center;
+		this.zoom = mapStore.zoom ?? 13;
+		this.bearing = mapStore.bearing ?? 0;
+		this.center = mapStore.center ?? settingsState.center;
 
 		console.debug(`Read map center from mapStore: ${this.center.lat},${this.center.lng}`);
 	}
@@ -179,8 +178,10 @@ class MapLibre {
 	};
 
 	public onMount = () => {
-		const unsub = mapLayerStore.subscribe(() => {
-			this.updateLayers();
+		const cleanupEffect = $effect.root(() => {
+			$effect(() => {
+				this.updateLayers();
+			});
 		});
 
 		console.debug(`MapLibre initialized with center in ${this.center.lat},${this.center.lng}`);
@@ -188,7 +189,7 @@ class MapLibre {
 		this.updateLayers();
 
 		return () => {
-			unsub();
+			cleanupEffect();
 			this.loaded = false;
 		};
 	};
@@ -196,7 +197,7 @@ class MapLibre {
 	private updateLayers = () => {
 		console.debug('Updating layers...');
 
-		const base = get(mapLayerStore).base;
+		const base = mapLayerStore.base;
 
 		if (base === 'basic') {
 			this.layer = BASIC_LAYER;
@@ -206,14 +207,14 @@ class MapLibre {
 			this.layer = LIGHT_LAYER;
 		}
 
-		if (get(mapLayerStore).drone) {
+		if (mapLayerStore.drone) {
 			this.droneLayer = DRONE_LAYER;
 		} else {
 			this.droneLayer = undefined;
 		}
 
-		this.panoramasLayer = get(mapLayerStore).panoramas === true;
-		this.treeHintsLayer = get(mapLayerStore).treeHints === true;
+		this.panoramasLayer = mapLayerStore.panoramas === true;
+		this.treeHintsLayer = mapLayerStore.treeHints === true;
 	};
 }
 

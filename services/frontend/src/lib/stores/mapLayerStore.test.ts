@@ -1,6 +1,5 @@
-import { get } from 'svelte/store';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { combineQuery, mapLayerStore, missingQuery, stickyPointsLayer } from './mapLayerStore';
+import { combineQuery, mapLayerStore } from './mapLayerStore.svelte';
 
 const resetStore = () => {
 	mapLayerStore.set({
@@ -47,7 +46,7 @@ describe('missingQuery', () => {
 	beforeEach(resetStore);
 
 	it('returns an empty string when no flag is set', () => {
-		expect(get(missingQuery)).toBe('');
+		expect(mapLayerStore.missingQuery).toBe('');
 	});
 
 	it('maps each flag to its backend keyword', () => {
@@ -55,35 +54,35 @@ describe('missingQuery', () => {
 			store.missingHeight = true;
 			return store;
 		});
-		expect(get(missingQuery)).toBe('no:height');
+		expect(mapLayerStore.missingQuery).toBe('no:height');
 
 		resetStore();
 		mapLayerStore.update((store) => {
 			store.missingDiameter = true;
 			return store;
 		});
-		expect(get(missingQuery)).toBe('no:diameter');
+		expect(mapLayerStore.missingQuery).toBe('no:diameter');
 
 		resetStore();
 		mapLayerStore.update((store) => {
 			store.missingCircumference = true;
 			return store;
 		});
-		expect(get(missingQuery)).toBe('no:circumference');
+		expect(mapLayerStore.missingQuery).toBe('no:circumference');
 
 		resetStore();
 		mapLayerStore.update((store) => {
 			store.missingObservations = true;
 			return store;
 		});
-		expect(get(missingQuery)).toBe('no:observations');
+		expect(mapLayerStore.missingQuery).toBe('no:observations');
 
 		resetStore();
 		mapLayerStore.update((store) => {
 			store.missingPhotos = true;
 			return store;
 		});
-		expect(get(missingQuery)).toBe('no:photo');
+		expect(mapLayerStore.missingQuery).toBe('no:photo');
 	});
 
 	it('joins multiple flags in a stable order', () => {
@@ -94,7 +93,7 @@ describe('missingQuery', () => {
 			return store;
 		});
 
-		expect(get(missingQuery)).toBe('no:height no:observations no:photo');
+		expect(mapLayerStore.missingQuery).toBe('no:height no:observations no:photo');
 	});
 });
 
@@ -108,7 +107,7 @@ describe('stickyPointsLayer', () => {
 			return store;
 		});
 
-		expect(get(stickyPointsLayer)).toBe(false);
+		expect(mapLayerStore.stickyPoints).toBe(false);
 	});
 
 	it('is enabled when both the crosshair and sticky points are on', () => {
@@ -118,7 +117,7 @@ describe('stickyPointsLayer', () => {
 			return store;
 		});
 
-		expect(get(stickyPointsLayer)).toBe(true);
+		expect(mapLayerStore.stickyPoints).toBe(true);
 	});
 
 	it('is disabled when sticky points are off', () => {
@@ -128,6 +127,6 @@ describe('stickyPointsLayer', () => {
 			return store;
 		});
 
-		expect(get(stickyPointsLayer)).toBe(false);
+		expect(mapLayerStore.stickyPoints).toBe(false);
 	});
 });

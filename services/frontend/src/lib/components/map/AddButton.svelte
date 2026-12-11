@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { locale } from '$lib/locale';
-	import { hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import { Control, getMapContext } from 'svelte-maplibre';
 	import { AddButtonLogic } from './AddButton.svelte.ts';
 
@@ -8,7 +8,7 @@
 	const mapContext = getMapContext();
 </script>
 
-{#if $hasPermission('tree:create') || $hasPermission('water:manage') || $hasPermission('alert:create')}
+{#if authStore.hasPermission('tree:create') || authStore.hasPermission('water:manage') || authStore.hasPermission('alert:create')}
 	<Control position="bottom-right">
 		<button
 			class="add-button"

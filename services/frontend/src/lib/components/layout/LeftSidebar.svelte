@@ -10,11 +10,11 @@
 	import SpinnerIcon from '$lib/icons/SpinnerIcon.svelte';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
-	import { authStore, isAuthenticated } from '$lib/stores/authStore';
-	import { isSidebarVisible } from '$lib/stores/mobileSidebarStore';
-	import { isInstallable } from '$lib/stores/pwaStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
+	import { mobileSidebarStore } from '$lib/stores/mobileSidebarStore.svelte';
+	import { pwaStore } from '$lib/stores/pwaStore.svelte';
 	import { settingsState } from '$lib/stores/settings.svelte';
-	import { uploadStore } from '$lib/stores/upload';
+	import { uploadStore } from '$lib/stores/upload.svelte';
 	import { componentState } from './LeftSidebar.svelte.ts';
 </script>
 
@@ -22,7 +22,7 @@
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <div
 	class="overlay"
-	class:visible={!!$isSidebarVisible}
+	class:visible={!!mobileSidebarStore.visible}
 	onclick={componentState.handleOverlayClick}
 >
 	<div class="canvas">
@@ -57,7 +57,7 @@
 					<span>{locale.sideSaved()}</span>
 				</a>
 			</li>
-			{#if $isInstallable}
+			{#if pwaStore.isInstallable}
 				<li>
 					<button class="menu-item" onclick={componentState.install}>
 						<span class="icon"><InstallIcon /></span>
@@ -72,7 +72,7 @@
 				</a>
 			</li>
 			<li>
-				{#if $isAuthenticated}
+				{#if authStore.isAuthenticated}
 					<a href={routes.profile()} onclick={componentState.close}>
 						{@render profileIcon()}
 						<span>{locale.sideProfile()}</span>
@@ -116,18 +116,18 @@
 
 {#snippet profileIcon()}
 	<span class="icon">
-		{#if $uploadStore.uploading}
+		{#if uploadStore.uploading}
 			<SpinnerIcon />
 		{:else}
 			<UserPic
-				src={$authStore?.user?.picture}
-				name={$authStore?.user?.name}
+				src={authStore.value?.user?.picture}
+				name={authStore.value?.user?.name}
 				alt="userpic"
 				class="user-pic-sidebar"
 			/>
 		{/if}
-		{#if $uploadStore.pending > 0}
-			<span class="badge">{$uploadStore.pending}</span>
+		{#if uploadStore.pending > 0}
+			<span class="badge">{uploadStore.pending}</span>
 		{/if}
 	</span>
 {/snippet}

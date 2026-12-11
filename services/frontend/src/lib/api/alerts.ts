@@ -1,3 +1,5 @@
+import { alertStore } from '$lib/stores/alertStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { IResponse, IUser } from '$lib/types';
 import { getAuthHeaders, request } from './client';
 
@@ -79,42 +81,72 @@ export async function getActiveAlertsGeoJSON(): Promise<IResponse<IAlertCollecti
 }
 
 export async function addAlert(req: IAddAlertRequest): Promise<IResponse<IAlert>> {
-	return await request<IAlert>('POST', 'api/alerts', {
+	const res = await request<IAlert>('POST', 'api/alerts', {
 		body: JSON.stringify(req),
 		headers: {
 			'Content-Type': 'application/json',
 			...getAuthHeaders()
 		}
 	});
+
+	if (res.status >= 200 && res.status < 300 && res.data) {
+		alertStore.add([res.data]);
+	}
+
+	return res;
 }
 
 export async function getAlert(id: string): Promise<IResponse<IAlert>> {
-	return await request<IAlert>('GET', `api/alerts/${id}`, {
+	const res = await request<IAlert>('GET', `api/alerts/${id}`, {
 		headers: getAuthHeaders()
 	});
+
+	if (res.status === 200 && res.data) {
+		alertStore.add([res.data]);
+	}
+
+	return res;
 }
 
 export async function updateAlert(
 	id: string,
 	req: IUpdateAlertRequest
 ): Promise<IResponse<IAlert>> {
-	return await request<IAlert>('PATCH', `api/alerts/${id}`, {
+	const res = await request<IAlert>('PATCH', `api/alerts/${id}`, {
 		body: JSON.stringify(req),
 		headers: {
 			'Content-Type': 'application/json',
 			...getAuthHeaders()
 		}
 	});
+
+	if (res.status === 200 && res.data) {
+		alertStore.add([res.data]);
+	}
+
+	return res;
 }
 
 export async function getAlertList(): Promise<IResponse<IAlertList>> {
-	return await request<IAlertList>('GET', 'api/alerts', {
+	const res = await request<IAlertList>('GET', 'api/alerts', {
 		headers: getAuthHeaders()
 	});
+
+	if (res.status === 200 && res.data) {
+		userStore.add(res.data.users ?? []);
+	}
+
+	return res;
 }
 
 export async function getAlertFull(id: string): Promise<IResponse<IAlertFull>> {
-	return await request<IAlertFull>('GET', `api/alerts/${id}/full`, {
+	const res = await request<IAlertFull>('GET', `api/alerts/${id}/full`, {
 		headers: getAuthHeaders()
 	});
+
+	if (res.status === 200 && res.data) {
+		userStore.add(res.data.users ?? []);
+	}
+
+	return res;
 }

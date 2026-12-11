@@ -11,7 +11,8 @@ import type {
 	IUserList,
 	IUserWithRights
 } from '$lib/types';
-import { authStore } from '$lib/stores/authStore';
+import { authStore } from '$lib/stores/authStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import { getAuthHeaders, request } from './client';
 
 export async function getMe(): Promise<IResponse<IMeResponse>> {
@@ -115,31 +116,49 @@ export async function getMeLikes(): Promise<IResponse<ILikeList>> {
 }
 
 export async function getUsers(): Promise<IResponse<IUserList>> {
-	return await request('GET', 'api/users', {
+	const res = await request<IUserList>('GET', 'api/users', {
 		headers: {
 			'Content-Type': 'application/json',
 			...getAuthHeaders()
 		}
 	});
+
+	if (res.status === 200 && res.data) {
+		userStore.add(res.data.users.map((entry) => entry.user));
+	}
+
+	return res;
 }
 
 export async function getUser(id: string): Promise<IResponse<IUserWithRights>> {
-	return await request('GET', `api/users/${id}`, {
+	const res = await request<IUserWithRights>('GET', `api/users/${id}`, {
 		headers: {
 			'Content-Type': 'application/json',
 			...getAuthHeaders()
 		}
 	});
+
+	if (res.status === 200 && res.data) {
+		userStore.add([res.data.user]);
+	}
+
+	return res;
 }
 
 export async function createUser(props: ICreateUserRequest): Promise<IResponse<IUserWithRights>> {
-	return await request('POST', 'api/users', {
+	const res = await request<IUserWithRights>('POST', 'api/users', {
 		body: JSON.stringify(props),
 		headers: {
 			'Content-Type': 'application/json',
 			...getAuthHeaders()
 		}
 	});
+
+	if (res.status >= 200 && res.status < 300 && res.data) {
+		userStore.add([res.data.user]);
+	}
+
+	return res;
 }
 
 export async function updateUser(id: string, props: Partial<IUser>): Promise<IResponse<void>> {

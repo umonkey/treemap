@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { stickyPointsLayer } from '$lib/stores/mapLayerStore';
+	import { mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
 	import { GeoJSON, LineLayer, getMapContext } from 'svelte-maplibre';
 	import { NearestPoiLogic } from './NearestPoi.svelte.ts';
 
@@ -29,7 +29,7 @@
 	});
 </script>
 
-{#if $stickyPointsLayer && componentState.visible && componentState.moving}
+{#if mapLayerStore.stickyPoints && componentState.visible && componentState.moving}
 	{#each componentState.links as link (link.poi.url)}
 		<GeoJSON data={link.line}>
 			<LineLayer

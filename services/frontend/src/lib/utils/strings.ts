@@ -1,6 +1,5 @@
-import { getUser } from '$lib/stores/userStore';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { ITreeFile } from '$lib/types';
-import { get } from 'svelte/store';
 
 export const formatDate = (timestamp: number): string => {
 	const date = new Date(timestamp * 1000);
@@ -54,7 +53,7 @@ export const fileAttribution = (file: ITreeFile): string => {
 		return '';
 	}
 
-	const user = get(getUser)(file.added_by);
+	const user = userStore.get(file.added_by);
 
 	if (user === undefined) {
 		return '';

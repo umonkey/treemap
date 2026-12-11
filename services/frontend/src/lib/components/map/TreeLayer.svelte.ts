@@ -4,13 +4,12 @@ import { menuBus } from '$lib/buses/menuBus';
 import { showError } from '$lib/errors';
 import { extendBounds } from '$lib/map';
 import { goto, routes } from '$lib/routes';
-import { combineQuery, missingQuery } from '$lib/stores/mapLayerStore';
+import { combineQuery, mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
 import { mapPoiStore } from '$lib/stores/mapPoi.svelte';
-import { mapZoom } from '$lib/stores/mapStore';
-import { searchStore } from '$lib/stores/searchStore';
+import { mapStore } from '$lib/stores/mapStore.svelte';
+import { searchStore } from '$lib/stores/searchStore.svelte';
 import type { IBounds } from '$lib/types';
 import { Debouncer } from '$lib/utils/debounce';
-import { get } from 'svelte/store';
 
 type Properties = {
 	id: string;
@@ -69,8 +68,8 @@ export class TreeLayerLogic {
 			return;
 		}
 
-		const search = combineQuery(get(searchStore), get(missingQuery));
-		const zoom = this.zoom ?? get(mapZoom);
+		const search = combineQuery(searchStore.value, mapLayerStore.missingQuery);
+		const zoom = this.zoom ?? mapStore.zoom;
 
 		const { n, e, s, w } = extendBounds(this.bounds);
 
@@ -106,7 +105,7 @@ export class TreeLayerLogic {
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	public handleClick = async (e: any) => {
-		if ((this.zoom ?? get(mapZoom)) < 15) {
+		if ((this.zoom ?? mapStore.zoom) < 15) {
 			return;
 		}
 
@@ -136,7 +135,7 @@ export class TreeLayerLogic {
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	public handleContextMenu = (e: any) => {
-		if ((this.zoom ?? get(mapZoom)) < 15) {
+		if ((this.zoom ?? mapStore.zoom) < 15) {
 			return;
 		}
 
@@ -168,12 +167,15 @@ export class TreeLayerLogic {
 		mapBus.on('bounds', this.handleBounds);
 		mapBus.on('reload', this.reload);
 
-		let previousMissing = get(missingQuery);
-		const unsubMissing = missingQuery.subscribe((value) => {
-			if (value !== previousMissing) {
-				previousMissing = value;
-				this.reload();
-			}
+		let previousMissing = mapLayerStore.missingQuery;
+		const cleanupEffect = $effect.root(() => {
+			$effect(() => {
+				const value = mapLayerStore.missingQuery;
+				if (value !== previousMissing) {
+					previousMissing = value;
+					this.reload();
+				}
+			});
 		});
 
 		return () => {
@@ -182,7 +184,7 @@ export class TreeLayerLogic {
 			this.markers = undefined;
 			mapBus.off('bounds', this.handleBounds);
 			mapBus.off('reload', this.reload);
-			unsubMissing();
+			cleanupEffect();
 			mapPoiStore.trees = [];
 		};
 	};

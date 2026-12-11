@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { locale as appLocale } from '$lib/locale';
 	import { routes } from '$lib/routes';
-	import { hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import { formatDateTime } from '$lib/utils/strings';
 	import Gallery from '$lib/components/photos/Gallery.svelte';
 	import AuthWrapper from '$lib/ui/auth-wrapper/AuthWrapper.svelte';
@@ -108,7 +108,11 @@
 
 			<section>
 				<h2>{locale.photos()}</h2>
-				<Gallery id={alert.id} targetType="alert" canUpload={$hasPermission('photo:create')} />
+				<Gallery
+					id={alert.id}
+					targetType="alert"
+					canUpload={authStore.hasPermission('photo:create')}
+				/>
 			</section>
 		{/if}
 

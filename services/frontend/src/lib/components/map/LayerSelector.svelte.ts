@@ -1,5 +1,4 @@
-import { get } from 'svelte/store';
-import { mapLayerStore } from '$lib/stores/mapLayerStore';
+import { mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
 
 export class LayerSelector {
 	open = $state<boolean>(false);
@@ -14,7 +13,7 @@ export class LayerSelector {
 	center = $state<boolean>(false);
 
 	public init = () => {
-		const layers = get(mapLayerStore);
+		const layers = mapLayerStore.state;
 		this.base = layers.base ?? 'light';
 		this.drone = layers.drone ?? false;
 		this.alerts = layers.alerts ?? true;
@@ -54,64 +53,43 @@ export class LayerSelector {
 	public setBase = (value: string) => {
 		this.base = value;
 
-		mapLayerStore.update((store) => {
-			store.base = value;
-			return store;
-		});
+		mapLayerStore.patch({ base: value });
 	};
 
 	public toggleDrone = () => {
 		this.drone = !this.drone;
 
-		mapLayerStore.update((store) => {
-			store.drone = this.drone;
-			return store;
-		});
+		mapLayerStore.patch({ drone: this.drone });
 	};
 
 	public toggleAlerts = () => {
 		this.alerts = !this.alerts;
 
-		mapLayerStore.update((store) => {
-			store.alerts = this.alerts;
-			return store;
-		});
+		mapLayerStore.patch({ alerts: this.alerts });
 	};
 
 	public togglePanoramas = () => {
 		this.panoramas = !this.panoramas;
 
-		mapLayerStore.update((store) => {
-			store.panoramas = this.panoramas;
-			return store;
-		});
+		mapLayerStore.patch({ panoramas: this.panoramas });
 	};
 
 	public toggleTreeHints = () => {
 		this.treeHints = !this.treeHints;
 
-		mapLayerStore.update((store) => {
-			store.treeHints = this.treeHints;
-			return store;
-		});
+		mapLayerStore.patch({ treeHints: this.treeHints });
 	};
 
 	public toggleWater = () => {
 		this.water = !this.water;
 
-		mapLayerStore.update((store) => {
-			store.water = this.water;
-			return store;
-		});
+		mapLayerStore.patch({ water: this.water });
 	};
 
 	public toggleGenus = () => {
 		this.genus = !this.genus;
 
-		mapLayerStore.update((store) => {
-			store.genus = this.genus;
-			return store;
-		});
+		mapLayerStore.patch({ genus: this.genus });
 	};
 
 	public toggleStickyPoints = () => {
@@ -121,10 +99,7 @@ export class LayerSelector {
 
 		this.stickyPoints = !this.stickyPoints;
 
-		mapLayerStore.update((store) => {
-			store.stickyPoints = this.stickyPoints;
-			return store;
-		});
+		mapLayerStore.patch({ stickyPoints: this.stickyPoints });
 	};
 
 	public toggleCenter = () => {
@@ -134,14 +109,9 @@ export class LayerSelector {
 			this.stickyPoints = false;
 		}
 
-		mapLayerStore.update((store) => {
-			store.center = this.center;
-
-			if (!this.center) {
-				store.stickyPoints = false;
-			}
-
-			return store;
+		mapLayerStore.patch({
+			center: this.center,
+			...(this.center ? {} : { stickyPoints: false })
 		});
 	};
 }

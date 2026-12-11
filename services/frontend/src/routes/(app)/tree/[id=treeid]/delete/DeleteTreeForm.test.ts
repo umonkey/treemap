@@ -2,7 +2,7 @@ import { goto } from '$app/navigation';
 import { getFieldJournal } from '$lib/api/journal';
 import { getTree, updateTreeState } from '$lib/api/trees';
 import { DEFAULT_TREE } from '$lib/constants';
-import { authStore } from '$lib/stores/authStore';
+import { authStore } from '$lib/stores/authStore.svelte';
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';

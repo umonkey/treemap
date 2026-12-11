@@ -2,23 +2,18 @@ import { getActiveAlertsGeoJSON, type IAlertCollection } from '$lib/api/alerts';
 import { mapBus } from '$lib/buses/mapBus';
 import { showError } from '$lib/errors';
 import { goto, routes } from '$lib/routes';
-import { mapLayerStore } from '$lib/stores/mapLayerStore';
+import { mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
 import { mapPoiStore } from '$lib/stores/mapPoi.svelte';
 import { Debouncer } from '$lib/utils/debounce';
 import { getMapContext } from 'svelte-maplibre';
-import { get } from 'svelte/store';
 
 export class AlertLayerLogic {
 	markers = $state.raw<IAlertCollection | undefined>(undefined);
-	enabled = $state<boolean>(true);
+	enabled = $derived(mapLayerStore.alerts !== false);
 	fetchDebouncer = new Debouncer(100);
 
 	get alerts(): boolean {
 		return this.enabled;
-	}
-
-	constructor() {
-		this.enabled = get(mapLayerStore).alerts !== false;
 	}
 
 	private reload = () => {
@@ -77,12 +72,15 @@ export class AlertLayerLogic {
 
 		const reload = () => this.reload();
 
-		const unsub = mapLayerStore.subscribe((layers) => {
-			const wasEnabled = this.enabled;
-			this.enabled = layers.alerts !== false;
-			if (!wasEnabled && this.enabled && !this.markers) {
-				this.reload();
-			}
+		let wasEnabled = this.enabled;
+		const cleanupEffect = $effect.root(() => {
+			$effect(() => {
+				const isEnabled = this.enabled;
+				if (!wasEnabled && isEnabled && !this.markers) {
+					this.reload();
+				}
+				wasEnabled = isEnabled;
+			});
 		});
 
 		mapBus.on('reload', reload);
@@ -92,7 +90,7 @@ export class AlertLayerLogic {
 		}
 
 		return () => {
-			unsub();
+			cleanupEffect();
 			mapBus.off('reload', reload);
 			mapPoiStore.alerts = [];
 		};

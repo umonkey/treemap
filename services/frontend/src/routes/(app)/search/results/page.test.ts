@@ -3,13 +3,12 @@ import { searchTrees } from '$lib/api/trees';
 import { mapBus } from '$lib/buses/mapBus';
 import { DEFAULT_TREE } from '$lib/constants';
 import { routes } from '$lib/routes';
-import { mapLayerStore } from '$lib/stores/mapLayerStore';
-import { mapMode } from '$lib/stores/mapMode';
-import { mapStore } from '$lib/stores/mapStore';
-import { searchStore } from '$lib/stores/searchStore';
+import { mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
+import { mapMode } from '$lib/stores/mapMode.svelte';
+import { mapStore } from '$lib/stores/mapStore.svelte';
+import { searchStore } from '$lib/stores/searchStore.svelte';
 import { cleanup, render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
-import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import Page from './+page.svelte';
 import { SearchResultsSidebarLogic } from './SearchResultsSidebar.svelte.ts';
@@ -162,7 +161,7 @@ describe('Search Results Page', () => {
 		await waitFor(() => {
 			expect(mockedSearchTrees).toHaveBeenCalledWith('oak', 15, undefined);
 			expect(screen.getByText(/Search results \(2\)/i)).toBeTruthy();
-			expect(get(searchStore)).toBe('oak');
+			expect(searchStore.value).toBe('oak');
 		});
 
 		const list = screen.getByRole('list');
@@ -345,7 +344,7 @@ describe('Search Results Page', () => {
 
 		await waitFor(() => {
 			expect(mockedGoto).toHaveBeenCalledWith(routes.home());
-			expect(get(searchStore)).toBeUndefined();
+			expect(searchStore.value).toBeUndefined();
 			expect(mockedMapBusEmit).toHaveBeenCalledWith('pin', undefined);
 		});
 	});
@@ -424,10 +423,7 @@ describe('Search Results Page', () => {
 	});
 
 	test('applies persisted missing filters to the search query', async () => {
-		mapLayerStore.update((store) => {
-			store.missingPhotos = true;
-			return store;
-		});
+		mapLayerStore.patch({ missingPhotos: true });
 
 		mockedSearchTrees.mockResolvedValue({
 			status: 200,
@@ -688,13 +684,13 @@ describe('Search Results Page', () => {
 
 			const cleanup = logic.init();
 			expect(logic.selectedTreeId).toBeNull();
-			expect(get(mapMode)).toBe('search');
+			expect(mapMode.value).toBe('search');
 
 			logic.selectedTreeId = 'tree-2';
 			cleanup();
 			expect(logic.selectedTreeId).toBeNull();
 			expect(mockedMapBusEmit).toHaveBeenCalledWith('pin', undefined);
-			expect(get(mapMode)).toBeUndefined();
+			expect(mapMode.value).toBeUndefined();
 		});
 
 		test('initial search with unset bounds does not emit mapBus.fit', async () => {

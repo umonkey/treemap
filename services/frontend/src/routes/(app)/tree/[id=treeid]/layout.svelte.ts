@@ -3,10 +3,9 @@ import { getTree } from '$lib/api/trees';
 import { mapBus } from '$lib/buses/mapBus';
 import { showError } from '$lib/errors';
 import { goto, routes } from '$lib/routes';
-import { treeStore } from '$lib/stores/treeStore';
+import { treeStore } from '$lib/stores/treeStore.svelte';
 import type { IError, IObservation, ISingleTree } from '$lib/types';
 import { onPageFocus } from '$lib/utils/onPageFocus';
-import { fromStore } from 'svelte/store';
 
 export const TREE_CONTEXT_KEY = Symbol('tree-layout');
 
@@ -17,11 +16,9 @@ export class TreeLayoutState {
 	// (e.g. comment_count / users).
 	response = $state<ISingleTree>();
 
-	#trees = fromStore(treeStore);
-
 	/** Cache is the source of truth; single-tree-only fields survive the merge. */
 	tree = $derived.by<ISingleTree | undefined>(() => {
-		const cached = this.id ? this.#trees.current[this.id] : undefined;
+		const cached = this.id ? treeStore.get(this.id) : undefined;
 
 		if (!cached && !this.response) {
 			return undefined;

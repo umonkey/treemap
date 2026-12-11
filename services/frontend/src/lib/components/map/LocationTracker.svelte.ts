@@ -1,5 +1,5 @@
 import { locale } from '$lib/locale';
-import { locationStore } from '$lib/stores/locationStore';
+import { locationStore } from '$lib/stores/locationStore.svelte';
 import type { IMyPosition } from '$lib/types';
 import { showError, showInfo } from '$lib/errors';
 

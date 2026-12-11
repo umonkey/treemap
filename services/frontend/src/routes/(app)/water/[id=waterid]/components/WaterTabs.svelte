@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import TabRenderer from '$lib/components/TabRenderer.svelte';
-	import { hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import type { IWaterSource } from '$lib/types';
 	import { activeWaterTab, waterTabs } from './WaterTabs.svelte.ts';
 
@@ -21,13 +21,15 @@
 	};
 
 	const tabs = $derived(
-		waterTabs(id, $hasPermission('photo:read')).map((tab) => ({
+		waterTabs(id, authStore.hasPermission('photo:read')).map((tab) => ({
 			...tab,
 			badge: badgeForTab(tab.id)
 		}))
 	);
 
-	const active = $derived(activeWaterTab(page.url.pathname, id, $hasPermission('photo:read'))?.id);
+	const active = $derived(
+		activeWaterTab(page.url.pathname, id, authStore.hasPermission('photo:read'))?.id
+	);
 </script>
 
 <TabRenderer {active} {tabs} replaceState />

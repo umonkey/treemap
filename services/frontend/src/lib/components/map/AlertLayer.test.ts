@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { AlertLayerLogic } from './AlertLayer.svelte.ts';
-import { mapLayerStore } from '$lib/stores/mapLayerStore';
+import { mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
 import { mapBus } from '$lib/buses/mapBus';
 import { mapPoiStore } from '$lib/stores/mapPoi.svelte';
 import { getActiveAlertsGeoJSON } from '$lib/api/alerts';

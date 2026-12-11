@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import type { IAlert } from '$lib/api/alerts';
 	import TabRenderer from '$lib/components/TabRenderer.svelte';
-	import { hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import { activeAlertTab, alertTabs } from './AlertTabs.svelte.ts';
 
 	const { alert }: { alert: IAlert } = $props();
@@ -21,13 +21,15 @@
 	};
 
 	const tabs = $derived(
-		alertTabs(id, $hasPermission('photo:read')).map((tab) => ({
+		alertTabs(id, authStore.hasPermission('photo:read')).map((tab) => ({
 			...tab,
 			badge: badgeForTab(tab.id)
 		}))
 	);
 
-	const active = $derived(activeAlertTab(page.url.pathname, id, $hasPermission('photo:read'))?.id);
+	const active = $derived(
+		activeAlertTab(page.url.pathname, id, authStore.hasPermission('photo:read'))?.id
+	);
 </script>
 
 <TabRenderer {active} {tabs} replaceState />

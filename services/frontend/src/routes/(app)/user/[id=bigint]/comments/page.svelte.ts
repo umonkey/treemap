@@ -1,5 +1,5 @@
 import { getUserComments } from '$lib/api/users';
-import { addUsers } from '$lib/stores/userStore';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { IComment } from '$lib/types';
 
 export class UserCommentsPageState {
@@ -42,7 +42,7 @@ export class UserCommentsPageState {
 			}
 
 			if (res.status === 200 && res.data) {
-				addUsers(res.data.users);
+				userStore.add(res.data.users);
 
 				const added: IComment[] = [];
 				for (const comment of res.data.comments) {

@@ -1,5 +1,5 @@
-import { addTrees, getTree as getCachedTree } from '$lib/stores/treeStore';
-import { addUsers } from '$lib/stores/userStore';
+import { treeStore } from '$lib/stores/treeStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import { config } from '$lib/env';
 import type {
 	DuplicateList,
@@ -14,31 +14,15 @@ import type {
 	ITreeList,
 	ITreeUpdatePayload
 } from '$lib/types';
-import { get } from 'svelte/store';
 import { getAuthHeaders, request } from './client';
 
 // Return a single tree.
-export async function getTree(id: string, nocache?: boolean): Promise<IResponse<ISingleTree>> {
-	const cached = get(getCachedTree)(id);
-
-	if (cached && !nocache) {
-		console.debug(`[api] Tree ${id} found in cache.`);
-
-		return {
-			status: 200,
-			data: {
-				...cached,
-				users: []
-			},
-			error: undefined
-		};
-	}
-
+export async function getTree(id: string): Promise<IResponse<ISingleTree>> {
 	const res = await request<ISingleTree>('GET', `api/trees/${id}`);
 
 	if (res.status === 200 && res.data) {
-		addTrees([res.data]);
-		addUsers(res.data.users);
+		treeStore.add([res.data]);
+		userStore.add(res.data.users);
 	}
 
 	return res;
@@ -69,7 +53,7 @@ export async function getMarkers(
 	const res = await request<IMarkers>('GET', `api/trees?${params.toString()}`);
 
 	if (res.status === 200 && res.data) {
-		addTrees(res.data.trees);
+		treeStore.add(res.data.trees);
 	}
 
 	return res;
@@ -111,7 +95,7 @@ export async function addTree(props: IAddTreesRequest): Promise<IResponse<ITreeL
 	});
 
 	if (res.status >= 200 && res.status < 300 && res.data) {
-		addTrees(res.data.trees);
+		treeStore.add(res.data.trees);
 	}
 
 	return res;
@@ -130,7 +114,7 @@ export async function replaceTree(
 	});
 
 	if (res.status === 200 && res.data) {
-		addTrees(res.data.trees);
+		treeStore.add(res.data.trees);
 	}
 
 	return res;
@@ -147,7 +131,7 @@ async function patchTree(id: string, payload: ITreeUpdatePayload): Promise<IResp
 
 	if (res.status === 200 && res.data) {
 		console.debug(`[api] Tree ${id} updated in cache.`);
-		addTrees([res.data]);
+		treeStore.add([res.data]);
 	}
 
 	return res;
@@ -189,7 +173,14 @@ export async function updateTreeState(id: string, state: string): Promise<IRespo
 }
 
 export async function getNewTrees(): Promise<IResponse<ITreeList>> {
-	return await request('GET', 'api/trees/new');
+	const res = await request<ITreeList>('GET', 'api/trees/new');
+
+	if (res.status === 200 && res.data) {
+		treeStore.add(res.data.trees);
+		userStore.add(res.data.users);
+	}
+
+	return res;
 }
 
 export async function getUpdatedTrees({
@@ -207,7 +198,14 @@ export async function getUpdatedTrees({
 		params.set('cursor', cursor);
 	}
 
-	return await request('GET', `api/trees/updated?${params.toString()}`);
+	const res = await request<ITreeList>('GET', `api/trees/updated?${params.toString()}`);
+
+	if (res.status === 200 && res.data) {
+		treeStore.add(res.data.trees);
+		userStore.add(res.data.users);
+	}
+
+	return res;
 }
 
 export async function getLikedTrees({
@@ -225,9 +223,16 @@ export async function getLikedTrees({
 		params.set('cursor', cursor);
 	}
 
-	return await request('GET', `api/trees/liked?${params.toString()}`, {
+	const res = await request<ITreeList>('GET', `api/trees/liked?${params.toString()}`, {
 		headers: getAuthHeaders()
 	});
+
+	if (res.status === 200 && res.data) {
+		treeStore.add(res.data.trees);
+		userStore.add(res.data.users);
+	}
+
+	return res;
 }
 
 export async function getDuplicates(): Promise<IResponse<DuplicateList>> {
@@ -263,7 +268,7 @@ export async function searchTrees(
 	const res = await request<ITreeList>('GET', `api/trees?${params.toString()}`);
 
 	if (res.status === 200 && res.data) {
-		addTrees(res.data.trees);
+		treeStore.add(res.data.trees);
 	}
 
 	return res;

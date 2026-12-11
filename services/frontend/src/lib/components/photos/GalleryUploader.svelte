@@ -1,7 +1,7 @@
 <script lang="ts">
 	import GalleryIcon from '$lib/icons/GalleryIcon.svelte';
 	import type { UploadTarget } from '$lib/db';
-	import { hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import { GalleryUploader } from './GalleryUploader.svelte.ts';
 	import { locale } from './photos.lang';
 
@@ -20,7 +20,7 @@
 	const state = new GalleryUploader();
 </script>
 
-{#if $hasPermission('photo:create')}
+{#if authStore.hasPermission('photo:create')}
 	<label
 		class="tile gallery"
 		class:inline

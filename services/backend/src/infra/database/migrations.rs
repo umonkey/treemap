@@ -84,6 +84,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "015-consolidate-media.sql",
         sql: include_str!("../../../dev/migrations/015-consolidate-media.sql"),
     },
+    Migration {
+        version: 16,
+        name: "016-add-comments-instance-id.sql",
+        sql: include_str!("../../../dev/migrations/016-add-comments-instance-id.sql"),
+    },
 ];
 
 /// Runs any pending SQLite migrations using `PRAGMA user_version`.
@@ -662,6 +667,130 @@ mod tests {
         assert_eq!(water.get::<i64>(2).expect("entity_id"), 300);
         assert_eq!(water.get::<i64>(3).expect("file_id"), 400);
         assert_eq!(water.get::<i64>(4).expect("sort_order"), 0);
+
+        assert!(rows.next().await.expect("no extra rows").is_none());
+    }
+
+    #[tokio::test]
+    async fn test_migration_016_adds_comments_instance_id() {
+        let path = SqliteDatabase::get_temporary_path().expect("temporary database path");
+        let db = Builder::new_local(&path).build().await.expect("db");
+        let conn = db.connect().expect("conn");
+
+        apply_migrations(&conn, &MIGRATIONS[..15])
+            .await
+            .expect("apply migrations 1..=15");
+
+        conn.execute(
+            "INSERT INTO instances (id, domain, name, email)
+             VALUES (1, 'yerevan.treemaps.app', 'Yerevan', 'info@treemaps.app'),
+                    (2, 'other.treemaps.app', 'Other', 'other@treemaps.app');",
+            params_from_iter(std::iter::empty::<Value>()),
+        )
+        .await
+        .expect("insert instances");
+
+        conn.execute(
+            "INSERT INTO trees (id, instance_id, lat, lon, species, added_at, updated_at, updated_by, added_by)
+             VALUES (100, 2, 40.18, 44.51, 'Quercus robur', 1700000000, 1700000000, 1, 1);",
+            params_from_iter(std::iter::empty::<Value>()),
+        )
+        .await
+        .expect("insert tree");
+
+        conn.execute(
+            "INSERT INTO water_source (id, instance_id, created_at, created_by, updated_at, lat, lon)
+             VALUES (200, 2, 1700000000, 1, 1700000000, 40.18, 44.51);",
+            params_from_iter(std::iter::empty::<Value>()),
+        )
+        .await
+        .expect("insert water_source");
+
+        conn.execute(
+            "INSERT INTO panoramas (id, instance_id, created_at, created_by, title)
+             VALUES (300, 2, 1700000000, 1, 'Test Panorama');",
+            params_from_iter(std::iter::empty::<Value>()),
+        )
+        .await
+        .expect("insert panorama");
+
+        conn.execute(
+            "INSERT INTO chatbot_alerts (id, instance_id, created_at, created_by)
+             VALUES (400, 2, 1700000000, 1);",
+            params_from_iter(std::iter::empty::<Value>()),
+        )
+        .await
+        .expect("insert chatbot_alert");
+
+        conn.execute(
+            "INSERT INTO comments (id, entity_type, entity_id, added_at, added_by, message)
+             VALUES (1, 'tree', 100, 1700000001, 1, 'tree comment'),
+                    (2, 'water', 200, 1700000002, 1, 'water comment'),
+                    (3, 'panorama', 300, 1700000003, 1, 'panorama comment'),
+                    (4, 'alert', 400, 1700000004, 1, 'alert comment'),
+                    (5, 'tree', 9999, 1700000005, 1, 'orphaned comment');",
+            params_from_iter(std::iter::empty::<Value>()),
+        )
+        .await
+        .expect("insert comments");
+
+        run_migrations(&conn).await.expect("apply migration 16");
+
+        assert_eq!(
+            read_user_version(&conn).await.expect("migrated version"),
+            MIGRATIONS.len() as u32
+        );
+
+        let mut cols = conn
+            .query(
+                "PRAGMA table_info(comments);",
+                params_from_iter(std::iter::empty::<Value>()),
+            )
+            .await
+            .expect("query comments columns");
+
+        let mut col_names = Vec::new();
+
+        while let Some(row) = cols.next().await.expect("row") {
+            col_names.push(row.get::<String>(1).expect("col name"));
+        }
+
+        assert!(
+            col_names.contains(&"instance_id".to_string()),
+            "column instance_id should exist on comments"
+        );
+
+        let mut idx = conn
+            .query(
+                "SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'comments_instance_added_at' AND tbl_name = 'comments';",
+                params_from_iter(std::iter::empty::<Value>()),
+            )
+            .await
+            .expect("query comments index");
+
+        assert!(
+            idx.next().await.expect("row").is_some(),
+            "comments_instance_added_at index should exist"
+        );
+
+        let mut rows = conn
+            .query(
+                "SELECT id, instance_id FROM comments ORDER BY id;",
+                params_from_iter(std::iter::empty::<Value>()),
+            )
+            .await
+            .expect("query comments");
+
+        let expected = [(1, 2), (2, 2), (3, 2), (4, 2), (5, 1)];
+
+        for (expected_id, expected_instance_id) in expected {
+            let row = rows.next().await.expect("row").expect("comment row");
+            assert_eq!(row.get::<i64>(0).expect("id"), expected_id);
+            assert_eq!(
+                row.get::<i64>(1).expect("instance_id"),
+                expected_instance_id
+            );
+        }
 
         assert!(rows.next().await.expect("no extra rows").is_none());
     }

@@ -2,7 +2,7 @@ import { goto, routes } from '$lib/routes';
 import { getPanoramasImage, type PanoramaImage } from '$lib/api/panoramas';
 import { mapRaysStore } from '$lib/stores/mapRays.svelte';
 import { mapBus } from '$lib/buses/mapBus';
-import { mapLayerStore } from '$lib/stores/mapLayerStore';
+import { mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
 
 export class PageState {
 	id = $state<string>('');
@@ -31,10 +31,7 @@ export class PageState {
 		this.id = id;
 		this.image = null;
 
-		mapLayerStore.update((store) => {
-			store.panoramas = true;
-			return store;
-		});
+		mapLayerStore.patch({ panoramas: true });
 
 		const imageRes = await getPanoramasImage(id);
 

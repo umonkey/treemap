@@ -1,7 +1,10 @@
-import { get } from 'svelte/store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { authStore, hasPermission } from './authStore';
+import { authStore } from './authStore.svelte';
 import { settingsState } from './settings.svelte';
+
+vi.mock('$lib/api/settings', () => ({
+	getSettings: vi.fn()
+}));
 
 vi.mock('$lib/errors', () => ({
 	showError: vi.fn()
@@ -22,22 +25,21 @@ describe('authStore hasPermission', () => {
 
 	it('grants viewer permissions to unauthenticated guests on public instances', () => {
 		settingsState.isPrivate = false;
-		const check = get(hasPermission);
 
-		expect(check('tree:read')).toBe(true);
-		expect(check('photo:read')).toBe(true);
-		expect(check('comment:read')).toBe(true);
-		expect(check('tree:create')).toBe(false);
+		expect(authStore.isAuthenticated).toBe(false);
+		expect(authStore.hasPermission('tree:read')).toBe(true);
+		expect(authStore.hasPermission('photo:read')).toBe(true);
+		expect(authStore.hasPermission('comment:read')).toBe(true);
+		expect(authStore.hasPermission('tree:create')).toBe(false);
 	});
 
 	it('denies all permissions to unauthenticated guests on private instances', () => {
 		settingsState.isPrivate = true;
-		const check = get(hasPermission);
 
-		expect(check('tree:read')).toBe(false);
-		expect(check('photo:read')).toBe(false);
-		expect(check('comment:read')).toBe(false);
-		expect(check('tree:create')).toBe(false);
+		expect(authStore.hasPermission('tree:read')).toBe(false);
+		expect(authStore.hasPermission('photo:read')).toBe(false);
+		expect(authStore.hasPermission('comment:read')).toBe(false);
+		expect(authStore.hasPermission('tree:create')).toBe(false);
 	});
 
 	it('checks user permissions when authenticated regardless of instance privacy', () => {
@@ -58,11 +60,11 @@ describe('authStore hasPermission', () => {
 			permissions: ['tree:read', 'photo:read', 'tree:create']
 		});
 
-		const check = get(hasPermission);
-		expect(check('tree:read')).toBe(true);
-		expect(check('photo:read')).toBe(true);
-		expect(check('tree:create')).toBe(true);
-		expect(check('instance:manage')).toBe(false);
+		expect(authStore.isAuthenticated).toBe(true);
+		expect(authStore.hasPermission('tree:read')).toBe(true);
+		expect(authStore.hasPermission('photo:read')).toBe(true);
+		expect(authStore.hasPermission('tree:create')).toBe(true);
+		expect(authStore.hasPermission('instance:manage')).toBe(false);
 	});
 
 	it('denies all permissions to authenticated users with empty permissions', () => {
@@ -83,9 +85,32 @@ describe('authStore hasPermission', () => {
 			permissions: []
 		});
 
-		const check = get(hasPermission);
-		expect(check('tree:read')).toBe(false);
-		expect(check('photo:read')).toBe(false);
-		expect(check('comment:read')).toBe(false);
+		expect(authStore.hasPermission('tree:read')).toBe(false);
+		expect(authStore.hasPermission('photo:read')).toBe(false);
+		expect(authStore.hasPermission('comment:read')).toBe(false);
+	});
+
+	it('updates auth state via update()', () => {
+		authStore.set({
+			token: 'tok',
+			user: {
+				id: '3',
+				name: 'Carol',
+				email: 'carol@example.com',
+				picture: '',
+				trees_count: 0,
+				comments_count: 0,
+				files_count: 0,
+				last_active_at: 0
+			},
+			roles: ['user'],
+			permissions: ['tree:read']
+		});
+
+		authStore.update((current) =>
+			current ? { ...current, permissions: [...current.permissions, 'tree:create'] } : current
+		);
+
+		expect(authStore.hasPermission('tree:create')).toBe(true);
 	});
 });

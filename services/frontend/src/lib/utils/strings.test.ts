@@ -1,4 +1,4 @@
-import { addUsers } from '$lib/stores/userStore';
+import { userStore } from '$lib/stores/userStore.svelte';
 import { describe, expect, it } from 'vitest';
 import { fileAttribution, formatDate, formatDateShort, formatDateTime } from './strings';
 
@@ -43,7 +43,7 @@ describe('fileAttribution', () => {
 	});
 
 	it('should return the correct attribution', () => {
-		addUsers([
+		userStore.add([
 			{
 				id: '12345',
 				name: 'Alice',

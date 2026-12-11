@@ -26,9 +26,9 @@
 	import NearestTree from './NearestTree.svelte';
 	import NearestPoi from './NearestPoi.svelte';
 	import MapRowPreview from './MapRowPreview.svelte';
-	import { mapMode } from '$lib/stores/mapMode';
-	import { centerLayer } from '$lib/stores/mapLayerStore';
-	import { hasStoredMapView } from '$lib/stores/mapStore';
+	import { mapMode } from '$lib/stores/mapMode.svelte';
+	import { mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
+	import { hasStoredMapView } from '$lib/stores/mapStore.svelte';
 	import { settingsState } from '$lib/stores/settings.svelte';
 
 	const { children = undefined, onMove } = $props<{
@@ -122,18 +122,18 @@
 
 			<WaterSourceLayer />
 
-			{#if $mapMode === 'move' || $mapMode === 'add' || $mapMode === 'add-row'}
+			{#if mapMode.value === 'move' || mapMode.value === 'add' || mapMode.value === 'add-row'}
 				<MapCenter />
-				{#if $mapMode === 'move'}
+				{#if mapMode.value === 'move'}
 					<MoveLine />
-				{:else if $mapMode === 'add'}
+				{:else if mapMode.value === 'add'}
 					<NearestTree />
-				{:else if $mapMode === 'add-row'}
+				{:else if mapMode.value === 'add-row'}
 					<MapRowPreview />
 					<NearestTree />
 				{/if}
-			{:else if $mapMode === undefined || $mapMode === 'preview'}
-				{#if $centerLayer}
+			{:else if mapMode.value === undefined || mapMode.value === 'preview'}
+				{#if mapLayerStore.center}
 					<MapCenter />
 				{/if}
 				<NearestPoi zoom={mapState.zoom} />

@@ -3,11 +3,10 @@ import { mapBus } from '$lib/buses/mapBus';
 import { showError } from '$lib/errors';
 import { extendBounds } from '$lib/map';
 import { goto, routes } from '$lib/routes';
-import { mapLayerStore } from '$lib/stores/mapLayerStore';
+import { mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
 import { mapPoiStore } from '$lib/stores/mapPoi.svelte';
 import type { IBounds } from '$lib/types';
 import { Debouncer } from '$lib/utils/debounce';
-import { get } from 'svelte/store';
 
 type WaterFeature = {
 	type: 'Feature';
@@ -28,12 +27,8 @@ type WaterCollection = {
 export class WaterSourceLayerLogic {
 	bounds = $state<IBounds | undefined>(undefined);
 	markers = $state.raw<WaterCollection | undefined>(undefined);
-	enabled = $state<boolean>(true);
+	enabled = $derived(mapLayerStore.water !== false);
 	fetchDebouncer = new Debouncer(150);
-
-	constructor() {
-		this.enabled = get(mapLayerStore).water !== false;
-	}
 
 	private reload = () => {
 		if (!this.bounds) {
@@ -100,12 +95,15 @@ export class WaterSourceLayerLogic {
 		mapBus.on('bounds', this.handleBounds);
 		mapBus.on('reload', this.reload);
 
-		const unsub = mapLayerStore.subscribe((layers) => {
-			const wasEnabled = this.enabled;
-			this.enabled = layers.water !== false;
-			if (!wasEnabled && this.enabled && !this.markers) {
-				this.reload();
-			}
+		let wasEnabled = this.enabled;
+		const cleanupEffect = $effect.root(() => {
+			$effect(() => {
+				const isEnabled = this.enabled;
+				if (!wasEnabled && isEnabled && !this.markers) {
+					this.reload();
+				}
+				wasEnabled = isEnabled;
+			});
 		});
 
 		return () => {
@@ -114,7 +112,7 @@ export class WaterSourceLayerLogic {
 			mapBus.off('bounds', this.handleBounds);
 			mapBus.off('reload', this.reload);
 			mapPoiStore.water = [];
-			unsub();
+			cleanupEffect();
 		};
 	};
 }

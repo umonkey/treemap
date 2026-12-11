@@ -2,15 +2,15 @@
 	import HeartIcon from '$lib/icons/HeartIcon.svelte';
 	import HeartSolidIcon from '$lib/icons/HeartSolidIcon.svelte';
 	import { locale } from '$lib/locale';
-	import { isAuthenticated } from '$lib/stores/authStore';
-	import { isLiked } from '$lib/stores/likeStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
+	import { likeStore } from '$lib/stores/likeStore.svelte';
 	import type { LikeEntityType } from '$lib/types';
 	import { LikeButtonState } from './LikeButton.svelte.ts';
 
 	const { entityType, entityId }: { entityType: LikeEntityType; entityId: string } = $props();
 
 	const state = new LikeButtonState();
-	const liked = $derived($isLiked(entityType, entityId));
+	const liked = $derived(likeStore.isLiked(entityType, entityId));
 
 	$effect(() => {
 		state.load(entityType, entityId);
@@ -21,7 +21,7 @@
 	type="button"
 	class="action-btn"
 	class:liked
-	disabled={!$isAuthenticated || state.pending}
+	disabled={!authStore.isAuthenticated || state.pending}
 	onclick={() => state.toggle(entityType, entityId, liked)}
 >
 	<span class="btn-icon">

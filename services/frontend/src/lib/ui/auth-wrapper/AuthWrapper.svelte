@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { isAuthenticated, hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import SignInButton from '../sign-in-button/SignInButton.svelte';
 
 	interface Props {
@@ -13,13 +13,13 @@
 	const hasAccess = $derived.by(() => {
 		if (!permission) return true;
 		if (Array.isArray(permission)) {
-			return permission.some((p) => $hasPermission(p));
+			return permission.some((p) => authStore.hasPermission(p));
 		}
-		return $hasPermission(permission);
+		return authStore.hasPermission(permission);
 	});
 </script>
 
-{#if $isAuthenticated}
+{#if authStore.isAuthenticated}
 	{#if hasAccess}
 		{@render children()}
 	{:else}

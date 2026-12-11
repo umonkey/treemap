@@ -4,7 +4,7 @@
 	import MapPanel from '$lib/components/layout/MapPanel.svelte';
 	import SpinnerIcon from '$lib/icons/SpinnerIcon.svelte';
 	import { locale } from '$lib/locale';
-	import { hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import { mapPoiStore } from '$lib/stores/mapPoi.svelte';
 	import WaterTabs from './components/WaterTabs.svelte';
 	import { activeWaterTab } from './components/WaterTabs.svelte.ts';
@@ -19,7 +19,7 @@
 
 	// The POI store appends this to water URLs so map clicks keep the open tab.
 	const tabSuffix = $derived(
-		activeWaterTab(page.url.pathname, id, $hasPermission('photo:read'))?.suffix ?? ''
+		activeWaterTab(page.url.pathname, id, authStore.hasPermission('photo:read'))?.suffix ?? ''
 	);
 
 	$effect(() => {

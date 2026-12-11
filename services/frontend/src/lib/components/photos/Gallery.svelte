@@ -4,7 +4,7 @@
 	import type { UploadTarget } from '$lib/db';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
-	import { authStore, hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import Buttons from '$lib/ui/buttons/Buttons.svelte';
 	import CameraUploader from './CameraUploader.svelte';
 	import { Gallery } from './Gallery.svelte.ts';
@@ -71,7 +71,7 @@
 		<p>{gallery.error}</p>
 	{/if}
 
-	{#if canUpload ?? $hasPermission('photo:create')}
+	{#if canUpload ?? authStore.hasPermission('photo:create')}
 		<div class="uploaders">
 			<Buttons>
 				<CameraUploader treeId={id} {targetType} targetId={id} inline />
@@ -101,7 +101,9 @@
 			<a
 				class="tile queued"
 				class:busy={item.busy}
-				href={$authStore?.user.id ? routes.userPhotos($authStore.user.id) : routes.profile()}
+				href={authStore.value?.user.id
+					? routes.userPhotos(authStore.value.user.id)
+					: routes.profile()}
 				title="Uploading"
 			>
 				<img src={item.src} alt="Uploading" onload={handleLoad} />

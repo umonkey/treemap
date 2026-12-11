@@ -1,7 +1,6 @@
 import { showError } from '$lib/errors';
 import { locale } from '$lib/locale';
 import { ls } from '$lib/utils/localStorage';
-import { writable } from 'svelte/store';
 
 const STORAGE_KEY = 'app_settings';
 
@@ -21,10 +20,15 @@ const getInitialSettings = (): ISettings => {
 	return DEFAULT_SETTINGS;
 };
 
-export const settingsStore = writable<ISettings>(getInitialSettings());
+class SettingsStore {
+	keepAwake = $state<boolean>(getInitialSettings().keepAwake);
 
-settingsStore.subscribe((value) => {
-	if (!ls.write(STORAGE_KEY, value)) {
-		showError(locale.toastStorageError());
-	}
-});
+	setKeepAwake = (v: boolean) => {
+		this.keepAwake = v;
+		if (!ls.write(STORAGE_KEY, { keepAwake: v })) {
+			showError(locale.toastStorageError());
+		}
+	};
+}
+
+export const settingsStore = new SettingsStore();

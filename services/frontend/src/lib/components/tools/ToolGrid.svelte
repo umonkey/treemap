@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import { getLanguageCode } from '$lib/locale';
 	import { isActiveTool, tools } from './tools';
 
@@ -9,7 +9,7 @@
 	const lang = getLanguageCode();
 
 	const visibleTools = $derived(
-		tools.filter((tool) => !tool.permission || $hasPermission(tool.permission))
+		tools.filter((tool) => !tool.permission || authStore.hasPermission(tool.permission))
 	);
 
 	const isActive = (href: string) => isActiveTool(href, page.url.pathname);

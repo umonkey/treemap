@@ -2,8 +2,13 @@
 	import CloseIcon from '$lib/icons/CloseIcon.svelte';
 	import SearchIcon from '$lib/icons/SearchIcon.svelte';
 	import { locale } from '$lib/locale';
-	import { statsStore } from '$lib/stores/statsStore';
+	import { statsStore } from '$lib/stores/statsStore.svelte';
+	import { searchStore } from '$lib/stores/searchStore.svelte';
 	import { searchState } from './SearchControl.svelte.ts';
+
+	$effect(() => {
+		searchState.syncFromStore(searchStore.value);
+	});
 </script>
 
 <div class="search-container">
@@ -13,7 +18,7 @@
 		</div>
 		<input
 			type="text"
-			placeholder={locale.searchPrompt($statsStore?.count)}
+			placeholder={locale.searchPrompt(statsStore.value?.count)}
 			bind:value={searchState.value}
 			onkeydown={(e) => e.key === 'Enter' && searchState.commit()}
 			class="search-input"

@@ -1,3 +1,5 @@
+import { treeStore } from '$lib/stores/treeStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type {
 	IHeatMapList,
 	IResponse,
@@ -10,6 +12,17 @@ import type {
 } from '$lib/types';
 import { request } from './client';
 
+async function fetchTreeStats(path: string): Promise<IResponse<ITreeList>> {
+	const res = await request<ITreeList>('GET', path);
+
+	if (res.status === 200 && res.data) {
+		treeStore.add(res.data.trees);
+		userStore.add(res.data.users);
+	}
+
+	return res;
+}
+
 export async function getStats(): Promise<IResponse<IStats>> {
 	return await request('GET', 'api/trees/stats');
 }
@@ -19,19 +32,19 @@ export async function getSpeciesStats(): Promise<IResponse<ISpeciesStatsList>> {
 }
 
 export async function getSpeciesMismatch(): Promise<IResponse<ITreeList>> {
-	return await request('GET', 'api/stats/species/mismatch');
+	return await fetchTreeStats('api/stats/species/mismatch');
 }
 
 export async function getTopHeight(): Promise<IResponse<ITreeList>> {
-	return await request('GET', 'api/stats/height');
+	return await fetchTreeStats('api/stats/height');
 }
 
 export async function getTopDiameter(): Promise<IResponse<ITreeList>> {
-	return await request('GET', 'api/stats/diameter');
+	return await fetchTreeStats('api/stats/diameter');
 }
 
 export async function getTopCircumference(): Promise<IResponse<ITreeList>> {
-	return await request('GET', 'api/stats/circumference');
+	return await fetchTreeStats('api/stats/circumference');
 }
 
 export async function getTopStreets(): Promise<IResponse<IStreetStatsList>> {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import MicIcon from '$lib/icons/MicIcon.svelte';
 	import SpinnerIcon from '$lib/icons/SpinnerIcon.svelte';
-	import { hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import { locale } from './VoiceInputButton.lang.ts';
 	import { VoiceInputButtonLogic } from './VoiceInputButton.svelte.ts';
 
@@ -51,7 +51,7 @@
 	});
 </script>
 
-{#if $hasPermission('tree:create')}
+{#if authStore.hasPermission('tree:create')}
 	<button
 		type="button"
 		class="voice-btn"

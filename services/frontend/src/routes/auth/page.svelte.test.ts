@@ -1,9 +1,8 @@
 import { goto } from '$app/navigation';
 import { verifyToken } from '$lib/api/users';
 import { routes } from '$lib/routes';
-import { authStore } from '$lib/stores/authStore';
+import { authStore } from '$lib/stores/authStore.svelte';
 import type { IUser } from '$lib/types';
-import { get } from 'svelte/store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageState } from './page.svelte';
 
@@ -72,7 +71,7 @@ describe('auth callback PageState', () => {
 		expect(pageState.error).toBe(false);
 		expect(pageState.loading).toBe(false);
 		expect(pageState.redirect).toBe('/profile');
-		expect(get(authStore)).toEqual({
+		expect(authStore.value).toEqual({
 			token: 'valid-token',
 			user: testUser,
 			roles: ['User'],
@@ -92,7 +91,7 @@ describe('auth callback PageState', () => {
 		expect(pageState.error).toBe(true);
 		expect(pageState.loading).toBe(false);
 		expect(pageState.redirect).toBeNull();
-		expect(get(authStore)).toBeUndefined();
+		expect(authStore.value).toBeUndefined();
 	});
 
 	it('sets error when token verification throws', async () => {

@@ -1,5 +1,5 @@
 import { getComments } from '$lib/api/comments';
-import { addUsers } from '$lib/stores/userStore';
+import { userStore } from '$lib/stores/userStore.svelte';
 import type { CommentEntityType, IComment } from '$lib/types';
 
 export class CommentThreadState {
@@ -23,7 +23,7 @@ export class CommentThreadState {
 		const res = await getComments(this.entityType, this.entityId);
 
 		if (res.status === 200 && res.data) {
-			addUsers(res.data.users);
+			userStore.add(res.data.users);
 			this.comments = res.data.comments.sort((a, b) => b.added_at - a.added_at);
 		}
 	};

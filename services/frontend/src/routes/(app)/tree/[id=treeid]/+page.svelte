@@ -9,7 +9,7 @@
 	import SearchIcon from '$lib/icons/SearchIcon.svelte';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
-	import { hasPermission } from '$lib/stores/authStore';
+	import { authStore } from '$lib/stores/authStore.svelte';
 	import DetailsTable from './components/DetailsTable.svelte';
 	import Properties from './components/Properties.svelte';
 	import VoiceInputButton from './components/VoiceInputButton.svelte';
@@ -45,7 +45,7 @@
 				<span>{locale.actionOsm()}</span>
 			</a>
 		{/if}
-		{#if $hasPermission('tree:create')}
+		{#if authStore.hasPermission('tree:create')}
 			<VoiceInputButton
 				entityType="tree"
 				entityId={tree.id}
