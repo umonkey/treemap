@@ -10,7 +10,7 @@ The main trade-off is visibility. Descriptions and photos are stored on the depl
 
 Web submission starts when a signed-in person positions the map, writes a description, attaches up to ten photos, and sends. Photos stay on the device until the person sends, then upload before the report is created. The report appears on the map immediately and is queued for curator notification.
 
-Telegram submission uses a conversation instead: the person sends photos, a location, and a description over one or more messages. The report accumulates updates until it has all three, then locks; later messages start a new report. Incomplete conversations receive a reminder after ten minutes without activity.
+Telegram submission uses a conversation instead: the person sends photos, a location, and a description over one or more messages. The location can be a Telegram location attachment or a Google Maps, Yandex Maps, or OpenStreetMap link pasted into the text; links must contain coordinates, because short share links are not expanded. The report accumulates updates until it has all three, then locks; later messages start a new report. Incomplete conversations receive a reminder after ten minutes without activity.
 
 After sending, a reporter can correct the text of their own web report, and curators whose role includes the alert management permission can correct any report.
 
@@ -47,6 +47,7 @@ The capability adds negligible compute: the request only records metadata, and p
 ## Questions organisations usually ask
 
 - Who can submit a report? In the hosted service, any signed-in user. In a self-hosted deployment, any signed-in user whose role includes the submission permission. Telegram submission is open to anyone who can reach the bot.
+- How does a Telegram reporter share a location? By sending a Telegram location attachment or pasting a Google Maps, Yandex Maps, or OpenStreetMap link that contains coordinates. Short share links are not expanded, so the bot asks for an attachment or a link that includes a point.
 - Are reports public or anonymous? Reports are public in the sense that their descriptions and photos are stored on the file host and can be read by anyone with the link. They are not anonymous: the platform records the submitting account, or the Telegram identity for bot submissions.
 - What do curators receive? A private Telegram message with the report description and a link to its preview, including photos when they are ready. Delivery is retried until every configured recipient has received it.
 - Can staff review reports after they leave the map? Yes. Staff whose role includes the alert management permission can browse the 100 most recent stored reports, open one for its description, location, reporter, and photos, and correct its description. Older reports remain stored but are not browsable in the interface.

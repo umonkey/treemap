@@ -4,6 +4,7 @@ use crate::domains::tree::TreeRepository;
 use crate::infra::s3::S3FileStorage;
 use crate::services::i18n::I18n;
 use crate::utils::id::get_unique_id;
+use crate::utils::location::{parse_map_text, MapLocation};
 use fluent::FluentArgs;
 use std::sync::Arc;
 use teloxide::net::Download;
@@ -243,17 +244,31 @@ impl Chatbot {
         }
 
         // 3. Process location
-        if let Some(location) = msg.location() {
+        let parsed = parse_map_text(text_content);
+        let location = msg
+            .location()
+            .map(|l| MapLocation {
+                lat: l.latitude,
+                lon: l.longitude,
+            })
+            .or(parsed.location);
+
+        if let Some(location) = location {
             let alert = self.start_alert(&msg, false, lang).await?;
             alert_id = Some(alert.id);
             self.alerts
-                .update_location(alert.id, location.latitude, location.longitude)
+                .update_location(alert.id, location.lat, location.lon)
                 .await?;
             should_respond = true;
+        } else if parsed.has_map_link {
+            let text = self.i18n.tr("alert-location-link-unrecognized", lang, None);
+            self.bot.send_message(msg.chat.id, text).await?;
         }
 
+        let description = parsed.description.as_ref().trim();
+
         // 4. Process text (description)
-        if !text_content.is_empty() {
+        if !description.is_empty() {
             if alert_id.is_none() {
                 alert_id = self
                     .alerts
@@ -262,7 +277,7 @@ impl Chatbot {
             }
 
             if let Some(rid) = alert_id {
-                self.alerts.update_description(rid, text_content).await?;
+                self.alerts.update_description(rid, description).await?;
                 should_respond = true;
             }
         }

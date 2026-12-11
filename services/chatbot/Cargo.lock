@@ -885,6 +885,7 @@ dependencies = [
  "teloxide",
  "tokio",
  "unic-langid",
+ "url",
 ]
 
 [[package]]

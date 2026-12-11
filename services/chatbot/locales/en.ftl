@@ -20,6 +20,7 @@ alert-completed =
     
     We will get back to you if we have an update.
 alert-unsupported-file-type = I currently don't support files of this kind, only photos.
+alert-location-link-unrecognized = Sorry, I couldn't find coordinates in that link. Please send the location with the Telegram attachment, or paste a Google Maps or Yandex Maps link that contains a point.
 generic-error = Something went wrong. Please try again later.
 alert-ping-reminder =
     To be able to process your report and escalate it to the authorities, we need the following information:
