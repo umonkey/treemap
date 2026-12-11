@@ -1,48 +1,50 @@
 <script lang="ts">
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
-	import { getUser } from '$lib/stores/userStore';
+	import { getTree } from '$lib/stores/treeStore.svelte';
+	import { getUser } from '$lib/stores/userStore.svelte';
 	import { formatDate } from '$lib/utils/strings';
 	import { formatSpecies } from '$lib/utils/trees';
-	import { get } from 'svelte/store';
-	import type { ITree } from '$lib/types';
 	import LazyTreeThumbnail from '$lib/components/LazyTreeThumbnail.svelte';
 
 	const {
-		tree,
+		id,
 		extra = undefined
 	}: {
-		tree: ITree;
+		id: string;
 		extra?: string | undefined;
 	} = $props();
 
-	const user = $derived(get(getUser)(tree.added_by));
-	const date = $derived(formatDate(tree.added_at));
+	const tree = $derived(getTree(id));
+	const user = $derived(tree ? getUser(tree.added_by) : undefined);
+	const date = $derived(tree ? formatDate(tree.added_at) : '');
 </script>
 
-<div class="tree">
-	<a href={routes.treeDetails(tree.id)} class="thumbnail">
-		<LazyTreeThumbnail {tree} />
-	</a>
+{#if tree}
+	<div class="tree">
+		<a href={routes.treeDetails(tree.id)} class="thumbnail">
+			<LazyTreeThumbnail {tree} />
+		</a>
 
-	<div class="details">
-		<div class="species">
-			<a href={routes.treeDetails(tree.id)}>{formatSpecies(tree.species)}</a>
+		<div class="details">
+			<div class="species">
+				<a href={routes.treeDetails(tree.id)}>{formatSpecies(tree.species)}</a>
+			</div>
+			<div class="address">
+				{#if tree.address}{tree.address}{:else}{locale.addressUnknown()}{/if}
+			</div>
+			<div class="added">
+				{date} &middot; {#if user}{user.name}{:else}{locale.userUnknown()}{/if}
+			</div>
 		</div>
-		<div class="address">
-			{#if tree.address}{tree.address}{:else}{locale.addressUnknown()}{/if}
-		</div>
-		<div class="added">
-			{date} &middot; {#if user}{user.name}{:else}{locale.userUnknown()}{/if}
+
+		<div class="extra">
+			{#if extra}
+				{extra}
+			{/if}
 		</div>
 	</div>
-
-	<div class="extra">
-		{#if extra}
-			{extra}
-		{/if}
-	</div>
-</div>
+{/if}
 
 <style>
 	.tree {

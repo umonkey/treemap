@@ -1,5 +1,5 @@
 import { getUserComments } from '$lib/api/users';
-import { addUsers } from '$lib/stores/userStore';
+import { addUsers } from '$lib/stores/userStore.svelte';
 import type { IComment } from '$lib/types';
 
 export class UserCommentsPageState {

@@ -1,5 +1,5 @@
-import { addTrees, getTree as getCachedTree } from '$lib/stores/treeStore';
-import { addUsers } from '$lib/stores/userStore';
+import { addTrees } from '$lib/stores/treeStore.svelte';
+import { addUsers } from '$lib/stores/userStore.svelte';
 import { config } from '$lib/env';
 import type {
 	DuplicateList,
@@ -14,26 +14,10 @@ import type {
 	ITreeList,
 	ITreeUpdatePayload
 } from '$lib/types';
-import { get } from 'svelte/store';
 import { getAuthHeaders, request } from './client';
 
 // Return a single tree.
-export async function getTree(id: string, nocache?: boolean): Promise<IResponse<ISingleTree>> {
-	const cached = get(getCachedTree)(id);
-
-	if (cached && !nocache) {
-		console.debug(`[api] Tree ${id} found in cache.`);
-
-		return {
-			status: 200,
-			data: {
-				...cached,
-				users: []
-			},
-			error: undefined
-		};
-	}
-
+export async function getTree(id: string): Promise<IResponse<ISingleTree>> {
 	const res = await request<ISingleTree>('GET', `api/trees/${id}`);
 
 	if (res.status === 200 && res.data) {
@@ -189,7 +173,14 @@ export async function updateTreeState(id: string, state: string): Promise<IRespo
 }
 
 export async function getNewTrees(): Promise<IResponse<ITreeList>> {
-	return await request('GET', 'api/trees/new');
+	const res = await request<ITreeList>('GET', 'api/trees/new');
+
+	if (res.status === 200 && res.data) {
+		addTrees(res.data.trees);
+		addUsers(res.data.users);
+	}
+
+	return res;
 }
 
 export async function getUpdatedTrees({
@@ -207,7 +198,14 @@ export async function getUpdatedTrees({
 		params.set('cursor', cursor);
 	}
 
-	return await request('GET', `api/trees/updated?${params.toString()}`);
+	const res = await request<ITreeList>('GET', `api/trees/updated?${params.toString()}`);
+
+	if (res.status === 200 && res.data) {
+		addTrees(res.data.trees);
+		addUsers(res.data.users);
+	}
+
+	return res;
 }
 
 export async function getLikedTrees({
@@ -225,9 +223,16 @@ export async function getLikedTrees({
 		params.set('cursor', cursor);
 	}
 
-	return await request('GET', `api/trees/liked?${params.toString()}`, {
+	const res = await request<ITreeList>('GET', `api/trees/liked?${params.toString()}`, {
 		headers: getAuthHeaders()
 	});
+
+	if (res.status === 200 && res.data) {
+		addTrees(res.data.trees);
+		addUsers(res.data.users);
+	}
+
+	return res;
 }
 
 export async function getDuplicates(): Promise<IResponse<DuplicateList>> {

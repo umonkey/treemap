@@ -29,8 +29,8 @@
 	{:else if pageState.error}
 		<p>{pageState.error.description}</p>
 	{:else}
-		{#each pageState.data as tree}
-			<NewTreesListItem {tree} extra={format(tree.circumference)} />
+		{#each pageState.trees as tree (tree.id)}
+			<NewTreesListItem id={tree.id} extra={format(tree.circumference)} />
 		{/each}
 	{/if}
 </article>

@@ -1,6 +1,6 @@
 import { getRecentComments } from '$lib/api/comments';
-import { addTrees } from '$lib/stores/treeStore';
-import { addUsers } from '$lib/stores/userStore';
+import { addTrees } from '$lib/stores/treeStore.svelte';
+import { addUsers } from '$lib/stores/userStore.svelte';
 import type { IComment } from '$lib/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageState } from './page.svelte.ts';
@@ -9,11 +9,11 @@ vi.mock('$lib/api/comments', () => ({
 	getRecentComments: vi.fn()
 }));
 
-vi.mock('$lib/stores/userStore', () => ({
+vi.mock('$lib/stores/userStore.svelte', () => ({
 	addUsers: vi.fn()
 }));
 
-vi.mock('$lib/stores/treeStore', () => ({
+vi.mock('$lib/stores/treeStore.svelte', () => ({
 	addTrees: vi.fn()
 }));
 

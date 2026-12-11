@@ -4,8 +4,8 @@
 
 import { getTree, replaceTree } from '$lib/api/trees';
 import { goto, routes } from '$lib/routes';
-import { addUsers } from '$lib/stores/userStore';
-import type { IReplaceTreeRequest, ITree } from '$lib/types';
+import { addUsers } from '$lib/stores/userStore.svelte';
+import type { IReplaceTreeRequest } from '$lib/types';
 import { get } from 'svelte/store';
 import { writable } from 'svelte/store';
 
@@ -14,7 +14,6 @@ export const editor = (tree_id: string) => {
 	const busy = writable<boolean>(false);
 	const loadError = writable<string | undefined>(undefined);
 	const saveError = writable<string | undefined>(undefined);
-	const tree = writable<ITree | undefined>(undefined);
 
 	const species = writable<string>('');
 	const currentState = writable<string>('alive');
@@ -30,8 +29,6 @@ export const editor = (tree_id: string) => {
 		await getTree(tree_id)
 			.then((res) => {
 				if (res.status >= 200 && res.status < 300 && res.data) {
-					tree.set(res.data);
-
 					if (res.data.replaced_by) {
 						loadError.set('This tree has already been replaced.');
 					}
@@ -84,7 +81,6 @@ export const editor = (tree_id: string) => {
 	return {
 		loading,
 		busy,
-		tree,
 		loadError,
 		saveError,
 		species,

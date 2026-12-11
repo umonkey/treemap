@@ -1,5 +1,5 @@
 import { getComments } from '$lib/api/comments';
-import { addUsers } from '$lib/stores/userStore';
+import { addUsers } from '$lib/stores/userStore.svelte';
 import type { CommentEntityType, IComment } from '$lib/types';
 
 export class CommentThreadState {

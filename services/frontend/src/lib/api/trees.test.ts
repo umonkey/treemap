@@ -1,6 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getLikedTrees, getSearchTreesGeoJSON, getUpdatedTrees } from './trees';
+import {
+	getLikedTrees,
+	getNewTrees,
+	getSearchTreesGeoJSON,
+	getTree,
+	getUpdatedTrees
+} from './trees';
 import { config } from '$lib/env';
+import { treeStore } from '$lib/stores/treeStore.svelte';
+import { userStore } from '$lib/stores/userStore.svelte';
+import type { ISingleTree, ITree, IUser } from '$lib/types';
 import * as client from './client';
 
 vi.mock('./client', () => ({
@@ -99,5 +108,57 @@ describe('getLikedTrees', () => {
 		expect(client.request).toHaveBeenCalledWith('GET', 'api/trees/liked?limit=24&cursor=150%3A4', {
 			headers: { Authorization: 'Bearer test-token' }
 		});
+	});
+});
+
+describe('getTree store population & SWR', () => {
+	const mockUser: IUser = {
+		id: 'u1',
+		name: 'Alice',
+		email: 'alice@example.com',
+		picture: '',
+		trees_count: 1,
+		comments_count: 0,
+		files_count: 0,
+		last_active_at: 100
+	};
+
+	const mockTree = {
+		id: 't1',
+		lat: 40.1,
+		lon: 44.5,
+		species: 'Oak',
+		users: [mockUser]
+	} as unknown as ISingleTree;
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		treeStore.clear();
+		userStore.clear();
+	});
+
+	it('always fetches from network even when cached and updates stores', async () => {
+		treeStore.add([{ id: 't1', species: 'Old Species' } as unknown as ITree]);
+		vi.mocked(client.request).mockResolvedValue({ status: 200, data: mockTree });
+
+		const res = await getTree('t1');
+
+		expect(client.request).toHaveBeenCalledWith('GET', 'api/trees/t1');
+		expect(res.status).toBe(200);
+		expect(treeStore.get('t1')?.species).toBe('Oak');
+		expect(userStore.get('u1')?.name).toBe('Alice');
+	});
+
+	it('populates treeStore and userStore in getNewTrees', async () => {
+		const listTree = { id: 't2', species: 'Pine' } as unknown as ITree;
+		vi.mocked(client.request).mockResolvedValue({
+			status: 200,
+			data: { trees: [listTree], users: [mockUser] }
+		});
+
+		await getNewTrees();
+
+		expect(treeStore.get('t2')?.species).toBe('Pine');
+		expect(userStore.get('u1')?.name).toBe('Alice');
 	});
 });

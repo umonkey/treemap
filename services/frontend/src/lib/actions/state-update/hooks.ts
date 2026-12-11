@@ -2,8 +2,8 @@
 
 import { getTree, updateTreeState } from '$lib/api/trees';
 import { goto, routes } from '$lib/routes';
-import { addTrees } from '$lib/stores/treeStore';
-import { addUsers } from '$lib/stores/userStore';
+import { addTrees } from '$lib/stores/treeStore.svelte';
+import { addUsers } from '$lib/stores/userStore.svelte';
 import type { ITree } from '$lib/types';
 import { writable } from 'svelte/store';
 

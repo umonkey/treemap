@@ -1,5 +1,5 @@
 import { getComments } from '$lib/api/comments';
-import { addUsers } from '$lib/stores/userStore';
+import { addUsers } from '$lib/stores/userStore.svelte';
 import type { IComment } from '$lib/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommentThreadState } from './CommentThread.svelte.ts';
@@ -8,7 +8,7 @@ vi.mock('$lib/api/comments', () => ({
 	getComments: vi.fn()
 }));
 
-vi.mock('$lib/stores/userStore', () => ({
+vi.mock('$lib/stores/userStore.svelte', () => ({
 	addUsers: vi.fn()
 }));
 

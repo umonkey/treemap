@@ -6,11 +6,17 @@ import { combineQuery, missingQuery } from '$lib/stores/mapLayerStore';
 import { mapMode } from '$lib/stores/mapMode';
 import { mapStore } from '$lib/stores/mapStore';
 import { searchStore } from '$lib/stores/searchStore';
+import { addTrees, getTree } from '$lib/stores/treeStore.svelte';
 import type { IBounds, ITree } from '$lib/types';
 import { get } from 'svelte/store';
 
 export class SearchResultsSidebarLogic {
-	trees = $state<ITree[]>([]);
+	treeIds = $state<string[]>([]);
+	trees = $derived(
+		this.treeIds
+			.map((id) => getTree(id))
+			.filter((t): t is ITree => Boolean(t && t.state !== 'placeholder' && t.state !== 'gone'))
+	);
 	selectedTreeId = $state<string | null>(null);
 	loading = $state<boolean>(false);
 	error = $state<string | null>(null);
@@ -55,7 +61,7 @@ export class SearchResultsSidebarLogic {
 		const effective = combineQuery(query, get(missingQuery));
 
 		if (!effective) {
-			this.trees = [];
+			this.treeIds = [];
 			this.selectedTreeId = null;
 			this.loading = false;
 			searchStore.set(undefined);
@@ -69,13 +75,16 @@ export class SearchResultsSidebarLogic {
 		try {
 			const res = await searchTrees(effective, this.zoom ?? get(mapStore).zoom, this.bounds);
 			if (res.status === 200 && res.data) {
-				this.trees = res.data.trees.filter((t) => t.state !== 'placeholder' && t.state !== 'gone');
-				if (this.selectedTreeId && !this.trees.some((t) => t.id === this.selectedTreeId)) {
+				addTrees(res.data.trees);
+				this.treeIds = res.data.trees
+					.filter((t) => t.state !== 'placeholder' && t.state !== 'gone')
+					.map((t) => t.id);
+				if (this.selectedTreeId && !this.treeIds.includes(this.selectedTreeId)) {
 					this.selectedTreeId = null;
 					mapBus.emit('pin', undefined);
 				}
 			} else {
-				this.trees = [];
+				this.treeIds = [];
 				this.selectedTreeId = null;
 				mapBus.emit('pin', undefined);
 				if (res.error) {
@@ -84,7 +93,7 @@ export class SearchResultsSidebarLogic {
 				}
 			}
 		} catch (err) {
-			this.trees = [];
+			this.treeIds = [];
 			this.selectedTreeId = null;
 			mapBus.emit('pin', undefined);
 			const message = err instanceof Error ? err.message : 'Failed to search trees';

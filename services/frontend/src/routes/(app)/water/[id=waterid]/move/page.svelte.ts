@@ -2,13 +2,15 @@ import { getWater, updateWaterLocation } from '$lib/api/water';
 import { mapBus } from '$lib/buses/mapBus';
 import { mapMode } from '$lib/stores/mapMode';
 import { moveOriginState } from '$lib/stores/moveOriginState.svelte.ts';
+import { getWaterSource } from '$lib/stores/waterStore.svelte';
 import { goto, routes } from '$lib/routes';
 import { roundCoord } from '$lib/utils/strings';
 import { getDistance } from '$lib/utils';
 import type { IWaterSource, ILatLng } from '$lib/types';
 
 export class PageState {
-	source = $state<IWaterSource | undefined>(undefined);
+	id = $state<string | undefined>(undefined);
+	source = $derived(this.id ? getWaterSource(this.id) : undefined);
 	busy = $state(false);
 	error = $state<string | undefined>(undefined);
 	center = $state<ILatLng | undefined>(undefined);
@@ -21,17 +23,16 @@ export class PageState {
 	);
 
 	init = (id: string) => {
+		this.id = id;
 		this.busy = false;
 		this.error = undefined;
-		this.source = undefined;
 		this.center = undefined;
 
 		mapMode.set('move');
 		mapBus.on('center', this.handleCenter);
 
 		getWater(id).then((res) => {
-			if (res.data) {
-				this.source = res.data;
+			if (res.data && this.id === id) {
 				this.center = { lat: res.data.lat, lng: res.data.lon };
 				moveOriginState.origin = { lat: res.data.lat, lng: res.data.lon };
 				mapBus.emit('move', { lat: res.data.lat, lng: res.data.lon });

@@ -1,6 +1,6 @@
 import { getRecentComments } from '$lib/api/comments';
-import { addTrees } from '$lib/stores/treeStore';
-import { addUsers } from '$lib/stores/userStore';
+import { addTrees } from '$lib/stores/treeStore.svelte';
+import { addUsers } from '$lib/stores/userStore.svelte';
 import type { IComment } from '$lib/types';
 
 export class PageState {

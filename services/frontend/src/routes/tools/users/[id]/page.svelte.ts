@@ -1,14 +1,23 @@
 import { getUser } from '$lib/api/users';
+import { addUsers, getUser as getCachedUser } from '$lib/stores/userStore.svelte';
 import type { IUserWithRights, IError } from '$lib/types';
 
 export class PageState {
-	user = $state<IUserWithRights | null>(null);
+	response = $state<IUserWithRights | null>(null);
+	user = $derived(
+		this.response
+			? {
+					...this.response,
+					user: getCachedUser(this.response.user.id) ?? this.response.user
+				}
+			: null
+	);
 	loading = $state<boolean>(true);
 	error = $state<IError | null>(null);
 	currentId = $state<string>('');
 
 	reload = async (id: string) => {
-		if (this.currentId === id && this.user) return;
+		if (this.currentId === id && this.response) return;
 		this.currentId = id;
 		this.loading = true;
 		this.error = null;
@@ -16,7 +25,8 @@ export class PageState {
 		try {
 			const res = await getUser(id);
 			if (res.status === 200 && res.data) {
-				this.user = res.data;
+				addUsers([res.data.user]);
+				this.response = res.data;
 			} else {
 				this.error = res.error || {
 					code: 'load_failed',

@@ -5,7 +5,7 @@ import { db, type UploadTarget } from '$lib/db';
 import { locale } from '$lib/locale';
 import { locale as photosLocale } from './photos.lang';
 import { hasPermission } from '$lib/stores/authStore';
-import { getUser } from '$lib/stores/userStore';
+import { getUser } from '$lib/stores/userStore.svelte';
 import type { IGalleryItem, ITreeFile } from '$lib/types';
 import { processUploadQueue, queuePhoto } from '$lib/upload';
 import { findSpeciesPhotos } from '$lib/utils/photos';
@@ -227,7 +227,7 @@ export class Gallery {
 		const photos = files.map((file: ITreeFile): IGalleryItem => {
 			const label = this.label(file);
 			const dateLabel = file.added_at ? formatDateShort(file.added_at) : '';
-			const user = file.added_by ? get(getUser)(file.added_by) : undefined;
+			const user = file.added_by ? getUser(file.added_by) : undefined;
 
 			return {
 				id: file.id,

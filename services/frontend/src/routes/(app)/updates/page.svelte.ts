@@ -1,7 +1,7 @@
 import { getUpdatedTrees } from '$lib/api/trees';
 import { routes } from '$lib/routes';
-import { addTrees } from '$lib/stores/treeStore';
-import { addUsers } from '$lib/stores/userStore';
+import { addTrees, getTree } from '$lib/stores/treeStore.svelte';
+import { addUsers } from '$lib/stores/userStore.svelte';
 import type { ITree } from '$lib/types';
 import { formatDate } from '$lib/utils/strings';
 import { formatSpecies } from '$lib/utils/trees';
@@ -29,7 +29,13 @@ const formatTile = (tree: ITree): Tile => {
 };
 
 export class PageState {
-	tiles = $state<Tile[]>([]);
+	treeIds = $state<string[]>([]);
+	tiles = $derived(
+		this.treeIds
+			.map((id) => getTree(id))
+			.filter((t): t is ITree => Boolean(t))
+			.map(formatTile)
+	);
 	loading = $state<boolean>(false);
 	error = $state<boolean>(false);
 	cursor = $state<string | null>(null);
@@ -53,8 +59,7 @@ export class PageState {
 				addTrees(data.trees);
 				addUsers(data.users);
 
-				const added = data.trees.map(formatTile);
-				this.tiles = [...this.tiles, ...added];
+				this.treeIds = [...this.treeIds, ...data.trees.map((t) => t.id)];
 				this.error = false;
 				this.cursor = data.next_cursor ?? null;
 				this.hasMore = Boolean(data.next_cursor);
@@ -71,7 +76,7 @@ export class PageState {
 
 	reset = () => {
 		this.cursor = null;
-		this.tiles = [];
+		this.treeIds = [];
 		this.hasMore = true;
 	};
 

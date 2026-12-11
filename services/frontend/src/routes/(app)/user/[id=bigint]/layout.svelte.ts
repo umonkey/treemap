@@ -1,7 +1,7 @@
 import { getUser } from '$lib/api/users';
 import { showError } from '$lib/errors';
 import { goto, routes } from '$lib/routes';
-import { addUsers } from '$lib/stores/userStore';
+import { addUsers, userStore } from '$lib/stores/userStore.svelte';
 import type { IError, IUserWithRights } from '$lib/types';
 import { onPageFocus } from '$lib/utils/onPageFocus';
 
@@ -9,7 +9,15 @@ export const USER_CONTEXT_KEY = Symbol('user-layout');
 
 export class UserLayoutState {
 	id = $state<string>();
-	userWithRights = $state<IUserWithRights>();
+	response = $state<IUserWithRights>();
+	userWithRights = $derived.by<IUserWithRights | undefined>(() => {
+		if (!this.response) return undefined;
+		const cachedUser = this.id ? userStore.get(this.id) : undefined;
+		return {
+			...this.response,
+			user: cachedUser ?? this.response.user
+		};
+	});
 	loading = $state(false);
 	error = $state<IError>();
 	statusCode = $state<number>();
@@ -26,6 +34,7 @@ export class UserLayoutState {
 		const silent = options?.silent ?? false;
 		this.id = id;
 		if (!silent) {
+			this.response = undefined;
 			this.error = undefined;
 			this.statusCode = undefined;
 			this.loading = true;
@@ -39,11 +48,11 @@ export class UserLayoutState {
 			if (res.status === 200 && res.data) {
 				this.statusCode = res.status;
 				this.error = undefined;
-				this.userWithRights = res.data;
+				this.response = res.data;
 				addUsers([res.data.user]);
 			} else if (!silent) {
 				this.statusCode = res.status;
-				this.userWithRights = undefined;
+				this.response = undefined;
 				this.error = res.error;
 				if (res.status !== 404 && res.error) {
 					showError(res.error.description);

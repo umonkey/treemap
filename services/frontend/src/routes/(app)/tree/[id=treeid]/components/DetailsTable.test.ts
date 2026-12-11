@@ -1,4 +1,4 @@
-import { addUsers } from '$lib/stores/userStore';
+import { addUsers } from '$lib/stores/userStore.svelte';
 import type { ITree } from '$lib/types';
 import { cleanup, render } from '@testing-library/svelte';
 import { afterEach, describe, expect, it } from 'vitest';

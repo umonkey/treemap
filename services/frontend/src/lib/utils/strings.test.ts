@@ -1,4 +1,4 @@
-import { addUsers } from '$lib/stores/userStore';
+import { addUsers } from '$lib/stores/userStore.svelte';
 import { describe, expect, it } from 'vitest';
 import { fileAttribution, formatDate, formatDateShort, formatDateTime } from './strings';
 

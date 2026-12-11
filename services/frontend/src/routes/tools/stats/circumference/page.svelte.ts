@@ -1,11 +1,12 @@
 import { getTopCircumference } from '$lib/api/stats';
-import { addTrees } from '$lib/stores/treeStore';
-import { addUsers } from '$lib/stores/userStore';
+import { addTrees, getTree } from '$lib/stores/treeStore.svelte';
+import { addUsers } from '$lib/stores/userStore.svelte';
 import type { IError, ITree } from '$lib/types';
 
 export class PageState {
 	loading = $state<boolean>(true);
-	data = $state<ITree[]>([]);
+	ids = $state<string[]>([]);
+	trees = $derived(this.ids.map((id) => getTree(id)).filter((t): t is ITree => Boolean(t)));
 	error = $state<IError | undefined>(undefined);
 
 	reload = async () => {
@@ -18,10 +19,10 @@ export class PageState {
 				addTrees(list.trees);
 				addUsers(list.users);
 
-				this.data = list.trees;
+				this.ids = list.trees.map((t) => t.id);
 				this.error = undefined;
 			} else {
-				this.data = [];
+				this.ids = [];
 				this.error = err;
 			}
 		} finally {

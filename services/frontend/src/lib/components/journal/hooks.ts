@@ -1,8 +1,7 @@
 import { locale as appLocale } from '$lib/locale';
 import { routes } from '$lib/routes';
-import { getUser } from '$lib/stores/userStore';
+import { getUser } from '$lib/stores/userStore.svelte';
 import type { IHistoryChange } from '$lib/types';
-import { get } from 'svelte/store';
 import { locale } from './lang';
 
 export type HistoryLine = {
@@ -139,7 +138,6 @@ const deduplicateDailyChanges = (changes: IHistoryChange[]): IHistoryChange[] =>
 
 export const format = (changes: IHistoryChange[]): HistoryGroup[] => {
 	const groups = new Map<string, MutableGroup>();
-	const resolveUser = get(getUser);
 
 	for (const change of deduplicateDailyChanges(changes)) {
 		const date = toIsoDate(change.added_at);
@@ -153,7 +151,7 @@ export const format = (changes: IHistoryChange[]): HistoryGroup[] => {
 				existing.latestAddedAt = change.added_at;
 			}
 		} else {
-			const user = resolveUser(change.added_by);
+			const user = getUser(change.added_by);
 			groups.set(key, {
 				date,
 				userId: change.added_by,

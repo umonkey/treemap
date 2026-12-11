@@ -1,10 +1,10 @@
 import { getAlertList, type IAlertRecord } from '$lib/api/alerts';
+import { addUsers, getUser } from '$lib/stores/userStore.svelte';
 import type { IError, IUser } from '$lib/types';
 import { onPageFocus } from '$lib/utils/onPageFocus';
 
 export class PageState {
 	alerts = $state<IAlertRecord[]>([]);
-	users = $state<IUser[]>([]);
 	isLoading = $state<boolean>(false);
 	error = $state<IError | undefined>(undefined);
 
@@ -19,7 +19,7 @@ export class PageState {
 		}
 		if (res.status === 200 && res.data) {
 			this.alerts = res.data.alerts;
-			this.users = res.data.users;
+			addUsers(res.data.users ?? []);
 		} else {
 			this.error = res.error ?? {
 				code: 'load_failed',
@@ -33,7 +33,7 @@ export class PageState {
 			return undefined;
 		}
 
-		return this.users.find((user) => user.id === alert.created_by);
+		return getUser(alert.created_by);
 	};
 
 	public setup = () => {

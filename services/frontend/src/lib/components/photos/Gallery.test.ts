@@ -30,12 +30,9 @@ vi.mock('$lib/stores/authStore', async () => {
 	};
 });
 
-vi.mock('$lib/stores/userStore', async () => {
-	const { writable } = await import('svelte/store');
-	return {
-		getUser: writable((id: string) => users.byId.get(id))
-	};
-});
+vi.mock('$lib/stores/userStore.svelte', () => ({
+	getUser: (id: string) => users.byId.get(id)
+}));
 
 const mockedGetPhotos = vi.mocked(getPhotos);
 const mockedQueuePhoto = vi.mocked(queuePhoto);

@@ -1,5 +1,5 @@
 import { getEntityJournal } from '$lib/api/journal';
-import { addUsers } from '$lib/stores/userStore';
+import { addUsers } from '$lib/stores/userStore.svelte';
 import type { IError, IHistoryChange, JournalEntityType } from '$lib/types';
 import { onPageFocus } from '$lib/utils/onPageFocus';
 
