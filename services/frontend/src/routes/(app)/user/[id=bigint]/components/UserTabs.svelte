@@ -2,15 +2,15 @@
 	import { page } from '$app/state';
 	import TabRenderer from '$lib/components/TabRenderer.svelte';
 	import { authStore } from '$lib/stores/authStore.svelte';
-	import type { IUserWithRights } from '$lib/types';
+	import type { IUserRead } from '$lib/types';
 	import { activeUserTab, userTabs } from './UserTabs.svelte.ts';
 
-	const { userWithRights }: { userWithRights: IUserWithRights } = $props();
+	const { user }: { user: IUserRead } = $props();
 
 	const id = $derived(page.params.id as string);
 
-	const photos = $derived(userWithRights.user.files_count ?? 0);
-	const comments = $derived(userWithRights.user.comments_count ?? 0);
+	const photos = $derived(user.files_count ?? 0);
+	const comments = $derived(user.comments_count ?? 0);
 
 	const tabs = $derived(
 		userTabs(id, authStore.hasPermission('photo:read')).map((tab) => ({

@@ -15,14 +15,12 @@
 	const layoutState = getContext<UserLayoutState>(USER_CONTEXT_KEY);
 
 	const isOwnProfile = $derived(
-		Boolean(
-			layoutState.userWithRights && authStore.value?.user.id === layoutState.userWithRights.user.id
-		)
+		Boolean(layoutState.user && authStore.value?.user.id === layoutState.user.id)
 	);
 </script>
 
-{#if layoutState.userWithRights}
-	{@const { user, roles } = layoutState.userWithRights}
+{#if layoutState.user}
+	{@const user = layoutState.user}
 
 	<div class="action-row">
 		<LikeButton entityType="user" entityId={user.id} />
@@ -54,10 +52,6 @@
 				<td>
 					<CopyableText value={user.id} title={locale.copyId()} />
 				</td>
-			</tr>
-			<tr>
-				<th>{locale.rolesLabel()}</th>
-				<td>{roles.join(', ')}</td>
 			</tr>
 			<tr>
 				<th>{locale.treesAddedLabel()}</th>

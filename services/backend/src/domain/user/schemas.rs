@@ -1,13 +1,6 @@
 use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]
-pub struct UserCreate {
-    pub email: String,
-    pub name: Option<String>,
-    pub role: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
 pub struct UserUpdate {
     pub name: Option<String>,
     pub picture: Option<String>,

@@ -2,7 +2,7 @@ import { goto } from '$app/navigation';
 import { verifyToken } from '$lib/api/users';
 import { routes } from '$lib/routes';
 import { authStore } from '$lib/stores/authStore.svelte';
-import type { IUser } from '$lib/types';
+import type { IUser, IUserRead } from '$lib/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageState } from './page.svelte';
 
@@ -24,8 +24,16 @@ const testUser: IUser = {
 	picture: '',
 	trees_count: 0,
 	comments_count: 0,
-	files_count: 0,
-	last_active_at: 0
+	files_count: 0
+};
+
+const testUserRead: IUserRead = {
+	id: '42',
+	name: 'Alice',
+	picture: '',
+	trees_count: 0,
+	comments_count: 0,
+	files_count: 0
 };
 
 describe('auth callback PageState', () => {
@@ -58,7 +66,8 @@ describe('auth callback PageState', () => {
 		mockedVerifyToken.mockResolvedValueOnce({
 			status: 200,
 			data: {
-				user: testUser,
+				user: testUserRead,
+				email: 'alice@example.com',
 				roles: ['User'],
 				permissions: ['tree:write']
 			}

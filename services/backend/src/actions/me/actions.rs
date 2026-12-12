@@ -1,4 +1,4 @@
-use super::schemas::MeResponse;
+use super::schemas::MeRead;
 use crate::domain::iam::IamService;
 use crate::domain::like::LikeService;
 use crate::domain::user::UserService;
@@ -15,16 +15,14 @@ pub async fn get_me_action(
     user_id: UserId,
     user_service: Injected<UserService>,
     iam_service: Injected<IamService>,
-) -> Result<Json<MeResponse>> {
-    let user = user_service.get_user(*user_id).await?;
-
-    if user.instance_id != instance.id {
-        return Err(Error::UserNotFound);
-    }
+) -> Result<Json<MeRead>> {
+    let user = user_service
+        .get_instance_user(instance.id, *user_id)
+        .await?;
 
     let rights = iam_service.get_user_rights(*user_id).await?;
 
-    Ok(Json(MeResponse::from_domain(user, rights)))
+    Ok(Json(MeRead::from_domain(user, rights)))
 }
 
 #[get("/likes")]

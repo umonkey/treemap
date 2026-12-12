@@ -2,7 +2,7 @@ import { getUser } from '$lib/api/users';
 import { showError } from '$lib/errors';
 import { goto, routes } from '$lib/routes';
 import { userStore } from '$lib/stores/userStore.svelte';
-import type { IResponse, IUserWithRights } from '$lib/types';
+import type { IResponse, IUserRead } from '$lib/types';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { UserLayoutState } from './layout.svelte.ts';
 
@@ -25,19 +25,13 @@ const mockedGetUser = vi.mocked(getUser);
 const mockedShowError = vi.mocked(showError);
 const mockedGoto = vi.mocked(goto);
 
-const makeUserWithRights = (id: string, name = `User ${id}`): IUserWithRights => ({
-	user: {
-		id,
-		name,
-		email: `${id}@example.com`,
-		picture: '',
-		trees_count: 3,
-		comments_count: 1,
-		files_count: 2,
-		last_active_at: 1000
-	},
-	roles: ['User'],
-	permissions: []
+const makeUser = (id: string, name = `User ${id}`): IUserRead => ({
+	id,
+	name,
+	picture: '',
+	trees_count: 3,
+	comments_count: 1,
+	files_count: 2
 });
 
 describe('UserLayoutState', () => {
@@ -67,16 +61,16 @@ describe('UserLayoutState', () => {
 	});
 
 	test('reload clears previous state immediately and loads user on 200', async () => {
-		const updated = makeUserWithRights('2', 'Updated User');
-		let resolveRequest!: (value: IResponse<IUserWithRights>) => void;
+		const updated = makeUser('2', 'Updated User');
+		let resolveRequest!: (value: IResponse<IUserRead>) => void;
 		mockedGetUser.mockReturnValueOnce(
-			new Promise<IResponse<IUserWithRights>>((resolve) => {
+			new Promise<IResponse<IUserRead>>((resolve) => {
 				resolveRequest = resolve;
 			})
 		);
 
 		const state = new UserLayoutState();
-		state.response = makeUserWithRights('1', 'Old User');
+		state.response = makeUser('1', 'Old User');
 		state.statusCode = 200;
 		state.error = { code: 'OldError', description: 'Old error' };
 
@@ -93,9 +87,9 @@ describe('UserLayoutState', () => {
 		});
 
 		expect(state.statusCode).toBe(200);
-		expect(state.userWithRights).toEqual(updated);
+		expect(state.user).toEqual(updated);
 		expect(state.error).toBeUndefined();
-		expect(userStore.get('2')).toEqual(updated.user);
+		expect(userStore.get('2')).toEqual(updated);
 	});
 
 	test('reload handles 404 without calling showError', async () => {
@@ -103,7 +97,7 @@ describe('UserLayoutState', () => {
 		mockedGetUser.mockResolvedValue({ status: 404, error });
 
 		const state = new UserLayoutState();
-		state.response = makeUserWithRights('1');
+		state.response = makeUser('1');
 
 		state.reload('999');
 
@@ -113,7 +107,7 @@ describe('UserLayoutState', () => {
 
 		expect(state.statusCode).toBe(404);
 		expect(state.error).toEqual(error);
-		expect(state.userWithRights).toBeUndefined();
+		expect(state.user).toBeUndefined();
 		expect(mockedShowError).not.toHaveBeenCalled();
 	});
 
@@ -130,17 +124,17 @@ describe('UserLayoutState', () => {
 
 		expect(state.statusCode).toBe(500);
 		expect(state.error).toEqual(error);
-		expect(state.userWithRights).toBeUndefined();
+		expect(state.user).toBeUndefined();
 		expect(mockedShowError).toHaveBeenCalledOnce();
 		expect(mockedShowError).toHaveBeenCalledWith('Internal server error');
 	});
 
 	test('reload ignores stale response when id changes', async () => {
-		let resolveFirst!: (value: IResponse<IUserWithRights>) => void;
-		const firstPromise = new Promise<IResponse<IUserWithRights>>((resolve) => {
+		let resolveFirst!: (value: IResponse<IUserRead>) => void;
+		const firstPromise = new Promise<IResponse<IUserRead>>((resolve) => {
 			resolveFirst = resolve;
 		});
-		const secondUser = makeUserWithRights('2');
+		const secondUser = makeUser('2');
 
 		mockedGetUser.mockReturnValueOnce(firstPromise);
 		mockedGetUser.mockResolvedValueOnce({ status: 200, data: secondUser });
@@ -150,7 +144,7 @@ describe('UserLayoutState', () => {
 		state.reload('2');
 
 		await vi.waitFor(() => {
-			expect(state.userWithRights).toEqual(secondUser);
+			expect(state.user).toEqual(secondUser);
 		});
 
 		resolveFirst({
@@ -159,18 +153,18 @@ describe('UserLayoutState', () => {
 		});
 		await Promise.resolve();
 
-		expect(state.userWithRights).toEqual(secondUser);
+		expect(state.user).toEqual(secondUser);
 		expect(state.statusCode).toBe(200);
 		expect(state.error).toBeUndefined();
 		expect(mockedShowError).not.toHaveBeenCalled();
 	});
 
 	test('silent reload preserves loading and updates data on 200', async () => {
-		const initial = makeUserWithRights('42', 'Initial');
-		const refreshed = makeUserWithRights('42', 'Refreshed');
-		let resolveRequest!: (value: IResponse<IUserWithRights>) => void;
+		const initial = makeUser('42', 'Initial');
+		const refreshed = makeUser('42', 'Refreshed');
+		let resolveRequest!: (value: IResponse<IUserRead>) => void;
 		mockedGetUser.mockReturnValueOnce(
-			new Promise<IResponse<IUserWithRights>>((resolve) => {
+			new Promise<IResponse<IUserRead>>((resolve) => {
 				resolveRequest = resolve;
 			})
 		);
@@ -183,23 +177,23 @@ describe('UserLayoutState', () => {
 		state.reload('42', { silent: true });
 
 		expect(state.loading).toBe(false);
-		expect(state.userWithRights).toEqual(initial);
+		expect(state.user).toEqual(initial);
 		expect(state.statusCode).toBe(200);
 
 		resolveRequest({ status: 200, data: refreshed });
 
 		await vi.waitFor(() => {
-			expect(state.userWithRights).toEqual(refreshed);
+			expect(state.user).toEqual(refreshed);
 		});
 
 		expect(state.loading).toBe(false);
 		expect(state.statusCode).toBe(200);
 		expect(state.error).toBeUndefined();
-		expect(userStore.get('42')).toEqual(refreshed.user);
+		expect(userStore.get('42')).toEqual(refreshed);
 	});
 
 	test('silent reload preserves existing data and suppresses showError on failure', async () => {
-		const existing = makeUserWithRights('42', 'Existing');
+		const existing = makeUser('42', 'Existing');
 		mockedGetUser.mockResolvedValue({
 			status: 500,
 			error: { code: 'ServerError', description: 'Transient error' }
@@ -216,7 +210,7 @@ describe('UserLayoutState', () => {
 			expect(mockedGetUser).toHaveBeenCalledWith('42');
 		});
 
-		expect(state.userWithRights).toEqual(existing);
+		expect(state.user).toEqual(existing);
 		expect(state.statusCode).toBe(200);
 		expect(state.error).toBeUndefined();
 		expect(state.loading).toBe(false);
@@ -224,7 +218,7 @@ describe('UserLayoutState', () => {
 	});
 
 	test('init registers focus listener for silent reload and cleans up', async () => {
-		const refreshed = makeUserWithRights('42', 'Focused');
+		const refreshed = makeUser('42', 'Focused');
 		mockedGetUser.mockResolvedValue({ status: 200, data: refreshed });
 
 		const state = new UserLayoutState();
@@ -245,7 +239,7 @@ describe('UserLayoutState', () => {
 		window.dispatchEvent(new Event('focus'));
 
 		await vi.waitFor(() => {
-			expect(state.userWithRights).toEqual(refreshed);
+			expect(state.user).toEqual(refreshed);
 		});
 		expect(mockedGetUser).toHaveBeenCalledTimes(1);
 		expect(state.loading).toBe(false);

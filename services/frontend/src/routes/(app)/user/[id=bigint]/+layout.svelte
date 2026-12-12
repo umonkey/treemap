@@ -22,9 +22,7 @@
 	});
 
 	const title = $derived(
-		state.userWithRights
-			? `${state.userWithRights.user.name} — ${locale.appTitle()}`
-			: locale.appTitle()
+		state.user ? `${state.user.name} — ${locale.appTitle()}` : locale.appTitle()
 	);
 </script>
 
@@ -34,9 +32,8 @@
 
 <MapPanel onClose={state.handleClose} nopadding>
 	{#snippet header()}
-		{#if state.userWithRights}
-			{@const userWithRights = state.userWithRights}
-			{@const user = userWithRights.user}
+		{#if state.user}
+			{@const user = state.user}
 
 			<UserPic src={user.picture} name={user.name} alt={user.name} class="user-avatar" />
 			<span class="name">{user.name}</span>
@@ -45,10 +42,8 @@
 		{/if}
 	{/snippet}
 
-	{#if state.userWithRights}
-		{@const userWithRights = state.userWithRights}
-
-		<UserTabs {userWithRights} />
+	{#if state.user}
+		<UserTabs user={state.user} />
 
 		<div class="content padded">
 			{@render children()}

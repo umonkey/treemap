@@ -29,6 +29,7 @@ use crate::actions::transcription::transcribe_router;
 use crate::actions::tree::{get_trees_json_action, tree_router};
 use crate::actions::upload::upload_router;
 use crate::actions::user::user_router;
+use crate::actions::user_admin::user_admin_router;
 use crate::actions::water::{get_water_json_action, water_router};
 use crate::infra::secrets::{get_secret_or, get_secret_parsed, EnvVar};
 use crate::services::*;
@@ -199,6 +200,7 @@ fn configure_api(cfg: &mut web::ServiceConfig) {
         .service(web::scope("/trees").configure(tree_router))
         .service(web::scope("/water").configure(water_router))
         .service(web::scope("/users").configure(user_router))
+        .service(web::scope("/admin/users").configure(user_admin_router))
         .service(web::scope("/login").configure(login_router))
         .service(web::scope("/mcp").configure(mcp_api_router));
 }

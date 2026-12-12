@@ -58,7 +58,7 @@ export class ObservationsPage {
 				) {
 					getUser(this.observation.created_by).then((res) => {
 						if (res.data) {
-							userStore.add([res.data.user]);
+							userStore.add([res.data]);
 						}
 					});
 				}

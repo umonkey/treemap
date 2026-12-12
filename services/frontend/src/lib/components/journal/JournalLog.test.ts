@@ -63,12 +63,10 @@ describe('JournalLog', () => {
 					{
 						id: 'u1',
 						name: 'John Doe',
-						email: 'john@example.com',
 						picture: 'https://example.com/john.jpg',
 						trees_count: 1,
 						comments_count: 0,
-						files_count: 0,
-						last_active_at: 0
+						files_count: 0
 					}
 				],
 				next_cursor: null

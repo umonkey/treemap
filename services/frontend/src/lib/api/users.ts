@@ -1,22 +1,26 @@
 import type {
+	IAdminUserCreate,
+	IAdminUserList,
+	IAdminUserRead,
+	IAdminUserUpdate,
 	ICommentList,
-	ICreateUserRequest,
 	IHeatMapList,
 	ILikeList,
-	IMeResponse,
+	IMeRead,
 	IResponse,
 	IUser,
 	IUserFileList,
 	IUserHistoryList,
-	IUserList,
-	IUserWithRights
+	IUserRead
 } from '$lib/types';
 import { authStore } from '$lib/stores/authStore.svelte';
 import { userStore } from '$lib/stores/userStore.svelte';
 import { getAuthHeaders, request } from './client';
 
-export async function getMe(): Promise<IResponse<IMeResponse>> {
-	const res = await request<IMeResponse>('GET', 'api/me', {
+const toUser = (data: IMeRead): IUser => ({ ...data.user, email: data.email });
+
+export async function getMe(): Promise<IResponse<IMeRead>> {
+	const res = await request<IMeRead>('GET', 'api/me', {
 		headers: {
 			'Content-Type': 'application/json',
 			...getAuthHeaders()
@@ -29,7 +33,7 @@ export async function getMe(): Promise<IResponse<IMeResponse>> {
 			if (state) {
 				return {
 					...state,
-					user: data.user,
+					user: toUser(data),
 					roles: data.roles || [],
 					permissions: data.permissions || []
 				};
@@ -41,8 +45,8 @@ export async function getMe(): Promise<IResponse<IMeResponse>> {
 	return res;
 }
 
-export async function verifyToken(token: string): Promise<IResponse<IMeResponse>> {
-	const res = await request<IMeResponse>('GET', 'api/me', {
+export async function verifyToken(token: string): Promise<IResponse<IMeRead>> {
+	const res = await request<IMeRead>('GET', 'api/me', {
 		headers: {
 			'Content-Type': 'application/json',
 			Authorization: `Bearer ${token}`
@@ -55,7 +59,7 @@ export async function verifyToken(token: string): Promise<IResponse<IMeResponse>
 			if (state && state.token === token) {
 				return {
 					...state,
-					user: data.user,
+					user: toUser(data),
 					roles: data.roles || [],
 					permissions: data.permissions || []
 				};
@@ -115,8 +119,8 @@ export async function getMeLikes(): Promise<IResponse<ILikeList>> {
 	});
 }
 
-export async function getUsers(): Promise<IResponse<IUserList>> {
-	const res = await request<IUserList>('GET', 'api/users', {
+export async function getUsers(): Promise<IResponse<IAdminUserList>> {
+	const res = await request<IAdminUserList>('GET', 'api/admin/users', {
 		headers: {
 			'Content-Type': 'application/json',
 			...getAuthHeaders()
@@ -124,14 +128,14 @@ export async function getUsers(): Promise<IResponse<IUserList>> {
 	});
 
 	if (res.status === 200 && res.data) {
-		userStore.add(res.data.users.map((entry) => entry.user));
+		userStore.add(res.data.users);
 	}
 
 	return res;
 }
 
-export async function getUser(id: string): Promise<IResponse<IUserWithRights>> {
-	const res = await request<IUserWithRights>('GET', `api/users/${id}`, {
+export async function getUser(id: string): Promise<IResponse<IUserRead>> {
+	const res = await request<IUserRead>('GET', `api/users/${id}`, {
 		headers: {
 			'Content-Type': 'application/json',
 			...getAuthHeaders()
@@ -139,14 +143,29 @@ export async function getUser(id: string): Promise<IResponse<IUserWithRights>> {
 	});
 
 	if (res.status === 200 && res.data) {
-		userStore.add([res.data.user]);
+		userStore.add([res.data]);
 	}
 
 	return res;
 }
 
-export async function createUser(props: ICreateUserRequest): Promise<IResponse<IUserWithRights>> {
-	const res = await request<IUserWithRights>('POST', 'api/users', {
+export async function getUserFull(id: string): Promise<IResponse<IAdminUserRead>> {
+	const res = await request<IAdminUserRead>('GET', `api/admin/users/${id}`, {
+		headers: {
+			'Content-Type': 'application/json',
+			...getAuthHeaders()
+		}
+	});
+
+	if (res.status === 200 && res.data) {
+		userStore.add([res.data]);
+	}
+
+	return res;
+}
+
+export async function createUser(props: IAdminUserCreate): Promise<IResponse<IAdminUserRead>> {
+	const res = await request<IAdminUserRead>('POST', 'api/admin/users', {
 		body: JSON.stringify(props),
 		headers: {
 			'Content-Type': 'application/json',
@@ -155,14 +174,14 @@ export async function createUser(props: ICreateUserRequest): Promise<IResponse<I
 	});
 
 	if (res.status >= 200 && res.status < 300 && res.data) {
-		userStore.add([res.data.user]);
+		userStore.add([res.data]);
 	}
 
 	return res;
 }
 
-export async function updateUser(id: string, props: Partial<IUser>): Promise<IResponse<void>> {
-	return await request('PATCH', `api/users/${id}`, {
+export async function updateUser(id: string, props: IAdminUserUpdate): Promise<IResponse<void>> {
+	return await request('PATCH', `api/admin/users/${id}`, {
 		body: JSON.stringify(props),
 		headers: {
 			'Content-Type': 'application/json',

@@ -1,12 +1,13 @@
-import { getUser, updateUser } from '$lib/api/users';
+import { getUserFull, updateUser } from '$lib/api/users';
 import { showError } from '$lib/errors';
 import { userStore } from '$lib/stores/userStore.svelte';
 import { goto } from '$app/navigation';
-import type { IError } from '$lib/types';
+import type { IAdminUserRead, IError } from '$lib/types';
 
 export class PageState {
 	currentId = $state<string>('');
-	user = $derived(this.currentId ? (userStore.get(this.currentId) ?? null) : null);
+	response = $state<IAdminUserRead | null>(null);
+	user = $derived(this.response);
 	loading = $state<boolean>(true);
 	saving = $state<boolean>(false);
 	error = $state<IError | null>(null);
@@ -21,10 +22,11 @@ export class PageState {
 		this.error = null;
 
 		try {
-			const res = await getUser(id);
+			const res = await getUserFull(id);
 			if (res.status === 200 && res.data) {
-				userStore.add([res.data.user]);
-				this.name = res.data.user.name;
+				userStore.add([res.data]);
+				this.response = res.data;
+				this.name = res.data.name;
 			} else {
 				this.error = res.error || {
 					code: 'load_failed',
@@ -40,13 +42,15 @@ export class PageState {
 	};
 
 	handleSave = async () => {
-		if (!this.user) return;
+		const user = this.user;
+		if (!user) return;
 		this.saving = true;
 
 		try {
-			const res = await updateUser(this.user.id, { name: this.name });
+			const res = await updateUser(user.id, { name: this.name });
 			if (res.status >= 200 && res.status < 300) {
-				userStore.update(this.user.id, (current) => ({ ...current, name: this.name }));
+				userStore.update(user.id, (current) => ({ ...current, name: this.name }));
+				this.response = { ...user, name: this.name };
 				goto('/tools/users');
 			} else {
 				showError(res.error?.description || `Error ${res.status} updating user.`);

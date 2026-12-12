@@ -36,31 +36,46 @@ export interface ITreeTag {
 	value: string;
 }
 
-export interface IUser {
+export interface IUserRead {
 	id: string;
 	name: string;
-	email: string;
 	picture: string;
 	trees_count: number;
 	comments_count: number;
 	files_count: number;
-	last_active_at: number;
 }
 
-export interface IUserWithRights {
-	user: IUser;
+export interface IUser extends IUserRead {
+	email: string;
+	last_active_at?: number;
+}
+
+export interface IMeRead {
+	user: IUserRead;
+	email: string;
 	roles: string[];
 	permissions: string[];
 }
 
-export interface IUserList {
-	users: IUserWithRights[];
+export interface IAdminUserRead extends IUserRead {
+	email: string;
+	roles: string[];
+	permissions: string[];
 }
 
-export interface ICreateUserRequest {
+export interface IAdminUserList {
+	users: IAdminUserRead[];
+}
+
+export interface IAdminUserCreate {
 	email: string;
 	name?: string | null;
 	role?: string;
+}
+
+export interface IAdminUserUpdate {
+	name?: string;
+	picture?: string;
 }
 
 export interface ITopUser {
@@ -103,7 +118,7 @@ export interface ITree {
 }
 
 export interface ISingleTree extends ITree {
-	users: IUser[];
+	users: IUserRead[];
 	comment_count?: number;
 	tags?: ITreeTag[];
 }
@@ -121,7 +136,7 @@ export interface IWaterSource {
 	created_by: string;
 	updated_at: number;
 	files?: ITreeFile[];
-	users?: IUser[];
+	users?: IUserRead[];
 	comment_count?: number;
 }
 
@@ -142,7 +157,7 @@ export interface IHistoryChange {
 
 export interface IHistoryList {
 	props: IHistoryChange[];
-	users: IUser[];
+	users: IUserRead[];
 	next_cursor?: string | null;
 }
 
@@ -161,12 +176,6 @@ export interface ITreeUpdatePayload {
 	diameter?: number | null;
 	state?: string | null;
 	year?: number | null;
-}
-
-export interface IMeResponse {
-	user: IUser;
-	roles: string[];
-	permissions: string[];
 }
 
 export interface ISpecies {
@@ -218,7 +227,7 @@ export interface IComment {
 
 export interface ICommentList {
 	comments: IComment[];
-	users: IUser[];
+	users: IUserRead[];
 	trees: ITree[];
 	next_cursor?: string | null;
 }
@@ -279,7 +288,7 @@ export interface IReplaceTreeRequest {
 
 export interface ITreeList {
 	trees: ITree[];
-	users: IUser[];
+	users: IUserRead[];
 	next_cursor?: string | null;
 }
 
@@ -339,7 +348,7 @@ export interface ITreeDefaults {
 
 export interface ILikeList {
 	likes: ILike[];
-	users: IUser[];
+	users: IUserRead[];
 	trees: ITree[];
 }
 

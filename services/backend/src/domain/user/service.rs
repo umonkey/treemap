@@ -22,6 +22,16 @@ impl UserService {
         self.users.get(user_id).await?.ok_or(Error::UserNotFound)
     }
 
+    pub async fn get_instance_user(&self, instance_id: u64, user_id: u64) -> Result<User> {
+        let user = self.get_user(user_id).await?;
+
+        if user.instance_id != instance_id {
+            return Err(Error::UserNotFound);
+        }
+
+        Ok(user)
+    }
+
     pub async fn get_user_by_email(&self, instance_id: u64, email: &str) -> Result<User> {
         self.users
             .get_by_email(instance_id, email)
@@ -246,6 +256,31 @@ mod tests {
             )
             .await
             .expect_err("Updating missing user should fail");
+
+        assert!(matches!(err, Error::UserNotFound));
+    }
+
+    #[tokio::test]
+    async fn test_get_instance_user_rejects_mismatched_instance() {
+        let state = AppState::new().await.expect("Error creating app state.");
+        let service = state
+            .build::<UserService>()
+            .expect("Error building user service.");
+        let user_id = 998_201;
+
+        setup_user(&service, user_id).await;
+
+        let user = service
+            .get_instance_user(1, user_id)
+            .await
+            .expect("Matching instance should return the user");
+
+        assert_eq!(user.id, user_id);
+
+        let err = service
+            .get_instance_user(2, user_id)
+            .await
+            .expect_err("Mismatched instance should fail");
 
         assert!(matches!(err, Error::UserNotFound));
     }

@@ -1,6 +1,6 @@
 import { getAlertList, type IAlertRecord } from '$lib/api/alerts';
 import { userStore } from '$lib/stores/userStore.svelte';
-import type { IError, IUser } from '$lib/types';
+import type { IError, IUserRead } from '$lib/types';
 import { onPageFocus } from '$lib/utils/onPageFocus';
 
 export class PageState {
@@ -28,7 +28,7 @@ export class PageState {
 		}
 	};
 
-	reporter = (alert: IAlertRecord): IUser | undefined => {
+	reporter = (alert: IAlertRecord): IUserRead | undefined => {
 		if (alert.source !== 'web') {
 			return undefined;
 		}

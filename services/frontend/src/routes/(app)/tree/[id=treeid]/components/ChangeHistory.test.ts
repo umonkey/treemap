@@ -11,11 +11,9 @@ describe('ChangeHistory hooks', () => {
 				id: 'user1',
 				name: 'John Doe',
 				picture: 'https://example.com/johndoe.jpg',
-				email: 'john@example.com',
 				trees_count: 0,
 				comments_count: 0,
-				files_count: 0,
-				last_active_at: 0
+				files_count: 0
 			}
 		]);
 

@@ -1,5 +1,5 @@
 import { ModeEnum } from '$lib/enums';
-import type { IMeResponse, ITree } from '$lib/types';
+import type { IMeRead, ITree } from '$lib/types';
 
 export const DEFAULT_MODE = ModeEnum.Explorer;
 
@@ -35,13 +35,12 @@ export const DEFAULT_ME = {
 	user: {
 		id: 'user1',
 		name: 'user1',
-		email: '',
 		picture: 'https://example.com/foobar.jpg',
 		trees_count: 0,
 		comments_count: 0,
-		files_count: 0,
-		last_active_at: 0
+		files_count: 0
 	},
+	email: '',
 	roles: [],
 	permissions: []
-} as IMeResponse;
+} as IMeRead;

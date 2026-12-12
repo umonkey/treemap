@@ -31,16 +31,13 @@ describe('users PageState', () => {
 			data: {
 				users: [
 					{
-						user: {
-							id: '1',
-							name: 'Alice',
-							email: 'alice@example.com',
-							picture: '',
-							trees_count: 0,
-							comments_count: 0,
-							files_count: 0,
-							last_active_at: 0
-						},
+						id: '1',
+						name: 'Alice',
+						email: 'alice@example.com',
+						picture: '',
+						trees_count: 0,
+						comments_count: 0,
+						files_count: 0,
 						roles: ['admin'],
 						permissions: []
 					}
@@ -52,7 +49,8 @@ describe('users PageState', () => {
 		await state.reload();
 
 		expect(state.users).toHaveLength(1);
-		expect(state.users[0].user.name).toBe('Alice');
+		expect(state.users[0].name).toBe('Alice');
+		expect(state.users[0].email).toBe('alice@example.com');
 		expect(state.error).toBeNull();
 	});
 

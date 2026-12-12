@@ -20,7 +20,7 @@ export class PageState {
 			if (res.status === 200 && res.data) {
 				authStore.set({
 					token,
-					user: res.data.user,
+					user: { ...res.data.user, email: res.data.email },
 					roles: res.data.roles || [],
 					permissions: res.data.permissions || []
 				});
