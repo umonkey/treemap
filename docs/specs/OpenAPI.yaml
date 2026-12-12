@@ -11,6 +11,21 @@ info:
     HTML SPA routes (`/tree/{id}`, `/`) and the JSON-RPC MCP endpoint (`/mcp`)
     are intentionally excluded from this specification.
 
+    ## Instance resolution
+
+    Almost every operation is scoped to a tenant selected by host name. The
+    request must carry an `Origin` header holding an absolute URL whose host
+    identifies the instance, for example `Origin: https://yerevan.treemaps.app`.
+    A missing, empty, or `null` `Origin`, or a URL without a host, returns
+    `400 Bad Request`; an unknown host returns `404 Not Found`; a disabled
+    instance returns `403 Forbidden`.
+
+    The following operations do not read the instance from `Origin`: the health
+    checks, the Google login callback, the species catalogue (`/api/species*`),
+    MCP token management (`/api/mcp/tokens*`), the tag dictionary
+    (`/api/trees/tags/{key}` and `/api/trees/without-tag/{key}`), the
+    species, top-user, and diversity statistics, and `PATCH /api/settings`.
+
 servers:
   - url: http://localhost:8000
     description: Local development server
@@ -128,6 +143,8 @@ paths:
   # Me
   # -------------------------------------------------------------------------
   /api/me:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Me]
       summary: Get current user profile
@@ -144,6 +161,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
 
   /api/me/likes:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Me]
       summary: Get current user's liked trees
@@ -163,6 +182,8 @@ paths:
   # Users
   # -------------------------------------------------------------------------
   /api/users:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Users]
       summary: List all users
@@ -183,6 +204,7 @@ paths:
 
   /api/users/{id}:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
       tags: [Users]
@@ -220,6 +242,7 @@ paths:
 
   /api/users/{id}/heatmap:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
       tags: [Users]
@@ -236,6 +259,8 @@ paths:
   # Trees
   # -------------------------------------------------------------------------
   /api/trees:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Trees]
       summary: Search trees in bounding box
@@ -285,6 +310,8 @@ paths:
           $ref: "#/components/responses/Conflict"
 
   /api/trees.geojson:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Trees]
       summary: Get trees as GeoJSON
@@ -308,6 +335,8 @@ paths:
                 $ref: "#/components/schemas/GeoJsonFeatureCollection"
 
   /api/trees/search.csv:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Trees]
       summary: Export matching trees as CSV
@@ -336,6 +365,8 @@ paths:
                 type: string
 
   /api/trees/search.geojson:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Trees]
       summary: Export matching trees as GeoJSON download
@@ -364,6 +395,8 @@ paths:
                 $ref: "#/components/schemas/GeoJsonFeatureCollection"
 
   /api/trees/new:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Trees]
       summary: List recently added trees
@@ -381,6 +414,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
 
   /api/trees/updated:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Trees]
       summary: List recently updated trees
@@ -398,6 +433,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
 
   /api/trees/liked:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Trees]
       summary: List trees liked by the current user
@@ -419,6 +456,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
 
   /api/trees/defaults:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Trees]
       summary: Get default values for adding a new tree
@@ -435,6 +474,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
 
   /api/trees/stats:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Trees]
       summary: Get total tree count
@@ -494,6 +535,7 @@ paths:
 
   /api/trees/{id}:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
       tags: [Trees]
@@ -542,6 +584,7 @@ paths:
 
   /api/trees/{id}/observations:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
       tags: [Trees]
@@ -580,6 +623,7 @@ paths:
 
   /api/trees/{id}/replace:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     put:
       tags: [Trees]
@@ -608,6 +652,7 @@ paths:
 
   /api/trees/{id}/tags:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
       tags: [Trees]
@@ -624,6 +669,7 @@ paths:
 
   /api/trees/{id}/tags/{name}:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
       - name: name
         in: path
@@ -812,6 +858,8 @@ paths:
   # Streets
   # -------------------------------------------------------------------------
   /api/streets/search:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Streets]
       summary: Search streets by query
@@ -832,6 +880,8 @@ paths:
                       $ref: "#/components/schemas/StreetRead"
 
   /api/streets/report:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Streets]
       summary: Get street tree report
@@ -846,6 +896,8 @@ paths:
                 $ref: "#/components/schemas/StreetReport"
 
   /api/streets/report.csv:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Streets]
       summary: Export street tree report as CSV
@@ -867,6 +919,8 @@ paths:
   # Water
   # -------------------------------------------------------------------------
   /api/water:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     post:
       tags: [Water]
       summary: Add a water source
@@ -894,6 +948,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
 
   /api/water.geojson:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Water]
       summary: Get water sources as GeoJSON
@@ -912,6 +968,7 @@ paths:
 
   /api/water/{id}:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
       tags: [Water]
@@ -957,6 +1014,8 @@ paths:
   # Alerts
   # -------------------------------------------------------------------------
   /api/alerts:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Alerts]
       summary: List recent alerts
@@ -1001,6 +1060,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
 
   /api/alerts/active.geojson:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Alerts]
       summary: Get active alerts (last 7 days) as GeoJSON
@@ -1014,6 +1075,7 @@ paths:
 
   /api/alerts/{id}:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
       tags: [Alerts]
@@ -1058,6 +1120,7 @@ paths:
 
   /api/alerts/{id}/full:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
       tags: [Alerts]
@@ -1083,6 +1146,8 @@ paths:
   # Photos
   # -------------------------------------------------------------------------
   /api/media/recent:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Photos]
       summary: List recent photos in the instance
@@ -1106,6 +1171,7 @@ paths:
 
   /api/media/{entity_type}/{id}:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - name: entity_type
         in: path
         required: true
@@ -1156,6 +1222,8 @@ paths:
   # Comments
   # -------------------------------------------------------------------------
   /api/comments:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Comments]
       summary: List latest comments
@@ -1170,12 +1238,13 @@ paths:
 
   /api/comments/{entity_type}/{id}:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - name: entity_type
         in: path
         required: true
         schema:
           type: string
-          enum: [tree, water, panorama]
+          enum: [tree, water, panorama, alert]
       - $ref: "#/components/parameters/NumericId"
     get:
       tags: [Comments]
@@ -1216,12 +1285,13 @@ paths:
   # -------------------------------------------------------------------------
   /api/likes/{entity_type}/{id}:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - name: entity_type
         in: path
         required: true
         schema:
           type: string
-          enum: [tree, user, water]
+          enum: [tree, user, water, alert]
       - $ref: "#/components/parameters/NumericId"
     head:
       tags: [Likes]
@@ -1270,6 +1340,8 @@ paths:
   # Heatmap
   # -------------------------------------------------------------------------
   /api/heatmap:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Heatmap]
       summary: Get global contribution heatmap
@@ -1285,6 +1357,8 @@ paths:
   # Duplicates
   # -------------------------------------------------------------------------
   /api/duplicates:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Duplicates]
       summary: List potential duplicate tree pairs
@@ -1304,6 +1378,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
 
   /api/duplicates/merge:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     post:
       tags: [Duplicates]
       summary: Merge two duplicate trees
@@ -1333,6 +1409,7 @@ paths:
   # -------------------------------------------------------------------------
   /api/files/{id}/status:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
       tags: [Files]
@@ -1349,6 +1426,7 @@ paths:
 
   /api/files/{id}:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     delete:
       tags: [Files]
@@ -1370,6 +1448,8 @@ paths:
   # Upload
   # -------------------------------------------------------------------------
   /api/upload:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     post:
       tags: [Upload]
       summary: Create an upload ticket
@@ -1398,6 +1478,7 @@ paths:
 
   /api/upload/{id}/finish:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     post:
       tags: [Upload]
@@ -1416,6 +1497,8 @@ paths:
   # Journal
   # -------------------------------------------------------------------------
   /api/journal:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Journal]
       summary: List audit journal entries
@@ -1444,7 +1527,7 @@ paths:
           description: Entity kind filter (default `tree`)
           schema:
             type: string
-            enum: [tree, water_source, panorama, user]
+            enum: [tree, water_source, panorama, user, alert]
             default: tree
       responses:
         "200":
@@ -1462,13 +1545,14 @@ paths:
 
   /api/journal/{entity_type}/{entity_id}:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - name: entity_type
         in: path
         required: true
-        description: Entity kind (`tree`, `water_source`, `panorama`, `user`)
+        description: Entity kind (`tree`, `water_source`, `panorama`, `user`, `alert`)
         schema:
           type: string
-          enum: [tree, water_source, panorama, user]
+          enum: [tree, water_source, panorama, user, alert]
       - name: entity_id
         in: path
         required: true
@@ -1499,13 +1583,14 @@ paths:
 
   /api/journal/{entity_type}/{entity_id}/{field_name}:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - name: entity_type
         in: path
         required: true
-        description: Entity kind (`tree`, `water_source`, `panorama`, `user`)
+        description: Entity kind (`tree`, `water_source`, `panorama`, `user`, `alert`)
         schema:
           type: string
-          enum: [tree, water_source, panorama, user]
+          enum: [tree, water_source, panorama, user, alert]
       - name: entity_id
         in: path
         required: true
@@ -1605,6 +1690,8 @@ paths:
   # Stats
   # -------------------------------------------------------------------------
   /api/stats/height:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Stats]
       summary: Top tallest trees
@@ -1617,6 +1704,8 @@ paths:
                 $ref: "#/components/schemas/TreeList"
 
   /api/stats/diameter:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Stats]
       summary: Top trees by crown diameter
@@ -1629,6 +1718,8 @@ paths:
                 $ref: "#/components/schemas/TreeList"
 
   /api/stats/circumference:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Stats]
       summary: Top trees by trunk circumference
@@ -1641,6 +1732,8 @@ paths:
                 $ref: "#/components/schemas/TreeList"
 
   /api/stats/state:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Stats]
       summary: Tree counts by state
@@ -1677,6 +1770,8 @@ paths:
                       $ref: "#/components/schemas/SpeciesStats"
 
   /api/stats/species/mismatch:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Stats]
       summary: Trees with unrecognized or mismatched species
@@ -1702,6 +1797,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
 
   /api/stats/streets:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Stats]
       summary: Top streets by tree count
@@ -1750,7 +1847,9 @@ paths:
     get:
       tags: [Settings]
       summary: Get instance public settings
-      description: Resolves the instance from the `Referer` header.
+      description: Resolves the instance from the `Origin` header.
+      parameters:
+        - $ref: "#/components/parameters/OriginHeader"
       responses:
         "200":
           description: Instance name, description, and bounding box
@@ -1781,6 +1880,8 @@ paths:
   # Panoramas
   # -------------------------------------------------------------------------
   /api/panoramas:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Panoramas]
       summary: List panoramas
@@ -1829,6 +1930,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
 
   /api/panoramas.geojson:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Panoramas]
       summary: Get panoramas in bounding box as GeoJSON
@@ -1858,6 +1961,8 @@ paths:
                 $ref: "#/components/schemas/GeoJsonFeatureCollection"
 
   /api/panoramas/hints.geojson:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Panoramas]
       summary: Get panorama tree hints in bounding box as GeoJSON
@@ -1876,6 +1981,7 @@ paths:
 
   /api/panoramas/{id}:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
       tags: [Panoramas]
@@ -1924,6 +2030,7 @@ paths:
 
   /api/panoramas/{id}.geojson:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
       tags: [Panoramas]
@@ -1940,6 +2047,7 @@ paths:
 
   /api/panoramas/{id}/hints.geojson:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
       tags: [Panoramas]
@@ -1956,6 +2064,7 @@ paths:
 
   /api/panoramas/{id}/hints:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     delete:
       tags: [Panoramas]
@@ -1975,6 +2084,7 @@ paths:
 
   /api/panoramas/{id}/files:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
       tags: [Panoramas]
@@ -2004,6 +2114,7 @@ paths:
 
   /api/panoramas/{id}/export:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
       tags: [Panoramas]
@@ -2027,6 +2138,7 @@ paths:
 
   /api/panoramas/{id}/restart:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     post:
       tags: [Panoramas]
@@ -2056,6 +2168,7 @@ paths:
 
   /api/panoramas/{id}/video:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     post:
       tags: [Panoramas]
@@ -2081,6 +2194,7 @@ paths:
 
   /api/panoramas/{id}/video/multipart:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     post:
       tags: [Panoramas]
@@ -2110,6 +2224,7 @@ paths:
 
   /api/panoramas/{id}/video/multipart/complete:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     post:
       tags: [Panoramas]
@@ -2141,6 +2256,7 @@ paths:
 
   /api/panoramas/{id}/track:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
       tags: [Panoramas]
@@ -2185,6 +2301,7 @@ paths:
 
   /api/panoramas/{id}/track.json:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
       tags: [Panoramas]
@@ -2207,6 +2324,7 @@ paths:
 
   /api/panoramas/images/{id}:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
       tags: [Panoramas]
@@ -2248,6 +2366,7 @@ paths:
 
   /api/panoramas/images/{id}/hints:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
       tags: [Panoramas]
@@ -2308,6 +2427,8 @@ paths:
   # Export
   # -------------------------------------------------------------------------
   /api/export/files:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Export]
       summary: List recent export files
@@ -2330,10 +2451,12 @@ paths:
   # Instance
   # -------------------------------------------------------------------------
   /api/instance:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Instance]
       summary: Get instance configuration
-      description: Requires permission `instance:manage`. Resolves instance from `Referer` header.
+      description: Requires permission `instance:manage`. Resolves instance from `Origin` header.
       security:
         - bearerAuth: []
       responses:
@@ -2352,7 +2475,7 @@ paths:
     patch:
       tags: [Instance]
       summary: Update instance configuration
-      description: Requires permission `instance:manage`. Resolves instance from `Referer` header.
+      description: Requires permission `instance:manage`. Resolves instance from `Origin` header.
       security:
         - bearerAuth: []
       requestBody:
@@ -2376,6 +2499,7 @@ paths:
   # -------------------------------------------------------------------------
   /api/transcribe/{entity_type}/{entity_id}:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - name: entity_type
         in: path
         required: true
@@ -2469,6 +2593,19 @@ components:
       required: true
       schema:
         $ref: "#/components/schemas/SnowflakeId"
+    OriginHeader:
+      name: Origin
+      in: header
+      required: true
+      description: |
+        Absolute URL whose host selects the instance, for example
+        `https://yerevan.treemaps.app`. A missing, empty, or `null` value, or a
+        URL without a host, returns `400`; an unknown host returns `404`; a
+        disabled instance returns `403`.
+      schema:
+        type: string
+        format: uri
+      example: https://treemap.am
     BboxNorth:
       name: n
       in: query
@@ -2752,7 +2889,7 @@ components:
       properties:
         entity_type:
           type: string
-          enum: [tree, user, water]
+          enum: [tree, user, water, alert]
         entity_id:
           type: string
         user_id:
@@ -3767,7 +3904,7 @@ components:
           type: string
         entity_type:
           type: string
-          enum: [tree, water, panorama]
+          enum: [tree, water, panorama, alert]
         entity_id:
           type: string
         added_at:
@@ -3853,7 +3990,7 @@ components:
           type: string
         entity_kind:
           type: string
-          enum: [tree, water_source, panorama, user]
+          enum: [tree, water_source, panorama, user, alert]
         entity_id:
           type: string
         action:
