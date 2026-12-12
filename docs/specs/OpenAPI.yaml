@@ -21,10 +21,17 @@ info:
     instance returns `403 Forbidden`.
 
     The following operations do not read the instance from `Origin`: the health
-    checks, the Google login callback, the species catalogue (`/api/species*`),
-    MCP token management (`/api/mcp/tokens*`), the tag dictionary
-    (`/api/trees/tags/{key}` and `/api/trees/without-tag/{key}`), the
-    species, top-user, and diversity statistics, and `PATCH /api/settings`.
+    checks, the Google login callback, `GET /api/species/suggest`, MCP token
+    management (`/api/mcp/tokens*`), and `PATCH /api/settings`.
+
+    ## Authentication
+
+    Operations that list both an empty security requirement (`{}`) and
+    `bearerAuth` accept anonymous callers. On a public instance an anonymous
+    caller succeeds when the `viewer` role holds the operation's read
+    permission; otherwise the request returns `401`. Anonymous requests to a
+    private instance always return `401`. An authenticated caller without the
+    required permission returns `403`.
 
 servers:
   - url: http://localhost:8000
@@ -236,6 +243,9 @@ paths:
     get:
       tags: [Users]
       summary: Get user by ID
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: User profile with roles and permissions
@@ -245,6 +255,8 @@ paths:
                 $ref: "#/components/schemas/UserReadWithRights"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
     patch:
       tags: [Users]
       summary: Update user profile
@@ -274,7 +286,7 @@ paths:
     get:
       tags: [Users]
       summary: List files uploaded by a user
-      description: Requires `TreeRead` access. Returns files newest first and uses an opaque `{created_at}:{id}` cursor.
+      description: Requires permission `tree:read`. Returns files newest first and uses an opaque `{created_at}:{id}` cursor.
       security:
         - {}
         - bearerAuth: []
@@ -302,7 +314,7 @@ paths:
     get:
       tags: [Users]
       summary: List comments authored by a user
-      description: Requires `TreeRead` access. Returns comments newest first and uses an opaque `{added_at}:{id}` cursor.
+      description: Requires permission `tree:read`. Returns comments newest first and uses an opaque `{added_at}:{id}` cursor.
       security:
         - {}
         - bearerAuth: []
@@ -330,7 +342,7 @@ paths:
     get:
       tags: [Users]
       summary: List user contribution history
-      description: Requires `TreeRead` access. Returns changes made by the user, newest first.
+      description: Requires permission `tree:read`. Returns changes made by the user, newest first.
       security:
         - {}
         - bearerAuth: []
@@ -372,6 +384,9 @@ paths:
     get:
       tags: [Users]
       summary: Get user contribution heatmap
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Daily contribution counts for the user
@@ -379,6 +394,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HeatmapList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   # -------------------------------------------------------------------------
   # Trees
@@ -389,7 +408,6 @@ paths:
     get:
       tags: [Trees]
       summary: Search trees in bounding box
-      description: Optional authentication (`OptionalUserId`).
       security:
         - {}
         - bearerAuth: []
@@ -409,6 +427,10 @@ paths:
                 $ref: "#/components/schemas/TreeList"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
     post:
       tags: [Trees]
       summary: Add one or more trees
@@ -440,7 +462,7 @@ paths:
     get:
       tags: [Trees]
       summary: Get trees as GeoJSON
-      description: Optional authentication (`OptionalUserId`). Includes `genus` property when `zoom >= 18.0`.
+      description: Includes `genus` property when `zoom >= 18.0`.
       security:
         - {}
         - bearerAuth: []
@@ -458,6 +480,10 @@ paths:
             application/geo+json:
               schema:
                 $ref: "#/components/schemas/GeoJsonFeatureCollection"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/trees/search.csv:
     parameters:
@@ -465,7 +491,6 @@ paths:
     get:
       tags: [Trees]
       summary: Export matching trees as CSV
-      description: Optional authentication (`OptionalUserId`).
       security:
         - {}
         - bearerAuth: []
@@ -488,6 +513,10 @@ paths:
             text/csv:
               schema:
                 type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/trees/search.geojson:
     parameters:
@@ -495,7 +524,6 @@ paths:
     get:
       tags: [Trees]
       summary: Export matching trees as GeoJSON download
-      description: Optional authentication (`OptionalUserId`).
       security:
         - {}
         - bearerAuth: []
@@ -518,6 +546,10 @@ paths:
             application/geo+json:
               schema:
                 $ref: "#/components/schemas/GeoJsonFeatureCollection"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/trees/new:
     parameters:
@@ -525,6 +557,9 @@ paths:
     get:
       tags: [Trees]
       summary: List recently added trees
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/CursorParam"
         - $ref: "#/components/parameters/LimitParam"
@@ -537,6 +572,10 @@ paths:
                 $ref: "#/components/schemas/TreeList"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/trees/updated:
     parameters:
@@ -544,6 +583,9 @@ paths:
     get:
       tags: [Trees]
       summary: List recently updated trees
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/CursorParam"
         - $ref: "#/components/parameters/LimitParam"
@@ -556,6 +598,10 @@ paths:
                 $ref: "#/components/schemas/TreeList"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/trees/liked:
     parameters:
@@ -604,6 +650,9 @@ paths:
     get:
       tags: [Trees]
       summary: Get total tree count
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Total number of active trees
@@ -611,9 +660,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TreeStats"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/trees/tags/{key}:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - name: key
         in: path
         required: true
@@ -622,6 +676,9 @@ paths:
     get:
       tags: [Trees]
       summary: List trees having a specific tag key
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/CursorParam"
         - $ref: "#/components/parameters/TagLimitParam"
@@ -634,9 +691,14 @@ paths:
                 $ref: "#/components/schemas/TagValueList"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/trees/without-tag/{key}:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - name: key
         in: path
         required: true
@@ -645,6 +707,9 @@ paths:
     get:
       tags: [Trees]
       summary: List trees missing a specific tag key
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/CursorParam"
         - $ref: "#/components/parameters/TagLimitParam"
@@ -657,6 +722,10 @@ paths:
                 $ref: "#/components/schemas/TreeIdList"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/trees/{id}:
     parameters:
@@ -665,6 +734,9 @@ paths:
     get:
       tags: [Trees]
       summary: Get tree details
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Full tree details including files, users, and tags
@@ -672,6 +744,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SingleTreeResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
     patch:
@@ -714,6 +790,9 @@ paths:
     get:
       tags: [Trees]
       summary: Get tree observations
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Latest observation flags for the tree
@@ -721,6 +800,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ObservationRead"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
     post:
@@ -782,6 +865,9 @@ paths:
     get:
       tags: [Trees]
       summary: List tags on a tree
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Tree tags
@@ -789,6 +875,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TreeTagList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -868,9 +958,14 @@ paths:
           $ref: "#/components/responses/Unauthorized"
 
   /api/species/search:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Species]
       summary: Search species by query
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/SearchQueryParam"
       responses:
@@ -886,11 +981,20 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/SpeciesRead"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/species/list:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Species]
       summary: List all species with tree counts
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Full species catalog with counts
@@ -904,6 +1008,10 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/SpeciesListItem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/species:
     post:
@@ -936,6 +1044,7 @@ paths:
 
   /api/species/{name}:
     parameters:
+      - $ref: "#/components/parameters/OriginHeader"
       - name: name
         in: path
         required: true
@@ -944,6 +1053,9 @@ paths:
     get:
       tags: [Species]
       summary: Get species details
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Species details
@@ -951,6 +1063,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SpeciesDetails"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
     patch:
@@ -988,6 +1104,9 @@ paths:
     get:
       tags: [Streets]
       summary: Search streets by query
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/SearchQueryParam"
       responses:
@@ -1003,6 +1122,10 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/StreetRead"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/streets/report:
     parameters:
@@ -1010,6 +1133,9 @@ paths:
     get:
       tags: [Streets]
       summary: Get street tree report
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/StreetAddressParam"
       responses:
@@ -1019,6 +1145,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/StreetReport"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/streets/report.csv:
     parameters:
@@ -1026,6 +1156,9 @@ paths:
     get:
       tags: [Streets]
       summary: Export street tree report as CSV
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/StreetAddressParam"
       responses:
@@ -1039,6 +1172,10 @@ paths:
             text/csv:
               schema:
                 type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   # -------------------------------------------------------------------------
   # Water
@@ -1078,6 +1215,9 @@ paths:
     get:
       tags: [Water]
       summary: Get water sources as GeoJSON
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/BboxNorth"
         - $ref: "#/components/parameters/BboxEast"
@@ -1090,6 +1230,10 @@ paths:
             application/geo+json:
               schema:
                 $ref: "#/components/schemas/GeoJsonFeatureCollection"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/water/{id}:
     parameters:
@@ -1098,6 +1242,9 @@ paths:
     get:
       tags: [Water]
       summary: Get water source by ID
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Water source details with files, users, and comment count
@@ -1105,6 +1252,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/WaterDetailsRead"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
     patch:
@@ -1190,6 +1341,9 @@ paths:
     get:
       tags: [Alerts]
       summary: Get active alerts (last 7 days) as GeoJSON
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: GeoJSON FeatureCollection of active alerts
@@ -1197,6 +1351,10 @@ paths:
             application/geo+json:
               schema:
                 $ref: "#/components/schemas/GeoJsonFeatureCollection"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/alerts/{id}:
     parameters:
@@ -1205,7 +1363,7 @@ paths:
     get:
       tags: [Alerts]
       summary: Get alert by ID
-      description: Optional authentication (`OptionalUserId`) determines `editable`.
+      description: Authentication determines `editable`.
       security:
         - {}
         - bearerAuth: []
@@ -1216,6 +1374,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AlertRead"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
     patch:
@@ -1274,7 +1436,7 @@ paths:
     get:
       tags: [Alerts]
       summary: Get alert change history
-      description: Requires `TreeRead` access. Returns change history for the alert, newest first.
+      description: Requires permission `tree:read`. Returns change history for the alert, newest first.
       security:
         - {}
         - bearerAuth: []
@@ -1310,6 +1472,9 @@ paths:
       tags: [Photos]
       summary: List recent photos in the instance
       description: Returns ready, visible, non-deleted photos for the current instance, newest first. Requires permission `photo:read`.
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/CursorParam"
         - $ref: "#/components/parameters/LimitParam"
@@ -1341,6 +1506,9 @@ paths:
       tags: [Photos]
       summary: List photos for an entity
       description: Requires permission `photo:read`.
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Photos attached to the target entity
@@ -1350,6 +1518,10 @@ paths:
                 $ref: "#/components/schemas/PhotoListResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
     post:
@@ -1386,6 +1558,9 @@ paths:
       tags: [Comments]
       summary: List latest comments
       description: Returns up to 100 most recent comments with related users and trees.
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Comment list
@@ -1393,6 +1568,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommentList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/comments/{entity_type}/{id}:
     parameters:
@@ -1407,6 +1586,9 @@ paths:
     get:
       tags: [Comments]
       summary: List comments for an entity
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Comments for the target entity
@@ -1416,6 +1598,10 @@ paths:
                 $ref: "#/components/schemas/CommentList"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
     post:
       tags: [Comments]
       summary: Add a comment to an entity
@@ -1503,6 +1689,9 @@ paths:
     get:
       tags: [Heatmap]
       summary: Get global contribution heatmap
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Daily contribution counts
@@ -1510,6 +1699,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HeatmapList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   # -------------------------------------------------------------------------
   # Duplicates
@@ -1572,6 +1765,9 @@ paths:
     get:
       tags: [Files]
       summary: Check file processing status
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: File readiness flag
@@ -1579,6 +1775,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/FileStatusResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -1719,7 +1919,10 @@ paths:
     get:
       tags: [Journal]
       summary: Get entity change history
-      description: Returns change history for an entity, ordered newest-first and scoped to the current instance. Requires `TreeRead` access.
+      description: Returns change history for an entity, ordered newest-first and scoped to the current instance. Requires permission `tree:read`.
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/CursorParam"
         - $ref: "#/components/parameters/LimitParam"
@@ -1763,7 +1966,10 @@ paths:
     get:
       tags: [Journal]
       summary: Get entity field change history
-      description: Returns change history for a specific field of an entity, ordered newest-first, paginated after filtering, and scoped to the current instance. Requires `TreeRead` access.
+      description: Returns change history for a specific field of an entity, ordered newest-first, paginated after filtering, and scoped to the current instance. Requires permission `tree:read`.
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/CursorParam"
         - $ref: "#/components/parameters/LimitParam"
@@ -1853,6 +2059,9 @@ paths:
     get:
       tags: [Stats]
       summary: Top tallest trees
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Top trees by height
@@ -1860,6 +2069,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TreeList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/stats/diameter:
     parameters:
@@ -1867,6 +2080,9 @@ paths:
     get:
       tags: [Stats]
       summary: Top trees by crown diameter
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Top trees by crown diameter
@@ -1874,6 +2090,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TreeList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/stats/circumference:
     parameters:
@@ -1881,6 +2101,9 @@ paths:
     get:
       tags: [Stats]
       summary: Top trees by trunk circumference
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Top trees by circumference
@@ -1888,6 +2111,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TreeList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/stats/state:
     parameters:
@@ -1895,6 +2122,9 @@ paths:
     get:
       tags: [Stats]
       summary: Tree counts by state
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Counts grouped by tree state
@@ -1908,11 +2138,20 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/StateStatsResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/stats/species:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Stats]
       summary: Tree counts by species and subspecies
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Species distribution
@@ -1926,6 +2165,10 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/SpeciesStats"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/stats/species/mismatch:
     parameters:
@@ -1933,6 +2176,9 @@ paths:
     get:
       tags: [Stats]
       summary: Trees with unrecognized or mismatched species
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/CursorParam"
         - name: limit
@@ -1953,6 +2199,10 @@ paths:
                 $ref: "#/components/schemas/TreeList"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/stats/streets:
     parameters:
@@ -1960,6 +2210,9 @@ paths:
     get:
       tags: [Stats]
       summary: Top streets by tree count
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Streets ordered by tree count
@@ -1973,11 +2226,20 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/StreetStatsResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/stats/top-users:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Stats]
       summary: Top contributors
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Top users by contribution count
@@ -1985,11 +2247,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TopUserList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/stats/diversity:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
     get:
       tags: [Stats]
       summary: Species diversity report
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Diversity index and over-represented species/genera
@@ -1997,6 +2268,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DiversityReport"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   # -------------------------------------------------------------------------
   # Settings
@@ -2093,6 +2368,9 @@ paths:
     get:
       tags: [Panoramas]
       summary: Get panoramas in bounding box as GeoJSON
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/BboxNorth"
         - $ref: "#/components/parameters/BboxEast"
@@ -2117,6 +2395,10 @@ paths:
             application/geo+json:
               schema:
                 $ref: "#/components/schemas/GeoJsonFeatureCollection"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/panoramas/hints.geojson:
     parameters:
@@ -2124,6 +2406,9 @@ paths:
     get:
       tags: [Panoramas]
       summary: Get panorama tree hints in bounding box as GeoJSON
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/BboxNorth"
         - $ref: "#/components/parameters/BboxEast"
@@ -2136,6 +2421,10 @@ paths:
             application/geo+json:
               schema:
                 $ref: "#/components/schemas/GeoJsonFeatureCollection"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/panoramas/{id}:
     parameters:
@@ -2193,6 +2482,9 @@ paths:
     get:
       tags: [Panoramas]
       summary: Get single panorama GeoJSON
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: GeoJSON FeatureCollection of panorama images and visible sequence runs
@@ -2200,6 +2492,10 @@ paths:
             application/geo+json:
               schema:
                 $ref: "#/components/schemas/GeoJsonFeatureCollection"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -2210,6 +2506,9 @@ paths:
     get:
       tags: [Panoramas]
       summary: Get hints for a panorama as GeoJSON
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: GeoJSON FeatureCollection of hint LineStrings (without offset)
@@ -2217,6 +2516,10 @@ paths:
             application/geo+json:
               schema:
                 $ref: "#/components/schemas/GeoJsonFeatureCollection"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -2464,6 +2767,9 @@ paths:
     get:
       tags: [Panoramas]
       summary: Get parsed GPX track points
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Track points
@@ -2477,6 +2783,10 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/TrackPoint"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -2487,6 +2797,9 @@ paths:
     get:
       tags: [Panoramas]
       summary: Get panorama image details
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Panorama image metadata
@@ -2494,6 +2807,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PanoramaImageRead"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
     patch:
@@ -2529,6 +2846,9 @@ paths:
     get:
       tags: [Panoramas]
       summary: Get hints for a panorama image
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: List of hints on the image
@@ -2542,6 +2862,10 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/PanoramaHintRead"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
     post:
@@ -2591,6 +2915,9 @@ paths:
       tags: [Export]
       summary: List recent export files
       description: Returns up to 10 recent database/dataset export files.
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         "200":
           description: Export files
@@ -2604,6 +2931,10 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/ExportFile"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   # -------------------------------------------------------------------------
   # Instance
