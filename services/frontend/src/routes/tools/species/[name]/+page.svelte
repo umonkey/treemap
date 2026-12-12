@@ -4,6 +4,7 @@
 	import { routes } from '$lib/routes';
 	import Button from '$lib/ui/button/Button.svelte';
 	import PageHeader from '$lib/ui/header/PageHeader.svelte';
+	import { untrack } from 'svelte';
 	import { PageState } from './page.svelte';
 
 	const pageState = new PageState();
@@ -12,7 +13,7 @@
 
 	$effect(() => {
 		if (name) {
-			pageState.reload(name);
+			untrack(() => pageState.reload(name));
 		}
 	});
 

@@ -1,3 +1,4 @@
+import { untrack } from 'svelte';
 import { config } from '$lib/env';
 import { authStore } from '$lib/stores/authStore.svelte';
 import type { IRawError, IResponse } from '$lib/types';
@@ -99,18 +100,22 @@ export async function requestBlob(
 	return send<Blob>(method, path, options, (response) => response.blob());
 }
 
+// Request construction must not subscribe the caller's effect to auth state,
+// or every API-calling effect refetches when the stored token is validated.
 export function getAuthHeaders(): HeadersInit {
-	if (authStore.isAuthenticated) {
-		const token = authStore.value?.token;
+	return untrack((): HeadersInit => {
+		if (authStore.isAuthenticated) {
+			const token = authStore.value?.token;
 
-		if (token) {
-			return {
-				Authorization: `Bearer ${token}`
-			};
+			if (token) {
+				return {
+					Authorization: `Bearer ${token}`
+				};
+			}
 		}
-	}
 
-	return {};
+		return {};
+	});
 }
 
 export const unwrap = <T>(res: IResponse<T>): Response<T> => {
