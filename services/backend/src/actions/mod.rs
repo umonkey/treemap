@@ -24,4 +24,5 @@ pub mod transcription;
 pub mod tree;
 pub mod upload;
 pub mod user;
+pub mod user_admin;
 pub mod water;

@@ -1,6 +1,6 @@
 import { routes } from '$lib/routes';
 import { authStore } from '$lib/stores/authStore.svelte';
-import type { IUserWithRights } from '$lib/types';
+import type { IUserRead } from '$lib/types';
 import { cleanup, render } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Page from './+page.svelte';
@@ -10,19 +10,13 @@ vi.mock('$lib/api/users', () => ({
 	getUserHeatMap: vi.fn().mockResolvedValue({ status: 200, data: { heatmap: [] } })
 }));
 
-const makeUserWithRights = (id = '42'): IUserWithRights => ({
-	user: {
-		id,
-		name: 'Alice',
-		email: 'alice@example.com',
-		picture: '',
-		trees_count: 15,
-		comments_count: 7,
-		files_count: 9,
-		last_active_at: 1700000000
-	},
-	roles: ['Scientist', 'Mapper'],
-	permissions: []
+const makeUser = (id = '42'): IUserRead => ({
+	id,
+	name: 'Alice',
+	picture: '',
+	trees_count: 15,
+	comments_count: 7,
+	files_count: 9
 });
 
 describe('user info page', () => {
@@ -32,13 +26,11 @@ describe('user info page', () => {
 	});
 
 	it('renders user details table and disabled Like/Edit buttons for another user', () => {
-		const userWithRights = makeUserWithRights('42');
-		const context = new Map([[USER_CONTEXT_KEY, { userWithRights }]]);
+		const context = new Map([[USER_CONTEXT_KEY, { user: makeUser('42') }]]);
 
 		const { getByText, container } = render(Page, { context });
 
 		expect(getByText('Alice')).toBeTruthy();
-		expect(getByText('Scientist, Mapper')).toBeTruthy();
 		expect(getByText('15')).toBeTruthy();
 		expect(getByText('7')).toBeTruthy();
 
@@ -50,9 +42,16 @@ describe('user info page', () => {
 		expect(container.querySelector(`a[href="${routes.settings()}"]`)).toBeNull();
 	});
 
+	it('does not render a roles row on the public profile', () => {
+		const context = new Map([[USER_CONTEXT_KEY, { user: makeUser('42') }]]);
+
+		const { queryByText } = render(Page, { context });
+
+		expect(queryByText('Roles')).toBeNull();
+	});
+
 	it('renders a copyable object id row', () => {
-		const userWithRights = makeUserWithRights('42');
-		const context = new Map([[USER_CONTEXT_KEY, { userWithRights }]]);
+		const context = new Map([[USER_CONTEXT_KEY, { user: makeUser('42') }]]);
 
 		const { getByText } = render(Page, { context });
 
@@ -61,15 +60,18 @@ describe('user info page', () => {
 	});
 
 	it('renders Edit as a link to settings when viewing own profile', () => {
-		const userWithRights = makeUserWithRights('42');
 		authStore.set({
 			token: 'tok',
-			user: userWithRights.user,
-			roles: userWithRights.roles,
+			user: {
+				...makeUser('42'),
+				email: 'alice@example.com',
+				last_active_at: 1700000000
+			},
+			roles: [],
 			permissions: []
 		});
 
-		const context = new Map([[USER_CONTEXT_KEY, { userWithRights }]]);
+		const context = new Map([[USER_CONTEXT_KEY, { user: makeUser('42') }]]);
 		const { container } = render(Page, { context });
 
 		const editLink = container.querySelector(`a[href="${routes.settings()}"]`);

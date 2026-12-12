@@ -11,9 +11,10 @@
 	const pageState = new PageState();
 
 	const isEmpty = $derived(!pageState.error && !pageState.loading && pageState.slides.length === 0);
+	const canRead = $derived(authStore.hasPermission('photo:read'));
 
 	$effect(() => {
-		if (authStore.hasPermission('photo:read')) {
+		if (canRead) {
 			untrack(() => pageState.load());
 		}
 

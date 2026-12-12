@@ -5,13 +5,15 @@
 	import Buttons from '$lib/ui/buttons/Buttons.svelte';
 	import Form from '$lib/ui/form/Form.svelte';
 	import TextInput from '$lib/ui/text-input/TextInput.svelte';
+	import { untrack } from 'svelte';
 	import { PageState } from './page.svelte';
 
 	const pageState = new PageState();
+	const id = $derived(page.params.id as string);
 
 	$effect(() => {
-		if (page.params.id) {
-			pageState.reload(page.params.id);
+		if (id) {
+			untrack(() => pageState.reload(id));
 		}
 	});
 </script>

@@ -1,13 +1,13 @@
 import { getMe, updateSettings } from '$lib/api/users';
 import { showError, showWarning } from '$lib/errors';
-import type { IMeResponse } from '$lib/types';
+import type { IMeRead } from '$lib/types';
 import { locale } from './DisplayNameInput.lang';
 
 export class SettingsPage {
 	loading = $state<boolean>(true);
 	saving = $state<boolean>(false);
 	error = $state<string | null>(null);
-	data = $state<IMeResponse | null>(null);
+	data = $state<IMeRead | null>(null);
 	files = $state<string[]>([]);
 	name = $state<string>('');
 

@@ -159,11 +159,11 @@ paths:
         - bearerAuth: []
       responses:
         "200":
-          description: Authenticated user profile, roles, and permissions
+          description: Authenticated user profile, own email, roles, and permissions
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/UserReadWithRights"
+                $ref: "#/components/schemas/MeRead"
         "401":
           $ref: "#/components/responses/Unauthorized"
 
@@ -186,9 +186,9 @@ paths:
           $ref: "#/components/responses/Unauthorized"
 
   # -------------------------------------------------------------------------
-  # Users
+  # Admin Users
   # -------------------------------------------------------------------------
-  /api/users:
+  /api/admin/users:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
@@ -199,11 +199,11 @@ paths:
         - bearerAuth: []
       responses:
         "200":
-          description: List of users with roles and permissions
+          description: List of users with their emails, roles, and permissions
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/UserList"
+                $ref: "#/components/schemas/AdminUserList"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -219,14 +219,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UserCreate"
+              $ref: "#/components/schemas/AdminUserCreate"
       responses:
         "201":
-          description: Created user with roles and permissions
+          description: Created user with email, roles, and permissions
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/UserReadWithRights"
+                $ref: "#/components/schemas/AdminUserRead"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -236,23 +236,23 @@ paths:
         "409":
           $ref: "#/components/responses/Conflict"
 
-  /api/users/{id}:
+  /api/admin/users/{id}:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
       tags: [Users]
-      summary: Get user by ID
+      summary: Get a user with administrative details
+      description: Requires permission `user:manage`.
       security:
-        - {}
         - bearerAuth: []
       responses:
         "200":
-          description: User profile with roles and permissions
+          description: User profile with email, roles, and permissions
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/UserReadWithRights"
+                $ref: "#/components/schemas/AdminUserRead"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -268,12 +268,37 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UserUpdate"
+              $ref: "#/components/schemas/AdminUserUpdate"
       responses:
         "204":
           description: User updated
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  # -------------------------------------------------------------------------
+  # Users
+  # -------------------------------------------------------------------------
+  /api/users/{id}:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Users]
+      summary: Get user by ID
+      security:
+        - {}
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Public user profile. Never includes the email address, roles, or permissions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserRead"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -3322,16 +3347,14 @@ components:
 
     UserRead:
       type: object
-      required:
-        [id, name, picture, email, trees_count, comments_count, files_count]
+      description: Public user profile. Never includes the email address, roles, or permissions.
+      required: [id, name, picture, trees_count, comments_count, files_count]
       properties:
         id:
           type: string
         name:
           type: string
         picture:
-          type: string
-        email:
           type: string
         trees_count:
           type: integer
@@ -3340,12 +3363,15 @@ components:
         files_count:
           type: integer
 
-    UserReadWithRights:
+    MeRead:
       type: object
-      required: [user, roles, permissions]
+      description: Authenticated user profile with the caller's own email, roles, and permissions.
+      required: [user, email, roles, permissions]
       properties:
         user:
           $ref: "#/components/schemas/UserRead"
+        email:
+          type: string
         roles:
           type: array
           items:
@@ -3355,16 +3381,34 @@ components:
           items:
             type: string
 
-    UserList:
+    AdminUserRead:
+      description: Administrative user profile with email, roles, and permissions.
+      allOf:
+        - $ref: "#/components/schemas/UserRead"
+        - type: object
+          required: [email, roles, permissions]
+          properties:
+            email:
+              type: string
+            roles:
+              type: array
+              items:
+                type: string
+            permissions:
+              type: array
+              items:
+                type: string
+
+    AdminUserList:
       type: object
       required: [users]
       properties:
         users:
           type: array
           items:
-            $ref: "#/components/schemas/UserReadWithRights"
+            $ref: "#/components/schemas/AdminUserRead"
 
-    UserUpdate:
+    AdminUserUpdate:
       type: object
       properties:
         name:
@@ -3372,7 +3416,7 @@ components:
         picture:
           type: string
 
-    UserCreate:
+    AdminUserCreate:
       type: object
       required: [email]
       properties:

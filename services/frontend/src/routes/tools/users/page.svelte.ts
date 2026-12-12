@@ -1,16 +1,23 @@
 import { createUser, getUsers } from '$lib/api/users';
 import { showError } from '$lib/errors';
 import { userStore } from '$lib/stores/userStore.svelte';
-import type { IUserWithRights, IError } from '$lib/types';
+import type { IAdminUserRead, IError } from '$lib/types';
 import { locale } from './lang';
 
 export class PageState {
-	entries = $state<IUserWithRights[]>([]);
+	entries = $state<IAdminUserRead[]>([]);
 	users = $derived(
-		this.entries.map((entry) => ({
-			...entry,
-			user: userStore.get(entry.user.id) ?? entry.user
-		}))
+		this.entries.map((entry) => {
+			const cached = userStore.get(entry.id);
+
+			return cached
+				? {
+						...entry,
+						name: cached.name,
+						picture: cached.picture
+					}
+				: entry;
+		})
 	);
 	loading = $state<boolean>(true);
 	error = $state<IError | null>(null);
@@ -27,7 +34,7 @@ export class PageState {
 		try {
 			const res = await getUsers();
 			if (res.status === 200 && res.data) {
-				userStore.add(res.data.users.map((entry) => entry.user));
+				userStore.add(res.data.users);
 				this.entries = res.data.users;
 			} else {
 				this.error = res.error || {

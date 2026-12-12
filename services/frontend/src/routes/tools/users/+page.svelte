@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { locale as appLocale } from '$lib/locale';
 	import Button from '$lib/ui/button/Button.svelte';
 	import Buttons from '$lib/ui/buttons/Buttons.svelte';
@@ -12,7 +13,7 @@
 	const pageState = new PageState();
 
 	$effect(() => {
-		pageState.reload();
+		untrack(() => pageState.reload());
 	});
 </script>
 
@@ -75,20 +76,15 @@
 					</tr>
 				</thead>
 				<tbody>
-					{#each pageState.users as user (user.user.id)}
+					{#each pageState.users as user (user.id)}
 						<tr>
 							<td>
-								{#if user.user.picture}
-									<img
-										src={user.user.picture}
-										alt=""
-										referrerpolicy="no-referrer"
-										class="user-pic"
-									/>
+								{#if user.picture}
+									<img src={user.picture} alt="" referrerpolicy="no-referrer" class="user-pic" />
 								{/if}
 							</td>
 							<td width="100%">
-								<a href="/tools/users/{user.user.id}">{user.user.name}</a>
+								<a href="/tools/users/{user.id}">{user.name}</a>
 							</td>
 							<td>
 								<div class="roles">

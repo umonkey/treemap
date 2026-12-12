@@ -1,17 +1,22 @@
-import { getUser } from '$lib/api/users';
+import { getUserFull } from '$lib/api/users';
 import { userStore } from '$lib/stores/userStore.svelte';
-import type { IUserWithRights, IError } from '$lib/types';
+import type { IAdminUserRead, IError } from '$lib/types';
 
 export class PageState {
-	response = $state<IUserWithRights | null>(null);
-	user = $derived(
-		this.response
+	response = $state<IAdminUserRead | null>(null);
+	user = $derived.by(() => {
+		if (!this.response) return null;
+
+		const cached = userStore.get(this.response.id);
+
+		return cached
 			? {
 					...this.response,
-					user: userStore.get(this.response.user.id) ?? this.response.user
+					name: cached.name,
+					picture: cached.picture
 				}
-			: null
-	);
+			: this.response;
+	});
 	loading = $state<boolean>(true);
 	error = $state<IError | null>(null);
 	currentId = $state<string>('');
@@ -23,9 +28,9 @@ export class PageState {
 		this.error = null;
 
 		try {
-			const res = await getUser(id);
+			const res = await getUserFull(id);
 			if (res.status === 200 && res.data) {
-				userStore.add([res.data.user]);
+				userStore.add([res.data]);
 				this.response = res.data;
 			} else {
 				this.error = res.error || {

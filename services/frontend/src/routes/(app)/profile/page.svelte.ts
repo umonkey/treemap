@@ -1,9 +1,9 @@
 import { getMe } from '$lib/api/users';
-import type { IError, IMeResponse } from '$lib/types';
+import type { IError, IMeRead } from '$lib/types';
 
 export class PageState {
 	loading = $state<boolean>(true);
-	data = $state<IMeResponse | undefined>(undefined);
+	data = $state<IMeRead | undefined>(undefined);
 	error = $state<IError | undefined>(undefined);
 	statusCode = $state<number | undefined>(undefined);
 

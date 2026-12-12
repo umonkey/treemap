@@ -2,20 +2,23 @@ import { getUser } from '$lib/api/users';
 import { showError } from '$lib/errors';
 import { goto, routes } from '$lib/routes';
 import { userStore } from '$lib/stores/userStore.svelte';
-import type { IError, IUserWithRights } from '$lib/types';
+import type { IError, IUserRead } from '$lib/types';
 import { onPageFocus } from '$lib/utils/onPageFocus';
 
 export const USER_CONTEXT_KEY = Symbol('user-layout');
 
 export class UserLayoutState {
 	id = $state<string>();
-	response = $state<IUserWithRights>();
-	userWithRights = $derived.by<IUserWithRights | undefined>(() => {
+	response = $state<IUserRead>();
+	user = $derived.by<IUserRead | undefined>(() => {
 		if (!this.response) return undefined;
+
 		const cachedUser = this.id ? userStore.get(this.id) : undefined;
+
 		return {
 			...this.response,
-			user: cachedUser ?? this.response.user
+			name: cachedUser?.name ?? this.response.name,
+			picture: cachedUser?.picture ?? this.response.picture
 		};
 	});
 	loading = $state(false);
@@ -49,7 +52,7 @@ export class UserLayoutState {
 				this.statusCode = res.status;
 				this.error = undefined;
 				this.response = res.data;
-				userStore.add([res.data.user]);
+				userStore.add([res.data]);
 			} else if (!silent) {
 				this.statusCode = res.status;
 				this.response = undefined;

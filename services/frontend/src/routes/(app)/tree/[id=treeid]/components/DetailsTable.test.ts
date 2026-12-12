@@ -73,12 +73,10 @@ describe('DetailsTable', () => {
 			{
 				id: 'u1',
 				name: 'Alice',
-				email: 'alice@example.com',
 				picture: '',
 				trees_count: 1,
 				comments_count: 0,
-				files_count: 0,
-				last_active_at: 0
+				files_count: 0
 			}
 		]);
 

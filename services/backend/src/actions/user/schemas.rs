@@ -1,29 +1,15 @@
 use crate::actions::file::FileRead;
-use crate::domain::iam::ActorRights;
 use crate::domain::user::User;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub struct UserRead {
     pub id: String,
     pub name: String,
     pub picture: String,
-    pub email: String,
     pub trees_count: i64,
     pub comments_count: i64,
     pub files_count: i64,
-}
-
-#[derive(Debug, Serialize)]
-pub struct UserReadWithRights {
-    pub user: UserRead,
-    pub roles: Vec<String>,
-    pub permissions: Vec<String>,
-}
-
-#[derive(Debug, Default, Serialize)]
-pub struct UserList {
-    pub users: Vec<UserReadWithRights>,
 }
 
 #[derive(Debug, Serialize)]
@@ -39,31 +25,9 @@ impl UserRead {
             id: user.id.to_string(),
             name: user.name.clone(),
             picture: user.picture.clone(),
-            email: user.email.clone(),
             trees_count: user.trees_count,
             comments_count: user.comments_count,
             files_count: user.files_count,
-        }
-    }
-}
-
-impl UserReadWithRights {
-    pub fn from_domain(user: User, rights: ActorRights) -> Self {
-        let mut permissions: Vec<String> = rights.permissions.into_iter().collect();
-        permissions.sort();
-
-        UserReadWithRights {
-            user: UserRead::from_domain(user),
-            roles: rights.roles,
-            permissions,
-        }
-    }
-
-    pub fn from_user(user: User) -> Self {
-        UserReadWithRights {
-            user: UserRead::from_domain(user),
-            roles: Vec::new(),
-            permissions: Vec::new(),
         }
     }
 }
@@ -80,31 +44,24 @@ impl From<&User> for UserRead {
     }
 }
 
-impl From<Vec<User>> for UserList {
-    fn from(users: Vec<User>) -> Self {
-        let records = users
-            .into_iter()
-            .map(UserReadWithRights::from_user)
-            .collect();
-        Self { users: records }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn test_user_to_user_read() {
+    fn test_user_read_omits_email() {
         let user = User {
             id: 12345,
             name: "Alice".to_string(),
             picture: "http://example.com/".to_string(),
+            email: "alice@example.com".to_string(),
             ..Default::default()
         };
 
-        let read = UserRead::from(user);
+        let json = serde_json::to_value(UserRead::from_domain(user))
+            .expect("Error serializing user read.");
 
-        assert_eq!(read.id, "12345");
+        assert_eq!(json.get("id"), Some(&serde_json::json!("12345")));
+        assert!(json.get("email").is_none());
     }
 }

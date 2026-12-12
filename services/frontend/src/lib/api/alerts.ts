@@ -1,6 +1,6 @@
 import { alertStore } from '$lib/stores/alertStore.svelte';
 import { userStore } from '$lib/stores/userStore.svelte';
-import type { IResponse, IUser } from '$lib/types';
+import type { IResponse, IUserRead } from '$lib/types';
 import { getAuthHeaders, request } from './client';
 
 export interface IAlertProperties {
@@ -57,12 +57,12 @@ export interface IAlertRecord {
 
 export interface IAlertList {
 	alerts: IAlertRecord[];
-	users: IUser[];
+	users: IUserRead[];
 }
 
 export interface IAlertFull {
 	alert: IAlertRecord;
-	users: IUser[];
+	users: IUserRead[];
 }
 
 export interface IAddAlertRequest {

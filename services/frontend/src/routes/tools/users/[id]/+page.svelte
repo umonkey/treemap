@@ -1,13 +1,15 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import PageHeader from '$lib/ui/header/PageHeader.svelte';
+	import { untrack } from 'svelte';
 	import { PageState } from './page.svelte';
 
 	const pageState = new PageState();
+	const id = $derived(page.params.id as string);
 
 	$effect(() => {
-		if (page.params.id) {
-			pageState.reload(page.params.id);
+		if (id) {
+			untrack(() => pageState.reload(id));
 		}
 	});
 
@@ -16,7 +18,7 @@
 
 <svelte:head>
 	{#if user}
-		<title>User Properties: {user.user.name}</title>
+		<title>User Properties: {user.name}</title>
 	{/if}
 </svelte:head>
 
@@ -28,29 +30,29 @@
 	{:else if user}
 		<PageHeader
 			text="User Properties"
-			button={{ label: 'Edit', link: `/tools/users/${user.user.id}/edit` }}
+			button={{ label: 'Edit', link: `/tools/users/${user.id}/edit` }}
 		/>
 		<div class="user-details">
-			<h2>{user.user.name}</h2>
-			{#if user.user.picture}
-				<img src={user.user.picture} alt={user.user.name} class="user-pic-large" />
+			<h2>{user.name}</h2>
+			{#if user.picture}
+				<img src={user.picture} alt={user.name} class="user-pic-large" />
 			{/if}
 
 			<dl>
 				<dt>ID</dt>
-				<dd>{user.user.id}</dd>
+				<dd>{user.id}</dd>
 
 				<dt>Email</dt>
-				<dd>{user.user.email}</dd>
+				<dd>{user.email}</dd>
 
 				<dt>Trees Count</dt>
-				<dd>{user.user.trees_count}</dd>
+				<dd>{user.trees_count}</dd>
 
 				<dt>Comments Count</dt>
-				<dd>{user.user.comments_count}</dd>
+				<dd>{user.comments_count}</dd>
 
 				<dt>Files Count</dt>
-				<dd>{user.user.files_count}</dd>
+				<dd>{user.files_count}</dd>
 
 				<dt>Roles</dt>
 				<dd>{(user.roles || []).join(', ')}</dd>
