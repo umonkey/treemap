@@ -1,0 +1,22 @@
+name: "Spec tests"
+
+on:
+  pull_request:
+    paths:
+      - 'docs/specs/**'
+      - 'Makefile'
+      - '.github/workflows/test-specs.yml'
+  workflow_dispatch:
+
+jobs:
+  openapi:
+    name: "OpenAPI lint"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: make check-spec

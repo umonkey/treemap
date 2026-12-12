@@ -10,7 +10,7 @@ use crate::services::app::{RequireAccess, RequirePermission, SpeciesManage, Tree
 use crate::services::Injected;
 use crate::types::Result;
 use actix_web::web::{Json, Path, Query};
-use actix_web::{get, patch, post};
+use actix_web::{get, patch, post, HttpResponse};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -70,7 +70,7 @@ pub async fn create_species_action(
     user_id: RequirePermission<SpeciesManage>,
     payload: Json<CreateSpeciesPayload>,
     species_service: Injected<SpeciesService>,
-) -> Result<Json<SpeciesDetails>> {
+) -> Result<HttpResponse> {
     let species = species_service
         .create(CreateSpeciesRequest {
             name: payload.name.clone(),
@@ -81,7 +81,7 @@ pub async fn create_species_action(
         })
         .await?;
 
-    Ok(Json(SpeciesDetails::from(species)))
+    Ok(HttpResponse::Created().json(SpeciesDetails::from(species)))
 }
 
 #[patch("/{name}")]

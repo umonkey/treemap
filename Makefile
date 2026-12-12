@@ -4,7 +4,7 @@ CHANGED_SERVICES = $(shell git status --porcelain | grep "^.. services/" | cut -
 CTAGS ?= ctags
 TAG_DIRS = services/backend services/chatbot
 
-.PHONY: check check-all tags
+.PHONY: check check-all check-spec tags
 
 help:
 	@echo "Development steps:"
@@ -12,6 +12,7 @@ help:
 	@echo "make build                 -- compile backend and frontend"
 	@echo "make check                 -- run checks for changed services"
 	@echo "make check-all             -- run checks for all services"
+	@echo "make check-spec            -- lint the OpenAPI specification"
 	@echo "make tags                  -- generate ctags index for Rust symbols"
 	@echo "make start                 -- run the development version"
 	@echo "make sql                   -- run sqlite3 in backend container"
@@ -37,6 +38,9 @@ check-all:
 	@set -e; for service in $(SERVICES); do \
 		$(MAKE) -C $$service check; \
 	done
+
+check-spec:
+	npx -y @redocly/cli@2 lint --config docs/specs/redocly.yaml docs/specs/OpenAPI.yaml
 
 tags:
 	@command -v $(CTAGS) >/dev/null 2>&1 || { \

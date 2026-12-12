@@ -29,7 +29,7 @@ pub async fn add_alert_action(
     user_id: RequirePermission<AlertCreate>,
     payload: Json<AddAlertPayload>,
     service: Injected<MediaService>,
-) -> Result<Json<AlertRead>> {
+) -> Result<HttpResponse> {
     let alert = service
         .create_alert(
             instance.id,
@@ -42,7 +42,7 @@ pub async fn add_alert_action(
         .await?;
 
     // The permission extractor already proved the creator holds `alert:create`.
-    Ok(Json(AlertRead::from_domain(
+    Ok(HttpResponse::Created().json(AlertRead::from_domain(
         &alert,
         true,
         payload.files.len() as u64,

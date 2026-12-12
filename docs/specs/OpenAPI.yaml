@@ -32,6 +32,9 @@ info:
     permission; otherwise the request returns `401`. Anonymous requests to a
     private instance always return `401`. An authenticated caller without the
     required permission returns `403`.
+  license:
+    name: AGPL-3.0
+    url: https://www.gnu.org/licenses/agpl-3.0.html
 
 servers:
   - url: http://localhost:8000
@@ -86,6 +89,8 @@ tags:
     description: Database and dataset export files
   - name: Instance
     description: Multi-tenant instance configuration
+  - name: Voice
+    description: Voice recording transcription and tree update extraction
 
 # ===========================================================================
 # Paths
@@ -96,7 +101,9 @@ paths:
   # -------------------------------------------------------------------------
   /health:
     get:
+      operationId: getHealth
       tags: [Health]
+      security: []
       summary: Health check
       description: Checks database connectivity and returns `It Works!`.
       responses:
@@ -110,7 +117,9 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
     head:
+      operationId: headHealth
       tags: [Health]
+      security: []
       summary: Health check (HEAD)
       description: Checks database connectivity without returning a response body.
       responses:
@@ -124,7 +133,9 @@ paths:
   # -------------------------------------------------------------------------
   /api/login/google:
     post:
+      operationId: loginWithGoogle
       tags: [Auth]
+      security: []
       summary: Google OAuth callback
       description: Exchanges a Google access token and state for a session redirect.
       requestBody:
@@ -153,6 +164,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: getMe
       tags: [Me]
       summary: Get current user profile
       security:
@@ -174,6 +186,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: listAdminUsers
       tags: [Users]
       summary: List all users
       description: Requires permission `user:manage`.
@@ -191,6 +204,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
     post:
+      operationId: createAdminUser
       tags: [Users]
       summary: Create a user
       description: Requires permission `user:manage`. Creates a user in the current instance and assigns the requested role. The display name defaults to the local part of the email when omitted.
@@ -223,6 +237,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: getAdminUser
       tags: [Users]
       summary: Get a user with administrative details
       description: Requires permission `user:manage`.
@@ -240,6 +255,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
     patch:
+      operationId: updateAdminUser
       tags: [Users]
       summary: Update user profile
       description: Requires permission `user:manage`.
@@ -269,6 +285,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: getUser
       tags: [Users]
       summary: Get user by ID
       security:
@@ -291,6 +308,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: listUserFiles
       tags: [Users]
       summary: List files uploaded by a user
       description: Requires permission `tree:read`. Returns files newest first and uses an opaque `{created_at}:{id}` cursor.
@@ -298,7 +316,7 @@ paths:
         - {}
         - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/PairCursorParam"
         - $ref: "#/components/parameters/LimitParam"
       responses:
         "200":
@@ -319,6 +337,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: listUserComments
       tags: [Users]
       summary: List comments authored by a user
       description: Requires permission `tree:read`. Returns comments newest first and uses an opaque `{added_at}:{id}` cursor.
@@ -326,7 +345,7 @@ paths:
         - {}
         - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/PairCursorParam"
         - $ref: "#/components/parameters/LimitParam"
       responses:
         "200":
@@ -347,6 +366,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: listUserHistory
       tags: [Users]
       summary: List user contribution history
       description: Requires permission `tree:read`. Returns changes made by the user, newest first.
@@ -354,22 +374,8 @@ paths:
         - {}
         - bearerAuth: []
       parameters:
-        - name: cursor
-          in: query
-          required: false
-          description: Offset cursor from the previous response's `next_cursor`
-          schema:
-            type: string
-            pattern: "^[0-9]+$"
-        - name: limit
-          in: query
-          required: false
-          description: Maximum items to return (default 100, capped at 100)
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 100
-            default: 100
+        - $ref: "#/components/parameters/OffsetCursorParam"
+        - $ref: "#/components/parameters/HistoryLimitParam"
       responses:
         "200":
           description: User contribution history entries and the cursor for the next page
@@ -389,6 +395,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: getUserHeatmap
       tags: [Users]
       summary: Get user contribution heatmap
       security:
@@ -413,6 +420,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: searchTrees
       tags: [Trees]
       summary: Search trees in bounding box
       security:
@@ -439,6 +447,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
     post:
+      operationId: createTrees
       tags: [Trees]
       summary: Add one or more trees
       security:
@@ -467,6 +476,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: getTreesGeoJson
       tags: [Trees]
       summary: Get trees as GeoJSON
       description: Includes `genus` property when `zoom >= 18.0`.
@@ -487,6 +497,8 @@ paths:
             application/geo+json:
               schema:
                 $ref: "#/components/schemas/GeoJsonFeatureCollection"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -496,6 +508,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: exportTreesCsv
       tags: [Trees]
       summary: Export matching trees as CSV
       security:
@@ -520,6 +533,8 @@ paths:
             text/csv:
               schema:
                 type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -529,6 +544,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: exportTreesGeoJson
       tags: [Trees]
       summary: Export matching trees as GeoJSON download
       security:
@@ -553,6 +569,8 @@ paths:
             application/geo+json:
               schema:
                 $ref: "#/components/schemas/GeoJsonFeatureCollection"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -562,13 +580,14 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: listUpdatedTrees
       tags: [Trees]
       summary: List recently updated trees
       security:
         - {}
         - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/PairCursorParam"
         - $ref: "#/components/parameters/LimitParam"
       responses:
         "200":
@@ -588,12 +607,13 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: listLikedTrees
       tags: [Trees]
       summary: List trees liked by the current user
       security:
         - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/PairCursorParam"
         - $ref: "#/components/parameters/LimitParam"
       responses:
         "200":
@@ -611,6 +631,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: getTreeStats
       tags: [Trees]
       summary: Get total tree count
       security:
@@ -637,13 +658,14 @@ paths:
         schema:
           type: string
     get:
+      operationId: listTreesByTag
       tags: [Trees]
       summary: List trees having a specific tag key
       security:
         - {}
         - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/OffsetCursorParam"
         - $ref: "#/components/parameters/TagLimitParam"
       responses:
         "200":
@@ -668,13 +690,14 @@ paths:
         schema:
           type: string
     get:
+      operationId: listTreesWithoutTag
       tags: [Trees]
       summary: List trees missing a specific tag key
       security:
         - {}
         - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/OffsetCursorParam"
         - $ref: "#/components/parameters/TagLimitParam"
       responses:
         "200":
@@ -695,6 +718,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: getTree
       tags: [Trees]
       summary: Get tree details
       security:
@@ -714,6 +738,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     patch:
+      operationId: updateTree
       tags: [Trees]
       summary: Update tree properties
       description: |
@@ -751,6 +776,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: getTreeObservations
       tags: [Trees]
       summary: Get tree observations
       security:
@@ -770,6 +796,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     post:
+      operationId: saveTreeObservations
       tags: [Trees]
       summary: Submit tree observations
       security:
@@ -797,6 +824,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     put:
+      operationId: replaceTree
       tags: [Trees]
       summary: Replace a tree with a new tree
       security:
@@ -831,6 +859,7 @@ paths:
         schema:
           type: string
     put:
+      operationId: setTreeTag
       tags: [Trees]
       summary: Set a tag on a tree
       description: Requires permission `tree:tag`.
@@ -856,6 +885,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     delete:
+      operationId: deleteTreeTag
       tags: [Trees]
       summary: Delete a tag from a tree
       description: Requires permission `tree:tag`.
@@ -876,6 +906,7 @@ paths:
   # -------------------------------------------------------------------------
   /api/species/suggest:
     get:
+      operationId: suggestSpecies
       tags: [Species]
       summary: Suggest species for the current user
       security:
@@ -900,6 +931,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: searchSpecies
       tags: [Species]
       summary: Search species by query
       security:
@@ -929,6 +961,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: listSpecies
       tags: [Species]
       summary: List all species with tree counts
       security:
@@ -954,6 +987,7 @@ paths:
 
   /api/species:
     post:
+      operationId: createSpecies
       tags: [Species]
       summary: Create a species
       description: Requires permission `species:manage`.
@@ -966,7 +1000,7 @@ paths:
             schema:
               $ref: "#/components/schemas/CreateSpeciesPayload"
       responses:
-        "200":
+        "201":
           description: Created species details
           content:
             application/json:
@@ -990,6 +1024,7 @@ paths:
         schema:
           type: string
     get:
+      operationId: getSpecies
       tags: [Species]
       summary: Get species details
       security:
@@ -1009,6 +1044,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     patch:
+      operationId: updateSpecies
       tags: [Species]
       summary: Update species details
       description: Requires permission `species:manage`.
@@ -1041,6 +1077,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: searchStreets
       tags: [Streets]
       summary: Search streets by query
       security:
@@ -1070,6 +1107,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: getStreetReport
       tags: [Streets]
       summary: Get street tree report
       security:
@@ -1093,6 +1131,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: exportStreetReportCsv
       tags: [Streets]
       summary: Export street tree report as CSV
       security:
@@ -1123,6 +1162,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     post:
+      operationId: createWaterSource
       tags: [Water]
       summary: Add a water source
       description: Requires permission `water:manage`.
@@ -1135,7 +1175,7 @@ paths:
             schema:
               $ref: "#/components/schemas/WaterPayload"
       responses:
-        "200":
+        "201":
           description: Created water source
           content:
             application/json:
@@ -1152,6 +1192,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: getWaterSourcesGeoJson
       tags: [Water]
       summary: Get water sources as GeoJSON
       security:
@@ -1169,6 +1210,8 @@ paths:
             application/geo+json:
               schema:
                 $ref: "#/components/schemas/GeoJsonFeatureCollection"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1179,6 +1222,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: getWaterSource
       tags: [Water]
       summary: Get water source by ID
       security:
@@ -1198,6 +1242,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     patch:
+      operationId: updateWaterSource
       tags: [Water]
       summary: Update a water source
       description: Requires permission `water:manage`.
@@ -1232,6 +1277,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: listAlerts
       tags: [Alerts]
       summary: List recent alerts
       description: Requires permission `alert:manage`. Returns up to 100 recent alerts.
@@ -1249,6 +1295,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
     post:
+      operationId: createAlert
       tags: [Alerts]
       summary: Create an alert
       description: Requires permission `alert:create`.
@@ -1261,7 +1308,7 @@ paths:
             schema:
               $ref: "#/components/schemas/AddAlertPayload"
       responses:
-        "200":
+        "201":
           description: Created alert
           content:
             application/json:
@@ -1278,6 +1325,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: getActiveAlertsGeoJson
       tags: [Alerts]
       summary: Get active alerts (last 7 days) as GeoJSON
       security:
@@ -1300,6 +1348,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: getAlert
       tags: [Alerts]
       summary: Get alert by ID
       description: Authentication determines `editable`.
@@ -1320,6 +1369,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     patch:
+      operationId: updateAlert
       tags: [Alerts]
       summary: Update alert description
       security:
@@ -1349,6 +1399,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: getFullAlert
       tags: [Alerts]
       summary: Get full alert details
       description: Requires permission `alert:manage`.
@@ -1375,6 +1426,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: listRecentPhotos
       tags: [Photos]
       summary: List recent photos in the instance
       description: Returns ready, visible, non-deleted photos for the current instance, newest first. Requires permission `photo:read`.
@@ -1382,7 +1434,7 @@ paths:
         - {}
         - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/PairCursorParam"
         - $ref: "#/components/parameters/LimitParam"
       responses:
         "200":
@@ -1409,6 +1461,7 @@ paths:
           enum: [tree, water, alert]
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: listEntityPhotos
       tags: [Photos]
       summary: List photos for an entity
       description: Requires permission `photo:read`.
@@ -1431,6 +1484,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     post:
+      operationId: attachEntityPhotos
       tags: [Photos]
       summary: Attach uploaded photos to an entity
       description: Requires permission `photo:create` for `tree` and `alert`, or `water:manage` for `water`.
@@ -1461,6 +1515,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: listRecentComments
       tags: [Comments]
       summary: List latest comments
       description: Returns up to 100 most recent comments with related users and trees.
@@ -1490,6 +1545,7 @@ paths:
           enum: [tree, water, panorama, alert]
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: listEntityComments
       tags: [Comments]
       summary: List comments for an entity
       security:
@@ -1509,6 +1565,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
     post:
+      operationId: createEntityComment
       tags: [Comments]
       summary: Add a comment to an entity
       description: Requires permission `comment:create`.
@@ -1544,6 +1601,7 @@ paths:
           enum: [tree, user, water, alert]
       - $ref: "#/components/parameters/NumericId"
     head:
+      operationId: checkLike
       tags: [Likes]
       summary: Check if the current user likes an entity
       security:
@@ -1558,6 +1616,7 @@ paths:
         "404":
           description: Entity is not liked by the current user
     post:
+      operationId: createLike
       tags: [Likes]
       summary: Like an entity
       security:
@@ -1572,6 +1631,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     delete:
+      operationId: deleteLike
       tags: [Likes]
       summary: Unlike an entity
       security:
@@ -1593,6 +1653,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: getGlobalHeatmap
       tags: [Heatmap]
       summary: Get global contribution heatmap
       security:
@@ -1617,6 +1678,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: listDuplicates
       tags: [Duplicates]
       summary: List potential duplicate tree pairs
       description: Requires permission `tree:delete`.
@@ -1638,6 +1700,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     post:
+      operationId: mergeDuplicates
       tags: [Duplicates]
       summary: Merge two duplicate trees
       description: Requires permission `tree:delete`.
@@ -1669,6 +1732,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     delete:
+      operationId: deleteFile
       tags: [Files]
       summary: Delete a file
       description: Requires permission `photo:manage`.
@@ -1691,6 +1755,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     post:
+      operationId: createUploadTicket
       tags: [Upload]
       summary: Create an upload ticket
       description: Requires authentication, a `User-Agent` header, and a client IP address.
@@ -1703,8 +1768,8 @@ paths:
             schema:
               $ref: "#/components/schemas/UploadTicketRequest"
       responses:
-        "200":
-          description: Upload ticket ID and presigned PUT URL
+        "201":
+          description: Created upload ticket with ID and presigned PUT URL
           content:
             application/json:
               schema:
@@ -1721,6 +1786,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     post:
+      operationId: finishUpload
       tags: [Upload]
       summary: Mark an upload as finished
       security:
@@ -1740,27 +1806,15 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: listJournalEntries
       tags: [Journal]
       summary: List audit journal entries
       description: Requires permission `journal:read`.
       security:
         - bearerAuth: []
       parameters:
-        - name: cursor
-          in: query
-          required: false
-          description: Pagination cursor formatted as `{occurred_at}:{id}`
-          schema:
-            type: string
-        - name: limit
-          in: query
-          required: false
-          description: Page size (default 100, clamped to 1..=500)
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 500
-            default: 100
+        - $ref: "#/components/parameters/PairCursorParam"
+        - $ref: "#/components/parameters/Max500LimitParam"
         - name: kind
           in: query
           required: false
@@ -1799,6 +1853,7 @@ paths:
         schema:
           $ref: "#/components/schemas/SnowflakeId"
     get:
+      operationId: getEntityHistory
       tags: [Journal]
       summary: Get entity change history
       description: Returns change history for an entity, ordered newest-first and scoped to the current instance. Requires permission `tree:read`.
@@ -1806,7 +1861,7 @@ paths:
         - {}
         - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/OffsetCursorParam"
         - $ref: "#/components/parameters/LimitParam"
       responses:
         "200":
@@ -1846,6 +1901,7 @@ paths:
         schema:
           type: string
     get:
+      operationId: getEntityFieldHistory
       tags: [Journal]
       summary: Get entity field change history
       description: Returns change history for a specific field of an entity, ordered newest-first, paginated after filtering, and scoped to the current instance. Requires permission `tree:read`.
@@ -1853,7 +1909,7 @@ paths:
         - {}
         - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/OffsetCursorParam"
         - $ref: "#/components/parameters/LimitParam"
       responses:
         "200":
@@ -1876,6 +1932,7 @@ paths:
   # -------------------------------------------------------------------------
   /api/mcp/tokens:
     get:
+      operationId: listMcpTokens
       tags: [MCP]
       summary: List MCP tokens
       description: Returns the current user's personal access tokens. Plaintext tokens are never returned.
@@ -1891,6 +1948,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
     post:
+      operationId: createMcpToken
       tags: [MCP]
       summary: Create an MCP token
       description: |
@@ -1919,6 +1977,7 @@ paths:
 
   /api/mcp/tokens/{id}:
     delete:
+      operationId: deleteMcpToken
       tags: [MCP]
       summary: Delete an MCP token
       description: Hard-deletes one of the current user's tokens, invalidating it immediately.
@@ -1939,6 +1998,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: listTallestTrees
       tags: [Stats]
       summary: Top tallest trees
       security:
@@ -1960,6 +2020,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: listWidestTrees
       tags: [Stats]
       summary: Top trees by crown diameter
       security:
@@ -1981,6 +2042,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: listThickestTrees
       tags: [Stats]
       summary: Top trees by trunk circumference
       security:
@@ -2002,6 +2064,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: getStateStats
       tags: [Stats]
       summary: Tree counts by state
       security:
@@ -2029,6 +2092,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: getSpeciesStats
       tags: [Stats]
       summary: Tree counts by species and subspecies
       security:
@@ -2056,22 +2120,15 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: listSpeciesMismatches
       tags: [Stats]
       summary: Trees with unrecognized or mismatched species
       security:
         - {}
         - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/CursorParam"
-        - name: limit
-          in: query
-          required: false
-          description: Maximum items to return (default 100, capped at 500)
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 500
-            default: 100
+        - $ref: "#/components/parameters/OffsetCursorParam"
+        - $ref: "#/components/parameters/Max500LimitParam"
       responses:
         "200":
           description: Mismatched trees and authors
@@ -2090,6 +2147,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: getStreetStats
       tags: [Stats]
       summary: Top streets by tree count
       security:
@@ -2117,6 +2175,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: listTopUsers
       tags: [Stats]
       summary: Top contributors
       security:
@@ -2138,6 +2197,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: getDiversityReport
       tags: [Stats]
       summary: Species diversity report
       security:
@@ -2160,7 +2220,9 @@ paths:
   # -------------------------------------------------------------------------
   /api/settings:
     get:
+      operationId: getSettings
       tags: [Settings]
+      security: []
       summary: Get instance public settings
       description: Resolves the instance from the `Origin` header.
       parameters:
@@ -2175,6 +2237,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     patch:
+      operationId: updateUserSettings
       tags: [Settings]
       summary: Update current user's profile settings
       security:
@@ -2198,6 +2261,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: listPanoramas
       tags: [Panoramas]
       summary: List panoramas
       description: Requires permission `pano:edit`.
@@ -2221,6 +2285,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
     post:
+      operationId: createPanorama
       tags: [Panoramas]
       summary: Create a panorama
       description: Requires permission `pano:edit`.
@@ -2248,6 +2313,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: getPanoramasGeoJson
       tags: [Panoramas]
       summary: Get panoramas in bounding box as GeoJSON
       security:
@@ -2277,6 +2343,8 @@ paths:
             application/geo+json:
               schema:
                 $ref: "#/components/schemas/GeoJsonFeatureCollection"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -2286,6 +2354,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: getPanoramaHintsGeoJson
       tags: [Panoramas]
       summary: Get panorama tree hints in bounding box as GeoJSON
       security:
@@ -2303,6 +2372,8 @@ paths:
             application/geo+json:
               schema:
                 $ref: "#/components/schemas/GeoJsonFeatureCollection"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -2313,6 +2384,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: getPanorama
       tags: [Panoramas]
       summary: Get panorama details
       description: Requires permission `pano:edit`. Populates `hints_count`.
@@ -2332,6 +2404,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     patch:
+      operationId: updatePanorama
       tags: [Panoramas]
       summary: Update panorama metadata or offsets
       description: Requires permission `pano:edit`. Populates `hints_count`.
@@ -2362,6 +2435,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: getPanoramaGeoJson
       tags: [Panoramas]
       summary: Get single panorama GeoJSON
       security:
@@ -2386,6 +2460,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: getPanoramaHintsByIdGeoJson
       tags: [Panoramas]
       summary: Get hints for a panorama as GeoJSON
       security:
@@ -2410,6 +2485,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     delete:
+      operationId: deletePanoramaHints
       tags: [Panoramas]
       summary: Delete all hints for a panorama
       description: Requires permission `pano:edit`.
@@ -2430,6 +2506,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: listPanoramaFiles
       tags: [Panoramas]
       summary: List storage files for a panorama
       description: Requires permission `pano:edit`.
@@ -2460,6 +2537,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: exportPanorama
       tags: [Panoramas]
       summary: Export panorama metadata and image poses
       description: Requires permission `pano:edit`.
@@ -2484,6 +2562,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     post:
+      operationId: restartPanorama
       tags: [Panoramas]
       summary: Restart panorama processing
       description: Requires permission `pano:edit`.
@@ -2514,6 +2593,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     post:
+      operationId: startPanoramaVideoUpload
       tags: [Panoramas]
       summary: Start multipart video upload
       description: Requires permission `pano:edit`.
@@ -2544,6 +2624,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     post:
+      operationId: completePanoramaVideoUpload
       tags: [Panoramas]
       summary: Complete multipart video upload
       description: Requires permission `pano:edit`.
@@ -2576,6 +2657,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: getPanoramaTrackUploadUrl
       tags: [Panoramas]
       summary: Get presigned upload URL for GPX track
       description: Requires permission `pano:edit`.
@@ -2595,6 +2677,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     post:
+      operationId: verifyPanoramaTrack
       tags: [Panoramas]
       summary: Verify uploaded GPX track
       description: Requires permission `pano:edit`.
@@ -2621,6 +2704,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: getPanoramaTrack
       tags: [Panoramas]
       summary: Get parsed GPX track points
       security:
@@ -2651,6 +2735,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: getPanoramaImage
       tags: [Panoramas]
       summary: Get panorama image details
       security:
@@ -2670,6 +2755,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     patch:
+      operationId: updatePanoramaImage
       tags: [Panoramas]
       summary: Update panorama image visibility
       description: Requires permission `pano:edit`.
@@ -2700,6 +2786,7 @@ paths:
       - $ref: "#/components/parameters/OriginHeader"
       - $ref: "#/components/parameters/NumericId"
     get:
+      operationId: listPanoramaImageHints
       tags: [Panoramas]
       summary: Get hints for a panorama image
       security:
@@ -2725,6 +2812,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     post:
+      operationId: createPanoramaImageHint
       tags: [Panoramas]
       summary: Add a hint to a panorama image
       description: Requires permission `pano:edit`.
@@ -2746,6 +2834,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     delete:
+      operationId: deletePanoramaImageHints
       tags: [Panoramas]
       summary: Delete all hints on a panorama image
       description: Requires permission `pano:edit`.
@@ -2768,6 +2857,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: listExportFiles
       tags: [Export]
       summary: List recent export files
       description: Returns up to 10 recent database/dataset export files.
@@ -2799,6 +2889,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
     get:
+      operationId: getInstance
       tags: [Instance]
       summary: Get instance configuration
       description: Requires permission `instance:manage`. Resolves instance from `Origin` header.
@@ -2818,6 +2909,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     patch:
+      operationId: updateInstance
       tags: [Instance]
       summary: Update instance configuration
       description: Requires permission `instance:manage`. Resolves instance from `Origin` header.
@@ -2857,6 +2949,7 @@ paths:
         schema:
           $ref: "#/components/schemas/SnowflakeId"
     post:
+      operationId: transcribeVoice
       tags: [Voice]
       summary: Transcribe and apply a voice recording
       description: Requires permission `tree:create`. Accepts raw audio, transcribes and interprets it in the same request, applies the extracted tree changes, records the transcript, and reports whether the note was understood.
@@ -2983,13 +3076,42 @@ components:
       schema:
         type: number
         format: double
-    CursorParam:
+    PairCursorParam:
       name: cursor
       in: query
       required: false
-      description: Opaque pagination cursor from the previous response's next_cursor
+      description: Pagination cursor from the previous response's `next_cursor`, formatted as `{sort_key}:{id}`.
       schema:
         type: string
+        pattern: "^[0-9]+:[0-9]+$"
+    OffsetCursorParam:
+      name: cursor
+      in: query
+      required: false
+      description: Zero-based offset from the previous response's `next_cursor`, encoded as a decimal string.
+      schema:
+        type: string
+        pattern: "^[0-9]+$"
+    HistoryLimitParam:
+      name: limit
+      in: query
+      required: false
+      description: Maximum items to return (default 100, capped at 100)
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 100
+    Max500LimitParam:
+      name: limit
+      in: query
+      required: false
+      description: Maximum items to return (default 100, capped at 500)
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 500
+        default: 100
     LimitParam:
       name: limit
       in: query
@@ -3182,7 +3304,7 @@ components:
       required: [id, name, picture, trees_count, comments_count, files_count]
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/SnowflakeId"
         name:
           type: string
         picture:
@@ -3263,18 +3385,6 @@ components:
           default: user
           description: Role assigned to the new user. Defaults to `user`.
 
-    LikeRead:
-      type: object
-      required: [entity_type, entity_id, user_id]
-      properties:
-        entity_type:
-          type: string
-          enum: [tree, user, water, alert]
-        entity_id:
-          type: string
-        user_id:
-          type: string
-
     # -----------------------------------------------------------------------
     # Files & Uploads
     # -----------------------------------------------------------------------
@@ -3294,7 +3404,7 @@ components:
       required: [id, added_at, added_by, urls, kind, width, height, ai_category]
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/SnowflakeId"
         added_at:
           type: integer
         added_by:
@@ -3396,7 +3506,7 @@ components:
         - replaced_by
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/SnowflakeId"
         lat:
           type: number
           format: double
@@ -3417,7 +3527,7 @@ components:
           type: [number, "null"]
           format: double
         state:
-          type: string
+          $ref: "#/components/schemas/TreeState"
         added_at:
           type: integer
         added_by:
@@ -3502,86 +3612,25 @@ components:
           pattern: "^[0-9]+$"
 
     SingleTreeResponse:
-      type: object
-      required:
-        - id
-        - lat
-        - lon
-        - species
-        - notes
-        - height
-        - circumference
-        - diameter
-        - state
-        - added_at
-        - updated_at
-        - added_by
-        - address
-        - thumbnail_url
-        - year
-        - like_count
-        - comment_count
-        - files
-        - users
-        - tags
-        - replaces
-        - replaced_by
-      properties:
-        id:
-          type: string
-        lat:
-          type: number
-          format: double
-        lon:
-          type: number
-          format: double
-        species:
-          type: string
-        notes:
-          type: [string, "null"]
-        height:
-          type: [number, "null"]
-          format: double
-        circumference:
-          type: [number, "null"]
-          format: double
-        diameter:
-          type: [number, "null"]
-          format: double
-        state:
-          type: string
-        added_at:
-          type: integer
-        updated_at:
-          type: integer
-        added_by:
-          type: string
-        address:
-          type: [string, "null"]
-        thumbnail_url:
-          type: [string, "null"]
-        year:
-          type: [integer, "null"]
-        like_count:
-          type: integer
-        comment_count:
-          type: integer
-        files:
-          type: array
-          items:
-            $ref: "#/components/schemas/FileRead"
-        users:
-          type: array
-          items:
-            $ref: "#/components/schemas/UserRead"
-        tags:
-          type: array
-          items:
-            $ref: "#/components/schemas/TreeTagRead"
-        replaces:
-          type: [string, "null"]
-        replaced_by:
-          type: [string, "null"]
+      allOf:
+        - $ref: "#/components/schemas/TreeRead"
+        - type: object
+          required: [comment_count, files, users, tags]
+          properties:
+            comment_count:
+              type: integer
+            files:
+              type: array
+              items:
+                $ref: "#/components/schemas/FileRead"
+            users:
+              type: array
+              items:
+                $ref: "#/components/schemas/UserRead"
+            tags:
+              type: array
+              items:
+                $ref: "#/components/schemas/TreeTagRead"
 
     AddTreePayload:
       type: object
@@ -3606,6 +3655,7 @@ components:
           format: double
         state:
           $ref: "#/components/schemas/TreeState"
+          default: alive
         year:
           type: [integer, "null"]
         address:
@@ -3687,15 +3737,12 @@ components:
             $ref: "#/components/schemas/FileRead"
 
     PhotoFeedResponse:
-      type: object
-      required: [files]
-      properties:
-        files:
-          type: array
-          items:
-            $ref: "#/components/schemas/FileRead"
-        next_cursor:
-          type: [string, "null"]
+      allOf:
+        - $ref: "#/components/schemas/PhotoListResponse"
+        - type: object
+          properties:
+            next_cursor:
+              type: [string, "null"]
 
     AddPhotosPayload:
       type: object
@@ -3888,21 +3935,13 @@ components:
           type: string
 
     SpeciesListItem:
-      type: object
-      required: [name, local, keywords, wikidata_id, count]
-      properties:
-        name:
-          type: string
-        local:
-          type: string
-        keywords:
-          type: array
-          items:
-            type: string
-        wikidata_id:
-          type: string
-        count:
-          type: integer
+      allOf:
+        - $ref: "#/components/schemas/SpeciesDetails"
+        - type: object
+          required: [count]
+          properties:
+            count:
+              type: integer
 
     SpeciesDetails:
       type: object
@@ -4035,6 +4074,10 @@ components:
     # -----------------------------------------------------------------------
     # Water
     # -----------------------------------------------------------------------
+    WaterStatus:
+      type: string
+      enum: [operational, dead, gone]
+
     WaterPayload:
       type: object
       required: [lat, lon]
@@ -4061,7 +4104,7 @@ components:
           type: number
           format: double
         status:
-          type: string
+          $ref: "#/components/schemas/WaterStatus"
         files:
           type: array
           items:
@@ -4073,7 +4116,7 @@ components:
       required: [id, created_at, created_by, updated_at, lat, lon, status]
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/SnowflakeId"
         created_at:
           type: integer
         created_by:
@@ -4087,50 +4130,24 @@ components:
           type: number
           format: double
         status:
-          type: string
+          $ref: "#/components/schemas/WaterStatus"
 
     WaterDetailsRead:
-      type: object
-      required:
-        [
-          id,
-          created_at,
-          created_by,
-          updated_at,
-          lat,
-          lon,
-          status,
-          files,
-          users,
-          comment_count,
-        ]
-      properties:
-        id:
-          type: string
-        created_at:
-          type: integer
-        created_by:
-          type: string
-        updated_at:
-          type: integer
-        lat:
-          type: number
-          format: double
-        lon:
-          type: number
-          format: double
-        status:
-          type: string
-        files:
-          type: array
-          items:
-            $ref: "#/components/schemas/FileRead"
-        users:
-          type: array
-          items:
-            $ref: "#/components/schemas/UserRead"
-        comment_count:
-          type: integer
+      allOf:
+        - $ref: "#/components/schemas/WaterSourceRead"
+        - type: object
+          required: [files, users, comment_count]
+          properties:
+            files:
+              type: array
+              items:
+                $ref: "#/components/schemas/FileRead"
+            users:
+              type: array
+              items:
+                $ref: "#/components/schemas/UserRead"
+            comment_count:
+              type: integer
 
     # -----------------------------------------------------------------------
     # Alerts & Comments
@@ -4273,7 +4290,7 @@ components:
       required: [id, entity_type, entity_id, added_at, added_by, message]
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/SnowflakeId"
         entity_type:
           type: string
           enum: [tree, water, panorama, alert]
@@ -4454,45 +4471,50 @@ components:
     # -----------------------------------------------------------------------
     # Stats
     # -----------------------------------------------------------------------
-    StateStatsResponse:
+    CountedItem:
       type: object
-      required: [state, count]
+      required: [count]
       properties:
-        state:
-          type: string
         count:
           type: integer
+
+    StateStatsResponse:
+      allOf:
+        - $ref: "#/components/schemas/CountedItem"
+        - type: object
+          required: [state]
+          properties:
+            state:
+              $ref: "#/components/schemas/TreeState"
 
     SpeciesStatsItem:
-      type: object
-      required: [name, count]
-      properties:
-        name:
-          type: string
-        count:
-          type: integer
+      allOf:
+        - $ref: "#/components/schemas/CountedItem"
+        - type: object
+          required: [name]
+          properties:
+            name:
+              type: string
 
     SpeciesStats:
-      type: object
-      required: [name, count, subspecies]
-      properties:
-        name:
-          type: string
-        count:
-          type: integer
-        subspecies:
-          type: array
-          items:
-            $ref: "#/components/schemas/SpeciesStatsItem"
+      allOf:
+        - $ref: "#/components/schemas/SpeciesStatsItem"
+        - type: object
+          required: [subspecies]
+          properties:
+            subspecies:
+              type: array
+              items:
+                $ref: "#/components/schemas/SpeciesStatsItem"
 
     StreetStatsResponse:
-      type: object
-      required: [address, count]
-      properties:
-        address:
-          type: string
-        count:
-          type: integer
+      allOf:
+        - $ref: "#/components/schemas/CountedItem"
+        - type: object
+          required: [address]
+          properties:
+            address:
+              type: string
 
     TopUser:
       type: object
@@ -4575,17 +4597,25 @@ components:
           type: boolean
           description: Whether the instance requires authentication for map data.
 
-    ExportFile:
+    NamedFile:
       type: object
-      required: [name, url, size]
+      description: A stored file with a display name and size in bytes.
+      required: [name, size]
       properties:
         name:
           type: string
-        url:
-          type: string
-          format: uri
         size:
           type: integer
+
+    ExportFile:
+      allOf:
+        - $ref: "#/components/schemas/NamedFile"
+        - type: object
+          required: [url]
+          properties:
+            url:
+              type: string
+              format: uri
 
     InstanceRead:
       type: object
@@ -4645,7 +4675,7 @@ components:
         - distance
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/SnowflakeId"
         created_at:
           type: integer
         created_by:
@@ -4775,15 +4805,13 @@ components:
           type: string
 
     PanoramaFileRead:
-      type: object
-      required: [name, url, size]
-      properties:
-        name:
-          type: string
-        url:
-          type: [string, "null"]
-        size:
-          type: integer
+      allOf:
+        - $ref: "#/components/schemas/NamedFile"
+        - type: object
+          required: [url]
+          properties:
+            url:
+              type: [string, "null"]
 
     PanoramaImageRead:
       type: object

@@ -1,7 +1,6 @@
 //! Handle file upload tickets and finalization.
 
 use super::schemas::*;
-use crate::actions::tree::FileUploadResponse;
 use crate::domain::upload::{CreateUploadTicketRequest, UploadService};
 use crate::services::app::{CurrentInstance, UserId};
 use crate::services::Injected;
@@ -17,7 +16,7 @@ pub async fn upload_action(
     user_id: UserId,
     req: HttpRequest,
     payload: Json<UploadTicketRequest>,
-) -> Result<Json<FileUploadResponse>> {
+) -> Result<HttpResponse> {
     let remote_addr = get_remote_addr(&req).ok_or(Error::RemoteAddrNotSet)?;
     let user_agent = get_user_agent(&req).ok_or(Error::UserAgentNotSet)?;
 
@@ -33,7 +32,7 @@ pub async fn upload_action(
         })
         .await?;
 
-    Ok(Json(rec))
+    Ok(HttpResponse::Created().json(rec))
 }
 
 #[post("/{id}/finish")]

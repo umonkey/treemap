@@ -18,7 +18,7 @@ pub async fn add_water_action(
     payload: Json<AddWaterPayload>,
     service: Injected<WaterService>,
     files: Injected<MediaService>,
-) -> Result<Json<WaterSourceRead>> {
+) -> Result<HttpResponse> {
     let source = service
         .add_source(AddWaterRequest {
             instance_id: instance.id,
@@ -39,7 +39,7 @@ pub async fn add_water_action(
         )
         .await?;
 
-    Ok(Json(WaterSourceRead::from_source(&source)))
+    Ok(HttpResponse::Created().json(WaterSourceRead::from_source(&source)))
 }
 
 #[patch("/{id:\\d+}")]

@@ -116,7 +116,7 @@ export async function uploadSingleFile(
 ): Promise<IResponse<string>> {
 	const ticketRes = await createUploadTicket(file.size, file.type || 'application/octet-stream');
 
-	if (ticketRes.status !== 200 || !ticketRes.data) {
+	if (ticketRes.status < 200 || ticketRes.status >= 300 || !ticketRes.data) {
 		return {
 			status: ticketRes.status,
 			data: undefined,

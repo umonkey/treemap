@@ -1,0 +1,17 @@
+extends:
+  - recommended
+
+rules:
+  # All operations must have stable, unique IDs for clients and docs.
+  operation-operationId: error
+  operation-operationId-unique: error
+  no-unused-components: error
+
+  # Actix matches numeric {id} parameters with a regex and prioritizes static
+  # segments, so these paths are unambiguous at runtime.
+  no-ambiguous-paths: off
+  # The local development server intentionally uses localhost.
+  no-server-example.com: off
+  # Health checks expose no 4xx; the Google callback is a 303 redirect.
+  operation-4xx-response: off
+  operation-2xx-response: off
