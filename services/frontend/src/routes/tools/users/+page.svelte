@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { locale as appLocale } from '$lib/locale';
 	import Button from '$lib/ui/button/Button.svelte';
 	import Buttons from '$lib/ui/buttons/Buttons.svelte';
@@ -12,7 +13,7 @@
 	const pageState = new PageState();
 
 	$effect(() => {
-		pageState.reload();
+		untrack(() => pageState.reload());
 	});
 </script>
 
