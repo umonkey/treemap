@@ -1,13 +1,15 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import PageHeader from '$lib/ui/header/PageHeader.svelte';
+	import { untrack } from 'svelte';
 	import { PageState } from './page.svelte';
 
 	const pageState = new PageState();
+	const id = $derived(page.params.id as string);
 
 	$effect(() => {
-		if (page.params.id) {
-			pageState.reload(page.params.id);
+		if (id) {
+			untrack(() => pageState.reload(id));
 		}
 	});
 
