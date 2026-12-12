@@ -30,13 +30,6 @@ impl LikeRepository {
         self.query_single(query).await
     }
 
-    pub async fn find_by_user(&self, user_id: u64) -> Result<Vec<Like>> {
-        let query = SelectQuery::new(TABLE)
-            .with_condition("user_id", Value::from(user_id as i64))
-            .with_condition("state", Value::from(1));
-        self.query_multiple(query).await
-    }
-
     pub async fn reassign_all(&self, old_tree_id: u64, new_tree_id: u64) -> Result<()> {
         let sql = format!(
             "INSERT OR REPLACE INTO `{TABLE}` (entity_type, entity_id, user_id, state, updated_at) \
@@ -77,12 +70,6 @@ impl LikeRepository {
             }
         }
     }
-
-    async fn query_multiple(&self, query: SelectQuery) -> Result<Vec<Like>> {
-        let records = self.db.get_records(query).await?;
-
-        records.iter().map(Like::from_attributes).collect()
-    }
 }
 
 impl Injectable for LikeRepository {
@@ -108,7 +95,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_add_get_and_find_by_user() {
+    async fn test_add_and_get() {
         let repo = setup().await;
 
         repo.add(&Like {
@@ -146,12 +133,6 @@ mod tests {
             .expect("Expected user like.");
         assert_eq!(user_like.entity_type, LikeEntity::User);
         assert_eq!(user_like.entity_id, 10);
-
-        let all = repo
-            .find_by_user(1)
-            .await
-            .expect("Error finding likes by user.");
-        assert_eq!(all.len(), 2);
     }
 
     #[tokio::test]

@@ -44,16 +44,6 @@ pub struct DuplicatePair {
     pub to_id: String,
 }
 
-#[derive(Debug, Serialize)]
-pub struct NewTreeDefaultsResponse {
-    pub species: Option<String>,
-    pub notes: Option<String>,
-    pub height: Option<f64>,
-    pub circumference: Option<f64>,
-    pub diameter: Option<f64>,
-    pub state: Option<TreeState>,
-}
-
 #[derive(Debug, Deserialize, Serialize)]
 pub struct AddTreeRequest {
     pub instance_id: u64,
@@ -989,19 +979,6 @@ impl DuplicatesResponse {
                     to_id: to.id.to_string(),
                 })
                 .collect(),
-        }
-    }
-}
-
-impl From<Tree> for NewTreeDefaultsResponse {
-    fn from(tree: Tree) -> Self {
-        Self {
-            species: Some(tree.species.clone()),
-            notes: None,
-            height: None,
-            circumference: None,
-            diameter: None,
-            state: Some(tree.state),
         }
     }
 }

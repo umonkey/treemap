@@ -19,6 +19,7 @@ pub struct TreeTagService {
 }
 
 impl TreeTagService {
+    #[cfg(test)]
     pub async fn list(&self, tree_id: u64) -> Result<Vec<Tag>> {
         self.ensure_tree(tree_id).await?;
 

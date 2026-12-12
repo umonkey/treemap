@@ -1,5 +1,4 @@
-use super::schemas::{SetTagPayload, TagValueList, TreeIdList, TreeTagList, TreeTagRead};
-use super::PathInfo;
+use super::schemas::{SetTagPayload, TagValueList, TreeIdList, TreeTagRead};
 use crate::actions::pagination::{parse_u64_cursor, take_page_with_has_more, PaginationQuery};
 use crate::domain::tag::TreeTagService;
 use crate::domain::tree::TreeService;
@@ -22,23 +21,6 @@ pub struct TagPath {
 #[derive(Debug, Deserialize)]
 pub struct TagKeyPath {
     pub key: String,
-}
-
-#[get("/{id:\\d+}/tags")]
-pub async fn get_tree_tags_action(
-    _access: RequireAccess<TreeRead>,
-    instance: CurrentInstance,
-    path: Path<PathInfo>,
-    tree_service: Injected<TreeService>,
-    service: Injected<TreeTagService>,
-) -> Result<Json<TreeTagList>> {
-    tree_service
-        .get_tree_for_instance(path.id, instance.id)
-        .await?;
-
-    let tags = service.list(path.id).await?;
-
-    Ok(Json(TreeTagList::from_tags(&tags)))
 }
 
 #[get("/tags/{key}")]

@@ -167,24 +167,6 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
-  /api/me/likes:
-    parameters:
-      - $ref: "#/components/parameters/OriginHeader"
-    get:
-      tags: [Me]
-      summary: Get current user's liked trees
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: Liked trees with related users and tree summaries
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/LikeList"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-
   # -------------------------------------------------------------------------
   # Admin Users
   # -------------------------------------------------------------------------
@@ -576,32 +558,6 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
 
-  /api/trees/new:
-    parameters:
-      - $ref: "#/components/parameters/OriginHeader"
-    get:
-      tags: [Trees]
-      summary: List recently added trees
-      security:
-        - {}
-        - bearerAuth: []
-      parameters:
-        - $ref: "#/components/parameters/CursorParam"
-        - $ref: "#/components/parameters/LimitParam"
-      responses:
-        "200":
-          description: Recently added trees and authors
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TreeList"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-
   /api/trees/updated:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
@@ -648,24 +604,6 @@ paths:
                 $ref: "#/components/schemas/TreeList"
         "400":
           $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-
-  /api/trees/defaults:
-    parameters:
-      - $ref: "#/components/parameters/OriginHeader"
-    get:
-      tags: [Trees]
-      summary: Get default values for adding a new tree
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: Default tree properties based on user's recent activity
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/NewTreeDefaultsResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
 
@@ -880,30 +818,6 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/trees/{id}/tags:
-    parameters:
-      - $ref: "#/components/parameters/OriginHeader"
-      - $ref: "#/components/parameters/NumericId"
-    get:
-      tags: [Trees]
-      summary: List tags on a tree
-      security:
-        - {}
-        - bearerAuth: []
-      responses:
-        "200":
-          description: Tree tags
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TreeTagList"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -1454,39 +1368,6 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /api/alerts/{id}/history:
-    parameters:
-      - $ref: "#/components/parameters/OriginHeader"
-      - $ref: "#/components/parameters/NumericId"
-    get:
-      tags: [Alerts]
-      summary: Get alert change history
-      description: Requires permission `tree:read`. Returns change history for the alert, newest first.
-      security:
-        - {}
-        - bearerAuth: []
-      parameters:
-        - name: limit
-          in: query
-          required: false
-          description: Maximum number of history changes to return. Omit to return all changes.
-          schema:
-            type: integer
-            minimum: 1
-      responses:
-        "200":
-          description: Alert change history entries and users
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/HistoryList"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
   # -------------------------------------------------------------------------
   # Photos
   # -------------------------------------------------------------------------
@@ -1783,30 +1664,6 @@ paths:
   # -------------------------------------------------------------------------
   # Files
   # -------------------------------------------------------------------------
-  /api/files/{id}/status:
-    parameters:
-      - $ref: "#/components/parameters/OriginHeader"
-      - $ref: "#/components/parameters/NumericId"
-    get:
-      tags: [Files]
-      summary: Check file processing status
-      security:
-        - {}
-        - bearerAuth: []
-      responses:
-        "200":
-          description: File readiness flag
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FileStatusResponse"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
   /api/files/{id}:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
@@ -2652,32 +2509,6 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /api/panoramas/{id}/video:
-    parameters:
-      - $ref: "#/components/parameters/OriginHeader"
-      - $ref: "#/components/parameters/NumericId"
-    post:
-      tags: [Panoramas]
-      summary: Verify uploaded panorama video
-      description: Requires permission `pano:edit`.
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: Updated panorama
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PanoramaRead"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
   /api/panoramas/{id}/video/multipart:
     parameters:
       - $ref: "#/components/parameters/OriginHeader"
@@ -3444,23 +3275,6 @@ components:
         user_id:
           type: string
 
-    LikeList:
-      type: object
-      required: [likes, users, trees]
-      properties:
-        likes:
-          type: array
-          items:
-            $ref: "#/components/schemas/LikeRead"
-        users:
-          type: array
-          items:
-            $ref: "#/components/schemas/UserRead"
-        trees:
-          type: array
-          items:
-            $ref: "#/components/schemas/TreeRead"
-
     # -----------------------------------------------------------------------
     # Files & Uploads
     # -----------------------------------------------------------------------
@@ -3506,13 +3320,6 @@ components:
             $ref: "#/components/schemas/FileRead"
         next_cursor:
           type: [string, "null"]
-
-    FileStatusResponse:
-      type: object
-      required: [ready]
-      properties:
-        ready:
-          type: boolean
 
     UploadTicketRequest:
       type: object
@@ -3653,15 +3460,6 @@ components:
           type: string
         value:
           type: string
-
-    TreeTagList:
-      type: object
-      required: [tags]
-      properties:
-        tags:
-          type: array
-          items:
-            $ref: "#/components/schemas/TreeTagRead"
 
     SetTagPayload:
       type: object
@@ -3907,28 +3705,6 @@ components:
           type: array
           items:
             type: string
-
-    NewTreeDefaultsResponse:
-      type: object
-      required: [species, notes, height, circumference, diameter, state]
-      properties:
-        species:
-          type: [string, "null"]
-        notes:
-          type: [string, "null"]
-        height:
-          type: [number, "null"]
-          format: double
-        circumference:
-          type: [number, "null"]
-          format: double
-        diameter:
-          type: [number, "null"]
-          format: double
-        state:
-          oneOf:
-            - $ref: "#/components/schemas/TreeState"
-            - type: "null"
 
     TreeStats:
       type: object

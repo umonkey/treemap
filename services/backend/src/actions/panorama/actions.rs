@@ -180,18 +180,6 @@ pub async fn restart_panorama_action(
     Ok(Json(panorama.into()))
 }
 
-#[post("/{id}/video")]
-pub async fn verify_video_upload_action(
-    instance: CurrentInstance,
-    _user: RequirePermission<PanoEdit>,
-    service: Injected<PanoramaService>,
-    path: Path<u64>,
-) -> Result<Json<PanoramaRead>> {
-    let id = path.into_inner();
-    let panorama = service.verify_video_upload(instance.id, id).await?;
-    Ok(Json(panorama.into()))
-}
-
 #[post("/{id}/video/multipart")]
 pub async fn start_video_multipart_action(
     instance: CurrentInstance,

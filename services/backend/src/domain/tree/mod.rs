@@ -12,7 +12,6 @@ pub use schemas::Bounds;
 pub use schemas::DuplicatesResponse;
 pub use schemas::GetTreesRequest;
 pub use schemas::LatLon;
-pub use schemas::NewTreeDefaultsResponse;
 pub use schemas::ReplaceTreeRequest;
 pub use schemas::TreeStats;
 pub use schemas::UpdateTreeRequest;

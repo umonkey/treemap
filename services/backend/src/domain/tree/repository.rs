@@ -191,16 +191,6 @@ impl TreeRepository {
         self.fetch(&query, &params).await
     }
 
-    pub async fn get_last_by_user(&self, instance_id: u64, user_id: u64) -> Result<Option<Tree>> {
-        let query = SelectQuery::new(TABLE)
-            .with_condition("instance_id", Value::from(instance_id as i64))
-            .with_condition("added_by", Value::from(user_id as i64))
-            .with_order_desc("added_at")
-            .with_limit(1);
-
-        self.query_single(query).await
-    }
-
     pub async fn get_by_bounds(&self, instance_id: u64, bounds: Bounds) -> Result<Vec<Tree>> {
         let query = "SELECT * FROM `trees` WHERE instance_id = ?1 AND `lat` <= ?2 AND lat >= ?3 AND lon <= ?4 AND lon >= ?5";
 
@@ -213,16 +203,6 @@ impl TreeRepository {
         ];
 
         self.fetch(query, params).await
-    }
-
-    pub async fn get_recently_created(
-        &self,
-        instance_id: u64,
-        cursor: Option<(u64, u64)>,
-        limit: u64,
-    ) -> Result<Vec<Tree>> {
-        self.get_recent_by_column(instance_id, "added_at", cursor, limit)
-            .await
     }
 
     pub async fn get_recently_updated(
@@ -1353,7 +1333,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_recently_created_and_updated_cursor_pagination() {
+    async fn test_recently_updated_cursor_pagination() {
         let repo = setup().await;
 
         repo.db
@@ -1372,24 +1352,6 @@ mod tests {
             .await
             .expect("Error adding tree.");
         }
-
-        let created_first = repo
-            .get_recently_created(1, None, 2)
-            .await
-            .expect("Error fetching created page 1.");
-        assert_eq!(
-            created_first.iter().map(|t| t.id).collect::<Vec<_>>(),
-            vec![3, 2]
-        );
-
-        let created_second = repo
-            .get_recently_created(1, Some((100, 2)), 2)
-            .await
-            .expect("Error fetching created page 2.");
-        assert_eq!(
-            created_second.iter().map(|t| t.id).collect::<Vec<_>>(),
-            vec![1]
-        );
 
         let updated_first = repo
             .get_recently_updated(1, None, 2)

@@ -71,19 +71,6 @@ impl From<&Tag> for TreeTagRead {
     }
 }
 
-#[derive(Debug, Serialize)]
-pub struct TreeTagList {
-    pub tags: Vec<TreeTagRead>,
-}
-
-impl TreeTagList {
-    pub fn from_tags(tags: &[Tag]) -> Self {
-        Self {
-            tags: tags.iter().map(TreeTagRead::from).collect(),
-        }
-    }
-}
-
 #[derive(Clone, Debug, Serialize)]
 pub struct TagValueRead {
     pub tree_id: String,

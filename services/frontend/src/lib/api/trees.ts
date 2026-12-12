@@ -10,7 +10,6 @@ import type {
 	IResponse,
 	ISingleTree,
 	ITree,
-	ITreeDefaults,
 	ITreeList,
 	ITreeUpdatePayload
 } from '$lib/types';
@@ -26,10 +25,6 @@ export async function getTree(id: string): Promise<IResponse<ISingleTree>> {
 	}
 
 	return res;
-}
-
-export async function getTreeDefaults(): Promise<IResponse<ITreeDefaults>> {
-	return await request<ITreeDefaults>('GET', 'api/trees/defaults');
 }
 
 export async function getMarkers(
@@ -170,17 +165,6 @@ export async function updateTreeCircumference(
 
 export async function updateTreeState(id: string, state: string): Promise<IResponse<ITree>> {
 	return await patchTree(id, { state });
-}
-
-export async function getNewTrees(): Promise<IResponse<ITreeList>> {
-	const res = await request<ITreeList>('GET', 'api/trees/new');
-
-	if (res.status === 200 && res.data) {
-		treeStore.add(res.data.trees);
-		userStore.add(res.data.users);
-	}
-
-	return res;
 }
 
 export async function getUpdatedTrees({

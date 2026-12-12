@@ -1,8 +1,7 @@
-use super::schemas::{AddAlertPayload, AlertHistoryQuery, AlertRead, UpdateAlertPayload};
+use super::schemas::{AddAlertPayload, AlertRead, UpdateAlertPayload};
 use crate::domain::alert::{Alert, AlertRepository, AlertService};
 use crate::domain::comment::{CommentEntity, CommentRepository};
 use crate::domain::iam::IamService;
-use crate::domain::journal::{EntityKind, JournalService};
 use crate::domain::media::{MediaEntity, MediaService};
 use crate::infra::secrets::{get_secret_or, EnvVar};
 use crate::services::alert_loader::{AlertFull, AlertList, AlertLoader};
@@ -10,10 +9,9 @@ use crate::services::app::{
     AlertCreate, AlertManage, CurrentInstance, OptionalUserId, RequireAccess, RequirePermission,
     TreeRead, UserId,
 };
-use crate::services::history_loader::{HistoryList, HistoryLoader};
 use crate::services::{AppState, ContextExt, Injected};
 use crate::types::{Error, Result};
-use actix_web::web::{Data, Json, Path, Query};
+use actix_web::web::{Data, Json, Path};
 use actix_web::{get, patch, post, HttpResponse};
 use serde::Deserialize;
 
@@ -120,31 +118,6 @@ pub async fn get_alert_action(
     build_alert_read(&alert, instance.id, editable, &state)
         .await
         .map(Json)
-}
-
-#[get("/{id:\\d+}/history")]
-pub async fn get_alert_history_action(
-    _access: RequireAccess<TreeRead>,
-    instance: CurrentInstance,
-    path: Path<PathInfo>,
-    query: Query<AlertHistoryQuery>,
-    alerts: Injected<AlertRepository>,
-    service: Injected<JournalService>,
-    loader: Injected<HistoryLoader>,
-) -> Result<Json<HistoryList>> {
-    let alert = alerts.get(path.id).await?.ok_or(Error::AlertNotFound)?;
-
-    if alert.instance_id != instance.id {
-        return Err(Error::AlertNotFound);
-    }
-
-    let limit = query.limit.map(|limit| limit.max(1));
-    let changes = service
-        .entity_history(instance.id, EntityKind::Alert, alert.id, None, limit, None)
-        .await?;
-    let res = loader.load_list(&changes).await?;
-
-    Ok(Json(res))
 }
 
 #[patch("/{id:\\d+}")]
@@ -292,7 +265,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_alert_counts_and_history() {
+    async fn test_get_alert_counts() {
         let (state, token) = setup().await;
 
         let files = state
@@ -361,21 +334,5 @@ mod tests {
         assert_eq!(body["photo_count"], 1);
         assert_eq!(body["comment_count"], 1);
         assert_eq!(body["description"], "Updated alert");
-
-        let req = test::TestRequest::get()
-            .uri(&format!("/api/alerts/{}/history", alert.id))
-            .insert_header(("Origin", "https://test.treemaps.app"))
-            .insert_header(("Authorization", format!("Bearer {token}")))
-            .to_request();
-        let resp = test::call_service(&app, req).await;
-        assert_eq!(resp.status(), StatusCode::OK);
-
-        let history: Value = test::read_body_json(resp).await;
-        let props = history["props"]
-            .as_array()
-            .expect("Expected history props array.");
-        assert_eq!(props.len(), 4);
-        assert_eq!(props[0]["name"], "description");
-        assert_eq!(props[0]["value"], "Updated alert");
     }
 }

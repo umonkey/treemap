@@ -1,11 +1,6 @@
 use serde::Serialize;
 
-use crate::domain::file::{file_url, File, FileDetails};
-
-#[derive(Debug, Serialize)]
-pub struct FileStatusResponse {
-    pub ready: bool,
-}
+use crate::domain::file::{file_url, FileDetails};
 
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct FileUrls {
@@ -24,14 +19,6 @@ pub struct FileRead {
     pub width: Option<u32>,
     pub height: Option<u32>,
     pub ai_category: Option<String>,
-}
-
-impl From<File> for FileStatusResponse {
-    fn from(file: File) -> Self {
-        Self {
-            ready: file.status == crate::domain::file::FileStatus::Ready,
-        }
-    }
 }
 
 impl FileRead {

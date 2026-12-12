@@ -2,7 +2,6 @@ pub mod alert_loader;
 pub mod app;
 pub mod comment_loader;
 pub mod history_loader;
-pub mod like_loader;
 pub mod mcp;
 pub mod meta;
 pub mod queue_consumer;

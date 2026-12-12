@@ -3,7 +3,6 @@ import {
 	downloadSearchTreesCSV,
 	downloadSearchTreesGeoJSON,
 	getLikedTrees,
-	getNewTrees,
 	getSearchTreesCSV,
 	getSearchTreesGeoJSON,
 	getTree,
@@ -207,19 +206,6 @@ describe('getTree store population & SWR', () => {
 		expect(client.request).toHaveBeenCalledWith('GET', 'api/trees/t1');
 		expect(res.status).toBe(200);
 		expect(treeStore.get('t1')?.species).toBe('Oak');
-		expect(userStore.get('u1')?.name).toBe('Alice');
-	});
-
-	it('populates treeStore and userStore in getNewTrees', async () => {
-		const listTree = { id: 't2', species: 'Pine' } as unknown as ITree;
-		vi.mocked(client.request).mockResolvedValue({
-			status: 200,
-			data: { trees: [listTree], users: [mockUser] }
-		});
-
-		await getNewTrees();
-
-		expect(treeStore.get('t2')?.species).toBe('Pine');
 		expect(userStore.get('u1')?.name).toBe('Alice');
 	});
 });

@@ -5,7 +5,6 @@ import type {
 	IAdminUserUpdate,
 	ICommentList,
 	IHeatMapList,
-	ILikeList,
 	IMeRead,
 	IResponse,
 	IUser,
@@ -108,15 +107,6 @@ export async function updateSettings({
 	}
 
 	return res;
-}
-
-export async function getMeLikes(): Promise<IResponse<ILikeList>> {
-	return await request('GET', 'api/me/likes', {
-		headers: {
-			'Content-Type': 'application/json',
-			...getAuthHeaders()
-		}
-	});
 }
 
 export async function getUsers(): Promise<IResponse<IAdminUserList>> {

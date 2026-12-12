@@ -15,10 +15,6 @@ pub struct LikeService {
 }
 
 impl LikeService {
-    pub async fn get_user_likes(&self, user_id: u64) -> Result<Vec<Like>> {
-        self.likes.find_by_user(user_id).await
-    }
-
     pub async fn like(
         &self,
         instance_id: u64,

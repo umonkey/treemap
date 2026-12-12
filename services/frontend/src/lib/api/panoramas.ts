@@ -81,12 +81,6 @@ export async function updatePanorama(
 	});
 }
 
-export async function verifyVideoUpload(id: string): Promise<IResponse<Panorama>> {
-	return await request<Panorama>('POST', `api/panoramas/${id}/video`, {
-		headers: getAuthHeaders()
-	});
-}
-
 export interface MultipartUpload {
 	upload_id: string;
 	urls: string[];

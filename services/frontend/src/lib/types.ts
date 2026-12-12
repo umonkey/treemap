@@ -337,21 +337,6 @@ export interface ILike {
 	user_id: string;
 }
 
-export interface ITreeDefaults {
-	species: string | null;
-	notes: string | null;
-	height: number | null;
-	circumference: number | null;
-	diameter: number | null;
-	state: string | null;
-}
-
-export interface ILikeList {
-	likes: ILike[];
-	users: IUserRead[];
-	trees: ITree[];
-}
-
 /**
  * This is the raw error object that we receive from the API.
  */

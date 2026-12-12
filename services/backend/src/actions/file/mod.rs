@@ -9,6 +9,5 @@ pub use schemas::FileRead;
 use actix_web::web::ServiceConfig;
 
 pub fn file_router(cfg: &mut ServiceConfig) {
-    cfg.service(get_file_status_action)
-        .service(delete_file_action);
+    cfg.service(delete_file_action);
 }

@@ -14,11 +14,6 @@ pub struct UpdateAlertPayload {
     pub description: String,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct AlertHistoryQuery {
-    pub limit: Option<u64>,
-}
-
 #[derive(Debug, Serialize)]
 pub struct AlertRead {
     pub id: String,

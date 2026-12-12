@@ -42,36 +42,6 @@ impl TreeService {
         Ok(trees)
     }
 
-    pub async fn get_new_trees(
-        &self,
-        instance_id: u64,
-        cursor: Option<(u64, u64)>,
-        limit: u64,
-    ) -> Result<Vec<Tree>> {
-        self.trees
-            .get_recently_created(instance_id, cursor, limit)
-            .await
-    }
-
-    pub async fn get_defaults(
-        &self,
-        instance_id: u64,
-        user_id: u64,
-    ) -> Result<NewTreeDefaultsResponse> {
-        match self.trees.get_last_by_user(instance_id, user_id).await? {
-            Some(tree) => Ok(tree.into()),
-
-            None => Ok(NewTreeDefaultsResponse {
-                species: None,
-                notes: None,
-                height: Some(0.0),
-                circumference: Some(0.0),
-                diameter: Some(0.0),
-                state: Some(TreeState::Alive),
-            }),
-        }
-    }
-
     pub async fn get_tree(&self, id: u64) -> Result<Tree> {
         self.trees.get(id).await?.ok_or(Error::TreeNotFound)
     }

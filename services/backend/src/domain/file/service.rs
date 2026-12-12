@@ -115,16 +115,6 @@ impl FileService {
         Ok(())
     }
 
-    pub async fn get_in_instance(&self, instance_id: u64, id: u64) -> Result<File> {
-        let file = self.files.get(id).await?.ok_or(Error::FileNotFound)?;
-
-        if file.instance_id != instance_id {
-            return Err(Error::FileNotFound);
-        }
-
-        Ok(file)
-    }
-
     pub async fn list_by_user(
         &self,
         user_id: u64,

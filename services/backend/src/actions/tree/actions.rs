@@ -4,7 +4,6 @@ use crate::actions::pagination::{parse_pair_cursor, take_page_with_has_more, Pag
 use crate::actions::tree::schemas::ObservationRead;
 use crate::domain::observation::ObservationService;
 use crate::domain::panorama::PanoramaService;
-use crate::domain::tree::NewTreeDefaultsResponse;
 use crate::domain::tree::ReplaceTreeRequest;
 use crate::domain::tree::{
     AddTreeRequest, GetTreesRequest, TreeService, TreeStats, UpdateTreeRequest,
@@ -80,36 +79,6 @@ async fn add_trees(
     Ok(HttpResponse::Created().json(response))
 }
 
-#[get("/new")]
-pub async fn get_new_trees_action(
-    _access: RequireAccess<TreeRead>,
-    instance: CurrentInstance,
-    query: Query<PaginationQuery>,
-    service: Injected<TreeService>,
-    loader: Injected<TreeLoader>,
-) -> Result<Json<TreeList>> {
-    let cursor = parse_pair_cursor(query.cursor.as_deref())?;
-    let limit = query.clamped_limit(DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
-    let mut trees = service
-        .get_new_trees(instance.id, cursor, limit + 1)
-        .await?;
-    let has_more = take_page_with_has_more(&mut trees, limit);
-    let next_cursor = if has_more {
-        trees
-            .last()
-            .map(|tree| format!("{}:{}", tree.added_at, tree.id))
-    } else {
-        None
-    };
-
-    let list = loader
-        .load_list(&trees)
-        .await?
-        .with_next_cursor(next_cursor);
-
-    Ok(Json(list))
-}
-
 #[get("/liked")]
 pub async fn get_liked_trees_action(
     user_id: UserId,
@@ -152,16 +121,6 @@ pub async fn get_tree_action(
     let tree = service.get_tree_for_instance(path.id, instance.id).await?;
     let res = loader.load_single(&tree).await?;
     Ok(Json(res))
-}
-
-#[get("/defaults")]
-pub async fn get_tree_defaults_action(
-    user_id: UserId,
-    instance: CurrentInstance,
-    service: Injected<TreeService>,
-) -> Result<Json<NewTreeDefaultsResponse>> {
-    let response = service.get_defaults(instance.id, *user_id).await?;
-    Ok(Json(response))
 }
 
 #[get("/{id:\\d+}/observations")]
