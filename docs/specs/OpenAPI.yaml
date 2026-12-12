@@ -201,6 +201,33 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Users]
+      summary: Create a user
+      description: Requires permission `user:manage`. Creates a user in the current instance and assigns the requested role. The display name defaults to the local part of the email when omitted.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserCreate"
+      responses:
+        "201":
+          description: Created user with roles and permissions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserReadWithRights"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
 
   /api/users/{id}:
     parameters:
@@ -233,6 +260,104 @@ paths:
       responses:
         "204":
           description: User updated
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/users/{id}/files:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Users]
+      summary: List files uploaded by a user
+      description: Requires `TreeRead` access. Returns files newest first and uses an opaque `{created_at}:{id}` cursor.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200":
+          description: User files and the cursor for the next page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/users/{id}/comments:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Users]
+      summary: List comments authored by a user
+      description: Requires `TreeRead` access. Returns comments newest first and uses an opaque `{added_at}:{id}` cursor.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200":
+          description: User comments and the cursor for the next page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommentList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/users/{id}/history:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Users]
+      summary: List user contribution history
+      description: Requires `TreeRead` access. Returns changes made by the user, newest first.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: Offset cursor from the previous response's `next_cursor`
+          schema:
+            type: string
+            pattern: "^[0-9]+$"
+        - name: limit
+          in: query
+          required: false
+          description: Maximum items to return (default 100, capped at 100)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 100
+      responses:
+        "200":
+          description: User contribution history entries and the cursor for the next page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserHistoryList"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -1142,6 +1267,39 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /api/alerts/{id}/history:
+    parameters:
+      - $ref: "#/components/parameters/OriginHeader"
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [Alerts]
+      summary: Get alert change history
+      description: Requires `TreeRead` access. Returns change history for the alert, newest first.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of history changes to return. Omit to return all changes.
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Alert change history entries and users
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoryList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   # -------------------------------------------------------------------------
   # Photos
   # -------------------------------------------------------------------------
@@ -1852,7 +2010,7 @@ paths:
         - $ref: "#/components/parameters/OriginHeader"
       responses:
         "200":
-          description: Instance name, description, and bounding box
+          description: Instance name, description, privacy flag, and bounding box
           content:
             application/json:
               schema:
@@ -2883,6 +3041,22 @@ components:
         picture:
           type: string
 
+    UserCreate:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          description: Required. Must not be blank after trimming.
+        name:
+          type: [string, "null"]
+          description: Optional display name. Defaults to the local part of `email`.
+        role:
+          type: string
+          enum: [viewer, user, editor, admin]
+          default: user
+          description: Role assigned to the new user. Defaults to `user`.
+
     LikeRead:
       type: object
       required: [entity_type, entity_id, user_id]
@@ -2945,6 +3119,17 @@ components:
         height:
           type: [integer, "null"]
         ai_category:
+          type: [string, "null"]
+
+    FileList:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/FileRead"
+        next_cursor:
           type: [string, "null"]
 
     FileStatusResponse:
@@ -3407,6 +3592,36 @@ components:
         next_cursor:
           type: [string, "null"]
 
+    UserHistoryChange:
+      type: object
+      required: [id, entity_type, entity_id, added_at, name, value]
+      properties:
+        id:
+          type: string
+        entity_type:
+          type: string
+          enum: [tree, water_source, panorama, user, alert]
+        entity_id:
+          type: string
+        added_at:
+          type: integer
+        name:
+          type: string
+        value:
+          type: string
+
+    UserHistoryList:
+      type: object
+      required: [props]
+      properties:
+        props:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserHistoryChange"
+        next_cursor:
+          type: [string, "null"]
+          pattern: "^[0-9]+$"
+
     AddObservationRequest:
       type: object
       properties:
@@ -3795,7 +4010,7 @@ components:
 
     AlertRead:
       type: object
-      required: [id, lat, lon, created_at, description, source, editable]
+      required: [id, lat, lon, created_at, description, source, editable, photo_count, comment_count]
       properties:
         id:
           $ref: "#/components/schemas/SnowflakeId"
@@ -3814,6 +4029,12 @@ components:
           enum: [web, telegram]
         editable:
           type: boolean
+        photo_count:
+          type: integer
+          description: Number of visible photos attached to the alert.
+        comment_count:
+          type: integer
+          description: Number of comments on the alert.
 
     AlertRecord:
       type: object
@@ -3930,6 +4151,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TreeRead"
+        next_cursor:
+          type: [string, "null"]
 
     # -----------------------------------------------------------------------
     # Duplicates & Journal
@@ -4181,13 +4404,14 @@ components:
 
     Settings:
       type: object
-      required: [name, description, bbox]
+      required: [name, description, bbox, is_private]
       properties:
         name:
           type: string
         description:
           type: [string, "null"]
         bbox:
+          description: Bounding box of active trees as `[west, south, east, north]` in decimal degrees. Null for anonymous callers when the instance is private.
           oneOf:
             - type: array
               minItems: 4
@@ -4196,6 +4420,9 @@ components:
                 type: number
                 format: double
             - type: "null"
+        is_private:
+          type: boolean
+          description: Whether the instance requires authentication for map data.
 
     ExportFile:
       type: object
@@ -4211,12 +4438,15 @@ components:
 
     InstanceRead:
       type: object
-      required: [name, description]
+      required: [name, description, is_private]
       properties:
         name:
           type: string
         description:
           type: [string, "null"]
+        is_private:
+          type: boolean
+          description: Whether the instance is private.
 
     InstanceUpdate:
       type: object
@@ -4225,6 +4455,9 @@ components:
           type: [string, "null"]
         description:
           type: [string, "null"]
+        is_private:
+          type: [boolean, "null"]
+          description: Whether the instance is private.
 
     # -----------------------------------------------------------------------
     # Panoramas
