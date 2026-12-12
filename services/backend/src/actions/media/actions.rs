@@ -1,5 +1,4 @@
-use super::schemas::{AddMediaPayload, MediaListResponse, MediaPath, PhotoFeedResponse};
-use crate::actions::file::FileRead;
+use super::schemas::{AddMediaPayload, MediaListResponse, MediaPath};
 use crate::actions::pagination::{parse_pair_cursor, take_page_with_has_more, PaginationQuery};
 use crate::domain::file::{parse_file_ids, FileService};
 use crate::domain::iam::IamService;
@@ -8,6 +7,7 @@ use crate::infra::secrets::{get_secret_or, EnvVar};
 use crate::services::app::{
     CurrentInstance, Permission, PhotoCreate, PhotoRead, RequireAccess, UserId, WaterManage,
 };
+use crate::services::photo_loader::{PhotoFeedResponse, PhotoLoader};
 use crate::services::Injected;
 use crate::types::{Error, Result};
 use actix_web::web::{Json, Path, Query};
@@ -27,6 +27,7 @@ pub async fn list_recent_photos_action(
     instance: CurrentInstance,
     query: Query<PaginationQuery>,
     file_service: Injected<FileService>,
+    loader: Injected<PhotoLoader>,
 ) -> Result<Json<PhotoFeedResponse>> {
     let cursor = parse_pair_cursor(query.cursor.as_deref())?;
     let limit = query.clamped_limit(DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
@@ -42,13 +43,9 @@ pub async fn list_recent_photos_action(
         None
     };
 
-    let base_url = file_service.base_url();
-    let files = items
-        .iter()
-        .map(|details| FileRead::from_file_details(details, base_url))
-        .collect();
+    let feed = loader.load(&items, file_service.base_url()).await?;
 
-    Ok(Json(PhotoFeedResponse { files, next_cursor }))
+    Ok(Json(feed.with_next_cursor(next_cursor)))
 }
 
 #[get("/{entity_type}/{id:\\d+}")]
@@ -102,6 +99,7 @@ mod tests {
     use crate::domain::alert::AlertRepository;
     use crate::domain::api_token::ApiTokenService;
     use crate::domain::file::{File, FileKind, FileRepository, FileStatus};
+    use crate::domain::media::{Media, MediaEntity, MediaRepository};
     use crate::domain::tree::{Tree, TreeRepository};
     use crate::domain::water::{WaterRepository, WaterSource, WaterStatus};
     use crate::services::{AppState, ContextExt};
@@ -320,6 +318,134 @@ mod tests {
             assert_eq!(files.len(), 1);
             assert_eq!(files[0]["id"], file_id);
         }
+    }
+
+    #[actix_web::test]
+    async fn test_recent_photos_includes_entities() {
+        let (state, auth) = setup().await;
+
+        let trees = state
+            .build::<TreeRepository>()
+            .expect("Error creating TreeRepository.");
+        trees
+            .add(&Tree {
+                id: 10,
+                instance_id: 1,
+                species: "Platanus orientalis".to_string(),
+                address: Some("Tamanyan str.".to_string()),
+                ..Default::default()
+            })
+            .await
+            .expect("Error adding tree.");
+
+        let water = state
+            .build::<WaterRepository>()
+            .expect("Error creating WaterRepository.");
+        water
+            .add(&WaterSource {
+                id: 20,
+                instance_id: 1,
+                created_at: 1000,
+                created_by: 7,
+                updated_at: 1000,
+                lat: 40.18,
+                lon: 44.51,
+                status: WaterStatus::Operational,
+            })
+            .await
+            .expect("Error adding water source.");
+
+        let alerts = state
+            .build::<AlertRepository>()
+            .expect("Error creating AlertRepository.");
+        let alert = alerts
+            .create(1, 7, 40.18, 44.51, "Needs water")
+            .await
+            .expect("Error adding alert.");
+
+        seed_file(&state, ready_file(101, 7)).await;
+        seed_file(&state, ready_file(102, 7)).await;
+        seed_file(&state, ready_file(103, 7)).await;
+
+        let media = state
+            .build::<MediaRepository>()
+            .expect("Error creating MediaRepository.");
+
+        for (index, entity_type, entity_id, file_id) in [
+            (1u64, MediaEntity::Tree, 10u64, 101u64),
+            (2, MediaEntity::Water, 20, 102),
+            (3, MediaEntity::Alert, alert.id, 103),
+        ] {
+            media
+                .add(&Media {
+                    id: index,
+                    entity_type,
+                    entity_id,
+                    file_id,
+                    sort_order: 0,
+                    added_at: 1000,
+                    added_by: 7,
+                    deleted_at: None,
+                    deleted_by: None,
+                })
+                .await
+                .expect("Error linking file.");
+        }
+
+        let app = test::init_service(
+            App::new()
+                .app_data(web::Data::from(state.clone()))
+                .service(web::scope("/api/media").configure(media_router)),
+        )
+        .await;
+
+        let req = test::TestRequest::get()
+            .uri("/api/media/recent")
+            .insert_header(("Origin", "https://test.treemaps.app"))
+            .insert_header(("Authorization", auth))
+            .to_request();
+        let resp = test::call_service(&app, req).await;
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        let body: Value = test::read_body_json(resp).await;
+        let files = body["files"].as_array().expect("files array");
+        assert_eq!(files.len(), 3);
+
+        let file = |id: &str| {
+            files
+                .iter()
+                .find(|file| file["id"].as_str() == Some(id))
+                .expect("file")
+        };
+
+        let alert_id = alert.id.to_string();
+
+        assert_eq!(file("101")["entity_type"].as_str(), Some("tree"));
+        assert_eq!(file("101")["entity_id"].as_str(), Some("10"));
+        assert_eq!(file("102")["entity_type"].as_str(), Some("water"));
+        assert_eq!(file("102")["entity_id"].as_str(), Some("20"));
+        assert_eq!(file("103")["entity_type"].as_str(), Some("alert"));
+        assert_eq!(file("103")["entity_id"].as_str(), Some(alert_id.as_str()));
+
+        let users = body["users"].as_array().expect("users array");
+        assert!(users.iter().any(|user| user["id"].as_str() == Some("7")));
+
+        let trees = body["trees"].as_array().expect("trees array");
+        assert_eq!(trees.len(), 1);
+        assert_eq!(trees[0]["id"].as_str(), Some("10"));
+        assert_eq!(trees[0]["species"].as_str(), Some("Platanus orientalis"));
+        assert_eq!(trees[0]["address"].as_str(), Some("Tamanyan str."));
+
+        let alerts = body["alerts"].as_array().expect("alerts array");
+        assert_eq!(alerts.len(), 1);
+        assert_eq!(alerts[0]["id"].as_str(), Some(alert_id.as_str()));
+
+        let water_sources = body["water_sources"]
+            .as_array()
+            .expect("water_sources array");
+        assert_eq!(water_sources.len(), 1);
+        assert_eq!(water_sources[0]["id"].as_str(), Some("20"));
+        assert_eq!(water_sources[0]["status"].as_str(), Some("operational"));
     }
 
     #[actix_web::test]

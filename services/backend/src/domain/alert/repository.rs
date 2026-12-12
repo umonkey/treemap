@@ -2,7 +2,7 @@ use super::models::Alert;
 use crate::infra::database::{Database, SelectQuery, UpdateQuery, Value};
 use crate::services::{Context, Injectable};
 use crate::types::*;
-use crate::utils::get_timestamp;
+use crate::utils::{get_timestamp, unique_ids};
 use std::sync::Arc;
 
 const TABLE: &str = "chatbot_alerts";
@@ -15,6 +15,24 @@ impl AlertRepository {
     pub async fn get(&self, id: u64) -> Result<Option<Alert>> {
         let query = SelectQuery::new(TABLE).with_condition("id", Value::from(id as i64));
         self.query_single(query).await
+    }
+
+    pub async fn get_multiple(&self, ids: &[u64]) -> Result<Vec<Alert>> {
+        let ids = unique_ids(ids);
+
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        let placeholders: Vec<String> = ids.iter().map(|_| "?".to_string()).collect();
+        let sql = format!(
+            "SELECT * FROM `{}` WHERE id IN ({})",
+            TABLE,
+            placeholders.join(", ")
+        );
+        let params: Vec<Value> = ids.into_iter().map(|id| Value::from(id as i64)).collect();
+
+        self.fetch(&sql, &params).await
     }
 
     pub async fn create(

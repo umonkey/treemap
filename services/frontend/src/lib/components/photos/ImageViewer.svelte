@@ -17,6 +17,12 @@
 	} = $props();
 	const viewer = new ImageViewerLogic();
 
+	const subject = $derived(
+		item.subjectLabel && item.subjectHref
+			? { label: item.subjectLabel, href: item.subjectHref }
+			: undefined
+	);
+
 	let imageEl: HTMLImageElement;
 
 	$effect(() => viewer.bind(onClose, slides, item.id, onSelect));
@@ -114,10 +120,14 @@
 		<p class="caption">
 			{#if item.dateLabel}{`${item.dateLabel} by`}
 			{/if}
-			<a class="author-link" href={routes.userDetails(item.authorId)}>{item.authorName}</a>
+			<a class="author-link" href={routes.userDetails(item.authorId)}>{item.authorName}</a
+			>{#if subject}{`, for `}<a class="subject-link" href={subject.href}>{subject.label}</a>{/if}
 		</p>
-	{:else if item.description}
-		<p class="caption">{item.description}</p>
+	{:else if item.description || subject}
+		<p class="caption">
+			{item.description}{#if subject}{#if item.description},
+				{/if}for <a class="subject-link" href={subject.href}>{subject.label}</a>{/if}
+		</p>
 	{/if}
 </div>
 
@@ -250,11 +260,11 @@
 		overflow: hidden;
 	}
 
-	.author-link,
-	.author-link:hover,
-	.author-link:visited,
-	.author-link:focus,
-	.author-link:active {
+	.caption a,
+	.caption a:hover,
+	.caption a:visited,
+	.caption a:focus,
+	.caption a:active {
 		pointer-events: auto;
 		color: inherit;
 		text-decoration: none;

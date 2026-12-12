@@ -89,6 +89,27 @@ describe('ImageViewer', () => {
 		expect(onClose).not.toHaveBeenCalled();
 	});
 
+	test('renders the attached object after the author', () => {
+		const subjectItem: IGalleryItem = {
+			...item,
+			authorId: 'user-42',
+			authorName: 'Alice',
+			dateLabel: '23.02.25',
+			subjectLabel: 'Platanus orientalis on Tamanyan str.',
+			subjectHref: '/tree/10'
+		};
+
+		const { getByRole, container } = render(ImageViewer, {
+			props: { item: subjectItem, onClose: vi.fn() }
+		});
+
+		const link = getByRole('link', { name: 'Platanus orientalis on Tamanyan str.' });
+		expect(link.getAttribute('href')).toBe('/tree/10');
+		expect(container.querySelector('.caption')?.textContent?.trim()).toBe(
+			'23.02.25 by Alice, for Platanus orientalis on Tamanyan str.'
+		);
+	});
+
 	test('navigates slides on ArrowLeft and ArrowRight', async () => {
 		const slides: IGalleryItem[] = [
 			{ ...item, id: '1', large: 'large-1.jpg' },

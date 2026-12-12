@@ -4,6 +4,7 @@ pub mod comment_loader;
 pub mod history_loader;
 pub mod mcp;
 pub mod meta;
+pub mod photo_loader;
 pub mod queue_consumer;
 mod queue_encoder;
 mod thumbnailer;

@@ -20,6 +20,8 @@ export interface ITreeFile {
 	id: string;
 	added_at?: number;
 	added_by?: string;
+	entity_type?: 'tree' | 'water' | 'alert' | null;
+	entity_id?: string | null;
 	urls?: {
 		original?: string | null;
 		large?: string | null;
@@ -237,8 +239,18 @@ export interface IUserFileList {
 	next_cursor?: string | null;
 }
 
+/** The alert fields the recent-photos feed needs to caption a photo. */
+export interface IPhotoFeedAlert {
+	id: string;
+	description: string | null;
+}
+
 export interface IPhotoFeed {
 	files: ITreeFile[];
+	users: IUserRead[];
+	trees: ITree[];
+	alerts: IPhotoFeedAlert[];
+	water_sources: IWaterSource[];
 	next_cursor?: string | null;
 }
 
@@ -356,6 +368,8 @@ export interface IGalleryItem {
 	authorId?: string;
 	authorName?: string;
 	dateLabel?: string;
+	subjectLabel?: string;
+	subjectHref?: string;
 }
 
 export interface IHeatMap {

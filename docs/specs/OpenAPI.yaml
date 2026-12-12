@@ -1429,7 +1429,9 @@ paths:
       operationId: listRecentPhotos
       tags: [Photos]
       summary: List recent photos in the instance
-      description: Returns ready, visible, non-deleted photos for the current instance, newest first. Requires permission `photo:read`.
+      description: |
+        Returns ready, visible, non-deleted photos for the current instance, newest first. Requires permission `photo:read`.
+        Each file reports its earliest non-deleted attachment as `entity_type` and `entity_id` (both null when the file is unattached). The response also contains the deduplicated `users`, `trees`, `alerts`, and `water_sources` referenced by the files on the page.
       security:
         - {}
         - bearerAuth: []
@@ -3736,13 +3738,46 @@ components:
           items:
             $ref: "#/components/schemas/FileRead"
 
-    PhotoFeedResponse:
+    PhotoFeedItem:
+      description: A recent photo and the entity it is attached to.
       allOf:
-        - $ref: "#/components/schemas/PhotoListResponse"
+        - $ref: "#/components/schemas/FileRead"
         - type: object
+          required: [entity_type, entity_id]
           properties:
-            next_cursor:
+            entity_type:
               type: [string, "null"]
+              description: The entity kind (`tree`, `water`, or `alert`), or null when the file is not attached.
+            entity_id:
+              type: [string, "null"]
+              description: The referenced entity id, or null when the file is not attached.
+
+    PhotoFeedResponse:
+      type: object
+      required: [files, users, trees, alerts, water_sources]
+      properties:
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/PhotoFeedItem"
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserRead"
+        trees:
+          type: array
+          items:
+            $ref: "#/components/schemas/TreeRead"
+        alerts:
+          type: array
+          items:
+            $ref: "#/components/schemas/AlertRecord"
+        water_sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/WaterSourceRead"
+        next_cursor:
+          type: [string, "null"]
 
     AddPhotosPayload:
       type: object

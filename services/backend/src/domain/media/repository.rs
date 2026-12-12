@@ -4,6 +4,7 @@ use super::models::{Media, MediaEntity};
 use crate::infra::database::{Database, Value};
 use crate::services::{Context, Injectable};
 use crate::types::Result;
+use crate::utils::unique_ids;
 use std::sync::Arc;
 
 pub struct MediaRepository {
@@ -71,6 +72,29 @@ impl MediaRepository {
             .db
             .fetch_sql(sql, &[Value::from(file_id as i64)])
             .await?;
+
+        records.iter().map(Media::from_attributes).collect()
+    }
+
+    /// Return the non-deleted links for a set of files, oldest first.
+    ///
+    /// Ordering by `added_at` and `id` makes the first row per file the
+    /// earliest attachment, which is the one the recent-photos feed reports.
+    pub async fn find_by_files(&self, file_ids: &[u64]) -> Result<Vec<Media>> {
+        let ids = unique_ids(file_ids);
+
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        let placeholders: Vec<String> = ids.iter().map(|_| "?".to_string()).collect();
+        let sql = format!(
+            "SELECT * FROM `media` WHERE `file_id` IN ({}) AND `deleted_at` IS NULL ORDER BY `file_id` ASC, `added_at` ASC, `id` ASC",
+            placeholders.join(", ")
+        );
+        let params: Vec<Value> = ids.into_iter().map(|id| Value::from(id as i64)).collect();
+
+        let records = self.db.fetch_sql(&sql, &params).await?;
 
         records.iter().map(Media::from_attributes).collect()
     }
@@ -288,6 +312,35 @@ mod tests {
         let other = repo.find_by_file(30).await.expect("Error finding links.");
         assert_eq!(other.len(), 1);
         assert_eq!(other[0].entity_id, 12);
+    }
+
+    #[tokio::test]
+    async fn test_find_by_files_orders_earliest_first_and_skips_deleted() {
+        let repo = setup().await;
+
+        repo.add(&link(1, MediaEntity::Tree, 10, 20, 300))
+            .await
+            .unwrap();
+        repo.add(&link(2, MediaEntity::Tree, 11, 20, 100))
+            .await
+            .unwrap();
+        repo.add(&link(3, MediaEntity::Alert, 30, 21, 200))
+            .await
+            .unwrap();
+
+        let mut deleted = link(4, MediaEntity::Tree, 12, 21, 50);
+        deleted.deleted_at = Some(60);
+        repo.add(&deleted).await.unwrap();
+
+        let links = repo.find_by_files(&[20, 21, 999]).await.unwrap();
+
+        assert_eq!(links.len(), 3);
+        assert_eq!(links[0].file_id, 20);
+        assert_eq!(links[0].added_at, 100);
+        assert_eq!(links[1].file_id, 20);
+        assert_eq!(links[1].added_at, 300);
+        assert_eq!(links[2].file_id, 21);
+        assert_eq!(links[2].added_at, 200);
     }
 
     #[tokio::test]

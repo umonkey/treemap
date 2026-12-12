@@ -7,6 +7,7 @@ interface StringList {
 	addFromGallery: () => string;
 	upload: () => string;
 	categoryLabel: (category: string) => string;
+	alertSubject: () => string;
 }
 
 class English implements StringList {
@@ -29,6 +30,7 @@ class English implements StringList {
 	addFromGallery = () => 'Add from gallery';
 	upload = () => 'Upload';
 	categoryLabel = (category: string) => this.categories[category] ?? category;
+	alertSubject = () => 'Alert';
 }
 
 class Russian extends English {
@@ -50,6 +52,7 @@ class Russian extends English {
 	addPhotos = () => 'Добавить фото';
 	addFromGallery = () => 'Добавить из галереи';
 	upload = () => 'Загрузить';
+	alertSubject = () => 'Сигнал';
 }
 
 class Armenian extends English {
@@ -71,6 +74,7 @@ class Armenian extends English {
 	addPhotos = () => 'Ավելացնել լուսանկարներ';
 	addFromGallery = () => 'Ավելացնել պատկերասրահից';
 	upload = () => 'Վերբեռնել';
+	alertSubject = () => 'Ահազանգ';
 }
 
 const getLocale = (): StringList => {

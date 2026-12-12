@@ -1,6 +1,13 @@
 import { getRecentPhotos } from '$lib/api/photos';
 import { locale as photosLocale } from '$lib/components/photos/photos.lang';
-import type { IPhotoFeed, ITreeFile } from '$lib/types';
+import type {
+	IPhotoFeed,
+	IPhotoFeedAlert,
+	ITree,
+	ITreeFile,
+	IUserRead,
+	IWaterSource
+} from '$lib/types';
 import { formatDateShort } from '$lib/utils/strings';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageState } from './page.svelte.ts';
@@ -24,9 +31,65 @@ const file = (overrides: Partial<ITreeFile> = {}): ITreeFile => ({
 	...overrides
 });
 
-const feed = (files: ITreeFile[], next_cursor?: string | null): IPhotoFeed => ({
+const feed = (
+	files: ITreeFile[],
+	next_cursor?: string | null,
+	lookups: Partial<Omit<IPhotoFeed, 'files' | 'next_cursor'>> = {}
+): IPhotoFeed => ({
 	files,
-	next_cursor
+	users: [],
+	trees: [],
+	alerts: [],
+	water_sources: [],
+	next_cursor,
+	...lookups
+});
+
+const user: IUserRead = {
+	id: 'u1',
+	name: 'Justin Forest',
+	picture: '',
+	trees_count: 0,
+	comments_count: 0,
+	files_count: 0
+};
+
+const tree = (overrides: Partial<ITree> = {}): ITree => ({
+	id: '10',
+	lat: 40.18,
+	lon: 44.51,
+	address: 'Tamanyan str.',
+	species: 'Platanus orientalis',
+	notes: null,
+	height: null,
+	circumference: null,
+	diameter: null,
+	state: 'alive',
+	added_at: 1700000000,
+	updated_at: 1700000000,
+	added_by: 'u1',
+	year: null,
+	replaces: null,
+	replaced_by: null,
+	files: [],
+	...overrides
+});
+
+const alert = (overrides: Partial<IPhotoFeedAlert> = {}): IPhotoFeedAlert => ({
+	id: '30',
+	description: 'Needs water',
+	...overrides
+});
+
+const waterSource = (overrides: Partial<IWaterSource> = {}): IWaterSource => ({
+	id: '20',
+	lat: 40.18,
+	lon: 44.51,
+	status: 'operational',
+	created_at: 1700000000,
+	created_by: 'u1',
+	updated_at: 1700000000,
+	...overrides
 });
 
 describe('updates photos PageState', () => {
@@ -55,6 +118,79 @@ describe('updates photos PageState', () => {
 		expect(state.slides[0].small).toBe('/small/1.jpg');
 		expect(state.slides[0].description).toBe(formatDateShort(1700000000));
 		expect(state.error).toBe(false);
+	});
+
+	it('captions a photo with its uploader and tree', async () => {
+		mockedGetRecentPhotos.mockResolvedValueOnce({
+			status: 200,
+			data: feed(
+				[
+					file({
+						id: 'a',
+						added_at: 1700000000,
+						added_by: 'u1',
+						entity_type: 'tree',
+						entity_id: '10'
+					})
+				],
+				null,
+				{ users: [user], trees: [tree()] }
+			)
+		});
+
+		const state = new PageState();
+		await state.load();
+
+		expect(state.slides[0].dateLabel).toBe(formatDateShort(1700000000));
+		expect(state.slides[0].authorId).toBe('u1');
+		expect(state.slides[0].authorName).toBe('Justin Forest');
+		expect(state.slides[0].subjectLabel).toBe('Platanus orientalis on Tamanyan str.');
+		expect(state.slides[0].subjectHref).toBe('/tree/10');
+	});
+
+	it('captions alert and water photos', async () => {
+		mockedGetRecentPhotos.mockResolvedValueOnce({
+			status: 200,
+			data: feed(
+				[
+					file({ id: 'a', entity_type: 'alert', entity_id: '30' }),
+					file({ id: 'b', entity_type: 'water', entity_id: '20' }),
+					file({ id: 'c', entity_type: 'alert', entity_id: '31' })
+				],
+				null,
+				{
+					users: [user],
+					alerts: [alert(), alert({ id: '31', description: null })],
+					water_sources: [waterSource()]
+				}
+			)
+		});
+
+		const state = new PageState();
+		await state.load();
+
+		expect(state.slides[0].subjectLabel).toBe('Needs water');
+		expect(state.slides[0].subjectHref).toBe('/alert/30');
+		expect(state.slides[1].subjectLabel).toBe('Water source');
+		expect(state.slides[1].subjectHref).toBe('/water/20');
+		expect(state.slides[2].subjectLabel).toBe(photosLocale.alertSubject());
+		expect(state.slides[2].subjectHref).toBe('/alert/31');
+	});
+
+	it('omits the subject when the file is unattached', async () => {
+		mockedGetRecentPhotos.mockResolvedValueOnce({
+			status: 200,
+			data: feed([file({ id: 'a', added_by: 'u1', entity_type: null, entity_id: null })], null, {
+				users: [user]
+			})
+		});
+
+		const state = new PageState();
+		await state.load();
+
+		expect(state.slides[0].authorName).toBe('Justin Forest');
+		expect(state.slides[0].subjectLabel).toBeUndefined();
+		expect(state.slides[0].subjectHref).toBeUndefined();
 	});
 
 	it('passes the cursor to the second page', async () => {
