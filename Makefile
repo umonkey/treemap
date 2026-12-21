@@ -62,7 +62,7 @@ tags:
 
 format-docs:
 	@echo "Formatting Markdown documents..."
-	@npx -y prettier --list-different --write $(shell find ./docs ./.agents -name "*.md")
+	@npx -y prettier --list-different --write *.md $(shell find ./docs ./.agents -name "*.md")
 
 format:
 	for service in $(CHANGED_SERVICES); do make -C $$service format; done

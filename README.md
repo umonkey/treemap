@@ -8,13 +8,11 @@ The data can be used for various purposes, such as urban planning, environmental
 The application is heavily inspired by the [New York City Street Tree Map](https://tree-map.nycgovparks.org/) (870k trees), which is a great example of how tree mapping can be done, and [Treezilla](https://www.treezilla.org/) (1M trees), which is a similar project in the UK.
 There might be other similar projects, but none that you can run easily and use in your own city, as far as I know.
 
-[Features](docs/Features.md) - [Demo](https://yerevan.treemaps.app/) - [TODO](https://github.com/umonkey/treemap/issues) 
-
+[Features](docs/Features.md) - [Demo](https://yerevan.treemaps.app/) - [TODO](https://github.com/umonkey/treemap/issues)
 
 ## Current status
 
 The application is fully working an used by the [Yerevan Tree Map](https://yerevan.treemaps.app/) project, although some features are still being developed, see [Feature Map](docs/Features.md). The application can be quickly deployed on any server using Docker Compose.
-
 
 ## Architecture
 
@@ -37,7 +35,6 @@ The project uses the [monorepo](https://en.wikipedia.org/wiki/Monorepo) approach
 The services (backend, frontend, proxy) are located in the `services/` directory.
 Architectural decisions are logged in the [ADR folder](docs/adr/).
 
-
 ## Getting started
 
 You can run the app locally using [Docker Compose](https://docs.docker.com/compose/), like this:
@@ -51,11 +48,9 @@ The SQLite database will be stored in a Docker volume, and should persist contai
 The database will be created automatically on the first run.
 To run a public service, this would need a CDN.
 
-
 ## Demo
 
 There is a fully working public installation at [Yerevan Tree Map](https://yerevan.treemaps.app/).
-
 
 ## Help wanted
 
@@ -75,8 +70,7 @@ We have [a ticket](https://github.com/umonkey/treemap/issues/61) for this, pleas
 - [Berlin's Tree Map](https://www.giessdenkiez.de/map)
 - [Paris' Tree Map](https://opendata.paris.fr/explore/dataset/les-arbres/map/)
 
-Know more?  Tell us.
-
+Know more? Tell us.
 
 ## License
 
