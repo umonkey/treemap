@@ -7,7 +7,7 @@ Write one file per plan at `.agents/plans/plan-<YYYYMMDD-HHMMSS>-<slug>.md` from
 > Plan-ID: plan-20261204-153012-example-change
 > Generated: 2026-12-04T15:30:12Z
 > Request: original request text
-> Status: planning | awaiting approval | approved | executing wave 1/3 | blocked | done
+> Status: awaiting approval | approved | executing wave 1/3 | blocked | done | cancelled
 > Approved: 2026-12-04T15:32:00Z
 > Base: <base-ref>@<sha>
 > Issues: <issue references or follow-up titles>

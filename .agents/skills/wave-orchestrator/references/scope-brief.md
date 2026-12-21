@@ -29,10 +29,11 @@ You are a scope subagent. Read the plan at `<plan-path>` and execute only scope 
 
 ## Report
 
-Return:
+Return at most 30 lines (no raw log dumps):
 
-- Status: done or blocked.
+- Status: `done` or `blocked`.
+- Completed step IDs: `W<wave>.S<scope>.<step>` (or `none`).
 - Exact modified paths.
-- Commands run with their results.
+- Verification: command, integer `exit_code`, status (`PASS`, `FAIL`, or `UNAVAILABLE`), and at most 15 lines of the first error when failed.
 - Deviations from the plan.
-- Anything left for the orchestrator.
+- Blocker reason (if `blocked`) and anything left for the orchestrator.
