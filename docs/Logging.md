@@ -28,6 +28,10 @@ When reporting is active the application logs `Sentry reporting enabled.` at sta
 The pre-built images take it from the `SENTRY_RELEASE` build argument, which the deployment workflow sets to the commit SHA.
 `SENTRY_TRACES_SAMPLE_RATE` (default 0.1) controls how many API requests are traced.
 
+The frontend initializes Sentry in `services/frontend/src/hooks.client.ts` for production builds only.
+`console.log`, `console.info`, `console.warn` and `console.error` are captured as Sentry Logs, while `console.error` also continues to create an error event; `console.debug` is intentionally left out of Logs because the app uses it for verbose tracing.
+The tenant hostname is set as the `domain` tag on events and as the `domain` attribute on logs, so either stream can be filtered per site, for example `domain:yerevan.treemaps.app` or `domain:barreiro.treemaps.app`.
+
 Note that the legacy `container/build-yerevan.sh` build sets `PUBLIC_API_ROOT=https://yerevan.treemaps.app/`, which is not listed in the frontend `tracePropagationTargets` in `services/frontend/src/hooks.client.ts`.
 Distributed trace linking between the browser and the backend therefore only works for builds that use `services/frontend/.env.production`, where the API root is `https://api.treemaps.app/`.
 

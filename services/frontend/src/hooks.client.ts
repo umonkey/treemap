@@ -1,4 +1,5 @@
 import { config } from '$lib/env';
+import { setSentryDomain } from '$lib/utils/sentryDomain';
 import { registerServiceWorker } from '$lib/utils/serviceWorker';
 import { handleErrorWithSentry } from '@sentry/sveltekit';
 import * as Sentry from '@sentry/sveltekit';
@@ -25,11 +26,13 @@ if (config.environment === 'production') {
 		tracesSampleRate: 1.0,
 		integrations: [
 			Sentry.browserTracingIntegration(),
+			Sentry.consoleLoggingIntegration({ levels: ['log', 'info', 'warn', 'error'] }),
 			Sentry.captureConsoleIntegration({ levels: ['error'] })
 		],
 		tracePropagationTargets: ['localhost', /^https:\/\/api\.treemaps\.app/],
 		enableLogs: true
 	});
+	setSentryDomain(window.location.hostname);
 }
 
 // Registration failures are expected on some browsers and are handled as non-fatal.
