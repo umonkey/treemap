@@ -1,7 +1,7 @@
 {
 	"packageId": "app.treemaps.yerevan.twa",
 	"host": "yerevan.treemaps.app",
-	"name": "Trees of Yerevan",
+	"name": "Tree Map",
 	"launcherName": "TreeMap",
 	"display": "standalone",
 	"themeColor": "#14191F",

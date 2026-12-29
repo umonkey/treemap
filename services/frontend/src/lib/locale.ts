@@ -6,7 +6,7 @@ class EnglishLocale {
 	public readonly lang: string = 'en';
 
 	public appTitle(): string {
-		return 'Trees of Yerevan';
+		return 'Tree Map';
 	}
 
 	public homeTitle(): string {
@@ -955,7 +955,7 @@ class RussianLocale extends EnglishLocale {
 	public override readonly lang = 'ru';
 
 	public appTitle(): string {
-		return 'Деревья Еревана';
+		return 'Карта деревьев';
 	}
 
 	public homeTitle(): string {
@@ -1896,7 +1896,7 @@ class ArmenianLocale extends EnglishLocale {
 	public override readonly lang = 'hy';
 
 	public appTitle(): string {
-		return 'Երևանի ծառեր';
+		return 'Ծառերի քարտեզ';
 	}
 
 	public homeTitle(): string {

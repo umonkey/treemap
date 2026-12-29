@@ -144,7 +144,7 @@ async function checkAndNotify() {
 	if (count > 0) {
 		const registration = (self as unknown as ServiceWorkerGlobalScope)
 			.registration as ServiceWorkerRegistration;
-		await registration.showNotification('Trees of Yerevan', {
+		await registration.showNotification('Tree Map', {
 			body: 'You have photos ready to upload. Connect to WiFi to finish.',
 			icon: '/favicon.png', // Fallback icon
 			badge: '/favicon.png',

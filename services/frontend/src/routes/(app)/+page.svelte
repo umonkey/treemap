@@ -12,5 +12,5 @@
 </script>
 
 <svelte:head>
-	<title>Trees of Yerevan</title>
+	<title>Tree Map</title>
 </svelte:head>

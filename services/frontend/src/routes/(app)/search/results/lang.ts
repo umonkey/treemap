@@ -17,7 +17,7 @@ class English implements StringList {
 	title = () => 'Search results';
 	titleWithCount = (count: number) => `Search results (${count})`;
 	tabTitle = (query?: string) =>
-		query ? `Search: ${query} - Trees of Yerevan` : 'Search results - Trees of Yerevan';
+		query ? `Search: ${query} - Tree Map` : 'Search results - Tree Map';
 	close = () => 'Close';
 	resultsCount = (count: number) => (count === 1 ? 'Found 1 tree' : `Found ${count} trees`);
 	noResults = () => 'No trees found';
@@ -31,7 +31,7 @@ class Russian extends English {
 	title = () => 'Результаты поиска';
 	titleWithCount = (count: number) => `Результаты поиска (${count})`;
 	tabTitle = (query?: string) =>
-		query ? `Поиск: ${query} - Деревья Еревана` : 'Результаты поиска - Деревья Еревана';
+		query ? `Поиск: ${query} - Карта деревьев` : 'Результаты поиска - Карта деревьев';
 	close = () => 'Закрыть';
 	resultsCount = (count: number) => `Найдено деревьев: ${count}`;
 	noResults = () => 'Деревья не найдены';
@@ -45,7 +45,7 @@ class Armenian extends English {
 	title = () => 'Որոնման արդյունքներ';
 	titleWithCount = (count: number) => `Որոնման արդյունքներ (${count})`;
 	tabTitle = (query?: string) =>
-		query ? `Որոնում: ${query} - Երևանի ծառերը` : 'Որոնման արդյունքներ - Երևանի ծառերը';
+		query ? `Որոնում: ${query} - Ծառերի քարտեզ` : 'Որոնման արդյունքներ - Ծառերի քարտեզ';
 	close = () => 'Փակել';
 	resultsCount = (count: number) => `Գտնվել է ${count} ծառ`;
 	noResults = () => 'Ծառեր չեն գտնվել';

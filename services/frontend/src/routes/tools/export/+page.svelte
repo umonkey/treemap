@@ -30,8 +30,8 @@
 				href="https://opendatacommons.org/licenses/odbl/1-0/"
 				target="_blank"
 				rel="noopener noreferrer">Open Database License (ODbL) v1.0</a
-			>. Пожалуйста, при использовании укажите «Trees of Yerevan» и «OpenStreetMap contributors».
-			Любая производная база данных должна распространяться под этой же лицензией.
+			>. Пожалуйста, при использовании укажите «Tree Map» и «OpenStreetMap contributors». Любая
+			производная база данных должна распространяться под этой же лицензией.
 		</p>
 	{:else if lang === 'hy'}
 		<p>
@@ -43,8 +43,8 @@
 				href="https://opendatacommons.org/licenses/odbl/1-0/"
 				target="_blank"
 				rel="noopener noreferrer">Open Database License (ODbL) v1.0</a
-			>-ի ներքո: Խնդրում ենք նշել «Trees of Yerevan»-ը և «OpenStreetMap contributors»-ին: Ցանկացած
-			ածանցյալ տվյալների բազա պետք է տարածվի նույն լիցենզիայի ներքո:
+			>-ի ներքո: Խնդրում ենք նշել «Tree Map»-ը և «OpenStreetMap contributors»-ին: Ցանկացած ածանցյալ
+			տվյալների բազա պետք է տարածվի նույն լիցենզիայի ներքո:
 		</p>
 	{:else}
 		<p>
@@ -56,8 +56,8 @@
 				href="https://opendatacommons.org/licenses/odbl/1-0/"
 				target="_blank"
 				rel="noopener noreferrer">Open Database License (ODbL) v1.0</a
-			>. Please attribute "Trees of Yerevan" and "OpenStreetMap contributors". Any derived database
-			must be shared under the same license.
+			>. Please attribute "Tree Map" and "OpenStreetMap contributors". Any derived database must be
+			shared under the same license.
 		</p>
 	{/if}
 

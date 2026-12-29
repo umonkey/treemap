@@ -7,7 +7,7 @@
 	<article>
 		<p>
 			This Privacy Policy describes how we collect, use, and handle your personal information when
-			you use the Trees of Yerevan application.
+			you use the Tree Map application.
 		</p>
 
 		<h2>Information We Collect</h2>
