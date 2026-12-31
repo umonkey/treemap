@@ -1,7 +1,13 @@
 import { addPhotos } from '$lib/api/photos';
 import { createUploadTicket, finishUpload, putFileToStorage } from '$lib/api/uploads';
 import { db, type IUpload } from '$lib/db';
-import { getRetryDelay, isRetryableError, processUpload, UploadError } from '$lib/upload';
+import {
+	getRetryDelay,
+	isRetryableError,
+	processUpload,
+	processUploadQueue,
+	UploadError
+} from '$lib/upload';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 vi.mock('$lib/api/photos', () => ({
@@ -14,15 +20,11 @@ vi.mock('$lib/api/uploads', () => ({
 	putFileToStorage: vi.fn()
 }));
 
-// Keep the module's import-time auto-start from processing the queue while the
-// tests drive processUpload directly.
 vi.mock('$lib/stores/upload.svelte', () => ({
 	uploadStore: {
 		pending: 0,
-		autoupload: false,
 		uploading: false,
 		setUploading: vi.fn(),
-		setAutoupload: vi.fn(),
 		setPending: vi.fn()
 	}
 }));
@@ -57,6 +59,8 @@ const addRecord = async (overrides: Partial<IUpload> = {}): Promise<IUpload> => 
 
 beforeEach(async () => {
 	vi.resetAllMocks();
+	Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
+	Object.defineProperty(navigator, 'connection', { value: { type: 'wifi' }, configurable: true });
 	await db.uploads.clear();
 });
 
@@ -200,5 +204,66 @@ describe('processUpload', () => {
 
 		vi.spyOn(Math, 'random').mockReturnValue(1);
 		expect(getRetryDelay(1)).toBe(6000);
+	});
+});
+
+describe('processUploadQueue', () => {
+	test('retries a previously permanently failed record on a new drain', async () => {
+		const item = await addRecord({
+			stage: 'finished',
+			file_id: 'file-1',
+			status: 'failed',
+			retry_count: 5,
+			permanently_failed: true
+		});
+		vi.mocked(addPhotos).mockResolvedValue({ status: 204 });
+
+		await processUploadQueue();
+
+		expect(addPhotos).toHaveBeenCalledTimes(1);
+		expect(addPhotos).toHaveBeenCalledWith('tree', 'tree-1', ['file-1']);
+		expect(await db.uploads.get(item.id as number)).toBeUndefined();
+	});
+
+	test('processes a record queued during an active drain before completing', async () => {
+		await addRecord({
+			stage: 'finished',
+			file_id: 'file-1',
+			created_at: Date.now() - 1000
+		});
+
+		let releaseFirst!: () => void;
+		const firstGate = new Promise<void>((resolve) => {
+			releaseFirst = resolve;
+		});
+		let calls = 0;
+		vi.mocked(addPhotos).mockImplementation(async () => {
+			calls += 1;
+
+			if (calls === 1) {
+				await firstGate;
+			}
+
+			return { status: 204 };
+		});
+
+		const drain = processUploadQueue();
+		await vi.waitFor(() => expect(addPhotos).toHaveBeenCalledTimes(1));
+
+		await addRecord({
+			target_id: 'tree-2',
+			stage: 'finished',
+			file_id: 'file-2',
+			created_at: Date.now()
+		});
+		await processUploadQueue();
+
+		releaseFirst();
+		await drain;
+
+		expect(addPhotos).toHaveBeenCalledTimes(2);
+		expect(addPhotos).toHaveBeenCalledWith('tree', 'tree-1', ['file-1']);
+		expect(addPhotos).toHaveBeenCalledWith('tree', 'tree-2', ['file-2']);
+		expect(await db.uploads.count()).toBe(0);
 	});
 });

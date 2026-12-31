@@ -854,10 +854,6 @@ class EnglishLocale {
 		return 'Size';
 	}
 
-	public uploadsAuto(): string {
-		return 'Auto-upload files';
-	}
-
 	public settingsKeepAwake(): string {
 		return 'Keep screen awake';
 	}
@@ -1795,10 +1791,6 @@ class RussianLocale extends EnglishLocale {
 		return 'Размер';
 	}
 
-	public uploadsAuto(): string {
-		return 'Загружать файлы автоматически';
-	}
-
 	public settingsKeepAwake(): string {
 		return 'Не выключать экран';
 	}
@@ -2630,10 +2622,6 @@ class ArmenianLocale extends EnglishLocale {
 
 	public uploadsSize(): string {
 		return 'Չափ';
-	}
-
-	public uploadsAuto(): string {
-		return 'Ֆայլերը վերբեռնել ավտոմատ';
 	}
 
 	public settingsKeepAwake(): string {

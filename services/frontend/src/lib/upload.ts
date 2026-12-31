@@ -5,9 +5,7 @@
  * for the files to finish uploading to continue operating.
  *
  * To start an upload, just call addPhotoToUploadQueue() with the target and file info.
- *
- * Additionally, when the app starts, call processUploadQueue() to restart any
- * previously failed attempts.
+ * Call initUploadQueue() on app mount to drain queued uploads on load and reconnect.
  */
 
 import { addPhotos } from '$lib/api/photos';
@@ -97,6 +95,7 @@ function getSuccessDelay(): number {
 }
 
 let isProcessing = false;
+let drainRequested = false;
 
 /**
  * Add a photo to the upload queue.
@@ -125,7 +124,7 @@ export async function addPhotoToUploadQueue(
 		stage: 'new'
 	});
 
-	autoStartUpload();
+	flushUploadQueue();
 
 	// 2. Generate thumbnail in the background.
 	// We don't await this because we want to return to the UI immediately.
@@ -161,30 +160,39 @@ export async function queuePhoto(
 	}
 }
 
-// Trigger processing if auto-upload is enabled.
-export const autoStartUpload = async () => {
+/** Clean up finished records and start draining the queue when allowed. */
+export const flushUploadQueue = async () => {
 	await db.uploads.where('status').equals('completed').delete();
 
 	// Remove invalid entries.
 	await db.uploads.filter((u) => !u.target_id).delete();
 
-	if (uploadStore.autoupload) {
-		if (isDataSaving()) {
-			console.debug('[upload] Data saving mode is enabled, auto-upload skipped.');
-			return;
-		}
-
-		if (await isLowPower()) {
-			console.debug('[upload] Low power mode is detected, auto-upload skipped.');
-			return;
-		}
-
-		console.debug('Auto-upload enabled, triggering.');
-		processUploadQueue();
-	} else {
-		console.debug('Auto-upload disabled.');
+	if (isDataSaving()) {
+		console.debug('[upload] Data saving mode is enabled, upload drain skipped.');
+		return;
 	}
+
+	if (await isLowPower()) {
+		console.debug('[upload] Low power mode is detected, upload drain skipped.');
+		return;
+	}
+
+	console.debug('[upload] Triggering upload queue drain.');
+	processUploadQueue();
 };
+
+/** Register reconnect handling and drain queued uploads on app startup. */
+export function initUploadQueue() {
+	if (typeof window === 'undefined') {
+		return;
+	}
+
+	window.addEventListener('online', () => {
+		flushUploadQueue();
+	});
+
+	flushUploadQueue();
+}
 
 /**
  * Restart the upload queue by resetting failed uploads.
@@ -209,6 +217,7 @@ export async function restartUploadQueue() {
  */
 export async function processUploadQueue() {
 	if (isProcessing) {
+		drainRequested = true;
 		return;
 	}
 
@@ -219,17 +228,17 @@ export async function processUploadQueue() {
 	console.debug('Going to process the upload queue.');
 
 	isProcessing = true;
+	drainRequested = false;
 	uploadStore.setUploading(true);
 
-	// Auto-restart previously failed uploads, except the ones that need a
-	// manual retry because their error is not transient.
-	await db.uploads
-		.where('status')
-		.anyOf('failed', 'uploading')
-		.and((u) => !u.permanently_failed)
-		.modify({ status: 'pending', retry_count: 0 });
-
 	try {
+		// Retry every failed or interrupted record at the start of a drain,
+		// including ones marked permanently_failed by an earlier run.
+		await db.uploads
+			.where('status')
+			.anyOf('failed', 'uploading')
+			.modify({ status: 'pending', retry_count: 0, permanently_failed: false });
+
 		while (true) {
 			const pending = await db.transaction('rw', db.uploads, async () => {
 				const item = await db.uploads
@@ -254,6 +263,11 @@ export async function processUploadQueue() {
 			});
 
 			if (!pending?.id) {
+				if (drainRequested) {
+					drainRequested = false;
+					continue;
+				}
+
 				break;
 			}
 
@@ -444,14 +458,4 @@ export async function processUpload(
 
 		return file_id;
 	}
-}
-
-// Start processing on load if online.
-if (typeof window !== 'undefined') {
-	window.addEventListener('online', () => {
-		autoStartUpload();
-	});
-
-	// Initial check.
-	autoStartUpload();
 }

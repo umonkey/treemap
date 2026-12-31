@@ -3,7 +3,7 @@
 	import { languageStore } from '$lib/stores/languageStore.svelte';
 	import { type BeforeInstallPromptEvent, pwaStore } from '$lib/stores/pwaStore.svelte';
 	import { settingsState } from '$lib/stores/settings.svelte';
-	import { autoStartUpload } from '$lib/upload';
+	import { initUploadQueue } from '$lib/upload';
 	import { validateStoredToken } from '$lib/utils/auth';
 	import { initBackgroundReminders } from '$lib/utils/notifications';
 	import { shakeDetector } from '$lib/utils/shake.svelte';
@@ -27,7 +27,7 @@
 	onMount(() => {
 		validateStoredToken();
 		settingsState.load();
-		autoStartUpload();
+		initUploadQueue();
 		initBackgroundReminders();
 		shakeDetector.init();
 
