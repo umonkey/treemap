@@ -6,7 +6,7 @@ import * as Sentry from '@sentry/sveltekit';
 
 if (config.environment === 'production') {
 	Sentry.init({
-		dsn: 'https://ffcb68c9cff81ad4290341451f9b0623@o4507097921880064.ingest.de.sentry.io/4508460703481936',
+		dsn: 'https://ffcb68c9cff81ad4290341451f9b0623@o4512692738588672.ingest.de.sentry.io/4508460703481936',
 		allowUrls: [/^https:\/\/[^./]+\.treemaps\.app\//],
 		environment: config.environment,
 

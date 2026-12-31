@@ -45,7 +45,7 @@ export default defineConfig(({ mode }) => {
 			sentrySvelteKit({
 				adapter: 'other',
 				telemetry: false,
-				org: 'trees-of-yerevan',
+				org: 'tree-maps',
 				project: 'frontend',
 				authToken,
 				release: { name: release },

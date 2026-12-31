@@ -41,7 +41,7 @@ Feel free to delete this file and the entire sentry route.
 
 		<p>
 			2. Look for the error on the
-			<a href="https://trees-of-yerevan.sentry.io/issues/?project=4508460703481936">Issues Page</a>.
+			<a href="https://tree-maps.sentry.io/issues/?project=4508460703481936">Issues Page</a>.
 		</p>
 		<p style="margin-top: 24px;">
 			For more information, take a look at the
