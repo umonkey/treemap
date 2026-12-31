@@ -1,18 +1,18 @@
-import { queuePhoto } from '$lib/upload';
+import { queuePhotos } from '$lib/upload';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { ClipboardUploader } from './ClipboardUploader.svelte.ts';
 
 const auth = vi.hoisted(() => ({ allowed: true }));
 
 vi.mock('$lib/upload', () => ({
-	queuePhoto: vi.fn()
+	queuePhotos: vi.fn()
 }));
 
 vi.mock('$lib/stores/authStore.svelte', () => ({
 	authStore: { hasPermission: () => auth.allowed }
 }));
 
-const mockedQueuePhoto = vi.mocked(queuePhoto);
+const mockedQueuePhotos = vi.mocked(queuePhotos);
 
 const photo = (name = 'photo.png', type = 'image/png') => new File(['x'], name, { type });
 
@@ -41,7 +41,7 @@ const paste = (items: FakeItem[]) => {
 describe('ClipboardUploader', () => {
 	beforeEach(() => {
 		auth.allowed = true;
-		mockedQueuePhoto.mockReset();
+		mockedQueuePhotos.mockReset();
 	});
 
 	test('queues an image pasted from the clipboard', async () => {
@@ -51,12 +51,12 @@ describe('ClipboardUploader', () => {
 
 		await logic.handlePaste('tree', '123', event);
 
-		expect(mockedQueuePhoto).toHaveBeenCalledTimes(1);
-		expect(mockedQueuePhoto).toHaveBeenCalledWith('tree', '123', file);
+		expect(mockedQueuePhotos).toHaveBeenCalledTimes(1);
+		expect(mockedQueuePhotos).toHaveBeenCalledWith('tree', '123', [file]);
 		expect(preventDefault).toHaveBeenCalledTimes(1);
 	});
 
-	test('queues every image in a multi-image paste', async () => {
+	test('queues every image in a multi-image paste in one batch', async () => {
 		const first = photo('a.png');
 		const second = photo('b.jpg', 'image/jpeg');
 		const { event, preventDefault } = paste([
@@ -67,9 +67,8 @@ describe('ClipboardUploader', () => {
 
 		await logic.handlePaste('tree', '123', event);
 
-		expect(mockedQueuePhoto).toHaveBeenCalledTimes(2);
-		expect(mockedQueuePhoto).toHaveBeenNthCalledWith(1, 'tree', '123', first);
-		expect(mockedQueuePhoto).toHaveBeenNthCalledWith(2, 'tree', '123', second);
+		expect(mockedQueuePhotos).toHaveBeenCalledTimes(1);
+		expect(mockedQueuePhotos).toHaveBeenCalledWith('tree', '123', [first, second]);
 		expect(preventDefault).toHaveBeenCalledTimes(1);
 	});
 
@@ -82,7 +81,7 @@ describe('ClipboardUploader', () => {
 
 		await logic.handlePaste('tree', '123', event);
 
-		expect(mockedQueuePhoto).not.toHaveBeenCalled();
+		expect(mockedQueuePhotos).not.toHaveBeenCalled();
 		expect(preventDefault).not.toHaveBeenCalled();
 	});
 
@@ -93,7 +92,7 @@ describe('ClipboardUploader', () => {
 
 		await logic.handlePaste('tree', '123', event);
 
-		expect(mockedQueuePhoto).not.toHaveBeenCalled();
+		expect(mockedQueuePhotos).not.toHaveBeenCalled();
 		expect(preventDefault).not.toHaveBeenCalled();
 	});
 });

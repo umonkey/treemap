@@ -14,8 +14,12 @@ export interface IUpload {
 	target_type: UploadTarget;
 	target_id: string;
 	status: 'pending' | 'uploading' | 'completed' | 'failed';
-	image: Blob;
+	image?: Blob;
 	thumbnail?: Blob;
+	stored_file_id?: string;
+	file_name?: string;
+	file_type?: string;
+	file_size?: number;
 	created_at: number;
 	retry_count: number;
 	file_id: string | null;

@@ -6,8 +6,10 @@ import {
 	isRetryableError,
 	processUpload,
 	processUploadQueue,
+	queuePhotos,
 	UploadError
 } from '$lib/upload';
+import { createThumbnail } from '$lib/utils/images';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 vi.mock('$lib/api/photos', () => ({
@@ -20,6 +22,10 @@ vi.mock('$lib/api/uploads', () => ({
 	putFileToStorage: vi.fn()
 }));
 
+vi.mock('$lib/utils/images', () => ({
+	createThumbnail: vi.fn()
+}));
+
 vi.mock('$lib/stores/upload.svelte', () => ({
 	uploadStore: {
 		pending: 0,
@@ -28,6 +34,30 @@ vi.mock('$lib/stores/upload.svelte', () => ({
 		setPending: vi.fn()
 	}
 }));
+
+const originalStorage = Object.getOwnPropertyDescriptor(navigator, 'storage');
+
+function setNavigatorStorage(value: unknown) {
+	Object.defineProperty(navigator, 'storage', { value, configurable: true });
+}
+
+function useOpfsDirectory(directory: unknown) {
+	const root = {
+		getDirectoryHandle: vi.fn(async () => directory as FileSystemDirectoryHandle)
+	};
+
+	setNavigatorStorage({
+		getDirectory: vi.fn(async () => root as unknown as FileSystemDirectoryHandle)
+	});
+}
+
+const readText = (blob: Blob) =>
+	new Promise<string>((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onload = () => resolve(reader.result as string);
+		reader.onerror = () => reject(reader.error ?? new Error('Failed to read blob'));
+		reader.readAsText(blob);
+	});
 
 const makeRecord = (overrides: Partial<IUpload> = {}): IUpload => ({
 	target_type: 'tree',
@@ -66,6 +96,11 @@ beforeEach(async () => {
 
 afterEach(async () => {
 	vi.restoreAllMocks();
+	if (originalStorage) {
+		Object.defineProperty(navigator, 'storage', originalStorage);
+	} else {
+		Reflect.deleteProperty(navigator, 'storage');
+	}
 	await db.uploads.clear();
 });
 
@@ -112,18 +147,77 @@ describe('processUpload', () => {
 
 		await expect(processUpload(item, onProgress)).resolves.toBe('file-2');
 
-		expect(createUploadTicket).toHaveBeenCalledWith(item.image.size, 'image/jpeg');
-		expect(putFileToStorage).toHaveBeenCalledWith(
-			'https://storage.test/put',
-			item.image,
-			onProgress
-		);
+		const image = item.image as Blob;
+		expect(createUploadTicket).toHaveBeenCalledWith(image.size, 'image/jpeg');
+		expect(putFileToStorage).toHaveBeenCalledWith('https://storage.test/put', image, onProgress);
 		expect(finishUpload).toHaveBeenCalledWith('file-2');
 		expect(addPhotos).toHaveBeenCalledWith('tree', 'tree-1', ['file-2']);
 
 		const updated = await db.uploads.get(item.id as number);
 		expect(updated?.stage).toBe('finished');
 		expect(updated?.file_id).toBe('file-2');
+	});
+
+	test('reads OPFS-backed bytes before transferring and keeps stored metadata', async () => {
+		const item = await addRecord({
+			image: undefined,
+			stored_file_id: 'opfs:file-key',
+			file_name: 'original.jpg',
+			file_type: 'image/jpeg',
+			file_size: 11,
+			stage: 'new'
+		});
+		useOpfsDirectory({
+			async getFileHandle() {
+				return {
+					async getFile() {
+						return new File(['opfs-photo'], 'file-key', {
+							type: 'application/octet-stream'
+						});
+					}
+				};
+			}
+		});
+
+		vi.mocked(createUploadTicket).mockResolvedValue({
+			status: 201,
+			data: { id: 'file-3', url: 'https://storage.test/put' }
+		});
+		vi.mocked(putFileToStorage).mockResolvedValue({ status: 200 });
+		vi.mocked(finishUpload).mockResolvedValue({ status: 204 });
+		vi.mocked(addPhotos).mockResolvedValue({ status: 204 });
+
+		await expect(processUpload(item)).resolves.toBe('file-3');
+
+		expect(createUploadTicket).toHaveBeenCalledWith(10, 'image/jpeg');
+
+		const putBlob = vi.mocked(putFileToStorage).mock.calls[0][1] as File;
+		expect(putBlob).toBeInstanceOf(File);
+		expect(putBlob.name).toBe('original.jpg');
+		expect(putBlob.type).toBe('image/jpeg');
+		expect(await readText(putBlob)).toBe('opfs-photo');
+	});
+
+	test('fails gracefully when the stored OPFS file is missing', async () => {
+		const item = await addRecord({
+			image: undefined,
+			stored_file_id: 'opfs:missing',
+			file_name: 'missing.jpg',
+			file_type: 'image/jpeg',
+			file_size: 3,
+			stage: 'new'
+		});
+		useOpfsDirectory({
+			async getFileHandle() {
+				const error = new Error('NotFoundError');
+				error.name = 'NotFoundError';
+				throw error;
+			}
+		});
+
+		await expect(processUpload(item)).rejects.toMatchObject({ status: 404, stage: 'new' });
+		expect(createUploadTicket).not.toHaveBeenCalled();
+		expect(putFileToStorage).not.toHaveBeenCalled();
 	});
 
 	test('keeps the uploaded stage and file id when finishing fails', async () => {
@@ -207,6 +301,59 @@ describe('processUpload', () => {
 	});
 });
 
+describe('queuePhotos', () => {
+	const mockUploadApis = () => {
+		vi.mocked(createUploadTicket).mockResolvedValue({
+			status: 201,
+			data: { id: 'file-1', url: 'https://storage.test/put' }
+		});
+		vi.mocked(putFileToStorage).mockResolvedValue({ status: 200 });
+		vi.mocked(finishUpload).mockResolvedValue({ status: 204 });
+		vi.mocked(addPhotos).mockResolvedValue({ status: 204 });
+	};
+
+	test('starts draining only after thumbnail handling finishes', async () => {
+		setNavigatorStorage(undefined);
+		mockUploadApis();
+
+		let releaseThumbnail!: (blob: Blob) => void;
+		vi.mocked(createThumbnail).mockReturnValue(
+			new Promise<Blob>((resolve) => {
+				releaseThumbnail = resolve;
+			})
+		);
+
+		const intake = queuePhotos('tree', 'tree-1', [
+			new File(['photo'], 'photo.jpg', { type: 'image/jpeg' })
+		]);
+
+		await vi.waitFor(() => expect(createThumbnail).toHaveBeenCalledTimes(1));
+		expect(addPhotos).not.toHaveBeenCalled();
+		expect(await db.uploads.count()).toBe(1);
+
+		releaseThumbnail(new Blob(['thumb'], { type: 'image/jpeg' }));
+		await intake;
+
+		await vi.waitFor(() => expect(addPhotos).toHaveBeenCalledTimes(1));
+		expect(await db.uploads.count()).toBe(0);
+	});
+
+	test('continues draining when thumbnail generation fails', async () => {
+		setNavigatorStorage(undefined);
+		mockUploadApis();
+		vi.mocked(createThumbnail).mockRejectedValue(new Error('thumbnail failed'));
+		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+		await expect(
+			queuePhotos('tree', 'tree-1', [new File(['photo'], 'photo.jpg', { type: 'image/jpeg' })])
+		).resolves.toHaveLength(1);
+
+		await vi.waitFor(() => expect(addPhotos).toHaveBeenCalledTimes(1));
+		expect(await db.uploads.count()).toBe(0);
+		expect(consoleError).toHaveBeenCalled();
+	});
+});
+
 describe('processUploadQueue', () => {
 	test('retries a previously permanently failed record on a new drain', async () => {
 		const item = await addRecord({
@@ -223,6 +370,64 @@ describe('processUploadQueue', () => {
 		expect(addPhotos).toHaveBeenCalledTimes(1);
 		expect(addPhotos).toHaveBeenCalledWith('tree', 'tree-1', ['file-1']);
 		expect(await db.uploads.get(item.id as number)).toBeUndefined();
+	});
+
+	test('removes the OPFS file only after acknowledgement and record deletion', async () => {
+		const item = await addRecord({
+			image: undefined,
+			stored_file_id: 'opfs:file-key',
+			file_name: 'photo.jpg',
+			file_type: 'image/jpeg',
+			file_size: 4,
+			stage: 'finished',
+			file_id: 'file-1'
+		});
+		const events: string[] = [];
+		let recordAtRemove: IUpload | undefined;
+		const files = new Map([['file-key', new File(['data'], 'file-key')]]);
+
+		useOpfsDirectory({
+			async removeEntry(id: string) {
+				events.push('remove');
+				recordAtRemove = await db.uploads.get(item.id as number);
+				files.delete(id);
+			}
+		});
+
+		vi.mocked(addPhotos).mockImplementation(async () => {
+			events.push('attach');
+			return { status: 204 };
+		});
+
+		await processUploadQueue();
+
+		expect(events).toEqual(['attach', 'remove']);
+		expect(recordAtRemove).toBeUndefined();
+		expect(files.size).toBe(0);
+	});
+
+	test('keeps the OPFS file when server acknowledgement fails', async () => {
+		const item = await addRecord({
+			image: undefined,
+			stored_file_id: 'opfs:file-key',
+			file_name: 'photo.jpg',
+			file_type: 'image/jpeg',
+			file_size: 4,
+			stage: 'finished',
+			file_id: 'file-1'
+		});
+		const removeEntry = vi.fn();
+
+		useOpfsDirectory({ removeEntry });
+		vi.mocked(addPhotos).mockResolvedValue({
+			status: 404,
+			error: { code: 'not_found', description: 'Tree not found' }
+		});
+
+		await processUploadQueue();
+
+		expect(removeEntry).not.toHaveBeenCalled();
+		expect(await db.uploads.get(item.id as number)).toBeDefined();
 	});
 
 	test('processes a record queued during an active drain before completing', async () => {

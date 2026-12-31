@@ -16,6 +16,16 @@ import { uploadStore } from '$lib/stores/upload.svelte';
 import { isDataSaving, isLowPower } from '$lib/utils/device';
 import { createThumbnail } from '$lib/utils/images';
 import { db, type IUpload, type UploadStage, type UploadTarget } from './db';
+import {
+	readUploadFile,
+	removeStoredUpload,
+	selectUploadStorage,
+	solidifyFile,
+	type UploadSaveResult,
+	type UploadStorage
+} from './uploadStorage';
+
+export { solidifyFile };
 
 // Maximum number of attempts per queue run.
 const MAX_RETRY_ATTEMPTS = 5;
@@ -97,50 +107,93 @@ function getSuccessDelay(): number {
 let isProcessing = false;
 let drainRequested = false;
 
+async function startThumbnails(storage: UploadStorage, results: UploadSaveResult[]) {
+	await Promise.all(
+		results.map(async (result) => {
+			if (!result.ok) {
+				return;
+			}
+
+			const uploadId = result.uploadId;
+			const metadata = { name: result.file.name, type: result.file.type };
+
+			try {
+				const stored = await storage.read(result.key, metadata);
+				if (!stored) {
+					return;
+				}
+
+				const thumbnail = await createThumbnail(stored, 200);
+				await db.uploads.update(uploadId, { thumbnail });
+			} catch (e) {
+				console.error('Failed to create thumbnail for upload', uploadId, e);
+			}
+		})
+	);
+}
+
 /**
- * Add a photo to the upload queue.
+ * Save a batch of selected photos to the upload queue.
+ *
+ * The batch is copied before any thumbnail work starts, so every selected file
+ * gets the earliest possible stable copy. Failures are reported per file.
  */
+export async function queuePhotos(
+	targetType: UploadTarget,
+	targetId: string,
+	files: File[]
+): Promise<UploadSaveResult[]> {
+	if (files.length === 0) {
+		return [];
+	}
+
+	if (!targetId) {
+		const error = new Error('Could not add the photo, please try again.');
+
+		for (const file of files) {
+			showError(`Failed to add photo "${file.name}": ${error.message}`);
+		}
+
+		return files.map((file): UploadSaveResult => ({ ok: false, file, error }));
+	}
+
+	const storage = await selectUploadStorage();
+	let results: UploadSaveResult[];
+
+	try {
+		results = await storage.saveMany(targetType, targetId.toString(), files);
+	} catch (error) {
+		results = files.map((file): UploadSaveResult => ({ ok: false, file, error }));
+	}
+
+	for (const result of results) {
+		if (result.ok) {
+			continue;
+		}
+
+		console.error('Failed to append file:', result.error);
+		showError(
+			`Failed to add photo "${result.file.name}": ${
+				result.error instanceof Error ? result.error.message : 'Unknown error'
+			}`
+		);
+	}
+
+	// Build thumbnails from the stored copies before draining, so the drain
+	// cannot remove the queue record or OPFS bytes while a thumbnail is pending.
+	await startThumbnails(storage, results);
+	flushUploadQueue();
+
+	return results;
+}
+
+/** Add a single photo to the upload queue through the batch intake path. */
 export async function addPhotoToUploadQueue(
 	targetType: UploadTarget,
 	targetId: string,
 	file: File
-) {
-	if (!targetId) {
-		showError('Could not add the photo, please try again.');
-		return;
-	}
-
-	// 1. Save the original image as soon as possible to avoid InvalidBlob errors.
-	const id = await db.uploads.add({
-		target_type: targetType,
-		target_id: targetId.toString(),
-		status: 'pending',
-		image: file,
-		thumbnail: undefined,
-		created_at: Date.now(),
-		retry_count: 0,
-		file_id: null,
-		progress: 0,
-		stage: 'new'
-	});
-
-	flushUploadQueue();
-
-	// 2. Generate thumbnail in the background.
-	// We don't await this because we want to return to the UI immediately.
-	createThumbnail(file, 200)
-		.then((thumbnail) => {
-			db.uploads.update(id, { thumbnail });
-		})
-		.catch((e) => {
-			console.error('Failed to create thumbnail for upload', id, e);
-		});
-}
-
-/** Save a stable in-memory copy of a File (mobile File-invalidation workaround). */
-export async function solidifyFile(file: File, name = file.name): Promise<File> {
-	const buffer = await file.arrayBuffer();
-	return new File([buffer], name, { type: file.type });
+): Promise<void> {
+	await queuePhotos(targetType, targetId, [file]);
 }
 
 /** Solidify a photo and add it to the upload queue, reporting failures to the user. */
@@ -150,22 +203,33 @@ export async function queuePhoto(
 	file: File,
 	name = file.name
 ): Promise<void> {
-	try {
-		await addPhotoToUploadQueue(targetType, targetId, await solidifyFile(file, name));
-	} catch (e) {
-		console.error('Failed to append file:', e);
-		showError(
-			`Failed to add photo "${file.name}": ${e instanceof Error ? e.message : 'Unknown error'}`
-		);
+	const input = name === file.name ? file : await solidifyFile(file, name);
+
+	await queuePhotos(targetType, targetId, [input]);
+}
+
+async function deleteQueuedRecords(records: IUpload[]) {
+	const ids = records.map((record) => record.id).filter((id): id is number => id !== undefined);
+
+	if (ids.length > 0) {
+		await db.uploads.bulkDelete(ids);
+	}
+
+	for (const record of records) {
+		try {
+			await removeStoredUpload(record);
+		} catch (error) {
+			console.error('[upload] Failed to remove stored file:', error);
+		}
 	}
 }
 
 /** Clean up finished records and start draining the queue when allowed. */
 export const flushUploadQueue = async () => {
-	await db.uploads.where('status').equals('completed').delete();
+	await deleteQueuedRecords(await db.uploads.where('status').equals('completed').toArray());
 
 	// Remove invalid entries.
-	await db.uploads.filter((u) => !u.target_id).delete();
+	await deleteQueuedRecords(await db.uploads.filter((u) => !u.target_id).toArray());
 
 	if (isDataSaving()) {
 		console.debug('[upload] Data saving mode is enabled, upload drain skipped.');
@@ -280,6 +344,12 @@ export async function processUploadQueue() {
 
 				await db.uploads.delete(uploadId);
 
+				try {
+					await removeStoredUpload(pending);
+				} catch (e) {
+					console.error(`[upload] Failed to remove stored file for ${uploadId}:`, e);
+				}
+
 				uploadBus.emit('success', {
 					targetType: pending.target_type,
 					targetId: pending.target_id
@@ -348,9 +418,15 @@ export async function processUpload(
 
 	while (true) {
 		if (stage === 'new') {
+			const image = await readUploadFile(item);
+
+			if (!image) {
+				throw new UploadError('The queued photo file is missing', 404, 'new', 'missing_file');
+			}
+
 			const ticketRes = await createUploadTicket(
-				item.image.size,
-				item.image.type || 'application/octet-stream'
+				image.size,
+				image.type || item.file_type || 'application/octet-stream'
 			);
 
 			if (ticketRes.status < 200 || ticketRes.status >= 300 || !ticketRes.data) {
@@ -363,7 +439,7 @@ export async function processUpload(
 			}
 
 			const { id, url } = ticketRes.data;
-			const putRes = await putFileToStorage(url, item.image, onProgress);
+			const putRes = await putFileToStorage(url, image, onProgress);
 
 			if (putRes.error) {
 				throw new UploadError(

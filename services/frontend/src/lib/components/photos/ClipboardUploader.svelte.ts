@@ -1,6 +1,6 @@
 import type { UploadTarget } from '$lib/db';
 import { authStore } from '$lib/stores/authStore.svelte';
-import { queuePhoto } from '$lib/upload';
+import { queuePhotos } from '$lib/upload';
 
 export class ClipboardUploader {
 	handlePaste = async (targetType: UploadTarget, targetId: string, event: ClipboardEvent) => {
@@ -29,8 +29,6 @@ export class ClipboardUploader {
 
 		event.preventDefault();
 
-		for (const file of files) {
-			await queuePhoto(targetType, targetId, file);
-		}
+		await queuePhotos(targetType, targetId, files);
 	};
 }

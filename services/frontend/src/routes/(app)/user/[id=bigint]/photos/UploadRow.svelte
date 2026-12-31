@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import type { IUpload } from '$lib/db';
 	import { routes } from '$lib/routes';
 	import DotsIcon from '$lib/icons/DotsIcon.svelte';
@@ -14,17 +13,27 @@
 
 	let objectUrl = $state<string>('');
 
-	onMount(() => {
-		objectUrl = URL.createObjectURL(upload.thumbnail || upload.image);
+	$effect(() => {
+		const preview = upload.thumbnail ?? upload.image;
+
+		if (!preview) {
+			objectUrl = '';
+			return;
+		}
+
+		const nextUrl = URL.createObjectURL(preview);
+		objectUrl = nextUrl;
 
 		return () => {
-			URL.revokeObjectURL(objectUrl);
+			URL.revokeObjectURL(nextUrl);
 		};
 	});
 
-	const formatSize = (bytes: number) => {
-		return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
-	};
+	const sizeLabel = $derived.by(() => {
+		const bytes = upload.image?.size ?? upload.file_size;
+
+		return bytes === undefined ? '' : `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+	});
 
 	const targetHref = $derived.by(() => {
 		switch (upload.target_type) {
@@ -49,7 +58,11 @@
 			</div>
 		{/if}
 		<div class="overlay">
-			{formatSize(upload.image.size)} - {upload.status}
+			{#if sizeLabel}
+				{sizeLabel} - {upload.status}
+			{:else}
+				{upload.status}
+			{/if}
 		</div>
 	</a>
 

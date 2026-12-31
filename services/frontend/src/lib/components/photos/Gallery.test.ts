@@ -1,7 +1,7 @@
 import { pushState, replaceState } from '$app/navigation';
 import { getPhotos } from '$lib/api/photos';
 import type { IGalleryItem, ITreeFile } from '$lib/types';
-import { processUploadQueue, queuePhoto } from '$lib/upload';
+import { processUploadQueue, queuePhotos } from '$lib/upload';
 import { formatDateShort } from '$lib/utils/strings';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { Gallery } from './Gallery.svelte.ts';
@@ -19,7 +19,7 @@ vi.mock('$lib/api/photos', () => ({
 }));
 
 vi.mock('$lib/upload', () => ({
-	queuePhoto: vi.fn(),
+	queuePhotos: vi.fn(),
 	processUploadQueue: vi.fn()
 }));
 
@@ -32,7 +32,7 @@ vi.mock('$lib/stores/userStore.svelte', () => ({
 }));
 
 const mockedGetPhotos = vi.mocked(getPhotos);
-const mockedQueuePhoto = vi.mocked(queuePhoto);
+const mockedQueuePhotos = vi.mocked(queuePhotos);
 const mockedProcessUploadQueue = vi.mocked(processUploadQueue);
 const mockedPushState = vi.mocked(pushState);
 const mockedReplaceState = vi.mocked(replaceState);
@@ -64,7 +64,7 @@ describe('Gallery', () => {
 		auth.allowed = true;
 		users.byId.clear();
 		mockedGetPhotos.mockReset();
-		mockedQueuePhoto.mockReset();
+		mockedQueuePhotos.mockReset();
 		mockedProcessUploadQueue.mockReset();
 		mockedPushState.mockReset();
 		mockedReplaceState.mockReset();
@@ -78,12 +78,12 @@ describe('Gallery', () => {
 
 		await gallery.handleDrop('123', event);
 
-		expect(mockedQueuePhoto).toHaveBeenCalledTimes(1);
-		expect(mockedQueuePhoto).toHaveBeenCalledWith('tree', '123', file);
+		expect(mockedQueuePhotos).toHaveBeenCalledTimes(1);
+		expect(mockedQueuePhotos).toHaveBeenCalledWith('tree', '123', [file]);
 		expect(preventDefault).toHaveBeenCalledTimes(1);
 	});
 
-	test('queues every image in a multi-image drop', async () => {
+	test('queues every image in a multi-image drop in one batch', async () => {
 		const first = photo('a.png');
 		const second = photo('b.jpg', 'image/jpeg');
 		const { event, preventDefault } = dragEvent([first, second]);
@@ -91,9 +91,8 @@ describe('Gallery', () => {
 
 		await gallery.handleDrop('123', event);
 
-		expect(mockedQueuePhoto).toHaveBeenCalledTimes(2);
-		expect(mockedQueuePhoto).toHaveBeenNthCalledWith(1, 'tree', '123', first);
-		expect(mockedQueuePhoto).toHaveBeenNthCalledWith(2, 'tree', '123', second);
+		expect(mockedQueuePhotos).toHaveBeenCalledTimes(1);
+		expect(mockedQueuePhotos).toHaveBeenCalledWith('tree', '123', [first, second]);
 		expect(preventDefault).toHaveBeenCalledTimes(1);
 	});
 
@@ -103,7 +102,7 @@ describe('Gallery', () => {
 
 		await gallery.handleDrop('123', event);
 
-		expect(mockedQueuePhoto).not.toHaveBeenCalled();
+		expect(mockedQueuePhotos).not.toHaveBeenCalled();
 	});
 
 	test('does nothing without the tree:edit permission', async () => {
@@ -113,7 +112,7 @@ describe('Gallery', () => {
 
 		await gallery.handleDrop('123', event);
 
-		expect(mockedQueuePhoto).not.toHaveBeenCalled();
+		expect(mockedQueuePhotos).not.toHaveBeenCalled();
 		expect(preventDefault).not.toHaveBeenCalled();
 	});
 
@@ -348,7 +347,7 @@ describe('Gallery', () => {
 
 		await gallery.handleDrop('water-1', event);
 
-		expect(mockedQueuePhoto).toHaveBeenCalledWith('water', 'water-1', file);
+		expect(mockedQueuePhotos).toHaveBeenCalledWith('water', 'water-1', [file]);
 	});
 
 	test('honours an explicit canUpload override over the permission', async () => {
@@ -359,7 +358,7 @@ describe('Gallery', () => {
 
 		await gallery.handleDrop('water-1', event);
 
-		expect(mockedQueuePhoto).not.toHaveBeenCalled();
+		expect(mockedQueuePhotos).not.toHaveBeenCalled();
 		expect(preventDefault).not.toHaveBeenCalled();
 	});
 });

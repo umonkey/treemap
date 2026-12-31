@@ -7,7 +7,7 @@ import { locale as photosLocale } from './photos.lang';
 import { authStore } from '$lib/stores/authStore.svelte';
 import { userStore } from '$lib/stores/userStore.svelte';
 import type { IGalleryItem, ITreeFile } from '$lib/types';
-import { processUploadQueue, queuePhoto } from '$lib/upload';
+import { processUploadQueue, queuePhotos } from '$lib/upload';
 import { findSpeciesPhotos } from '$lib/utils/photos';
 import { fileAttribution, formatDateShort } from '$lib/utils/strings';
 import { liveQuery } from 'dexie';
@@ -116,8 +116,8 @@ export class Gallery {
 			file.type.startsWith('image/')
 		);
 
-		for (const file of files) {
-			await queuePhoto(targetType, targetId, file);
+		if (files.length > 0) {
+			await queuePhotos(targetType, targetId, files);
 		}
 	};
 
@@ -202,12 +202,16 @@ export class Gallery {
 				this.queue.forEach((q) => URL.revokeObjectURL(q.src));
 
 				this.queue = data
-					.map((item) => ({
-						id: item.id!,
-						src: URL.createObjectURL(item.thumbnail || item.image),
-						busy: item.status === 'uploading',
-						created_at: item.created_at
-					}))
+					.map((item) => {
+						const preview = item.thumbnail ?? item.image;
+
+						return {
+							id: item.id!,
+							src: preview ? URL.createObjectURL(preview) : FALLBACK,
+							busy: item.status === 'uploading',
+							created_at: item.created_at
+						};
+					})
 					.sort((a, b) => b.created_at - a.created_at || b.id - a.id)
 					.map((item): QueuedPhoto => ({ id: item.id, src: item.src, busy: item.busy }));
 			},

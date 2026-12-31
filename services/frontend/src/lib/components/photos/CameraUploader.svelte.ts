@@ -1,5 +1,5 @@
 import type { UploadTarget } from '$lib/db';
-import { queuePhoto } from '$lib/upload';
+import { queuePhotos } from '$lib/upload';
 
 export class CameraUploader {
 	handleChange = async (targetType: UploadTarget, targetId: string, event: Event) => {
@@ -7,9 +7,7 @@ export class CameraUploader {
 		const files = target.files;
 
 		if (files && files.length > 0) {
-			for (const file of Array.from(files)) {
-				await queuePhoto(targetType, targetId, file);
-			}
+			await queuePhotos(targetType, targetId, Array.from(files));
 
 			target.value = ''; // Reset to allow selecting the same file again.
 		}
