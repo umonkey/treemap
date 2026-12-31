@@ -99,7 +99,7 @@ describe('processUpload', () => {
 		const onProgress = vi.fn();
 
 		vi.mocked(createUploadTicket).mockResolvedValue({
-			status: 200,
+			status: 201,
 			data: { id: 'file-2', url: 'https://storage.test/put' }
 		});
 		vi.mocked(putFileToStorage).mockResolvedValue({ status: 200 });

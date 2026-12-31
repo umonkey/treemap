@@ -339,7 +339,7 @@ export async function processUpload(
 				item.image.type || 'application/octet-stream'
 			);
 
-			if (ticketRes.status !== 200 || !ticketRes.data) {
+			if (ticketRes.status < 200 || ticketRes.status >= 300 || !ticketRes.data) {
 				throw new UploadError(
 					ticketRes.error?.description || 'Failed to create an upload ticket',
 					ticketRes.status,
