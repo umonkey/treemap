@@ -19,6 +19,10 @@ interface StringList {
 	inviteSubmit: () => string;
 	inviting: () => string;
 	emailRequired: () => string;
+	noUsers: () => string;
+	filterPlaceholder: () => string;
+	filterLabel: () => string;
+	noMatches: () => string;
 }
 
 class English implements StringList {
@@ -40,6 +44,10 @@ class English implements StringList {
 	inviteSubmit = () => 'Add User';
 	inviting = () => 'Adding...';
 	emailRequired = () => 'Email is required.';
+	noUsers = () => 'No users found.';
+	filterPlaceholder = () => 'Filter users by name, email, or role…';
+	filterLabel = () => 'Filter users';
+	noMatches = () => 'No matching users.';
 }
 
 class Russian extends English {
@@ -61,6 +69,10 @@ class Russian extends English {
 	inviteSubmit = () => 'Добавить';
 	inviting = () => 'Добавление...';
 	emailRequired = () => 'Необходимо указать email.';
+	noUsers = () => 'Пользователи не найдены.';
+	filterPlaceholder = () => 'Поиск по имени, email или роли…';
+	filterLabel = () => 'Поиск пользователей';
+	noMatches = () => 'Пользователи не найдены.';
 }
 
 class Armenian extends English {
@@ -82,6 +94,10 @@ class Armenian extends English {
 	inviteSubmit = () => 'Ավելացնել';
 	inviting = () => 'Ավելացվում է...';
 	emailRequired = () => 'Էլ․ փոստը պարտադիր է։';
+	noUsers = () => 'Օգտատերեր չեն գտնվել։';
+	filterPlaceholder = () => 'Զտել օգտատերերին ըստ անվան, էլ․ փոստի կամ դերի…';
+	filterLabel = () => 'Զտել օգտատերերը';
+	noMatches = () => 'Համապատասխան օգտատերեր չեն գտնվել։';
 }
 
 const getLocale = (): StringList => {
