@@ -103,7 +103,7 @@
 {/snippet}
 
 {#snippet actions()}
-	{#if state.tree && page.url.pathname === routes.treeDetails(id)}
+	{#if state.tree && activeTreeTab(page.url.pathname, id, authStore.hasPermission('photo:read'))}
 		{@const tree = state.tree}
 		<VoiceInputButton
 			entityType="tree"
