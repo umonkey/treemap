@@ -3,8 +3,24 @@ import type { ISpeciesListItem, IError } from '$lib/types';
 
 export class PageState {
 	species = $state<ISpeciesListItem[]>([]);
+	query = $state<string>('');
 	loading = $state<boolean>(true);
 	error = $state<IError | null>(null);
+
+	filteredSpecies = $derived.by(() => {
+		const q = this.query.trim().toLowerCase();
+
+		if (!q) {
+			return this.species;
+		}
+
+		return this.species.filter(
+			(item) =>
+				item.name.toLowerCase().includes(q) ||
+				item.local.toLowerCase().includes(q) ||
+				item.wikidata_id.toLowerCase().includes(q)
+		);
+	});
 
 	reload = async () => {
 		this.loading = true;
