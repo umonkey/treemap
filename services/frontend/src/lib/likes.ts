@@ -27,11 +27,14 @@ export const like = async (entityType: LikeEntityType, entityId: string): Promis
 	}
 };
 
-export const unlike = async (entityType: LikeEntityType, entityId: string): Promise<void> => {
+export const unlike = async (entityType: LikeEntityType, entityId: string): Promise<boolean> => {
 	const res = await unlikeEntity(entityType, entityId);
 
 	if (res.status < 400) {
 		likeStore.set(entityType, entityId, false);
 		console.debug(`[likes] ${likeKey(entityType, entityId)} unliked.`);
+		return true;
 	}
+
+	return false;
 };

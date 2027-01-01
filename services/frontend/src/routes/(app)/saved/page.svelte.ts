@@ -1,10 +1,11 @@
 import { getLikedTrees } from '$lib/api/trees';
+import { unlike } from '$lib/likes';
 import { routes } from '$lib/routes';
 import { treeStore } from '$lib/stores/treeStore.svelte';
 import { userStore } from '$lib/stores/userStore.svelte';
 import type { ITree } from '$lib/types';
 import { formatDate } from '$lib/utils/strings';
-import { formatSpecies } from '$lib/utils/trees';
+import { formatSpecies, shortDetails } from '$lib/utils/trees';
 
 const PAGE_SIZE = 24;
 
@@ -15,6 +16,9 @@ export type Tile = {
 	address: string | null;
 	image: string | null;
 	updated_at: string;
+	state: string;
+	details: string;
+	note: string;
 };
 
 const formatTile = (tree: ITree): Tile => {
@@ -24,7 +28,10 @@ const formatTile = (tree: ITree): Tile => {
 		species: formatSpecies(tree.species),
 		address: tree.address,
 		image: tree.thumbnail_url ?? null,
-		updated_at: formatDate(tree.added_at)
+		updated_at: formatDate(tree.added_at),
+		state: tree.state,
+		details: shortDetails(tree),
+		note: tree.notes?.trim() ?? ''
 	};
 };
 
@@ -41,6 +48,7 @@ export class PageState {
 	cursor = $state<string | null>(null);
 	hasMore = $state<boolean>(true);
 	statusCode = $state<number>(200);
+	removing = $state<string | null>(null);
 
 	load = async () => {
 		if (this.loading || !this.hasMore) {
@@ -89,5 +97,23 @@ export class PageState {
 		}
 
 		this.load();
+	};
+
+	remove = async (id: string) => {
+		if (this.removing !== null) {
+			return;
+		}
+
+		this.removing = id;
+
+		try {
+			const removed = await unlike('tree', id);
+
+			if (removed) {
+				this.treeIds = this.treeIds.filter((treeId) => treeId !== id);
+			}
+		} finally {
+			this.removing = null;
+		}
 	};
 }

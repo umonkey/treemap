@@ -3,7 +3,7 @@
 	import { locale } from '$lib/locale';
 	import { goto, routes } from '$lib/routes';
 	import Tabs from './Tabs.svelte';
-	import './updates.css';
+	import '$lib/styles/data-feed.css';
 
 	const { children } = $props();
 </script>

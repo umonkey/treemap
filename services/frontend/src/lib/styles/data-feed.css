@@ -273,3 +273,39 @@
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 }
+
+.bookmark-item {
+	grid-template-columns: 10px minmax(0, 1fr) auto;
+	align-items: center;
+}
+
+.bookmark-link {
+	color: inherit;
+	text-decoration: none;
+}
+
+.bookmark-remove-btn {
+	width: 28px;
+	height: 28px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 0;
+	border-radius: var(--radius-control);
+	background: transparent;
+	color: var(--text-muted);
+	cursor: pointer;
+	transition:
+		background var(--duration-fast) var(--ease-standard),
+		color var(--duration-fast) var(--ease-standard);
+}
+
+.bookmark-remove-btn:hover {
+	background: var(--surface-active);
+	color: var(--text-primary);
+}
+
+.bookmark-remove-btn:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
