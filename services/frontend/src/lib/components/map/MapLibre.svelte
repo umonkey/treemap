@@ -5,19 +5,16 @@
 	import { RasterLayer, RasterTileSource } from 'svelte-maplibre';
 	import 'maplibre-gl/dist/maplibre-gl.css';
 	import { type Snippet, onMount } from 'svelte';
-	import LayerSelector from './LayerSelector.svelte';
-	import LocateButton from './LocateButton.svelte';
 	import LocationTracker from './LocationTracker.svelte';
 	import { mapState } from './MapLibre.svelte.ts';
 	import Marker from './Marker.svelte';
-	import Navigation from './Navigation.svelte';
 	import SearchControl from './SearchControl.svelte';
+	import MapControls from './MapControls.svelte';
 	import TreeLayer from './TreeLayer.svelte';
 	import AlertLayer from './AlertLayer.svelte';
 	import PanoramicLayer from './PanoramicLayer.svelte';
 	import TreeHintsLayer from './TreeHintsLayer.svelte';
 	import WaterSourceLayer from './WaterSourceLayer.svelte';
-	import AddButton from './AddButton.svelte';
 	import MapCenter from './MapCenter.svelte';
 	import MapMenuBridge from './MapMenuBridge.svelte';
 	import MapEventBridge from './MapEventBridge.svelte';
@@ -78,7 +75,6 @@
 			onerror={mapState.handleError}
 			attributionControl={false}
 		>
-			<LocateButton />
 			<LocationTracker />
 			<MapMenuBridge />
 			<MapEventBridge />
@@ -104,11 +100,7 @@
 				</RasterTileSource>
 			{/if}
 
-			<LayerSelector />
-
 			<Marker />
-
-			<AddButton />
 
 			<MapRays />
 
@@ -140,8 +132,8 @@
 			{/if}
 		</MapLibre>
 
-		<Navigation />
 		<SearchControl />
+		<MapControls />
 	{/if}
 </div>
 
@@ -181,11 +173,5 @@
 	:global(.maplibregl-ctrl-bottom-right) {
 		bottom: 0;
 		right: env(safe-area-inset-right);
-	}
-
-	@media screen and (max-width: 1023px) {
-		.map-container {
-			height: calc(100% - var(--bottom-nav-height));
-		}
 	}
 </style>

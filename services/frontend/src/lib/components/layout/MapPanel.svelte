@@ -42,27 +42,31 @@
 
 <style>
 	.panel {
-		z-index: 2;
+		z-index: var(--z-panel);
 
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-sm);
 
-		padding: var(--space-sm) 0;
+		padding: 10px 12px 12px;
 		line-height: 1.5em;
 
 		position: fixed;
-		bottom: 0;
-		left: 0;
+		top: calc(var(--map-edge) + env(safe-area-inset-top) + var(--control-size) + 8px);
+		left: calc(var(--map-edge) + env(safe-area-inset-left));
 
-		width: 100%;
-		height: var(--map-panel-height);
+		width: min(380px, calc(100vw - 32px));
+		max-height: calc(
+			100dvh - var(--map-edge) * 2 - env(safe-area-inset-top) - env(safe-area-inset-bottom) -
+				var(--control-size) - 8px
+		);
 		min-height: 132px;
 		box-sizing: border-box;
-		background-color: var(--color-surface-1);
-		border-right: 1px solid var(--color-border);
-		border-top-left-radius: var(--radius-md);
-		border-top-right-radius: var(--radius-md);
+		background-color: var(--surface);
+		backdrop-filter: var(--blur-surface);
+		-webkit-backdrop-filter: var(--blur-surface);
+		border-radius: var(--radius-control);
+		box-shadow: var(--shadow-lg);
 		overflow: hidden;
 	}
 
@@ -71,7 +75,7 @@
 		flex-direction: row;
 		align-items: center;
 		gap: var(--space-xs);
-		padding: 0 var(--space-sm);
+		flex: 0 0 auto;
 	}
 
 	.title {
@@ -81,7 +85,8 @@
 		flex-direction: row;
 		align-items: center;
 		gap: var(--space-sm);
-		font-size: 120%;
+		font-size: var(--text-md);
+		font-weight: 700;
 		line-height: 30px;
 
 		white-space: nowrap;
@@ -90,30 +95,33 @@
 	}
 
 	.close {
-		flex: 0 0 30px;
+		flex: 0 0 26px;
 
-		width: 30px;
-		height: 30px;
+		width: 26px;
+		height: 26px;
 		cursor: pointer;
 
 		display: flex;
 		align-items: center;
 		justify-content: center;
 
-		background-color: transparent;
+		background-color: var(--surface-muted);
 		border: none;
-		border-radius: var(--radius-sm);
-		color: var(--color-text);
-		opacity: 0.5;
+		border-radius: 50%;
+		color: var(--text-secondary);
 
 		:global(svg) {
-			width: 22px;
-			height: 22px;
+			width: 18px;
+			height: 18px;
+		}
+
+		&:hover {
+			background-color: var(--surface-hover);
+			color: var(--text-primary);
 		}
 
 		&:focus-visible {
-			outline: 2px solid var(--color-border-focus);
-			opacity: 1;
+			outline: 2px solid var(--accent);
 		}
 	}
 
@@ -125,7 +133,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-sm);
-		padding: 0 var(--space-sm);
+		padding: 0 2px;
 
 		&.nopadding {
 			padding: 0;
@@ -137,18 +145,24 @@
 		.panel {
 			width: 500px;
 			left: calc((100vw - 500px) / 2);
-			border-width: 0;
 		}
 	}
 
 	/**
-	 * On mobile, the panel is a bottom sheet above the navigation bar. The
-	 * fullscreen variant covers the viewport, e.g. for a full-screen form.
+	 * On mobile, the panel is a bottom sheet. The fullscreen variant covers the
+	 * viewport, e.g. for a full-screen form.
 	 **/
 	@media screen and (max-width: 1023px) {
 		.panel {
-			bottom: var(--bottom-nav-height);
-			border-width: 0;
+			top: auto;
+			bottom: 0;
+			left: 0;
+			width: 100%;
+			max-height: 85dvh;
+			height: auto;
+			min-height: var(--map-panel-height);
+			border-radius: var(--radius-control) var(--radius-control) 0 0;
+			padding-bottom: calc(12px + env(safe-area-inset-bottom));
 			animation: slideUp 0.2s ease-out;
 		}
 
@@ -157,23 +171,10 @@
 			bottom: 0;
 			left: 0;
 			width: 100%;
+			max-height: none;
 			height: 100dvh;
 			border-radius: 0;
-			z-index: calc(var(--z-mobile-nav) + 1);
-		}
-	}
-
-	/**
-	 * This is for desktops: dock the panel to the left, full height.
-	 **/
-	@media screen and (min-width: 1024px) {
-		.panel {
-			top: 0;
-			left: 0;
-			width: var(--sidebar-width-desktop);
-			height: 100vh;
-			border-radius: 0;
-			border-right: 1px solid var(--color-sep);
+			z-index: calc(var(--z-dialog) + 1);
 		}
 	}
 

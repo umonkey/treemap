@@ -95,7 +95,7 @@
 	@media screen and (max-width: 1023px) {
 		.preview {
 			position: fixed;
-			bottom: var(--bottom-nav-height);
+			bottom: 0;
 			left: 0;
 			right: 0;
 			height: 300px;

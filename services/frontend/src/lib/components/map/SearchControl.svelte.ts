@@ -4,6 +4,7 @@ import { goto, routes } from '$lib/routes';
 
 class SearchState {
 	value = $state('');
+	menuOpen = $state(false);
 
 	constructor() {
 		this.value = searchStore.value ?? '';
@@ -15,6 +16,14 @@ class SearchState {
 				this.value = storeValue;
 			}
 		});
+	};
+
+	toggleMenu = () => {
+		this.menuOpen = !this.menuOpen;
+	};
+
+	closeMenu = () => {
+		this.menuOpen = false;
 	};
 
 	commit = async () => {

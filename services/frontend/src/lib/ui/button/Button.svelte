@@ -61,6 +61,7 @@
 		display: inline-block;
 
 		font-size: var(--text-sm);
+		font-weight: 600;
 		line-height: 1.25rem;
 		padding: var(--space-xs) var(--space-md);
 

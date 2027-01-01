@@ -7,9 +7,12 @@
 	/* Z-indexes */
 	--z-sidebar: 1;
 	--z-map: 2;
-	--z-dialog: 5;
+	--z-panel: 3;
+	--z-dialog: 9;
+	--z-controls: 6;
 	--z-mobile-nav: 6;
 	--z-menu: 7;
+	--z-popover: 8;
 	--z-map-preview: 8;
 	--z-add-button: 10;
 	--z-mobile-sidebar: 3;
@@ -29,6 +32,17 @@
 	--narrow-width: 600px;
 	--sidebar-width-desktop: 400px;
 
+	/* Floating map chrome */
+	--map-edge: 12px;
+	--control-size: 36px;
+	--radius-control: 6px;
+	--radius-xl: 20px;
+	--radius-full: 9999px;
+	--blur-surface: blur(12px);
+	--font-sans:
+		ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+		'Helvetica Neue', Arial, sans-serif;
+
 	/* Dialog Sizes */
 	--dialog-header-size: 40px;
 	--dialog-footer-size: 60px;
@@ -41,25 +55,27 @@
 	--space-lg: var(--size-5);
 	--space-xl: var(--size-7);
 
-	/* Typography (backed by Open Props) */
-	--text-xs: var(--font-size-0);
-	--text-sm: var(--font-size-1);
-	--text-md: var(--font-size-2);
-	--text-lg: var(--font-size-3);
-	--text-xl: var(--font-size-4);
+	/* Typography (v2 design tokens) */
+	--text-xs: 12px;
+	--text-sm: 14px;
+	--text-md: 15px;
+	--text-lg: 18px;
+	--text-xl: 22px;
 
 	/* Motion (backed by Open Props) */
 	--ease-standard: var(--ease-3);
 
-	/* Radii (backed by Open Props) */
-	--radius-sm: var(--radius-1);
-	--radius-md: var(--radius-2);
-	--radius-lg: var(--radius-3);
+	/* Radii (v2 design tokens) */
+	--radius-sm: 6px;
+	--radius-md: 10px;
+	--radius-lg: 14px;
 
-	/* Elevation (backed by Open Props) */
-	--shadow-sm: var(--shadow-1);
-	--shadow-md: var(--shadow-2);
-	--shadow-lg: var(--shadow-4);
+	/* Elevation (v2 design tokens) */
+	--shadow-sm: 0 1px 2px rgb(15 23 16 / 8%), 0 0 0 1px var(--border);
+	--shadow-md:
+		0 6px 20px rgb(15 23 16 / 12%), 0 1px 3px rgb(15 23 16 / 6%), 0 0 0 1px var(--border);
+	--shadow-lg:
+		0 14px 36px rgb(15 23 16 / 18%), 0 2px 6px rgb(15 23 16 / 8%), 0 0 0 1px var(--border);
 
 	/* Legacy size aliases */
 	--gap: var(--space-sm);

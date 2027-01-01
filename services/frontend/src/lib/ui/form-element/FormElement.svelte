@@ -44,7 +44,9 @@
 			& > span {
 				display: block;
 				margin-bottom: var(--space-sm);
-				color: var(--color-text-muted);
+				color: var(--text-secondary);
+				font-size: 11px;
+				font-weight: 700;
 			}
 		}
 
@@ -68,6 +70,9 @@
 			box-sizing: border-box;
 			background-color: var(--input-bg);
 			color: var(--color-text);
+			font-family: inherit;
+			font-size: var(--text-sm);
+			font-weight: 400;
 			outline: none;
 			line-height: 1.25em;
 

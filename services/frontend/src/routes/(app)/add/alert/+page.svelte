@@ -82,9 +82,10 @@
 		overflow-y: auto;
 		box-sizing: border-box;
 		background-color: var(--color-surface-1);
-		border-top-left-radius: var(--radius-lg);
-		border-top-right-radius: var(--radius-lg);
-		border-right: 1px solid var(--color-border);
+		border-top-left-radius: var(--radius-control);
+		border-top-right-radius: var(--radius-control);
+		border: 0;
+		box-shadow: var(--shadow-lg);
 
 		.header {
 			display: flex;
@@ -145,7 +146,7 @@
 	/* Mobile */
 	@media screen and (max-width: 1023px) {
 		.panel {
-			bottom: var(--bottom-nav-height);
+			bottom: 0;
 			max-height: 70dvh;
 			border-width: 0;
 			animation: slideUp 0.2s ease-out;

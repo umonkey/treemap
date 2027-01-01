@@ -272,7 +272,7 @@
 
 	@media screen and (max-width: 1023px) {
 		.caption {
-			bottom: calc(var(--bottom-nav-height) + 1rem);
+			bottom: 1rem;
 		}
 	}
 </style>

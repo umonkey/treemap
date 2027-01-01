@@ -1,6 +1,6 @@
 <script lang="ts">
 	import CloseIcon from '$lib/icons/CloseIcon.svelte';
-	import DownloadIcon from '$lib/icons/DownloadIcon.svelte';
+	import DownloadDataIcon from '$lib/icons/DownloadDataIcon.svelte';
 	import RightButton from '$lib/icons/RightButton.svelte';
 	import SpinnerIcon from '$lib/icons/SpinnerIcon.svelte';
 	import { formatSpecies, formatState, shortDetails } from '$lib/utils/trees';
@@ -43,7 +43,7 @@
 				aria-label={locale.download()}
 				onclick={() => componentState.download()}
 			>
-				<DownloadIcon />
+				<DownloadDataIcon />
 			</button>
 		{/if}
 		<button class="icon-btn close" aria-label={locale.close()} onclick={componentState.handleClose}>
@@ -375,7 +375,7 @@
 	@media screen and (max-width: 1023px) {
 		.preview {
 			position: fixed;
-			bottom: var(--bottom-nav-height);
+			bottom: 0;
 			height: 40vh;
 			padding-bottom: var(--space-sm);
 			border-width: 0;

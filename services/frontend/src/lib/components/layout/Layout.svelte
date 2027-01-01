@@ -1,6 +1,4 @@
 <script lang="ts">
-	import LeftSidebar from '$lib/components/layout/LeftSidebar.svelte';
-	import MobileNav from '$lib/components/layout/MobileNav.svelte';
 	import ContextMenu from '$lib/components/map/ContextMenu.svelte';
 	import MapLibre from '$lib/components/map/MapLibre.svelte';
 	import PhotoContextMenu from '$lib/components/photos/PhotoContextMenu.svelte';
@@ -22,30 +20,20 @@
 </script>
 
 <div class="layout">
-	<aside class="left"></aside>
-
 	<main>
 		<MapLibre />
 	</main>
 </div>
 
 {@render children()}
-<LeftSidebar />
-<MobileNav />
-<MobileNav />
 <TreeContextMenu />
 <ContextMenu />
 <PhotoContextMenu />
 <UploadContextMenu />
 
 <style>
-	/**
-	 * Default styles for phones, aka mobile first.
-	 */
 	.layout {
-		display: flex;
-		flex-direction: row;
-		margin: 0 auto;
+		position: relative;
 		width: 100%;
 		height: 100dvh;
 		overflow: hidden;
@@ -54,24 +42,7 @@
 		main {
 			width: 100%;
 			height: 100%;
+			z-index: var(--z-map);
 		}
-	}
-
-	/** Hide the side bar on mobile. **/
-	aside {
-		flex-basis: 0;
-	}
-
-	@media screen and (min-width: 1024px) {
-		aside {
-			display: block;
-			flex-basis: var(--sidebar-width-desktop);
-			flex-shrink: 0;
-			flex-grow: 0;
-		}
-	}
-
-	main {
-		z-index: var(--z-map);
 	}
 </style>

@@ -12,6 +12,10 @@ interface StringList {
 	optionStickyPoints: () => string;
 	optionCenter: () => string;
 	optionGenus: () => string;
+	layerLayers: () => string;
+	layerMapStyle: () => string;
+	layerOverlays: () => string;
+	layerOptions: () => string;
 }
 
 class English implements StringList {
@@ -26,6 +30,10 @@ class English implements StringList {
 	optionStickyPoints = () => 'Sticky points';
 	optionCenter = () => 'Center crosshair';
 	optionGenus = () => 'Genus labels';
+	layerLayers = () => 'Map layers and options';
+	layerMapStyle = () => 'Map Style';
+	layerOverlays = () => 'Overlays';
+	layerOptions = () => 'Additional Options';
 }
 
 class Russian extends English {
@@ -40,6 +48,10 @@ class Russian extends English {
 	optionStickyPoints = () => 'Прилипание к точкам';
 	optionCenter = () => 'Перекрестие в центре';
 	optionGenus = () => 'Названия родов';
+	layerLayers = () => 'Слои и настройки карты';
+	layerMapStyle = () => 'Стиль карты';
+	layerOverlays = () => 'Слои';
+	layerOptions = () => 'Дополнительные параметры';
 }
 
 class Armenian extends English {
@@ -54,6 +66,10 @@ class Armenian extends English {
 	optionStickyPoints = () => 'Կպչուն կետեր';
 	optionCenter = () => 'Կենտրոնական խաչ';
 	optionGenus = () => 'Ցեղերի անվանումներ';
+	layerLayers = () => 'Քարտեզի շերտեր և կարգավորումներ';
+	layerMapStyle = () => 'Քարտեզի ոճ';
+	layerOverlays = () => 'Շերտեր';
+	layerOptions = () => 'Լրացուցիչ ընտրանքներ';
 }
 
 const getLocale = (): StringList => {

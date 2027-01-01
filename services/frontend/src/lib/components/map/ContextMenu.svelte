@@ -1,12 +1,12 @@
 <script lang="ts">
 	import BaseContextMenu from '$lib/components/menu/BaseContextMenu.svelte';
 	import type { IContextMenuItem } from '$lib/components/menu/BaseContextMenu.svelte.ts';
-	import DownloadIcon from '$lib/icons/DownloadIcon.svelte';
 	import LocationIcon from '$lib/icons/LocationIcon.svelte';
-	import MapTreeIcon from '$lib/icons/MapTreeIcon.svelte';
-	import MegaphoneIcon from '$lib/icons/MegaphoneIcon.svelte';
-	import Ruler from '$lib/icons/Ruler.svelte';
-	import WaterIcon from '$lib/icons/WaterIcon.svelte';
+	import AddAlertIcon from '$lib/icons/AddAlertIcon.svelte';
+	import AddRowIcon from '$lib/icons/AddRowIcon.svelte';
+	import AddTreeIcon from '$lib/icons/AddTreeIcon.svelte';
+	import AddWaterIcon from '$lib/icons/AddWaterIcon.svelte';
+	import DownloadDataIcon from '$lib/icons/DownloadDataIcon.svelte';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
 	import { authStore } from '$lib/stores/authStore.svelte';
@@ -18,31 +18,31 @@
 
 	const items = $derived<IContextMenuItem[]>([
 		{
-			icon: MapTreeIcon,
+			icon: AddTreeIcon,
 			label: locale.addTitle(),
 			disabled: !authStore.hasPermission('tree:create'),
 			onClick: () => componentState.handleNavigate(routes.addTree())
 		},
 		{
-			icon: Ruler,
+			icon: AddRowIcon,
 			label: locale.addRowTitle(),
 			disabled: !authStore.hasPermission('tree:create'),
 			onClick: () => componentState.handleNavigate(routes.addRow())
 		},
 		{
-			icon: WaterIcon,
+			icon: AddWaterIcon,
 			label: locale.waterAddTitle(),
 			disabled: !authStore.hasPermission('water:manage'),
 			onClick: () => componentState.handleNavigate(routes.addWater())
 		},
 		{
-			icon: MegaphoneIcon,
+			icon: AddAlertIcon,
 			label: locale.addAlertTitle(),
 			disabled: !authStore.hasPermission('alert:create'),
 			onClick: () => componentState.handleNavigate(routes.addAlert())
 		},
 		{
-			icon: DownloadIcon,
+			icon: DownloadDataIcon,
 			label: locale.downloadData(),
 			separator: true,
 			onClick: componentState.handleDownload

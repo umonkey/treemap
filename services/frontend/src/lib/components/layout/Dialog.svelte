@@ -83,15 +83,16 @@
 		display: flex;
 		flex-direction: column;
 
-		width: 600px;
-		max-width: 600px;
-		margin-left: calc((100vw - 600px) / 2);
-
+		left: 50%;
 		top: 50%;
-		transform: translateY(-50%);
+		transform: translate(-50%, -50%);
 
-		background-color: var(--color-surface-1);
-		border-radius: var(--radius-lg);
+		width: min(600px, calc(100vw - 32px));
+		max-width: 600px;
+		max-height: 85dvh;
+
+		background-color: var(--surface-solid);
+		border-radius: var(--radius-control);
 		overflow: hidden;
 		box-shadow: var(--shadow-lg);
 
@@ -118,7 +119,7 @@
 		padding: var(--space-sm) var(--space-md);
 		box-sizing: border-box;
 
-		background-color: var(--color-surface-3);
+		background-color: var(--surface-muted);
 
 		display: flex;
 		flex-direction: row;
@@ -135,8 +136,8 @@
 	}
 
 	h2 {
-		font-size: 120%;
-		font-weight: 400;
+		font-size: var(--text-md);
+		font-weight: 700;
 		line-height: 30px;
 		text-align: left;
 		margin: 0;
@@ -148,15 +149,15 @@
 	}
 
 	.body {
+		font-weight: 400;
 		margin: 0 auto;
-		padding: var(--space-sm);
+		padding: var(--space-md);
 		width: 100%;
 		box-sizing: border-box;
 
-		min-height: 40vh;
-		max-height: 80vh;
+		min-height: 0;
 		overflow-x: hidden;
-		overflow-y: scroll;
+		overflow-y: auto;
 
 		display: flex;
 		flex-direction: column;
@@ -184,108 +185,23 @@
 		}
 	}
 
-	@media screen and (max-width: 600px) {
-		.dialog {
-			margin-left: 0;
-		}
-	}
-
-	/** Make the dialog full-screen on mobile devices. **/
 	@media screen and (max-width: 1023px) {
 		.dialog {
+			left: 0;
+			top: auto;
+			bottom: 0;
+			transform: none;
 			width: 100vw;
 			height: auto;
-			max-height: 80dvh;
-			border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-
-			transform: none;
-			top: auto;
-			left: 0;
-			bottom: 0;
-
-			&.variant-bottom {
-				top: auto;
-				bottom: 0;
-				height: auto;
-				max-height: 80dvh;
-				border-top-left-radius: var(--radius-lg);
-				border-top-right-radius: var(--radius-lg);
-				background-color: var(--color-surface-1);
-				box-shadow: var(--shadow-lg);
-
-				.title {
-					background-color: transparent;
-					border-bottom: none;
-					padding: 0 var(--space-sm);
-					height: auto;
-					min-height: 40px;
-
-					.button {
-						flex-basis: 30px;
-						height: 30px;
-
-						button {
-							width: 30px;
-							height: 30px;
-						}
-					}
-
-					h2 {
-						text-align: left;
-						font-size: 120%;
-						line-height: 30px;
-						flex-shrink: 1;
-						white-space: nowrap;
-						overflow: hidden;
-						text-overflow: ellipsis;
-					}
-				}
-
-				.body {
-					height: auto;
-					max-height: none;
-					min-height: auto;
-					padding-bottom: calc(var(--space-md) + env(safe-area-inset-bottom));
-				}
-
-				animation: slideUp 0.2s ease-out;
-			}
-		}
-
-		.title {
-			background-color: var(--color-surface-1);
+			max-height: 88dvh;
+			border-radius: var(--radius-control) var(--radius-control) 0 0;
+			animation: slideUp 0.2s ease-out;
 		}
 
 		.body {
-			min-height: auto;
 			max-height: none;
 			flex: 1;
 			padding-bottom: calc(var(--space-md) + env(safe-area-inset-bottom));
-		}
-	}
-
-	/** Dock the dialog to the left on desktop, full height, overlaying the sidebar. **/
-	@media screen and (min-width: 1024px) {
-		.dialog {
-			top: 0;
-			left: 0;
-			transform: none;
-			margin-left: 0;
-			width: var(--sidebar-width-desktop);
-			max-width: var(--sidebar-width-desktop);
-			height: 100%;
-			border-radius: 0;
-			box-shadow: none;
-		}
-
-		.title {
-			background-color: transparent;
-		}
-
-		.body {
-			flex: 1;
-			min-height: 0;
-			max-height: none;
 		}
 	}
 

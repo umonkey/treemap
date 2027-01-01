@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MenuPopover from '$lib/components/menu/MenuPopover.svelte';
 	import CloseIcon from '$lib/icons/CloseIcon.svelte';
 	import SearchIcon from '$lib/icons/SearchIcon.svelte';
 	import { locale } from '$lib/locale';
@@ -11,105 +12,150 @@
 	});
 </script>
 
-<div class="search-container">
-	<div class="search-group">
-		<div class="search-icon">
-			<SearchIcon />
-		</div>
+<div class="search-shell">
+	<div class="search-bar">
+		<button
+			type="button"
+			class="search-burger"
+			title={locale.sideTools()}
+			aria-label={locale.sideTools()}
+			aria-expanded={searchState.menuOpen}
+			onclick={searchState.toggleMenu}
+		>
+			<svg
+				width="18"
+				height="18"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				aria-hidden="true"
+			>
+				<path d="M4 7h16M4 12h16M4 17h16" />
+			</svg>
+		</button>
 		<input
-			type="text"
+			type="search"
 			placeholder={locale.searchPrompt(statsStore.value?.count)}
 			bind:value={searchState.value}
 			onkeydown={(e) => e.key === 'Enter' && searchState.commit()}
 			class="search-input"
+			aria-label={locale.sideSearch()}
 		/>
 		{#if searchState.value}
-			<button type="button" class="clear-button" onclick={searchState.clear} title="Clear search">
+			<button type="button" class="search-clear" onclick={searchState.clear} title="Clear search">
 				<CloseIcon />
 			</button>
 		{/if}
+		<span class="search-icon" aria-hidden="true">
+			<SearchIcon />
+		</span>
 	</div>
+
+	<MenuPopover open={searchState.menuOpen} onClose={searchState.closeMenu} />
 </div>
 
 <style>
-	.search-container {
-		position: absolute;
-		top: calc(10px + env(safe-area-inset-top));
-		left: calc(50px + env(safe-area-inset-left));
-		z-index: 10;
-		color-scheme: light;
+	.search-shell {
+		font-family: var(--font-sans);
+		position: fixed;
+		top: calc(var(--map-edge) + env(safe-area-inset-top));
+		left: calc(var(--map-edge) + env(safe-area-inset-left));
+		z-index: var(--z-controls);
+		width: min(340px, calc(100vw - var(--map-edge) * 2 - var(--control-size) - 10px));
 	}
 
-	@media screen and (max-width: 600px) {
-		.search-container {
-			right: calc(50px + env(safe-area-inset-right));
-		}
-	}
-
-	.search-group {
+	.search-bar {
+		height: var(--control-size);
 		display: flex;
 		align-items: center;
-		height: 29px;
-		padding: 0 var(--space-sm);
-		background: var(--color-bg);
-		border-radius: 4px;
-		box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
+		gap: 4px;
+		padding: 0 10px 0 3px;
+		background: var(--surface);
+		backdrop-filter: var(--blur-surface);
+		-webkit-backdrop-filter: var(--blur-surface);
+		border-radius: var(--radius-control);
+		box-shadow: var(--shadow-md);
+		transition: box-shadow 0.15s var(--ease-standard);
+	}
+
+	.search-bar:focus-within {
+		box-shadow:
+			var(--shadow-lg),
+			0 0 0 2px var(--accent);
+	}
+
+	.search-burger {
+		flex: 0 0 auto;
+		width: 30px;
+		height: 30px;
+		border: 0;
+		border-radius: var(--radius-control);
+		background: transparent;
+		color: var(--text-primary);
+		display: grid;
+		place-items: center;
+		cursor: pointer;
+		transition: background 0.15s;
+	}
+
+	.search-burger:hover {
+		background: var(--surface-hover);
+	}
+
+	.search-burger[aria-expanded='true'] {
+		color: var(--accent-text);
+		background: var(--accent-soft);
 	}
 
 	.search-icon {
-		width: 20px;
-		height: 20px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		color: var(--color-text-muted);
-		margin-right: var(--space-xs);
-		flex-shrink: 0;
+		flex: 0 0 auto;
+		color: var(--text-muted);
+		display: grid;
+		place-items: center;
+
+		:global(svg) {
+			width: 16px;
+			height: 16px;
+		}
 	}
 
 	.search-input {
-		border: none;
-		outline: none;
-		font-size: var(--text-sm);
-		width: 100%;
-		height: 100%;
+		flex: 1 1 auto;
+		min-width: 0;
+		border: 0;
 		background: transparent;
-		color: var(--color-text);
+		font-size: var(--text-sm);
+		outline: none;
+		padding: 0 2px;
+		color: var(--text-primary);
 	}
 
-	.clear-button {
-		width: 20px;
-		height: 20px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		background: none;
-		border: none;
+	.search-input::placeholder {
+		color: var(--text-muted);
+	}
+
+	.search-clear {
+		flex: 0 0 auto;
+		width: 24px;
+		height: 24px;
+		border: 0;
+		border-radius: var(--radius-control);
+		background: transparent;
+		color: var(--text-muted);
+		display: grid;
+		place-items: center;
 		cursor: pointer;
-		color: var(--color-text-muted);
 		padding: 0;
-		flex-shrink: 0;
-	}
 
-	.clear-button:hover {
-		color: var(--color-text);
-	}
-
-	:global(.search-icon svg),
-	:global(.clear-button svg) {
-		width: 16px;
-		height: 16px;
-	}
-
-	@media screen and (max-width: 600px) {
-		.search-container {
-			right: 50px;
+		:global(svg) {
+			width: 15px;
+			height: 15px;
 		}
 	}
 
-	@media screen and (min-width: 601px) {
-		.search-group {
-			min-width: 250px;
-		}
+	.search-clear:hover {
+		color: var(--text-primary);
 	}
 </style>

@@ -61,6 +61,23 @@
 	--map-secondary-background: light-dark(var(--gray-7), var(--gray-8));
 	--map-menu-background: var(--color-surface-1);
 
+	/* Floating map surfaces (v2 design palette) */
+	--surface: light-dark(rgb(255 255 255 / 94%), rgb(25 31 27 / 92%));
+	--surface-solid: light-dark(#fff, #191f1b);
+	--surface-muted: light-dark(#eef1ec, #222a24);
+	--surface-hover: light-dark(#e6ebe4, #2b352e);
+	--surface-active: light-dark(#dbe3d8, #344038);
+	--text-primary: light-dark(#161d17, #edf2ee);
+	--text-secondary: light-dark(#4e5a50, #aeb9b0);
+	--text-muted: light-dark(#6e7b70, #849087);
+	--text-inverse: light-dark(#fff, #0f1410);
+	--border: light-dark(rgb(22 29 23 / 12%), rgb(237 242 238 / 12%));
+	--border-strong: light-dark(rgb(22 29 23 / 22%), rgb(237 242 238 / 22%));
+	--accent: light-dark(#246b45, #5bbf83);
+	--accent-hover: light-dark(#1d5838, #71cb94);
+	--accent-soft: light-dark(#e3f1e9, rgb(91 191 131 / 16%));
+	--accent-text: light-dark(#1b5435, #8cd8a9);
+
 	--input-bg: light-dark(#fff, var(--gray-9));
 	--input-border: var(--color-border);
 	--input-focus: var(--color-border-focus);

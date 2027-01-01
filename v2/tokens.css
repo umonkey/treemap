@@ -1,0 +1,258 @@
+/* ==========================================================================
+   Tree Mapping App — Design Tokens (Light & Dark Parity)
+   Single source of truth for colors, typography, spacing, radii & elevation.
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+
+  /* Typography */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --text-xs: 0.75rem;     /* 12px */
+  --text-sm: 0.875rem;    /* 14px */
+  --text-base: 0.9375rem; /* 15px */
+  --text-lg: 1.125rem;    /* 18px */
+  --text-xl: 1.375rem;    /* 22px */
+  --text-2xl: 1.75rem;    /* 28px */
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Radii */
+  --radius-control: 6px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+
+  /* Control geometry */
+  --control-size: 36px;
+  --control-size-desktop: 36px;
+  --map-edge: 12px;
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 140ms;
+  --duration-base: 220ms;
+
+  /* Z-index layers */
+  --z-map: 0;
+  --z-pins: 10;
+  --z-controls: 20;
+  --z-panel: 30;
+  --z-popover: 40;
+  --z-modal: 50;
+
+  /* ---------- Light Theme (default) ---------- */
+  --bg-page: #f5f6f3;
+  --surface: rgba(255, 255, 255, 0.94);
+  --surface-solid: #ffffff;
+  --surface-muted: #eef1ec;
+  --surface-hover: #e6ebe4;
+  --surface-active: #dbe3d8;
+
+  --text-primary: #161d17;
+  --text-secondary: #4e5a50;
+  --text-muted: #6e7b70;
+  --text-inverse: #ffffff;
+
+  --border: rgba(22, 29, 23, 0.12);
+  --border-strong: rgba(22, 29, 23, 0.22);
+
+  /* Brand & semantic accents */
+  --accent: #246b45;
+  --accent-hover: #1d5838;
+  --accent-soft: #e3f1e9;
+  --accent-text: #1b5435;
+
+  --status-healthy: #246b45;
+  --status-healthy-soft: #e3f1e9;
+  --status-watch: #9a6700;
+  --status-watch-soft: #fdf3dc;
+  --status-hazard: #b42318;
+  --status-hazard-soft: #feeae8;
+  --status-heritage: #5b4b9e;
+  --status-heritage-soft: #eeebfa;
+
+  --locate-blue: #1a73e8;
+
+  /* Map canvas mock tokens */
+  --map-land: #ebeee6;
+  --map-park: #d9e7d3;
+  --map-water: #cfe1ef;
+  --map-road-major: #ffffff;
+  --map-road-minor: #f7f8f4;
+  --map-road-casing: #d5dcd0;
+  --map-building: #e0e4db;
+  --map-label: #58635a;
+  --map-satellite-land: #2c3a2d;
+  --map-satellite-park: #244028;
+  --map-satellite-water: #1d3a4f;
+  --map-satellite-road: #5c635d;
+  --map-satellite-road-casing: #222922;
+  --map-satellite-building: #3e4740;
+  --map-satellite-label: #e4ebe5;
+  --drone-overlay: rgba(56, 152, 236, 0.16);
+  --drone-stroke: #3898ec;
+  --panorama-marker: #0f766e;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 16, 0.08), 0 0 0 1px var(--border);
+  --shadow-md: 0 6px 20px rgba(15, 23, 16, 0.12), 0 1px 3px rgba(15, 23, 16, 0.06), 0 0 0 1px var(--border);
+  --shadow-lg: 0 14px 36px rgba(15, 23, 16, 0.18), 0 2px 6px rgba(15, 23, 16, 0.08), 0 0 0 1px var(--border);
+
+  --blur-surface: blur(12px);
+}
+
+/* ---------- Light Theme (explicit override) ---------- */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+/* ---------- Dark Theme (system preference) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg-page: #101411;
+    --surface: rgba(25, 31, 27, 0.92);
+    --surface-solid: #191f1b;
+    --surface-muted: #222a24;
+    --surface-hover: #2b352e;
+    --surface-active: #344038;
+
+    --text-primary: #edf2ee;
+    --text-secondary: #aeb9b0;
+    --text-muted: #849087;
+    --text-inverse: #0f1410;
+
+    --border: rgba(237, 242, 238, 0.12);
+    --border-strong: rgba(237, 242, 238, 0.22);
+
+    --accent: #5bbf83;
+    --accent-hover: #71cb94;
+    --accent-soft: rgba(91, 191, 131, 0.16);
+    --accent-text: #8cd8a9;
+
+    --status-healthy: #5bbf83;
+    --status-healthy-soft: rgba(91, 191, 131, 0.16);
+    --status-watch: #e5b54b;
+    --status-watch-soft: rgba(229, 181, 75, 0.16);
+    --status-hazard: #f27469;
+    --status-hazard-soft: rgba(242, 116, 105, 0.16);
+    --status-heritage: #a799ea;
+    --status-heritage-soft: rgba(167, 153, 234, 0.18);
+
+    --locate-blue: #6aa9ff;
+
+    --map-land: #171d18;
+    --map-park: #1f2e22;
+    --map-water: #192938;
+    --map-road-major: #2d3630;
+    --map-road-minor: #222a25;
+    --map-road-casing: #101411;
+    --map-building: #1f2621;
+    --map-label: #8a968c;
+
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--border);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.48), 0 1px 3px rgba(0, 0, 0, 0.32), 0 0 0 1px var(--border);
+    --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.36), 0 0 0 1px var(--border);
+  }
+}
+
+/* ---------- Dark Theme (explicit override) ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-page: #101411;
+  --surface: rgba(25, 31, 27, 0.92);
+  --surface-solid: #191f1b;
+  --surface-muted: #222a24;
+  --surface-hover: #2b352e;
+  --surface-active: #344038;
+
+  --text-primary: #edf2ee;
+  --text-secondary: #aeb9b0;
+  --text-muted: #849087;
+  --text-inverse: #0f1410;
+
+  --border: rgba(237, 242, 238, 0.12);
+  --border-strong: rgba(237, 242, 238, 0.22);
+
+  --accent: #5bbf83;
+  --accent-hover: #71cb94;
+  --accent-soft: rgba(91, 191, 131, 0.16);
+  --accent-text: #8cd8a9;
+
+  --status-healthy: #5bbf83;
+  --status-healthy-soft: rgba(91, 191, 131, 0.16);
+  --status-watch: #e5b54b;
+  --status-watch-soft: rgba(229, 181, 75, 0.16);
+  --status-hazard: #f27469;
+  --status-hazard-soft: rgba(242, 116, 105, 0.16);
+  --status-heritage: #a799ea;
+  --status-heritage-soft: rgba(167, 153, 234, 0.18);
+
+  --locate-blue: #6aa9ff;
+
+  --map-land: #171d18;
+  --map-park: #1f2e22;
+  --map-water: #192938;
+  --map-road-major: #2d3630;
+  --map-road-minor: #222a25;
+  --map-road-casing: #101411;
+  --map-building: #1f2621;
+  --map-label: #8a968c;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--border);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.48), 0 1px 3px rgba(0, 0, 0, 0.32), 0 0 0 1px var(--border);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.36), 0 0 0 1px var(--border);
+}
+
+/* Base reset shared across pages */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  background: var(--bg-page);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input {
+  font-family: inherit;
+  color: inherit;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

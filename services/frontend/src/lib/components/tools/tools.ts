@@ -3,7 +3,7 @@ import ChartIcon from '$lib/icons/ChartIcon.svelte';
 import DatabaseIcon from '$lib/icons/DatabaseIcon.svelte';
 import GearIcon from '$lib/icons/GearIcon.svelte';
 import McpIcon from '$lib/icons/McpIcon.svelte';
-import MegaphoneIcon from '$lib/icons/MegaphoneIcon.svelte';
+import AddAlertIcon from '$lib/icons/AddAlertIcon.svelte';
 import MergeIcon from '$lib/icons/MergeIcon.svelte';
 import QuestionIcon from '$lib/icons/QuestionIcon.svelte';
 import SpeciesIcon from '$lib/icons/SpeciesIcon.svelte';
@@ -26,7 +26,7 @@ export const tools: Tool[] = [
 		name: locale.alerts(),
 		description: locale.alertsDescription(),
 		href: '/tools/alerts',
-		icon: MegaphoneIcon,
+		icon: AddAlertIcon,
 		permission: 'alert:manage'
 	},
 	{
