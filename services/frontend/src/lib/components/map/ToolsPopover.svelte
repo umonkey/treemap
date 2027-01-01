@@ -6,10 +6,13 @@
 	import AddWaterIcon from '$lib/icons/AddWaterIcon.svelte';
 	import DownloadDataIcon from '$lib/icons/DownloadDataIcon.svelte';
 	import { authStore } from '$lib/stores/authStore.svelte';
+	import DownloadDataDialog from './DownloadDataDialog.svelte';
 	import { locale } from './ToolsPopover.lang';
 	import { ToolsPopoverLogic, toolsPaths } from './ToolsPopover.svelte.ts';
 
 	const componentState = new ToolsPopoverLogic();
+
+	$effect(() => componentState.subscribe());
 </script>
 
 <button
@@ -48,10 +51,10 @@
 		<div class="tools-section">
 			<div class="popover-section-title">{locale.tools()}</div>
 			<div class="tools-list">
-				<a class="tool-item" href={toolsPaths.data()} onclick={componentState.close}>
+				<button type="button" class="tool-item" onclick={componentState.openDownload}>
 					<DownloadDataIcon />
 					<span>{locale.download()}</span>
-				</a>
+				</button>
 			</div>
 		</div>
 
@@ -83,6 +86,10 @@
 			</div>
 		</div>
 	</aside>
+{/if}
+
+{#if componentState.downloadOpen}
+	<DownloadDataDialog bounds={componentState.bounds} onClose={componentState.closeDownload} />
 {/if}
 
 <style>
@@ -182,6 +189,7 @@
 		border: 0;
 		background: transparent;
 		color: var(--text-primary);
+		font-family: inherit;
 		font-size: var(--text-sm);
 		padding: 7px 8px;
 		border-radius: var(--radius-control);
