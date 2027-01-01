@@ -78,6 +78,15 @@
 	--accent-soft: light-dark(#e3f1e9, rgb(91 191 131 / 16%));
 	--accent-text: light-dark(#1b5435, #8cd8a9);
 
+	--status-healthy: light-dark(#246b45, #5bbf83);
+	--status-healthy-soft: light-dark(#e3f1e9, rgb(91 191 131 / 16%));
+	--status-watch: light-dark(#9a6700, #e5b54b);
+	--status-watch-soft: light-dark(#fdf3dc, rgb(229 181 75 / 16%));
+	--status-hazard: light-dark(#b42318, #f27469);
+	--status-hazard-soft: light-dark(#feeae8, rgb(242 116 105 / 16%));
+	--status-heritage: light-dark(#5b4b9e, #a799ea);
+	--status-heritage-soft: light-dark(#eeebfa, rgb(167 153 234 / 18%));
+
 	--input-bg: light-dark(#fff, var(--gray-9));
 	--input-border: var(--color-border);
 	--input-focus: var(--color-border-focus);

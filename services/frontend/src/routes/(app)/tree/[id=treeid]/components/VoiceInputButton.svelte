@@ -89,35 +89,39 @@
 <style>
 	.voice-btn {
 		position: relative;
-		flex: 0 0 30px;
-		width: 30px;
-		height: 30px;
+		flex: 0 0 26px;
+		width: 26px;
+		height: 26px;
 		padding: 0;
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		border-radius: var(--radius-md);
-		border: 1px solid var(--color-sep);
-		background-color: var(--color-surface-2);
-		color: var(--color-text);
+		border: 0;
+		border-radius: 50%;
+		background: var(--surface-muted);
+		color: var(--text-secondary);
 		cursor: pointer;
 		touch-action: none;
 		user-select: none;
 		-webkit-user-select: none;
+		transition:
+			background 0.14s var(--ease-standard),
+			color 0.14s var(--ease-standard);
 
 		&:hover:not(:disabled) {
-			background-color: var(--color-surface-3);
+			background: var(--surface-hover);
+			color: var(--text-primary);
 		}
 
 		&:disabled {
-			opacity: 0.5;
 			cursor: not-allowed;
 		}
 
 		&.recording {
-			color: var(--color-danger);
-			border-color: color-mix(in srgb, var(--color-danger) 35%, transparent);
+			background: var(--status-hazard-soft);
+			color: var(--status-hazard);
+			box-shadow: inset 0 0 0 1px var(--status-hazard);
 		}
 	}
 
@@ -127,11 +131,18 @@
 		width: 100%;
 		height: 100%;
 		pointer-events: none;
+		opacity: 0;
+		transition: opacity 0.14s var(--ease-standard);
+	}
+
+	.voice-btn.recording .ring,
+	.voice-btn:disabled .ring {
+		opacity: 1;
 	}
 
 	.ring-track {
 		fill: none;
-		stroke: var(--color-sep);
+		stroke: var(--border);
 		stroke-width: 2;
 	}
 
@@ -144,8 +155,8 @@
 
 	.glyph {
 		position: relative;
-		width: 15px;
-		height: 15px;
+		width: 14px;
+		height: 14px;
 		display: flex;
 		align-items: center;
 		justify-content: center;

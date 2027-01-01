@@ -112,7 +112,7 @@
 	.properties-grid {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: var(--space-sm);
+		gap: 8px;
 		box-sizing: border-box;
 	}
 
@@ -120,31 +120,40 @@
 		position: relative;
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-xs);
-		padding: var(--space-sm) var(--space-md);
+		padding: 8px 10px;
 		box-sizing: border-box;
-		border: 1px solid var(--color-sep);
-		border-radius: var(--radius-md);
-		background-color: light-dark(#fff, transparent);
+		border: 1px solid transparent;
+		border-radius: var(--radius-control);
+		background: var(--surface-muted);
+		color: var(--text-primary);
 		min-width: 0;
+		text-align: left;
+		transition:
+			background 0.14s var(--ease-standard),
+			border-color 0.14s var(--ease-standard);
 	}
 
 	a.card-link {
 		text-decoration: none;
-		color: inherit;
 		cursor: pointer;
+
+		&:hover,
+		&:focus-visible {
+			background: var(--surface-hover);
+			border-color: var(--border-strong);
+		}
 
 		&:hover .edit-icon,
 		&:focus-visible .edit-icon {
-			color: var(--color-text);
+			color: var(--text-primary);
 		}
 	}
 
 	.label {
-		font-size: var(--text-xs);
+		font-size: 11px;
 		line-height: 1.3;
-		color: var(--color-text-muted);
-		padding-right: var(--space-lg);
+		color: var(--text-muted);
+		padding-right: 18px;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -153,42 +162,44 @@
 	.value-row {
 		display: flex;
 		align-items: baseline;
-		gap: var(--space-xs);
+		gap: 4px;
+		margin-top: 2px;
 	}
 
 	.value {
-		font-size: var(--text-lg);
+		font-size: var(--text-sm);
 		font-weight: 700;
 		line-height: 1.2;
-		color: var(--color-text);
+		color: var(--text-primary);
+		font-variant-numeric: tabular-nums;
 
 		&.empty {
-			color: var(--color-text-muted);
+			color: var(--text-muted);
 			font-weight: 500;
 		}
 	}
 
 	.unit,
 	.sep {
-		font-size: var(--text-xs);
+		font-size: 11px;
 		font-weight: 400;
-		color: var(--color-text-muted);
+		color: var(--text-muted);
 	}
 
 	.edit-icon {
 		position: absolute;
-		top: var(--space-sm);
-		right: var(--space-sm);
-		width: 20px;
-		height: 20px;
+		top: 8px;
+		right: 8px;
+		width: 16px;
+		height: 16px;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		color: var(--color-text-muted);
+		color: var(--text-muted);
 
 		:global(svg) {
-			width: 14px;
-			height: 14px;
+			width: 13px;
+			height: 13px;
 		}
 	}
 </style>

@@ -406,6 +406,54 @@ class EnglishLocale {
 		return 'Replace';
 	}
 
+	public actionMore(): string {
+		return 'More actions';
+	}
+
+	public actionSave(): string {
+		return 'Save';
+	}
+
+	public metricHeightTitle(): string {
+		return 'Total height';
+	}
+
+	public editSpeciesTitle(): string {
+		return 'Edit species';
+	}
+
+	public editAlertTitle(): string {
+		return 'Edit alert';
+	}
+
+	public editWaterTitle(): string {
+		return 'Edit water source';
+	}
+
+	public metricDiameterTitle(): string {
+		return 'Crown spread';
+	}
+
+	public metricCircumferenceTitle(): string {
+		return 'Trunk girth';
+	}
+
+	public changeHistory(): string {
+		return 'Change history';
+	}
+
+	public columnDate(): string {
+		return 'Date';
+	}
+
+	public columnValue(): string {
+		return 'Value';
+	}
+
+	public columnUser(): string {
+		return 'User';
+	}
+
 	public yearLabel(): string {
 		return 'Year planted';
 	}
@@ -1325,6 +1373,54 @@ class RussianLocale extends EnglishLocale {
 
 	public actionReplace(): string {
 		return 'Заменить';
+	}
+
+	public actionMore(): string {
+		return 'Другие действия';
+	}
+
+	public actionSave(): string {
+		return 'Сохранить';
+	}
+
+	public metricHeightTitle(): string {
+		return 'Общая высота';
+	}
+
+	public editSpeciesTitle(): string {
+		return 'Изменить вид';
+	}
+
+	public editAlertTitle(): string {
+		return 'Изменить сигнал';
+	}
+
+	public editWaterTitle(): string {
+		return 'Изменить водный источник';
+	}
+
+	public metricDiameterTitle(): string {
+		return 'Размах кроны';
+	}
+
+	public metricCircumferenceTitle(): string {
+		return 'Обхват ствола';
+	}
+
+	public changeHistory(): string {
+		return 'История изменений';
+	}
+
+	public columnDate(): string {
+		return 'Дата';
+	}
+
+	public columnValue(): string {
+		return 'Значение';
+	}
+
+	public columnUser(): string {
+		return 'Пользователь';
 	}
 
 	public yearLabel(): string {
@@ -2258,6 +2354,54 @@ class ArmenianLocale extends EnglishLocale {
 
 	public actionReplace(): string {
 		return 'Փոխարինել';
+	}
+
+	public actionMore(): string {
+		return 'Այլ գործողություններ';
+	}
+
+	public actionSave(): string {
+		return 'Պահպանել';
+	}
+
+	public metricHeightTitle(): string {
+		return 'Ընդհանուր բարձրություն';
+	}
+
+	public editSpeciesTitle(): string {
+		return 'Խմբագրել տեսակը';
+	}
+
+	public editAlertTitle(): string {
+		return 'Խմբագրել ահազանգը';
+	}
+
+	public editWaterTitle(): string {
+		return 'Խմբագրել ջրի աղբյուրը';
+	}
+
+	public metricDiameterTitle(): string {
+		return 'Սաղարթի բացվածք';
+	}
+
+	public metricCircumferenceTitle(): string {
+		return 'Բնի շրջագիծ';
+	}
+
+	public changeHistory(): string {
+		return 'Փոփոխությունների պատմություն';
+	}
+
+	public columnDate(): string {
+		return 'Ամսաթիվ';
+	}
+
+	public columnValue(): string {
+		return 'Արժեք';
+	}
+
+	public columnUser(): string {
+		return 'Օգտատեր';
 	}
 
 	public yearLabel(): string {

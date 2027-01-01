@@ -15,6 +15,7 @@
 </script>
 
 <TreeForm
+	variant="metric"
 	onSubmit={girthState.save}
 	onCancel={girthState.close}
 	canSave={girthState.canSave}

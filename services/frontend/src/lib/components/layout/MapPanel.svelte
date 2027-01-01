@@ -7,36 +7,73 @@
 	const {
 		title,
 		header,
+		actions,
 		children,
 		onClose,
 		nopadding = false,
-		fullscreen = false
+		fullscreen = false,
+		fixedHeight = false,
+		dividedHeader = false,
+		modal = false,
+		modalWidth = 460
 	}: {
 		title?: string;
 		header?: Snippet;
+		actions?: Snippet;
 		children: Snippet;
 		onClose: () => void;
 		nopadding?: boolean;
 		fullscreen?: boolean;
+		fixedHeight?: boolean;
+		dividedHeader?: boolean;
+		modal?: boolean;
+		modalWidth?: number;
 	} = $props();
+
+	const handleBackdropClick = (event: MouseEvent) => {
+		if (modal && event.target === event.currentTarget) {
+			onClose();
+		}
+	};
 </script>
 
-<div class="panel" class:fullscreen use:mapBottomPadding>
-	<div class="header">
-		<div class="title">
-			{#if header}
-				{@render header()}
-			{:else}
-				{title}
+<div
+	class="panel-backdrop"
+	class:modal-backdrop={modal}
+	onclick={handleBackdropClick}
+	role={modal ? 'dialog' : undefined}
+	aria-modal={modal ? 'true' : undefined}
+>
+	<div
+		class="panel"
+		class:fullscreen
+		class:fixed-height={fixedHeight}
+		class:divided-header={dividedHeader}
+		class:modal
+		style:--modal-width={`${modalWidth}px`}
+		use:mapBottomPadding
+	>
+		<div class="header">
+			<div class="title">
+				{#if header}
+					{@render header()}
+				{:else}
+					{title}
+				{/if}
+			</div>
+			{#if actions}
+				<div class="head-actions">
+					{@render actions()}
+				</div>
 			{/if}
+			<button type="button" class="close" aria-label={locale.editCancel()} onclick={onClose}>
+				<CloseIcon />
+			</button>
 		</div>
-		<button type="button" class="close" aria-label={locale.editCancel()} onclick={onClose}>
-			<CloseIcon />
-		</button>
-	</div>
 
-	<div class="body" class:nopadding>
-		{@render children()}
+		<div class="body" class:nopadding>
+			{@render children()}
+		</div>
 	</div>
 </div>
 
@@ -55,7 +92,7 @@
 		top: calc(var(--map-edge) + env(safe-area-inset-top) + var(--control-size) + 8px);
 		left: calc(var(--map-edge) + env(safe-area-inset-left));
 
-		width: min(380px, calc(100vw - 32px));
+		width: min(360px, calc(100vw - 32px));
 		max-height: calc(
 			100dvh - var(--map-edge) * 2 - env(safe-area-inset-top) - env(safe-area-inset-bottom) -
 				var(--control-size) - 8px
@@ -85,13 +122,20 @@
 		flex-direction: row;
 		align-items: center;
 		gap: var(--space-sm);
-		font-size: var(--text-md);
+		font-size: var(--text-sm);
 		font-weight: 700;
-		line-height: 30px;
+		line-height: 1.2;
 
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+
+	.head-actions {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		flex: 0 0 auto;
 	}
 
 	.close {
@@ -140,6 +184,31 @@
 		}
 	}
 
+	.panel.divided-header {
+		padding: 0;
+	}
+
+	.panel.divided-header .header {
+		padding: 12px 16px;
+		gap: 12px;
+		border-bottom: 1px solid var(--border);
+	}
+
+	.panel.divided-header .title {
+		font-size: var(--text-md);
+		letter-spacing: -0.01em;
+	}
+
+	.panel.divided-header .close :global(svg) {
+		width: 14px;
+		height: 14px;
+	}
+
+	.panel.divided-header .body {
+		padding: 14px 16px 16px;
+		gap: 14px;
+	}
+
 	/* Keep it narrow on large mobile devices */
 	@media (min-width: 600px) and (max-width: 1023px) {
 		.panel {
@@ -166,6 +235,20 @@
 			animation: slideUp 0.2s ease-out;
 		}
 
+		.panel.divided-header .header {
+			padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+		}
+
+		.panel.divided-header .body {
+			padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+		}
+
+		.panel.fixed-height {
+			height: 50dvh;
+			max-height: 50dvh;
+			min-height: 0;
+		}
+
 		.panel.fullscreen {
 			top: 0;
 			bottom: 0;
@@ -184,6 +267,52 @@
 		}
 		to {
 			transform: translateY(0);
+		}
+	}
+
+	.panel-backdrop {
+		display: contents;
+	}
+
+	.modal-backdrop {
+		position: fixed;
+		inset: 0;
+		z-index: var(--z-dialog);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 24px;
+		background: rgb(0 0 0 / 36%);
+		backdrop-filter: blur(2px);
+		-webkit-backdrop-filter: blur(2px);
+	}
+
+	.panel.modal {
+		position: relative;
+		top: auto;
+		left: auto;
+		bottom: auto;
+		width: min(var(--modal-width, 460px), 100%);
+		max-height: min(640px, calc(100dvh - 48px));
+		min-height: 0;
+		background: var(--surface-solid);
+		backdrop-filter: none;
+		-webkit-backdrop-filter: none;
+		border-radius: var(--radius-control);
+		box-shadow: var(--shadow-lg);
+	}
+
+	@media screen and (max-width: 767px) {
+		.modal-backdrop {
+			padding: 0;
+			align-items: stretch;
+		}
+
+		.panel.modal {
+			width: 100%;
+			height: 100dvh;
+			max-height: 100dvh;
+			border-radius: 0;
 		}
 	}
 </style>

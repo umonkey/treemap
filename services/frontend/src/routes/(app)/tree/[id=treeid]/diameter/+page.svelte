@@ -15,6 +15,7 @@
 </script>
 
 <TreeForm
+	variant="metric"
 	onSubmit={crownState.save}
 	onCancel={crownState.close}
 	canSave={crownState.canSave}

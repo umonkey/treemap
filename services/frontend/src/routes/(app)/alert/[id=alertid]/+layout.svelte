@@ -4,6 +4,7 @@
 	import MapPanel from '$lib/components/layout/MapPanel.svelte';
 	import SpinnerIcon from '$lib/icons/SpinnerIcon.svelte';
 	import { locale as appLocale } from '$lib/locale';
+	import { routes } from '$lib/routes';
 	import { authStore } from '$lib/stores/authStore.svelte';
 	import { mapPoiStore } from '$lib/stores/mapPoi.svelte';
 	import AlertTabs from './components/AlertTabs.svelte';
@@ -41,6 +42,8 @@
 		if (id) state.reload(id);
 	});
 
+	const isDialog = $derived(page.url.pathname === routes.alertEdit(id));
+
 	const title = $derived(`${locale.title()} — ${appLocale.appTitle()}`);
 </script>
 
@@ -50,7 +53,7 @@
 
 {#snippet header()}
 	{#if state.alert}
-		<span class="name">{locale.title()}</span>
+		<span class="name">{isDialog ? appLocale.editAlertTitle() : locale.title()}</span>
 	{:else if state.error || (state.statusCode !== undefined && state.statusCode !== 200)}
 		<span class="name"
 			>{state.statusCode === 404
@@ -60,22 +63,36 @@
 	{/if}
 {/snippet}
 
-<MapPanel onClose={() => state.handleClose(page.url.pathname)} nopadding {header}>
-	<div class="alert-body">
+<MapPanel
+	onClose={() => state.handleClose(page.url.pathname)}
+	nopadding
+	modal={isDialog}
+	dividedHeader={isDialog}
+	{header}
+>
+	{#if isDialog}
 		{#if state.alert}
-			{@const alert = state.alert}
-
-			<div class="tabs">
-				<AlertTabs {alert} />
-			</div>
-
-			<div class="content padded">
-				{@render children()}
-			</div>
+			{@render children()}
 		{:else if state.loading}
 			<div class="loading-state"><SpinnerIcon /></div>
 		{/if}
-	</div>
+	{:else}
+		<div class="alert-body">
+			{#if state.alert}
+				{@const alert = state.alert}
+
+				<div class="tabs">
+					<AlertTabs {alert} />
+				</div>
+
+				<div class="content padded">
+					{@render children()}
+				</div>
+			{:else if state.loading}
+				<div class="loading-state"><SpinnerIcon /></div>
+			{/if}
+		</div>
+	{/if}
 </MapPanel>
 
 <style>

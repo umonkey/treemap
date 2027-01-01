@@ -4,7 +4,8 @@
 	const {
 		active,
 		tabs,
-		replaceState = false
+		replaceState = false,
+		variant = 'default'
 	}: {
 		active?: string;
 		tabs: {
@@ -15,10 +16,11 @@
 			badge?: string | number;
 		}[];
 		replaceState?: boolean;
+		variant?: 'default' | 'text';
 	} = $props();
 </script>
 
-<nav class="tabs">
+<nav class="tabs" class:text={variant === 'text'}>
 	<ul>
 		{#each tabs as tab (tab.id)}
 			{@const Icon = tab.icon}
@@ -124,6 +126,61 @@
 				a {
 					border-bottom-color: var(--color-primary);
 					color: var(--color-text);
+				}
+			}
+		}
+	}
+	.tabs.text {
+		border-top: 0;
+		border-bottom: 1px solid var(--border);
+		font-size: 11px;
+		font-weight: 600;
+
+		ul {
+			gap: 2px;
+		}
+
+		li {
+			color: var(--text-muted);
+
+			a {
+				position: relative;
+				flex-direction: row;
+				height: auto;
+				padding: 5px 2px 6px;
+				border-bottom: 0;
+				color: inherit;
+			}
+
+			.icon {
+				display: none;
+			}
+
+			&:hover {
+				background-color: transparent;
+
+				a {
+					color: var(--text-primary);
+				}
+			}
+		}
+
+		li.active {
+			background-color: transparent;
+
+			a {
+				border-bottom-color: transparent;
+				color: var(--accent-text);
+
+				&::after {
+					content: '';
+					position: absolute;
+					left: 4px;
+					right: 4px;
+					bottom: -1px;
+					height: 2px;
+					border-radius: 2px 2px 0 0;
+					background: var(--accent);
 				}
 			}
 		}

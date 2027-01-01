@@ -4,7 +4,6 @@
 	import SpinnerIcon from '$lib/icons/SpinnerIcon.svelte';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
-	import { hasObservationDefects } from '$lib/utils/observations';
 	import { formatSpecies } from '$lib/utils/trees';
 	import { authStore } from '$lib/stores/authStore.svelte';
 	import { mapPoiStore } from '$lib/stores/mapPoi.svelte';
@@ -12,6 +11,7 @@
 	import QuickEdit from '$lib/components/QuickEdit.svelte';
 	import ClipboardUploader from '$lib/components/photos/ClipboardUploader.svelte';
 	import TreeTabs from './components/TreeTabs.svelte';
+	import VoiceInputButton from './components/VoiceInputButton.svelte';
 	import { activeTreeTab } from './components/TreeTabs.svelte.ts';
 	import { TREE_CONTEXT_KEY, TreeLayoutState } from './layout.svelte.ts';
 
@@ -39,16 +39,30 @@
 		};
 	});
 
-	const fullscreenPaths = $derived([
-		routes.treeHeight(id),
-		routes.treeDiameter(id),
-		routes.treeCircumference(id),
-		routes.treeEditSpecies(id),
-		routes.treeDead(id),
-		routes.treeEdit(id)
-	]);
+	const metricTitle = $derived(
+		page.url.pathname === routes.treeHeight(id)
+			? locale.metricHeightTitle()
+			: page.url.pathname === routes.treeDiameter(id)
+				? locale.metricDiameterTitle()
+				: page.url.pathname === routes.treeCircumference(id)
+					? locale.metricCircumferenceTitle()
+					: undefined
+	);
 
-	const isFullscreenForm = $derived(fullscreenPaths.includes(page.url.pathname));
+	const dialogTitle = $derived(
+		metricTitle ??
+			(page.url.pathname === routes.treeEdit(id)
+				? locale.editTree()
+				: page.url.pathname === routes.treeEditSpecies(id)
+					? locale.editSpeciesTitle()
+					: page.url.pathname === routes.treeDead(id)
+						? locale.deadTitle()
+						: page.url.pathname === routes.treeDelete(id)
+							? locale.deleteTreeTitle()
+							: page.url.pathname === routes.treeReplace(id)
+								? locale.replaceTitle()
+								: undefined)
+	);
 
 	$effect(() => {
 		return state.init();
@@ -57,26 +71,6 @@
 	$effect(() => {
 		if (id) state.reload(id);
 	});
-
-	const hasDefects = $derived(hasObservationDefects(state.observations));
-
-	const stateBadge = (value: string | null, defects: boolean): string | null => {
-		switch (value) {
-			case 'alive':
-			case 'healthy':
-				return defects ? locale.treeStateBadgePoor() : locale.treeStateBadgeFair();
-			case 'dead':
-				return locale.treeStateBadgeDead();
-			case 'stump':
-				return locale.treeStateBadgeStump();
-			case 'gone':
-				return locale.treeStateBadgeGone();
-			case 'replaced':
-				return locale.treeStateBadgeReplaced();
-			default:
-				return null;
-		}
-	};
 
 	const title = $derived(
 		state.tree
@@ -92,15 +86,12 @@
 {#snippet header()}
 	{#if state.tree}
 		{@const tree = state.tree}
-		{@const badge = stateBadge(tree.state, hasDefects)}
-		{@const badgeState =
-			(tree.state === 'alive' || tree.state === 'healthy') && hasDefects ? 'poor' : tree.state}
-
-		<span class="species">
-			<QuickEdit url={routes.treeEditSpecies(id)}>{formatSpecies(tree.species)}</QuickEdit>
-		</span>
-		{#if badge}
-			<span class="state-badge" data-state={badgeState}>{badge}</span>
+		{#if dialogTitle}
+			<span class="metric-title">{dialogTitle}</span>
+		{:else}
+			<span class="species">
+				<QuickEdit url={routes.treeEditSpecies(id)}>{formatSpecies(tree.species)}</QuickEdit>
+			</span>
 		{/if}
 	{:else if state.error || (state.statusCode !== undefined && state.statusCode !== 200)}
 		<span
@@ -111,77 +102,73 @@
 	{/if}
 {/snippet}
 
+{#snippet actions()}
+	{#if state.tree && page.url.pathname === routes.treeDetails(id)}
+		{@const tree = state.tree}
+		<VoiceInputButton
+			entityType="tree"
+			entityId={tree.id}
+			onApplied={() => state.reload(tree.id)}
+		/>
+	{/if}
+{/snippet}
+
 <MapPanel
 	onClose={() => state.handleClose(page.url.pathname)}
 	nopadding
-	fullscreen={isFullscreenForm}
+	fixedHeight
+	modal={!!dialogTitle}
+	modalWidth={metricTitle ? 420 : 460}
+	dividedHeader={!!dialogTitle}
 	{header}
+	{actions}
 >
-	<div class="tree-body" class:fullscreen={isFullscreenForm}>
+	{#if dialogTitle}
 		{#if state.tree}
-			{@const tree = state.tree}
-
-			<div class="subtitle padded">
-				<span class="pin" aria-hidden="true">📍</span>
-				<div class="addr">{tree.address ?? 'Address unknown'}</div>
-			</div>
-
-			<div class="tabs">
-				<TreeTabs {tree} observations={state.observations} />
-			</div>
-
-			<ClipboardUploader treeId={id} />
-
-			<div class="content padded">
-				{@render children()}
-			</div>
+			{@render children()}
 		{:else if state.loading}
 			<div class="loading-state"><SpinnerIcon /></div>
 		{/if}
-	</div>
+	{:else}
+		<div class="tree-body">
+			{#if state.tree}
+				{@const tree = state.tree}
+
+				<div class="tabs">
+					<TreeTabs {tree} observations={state.observations} />
+				</div>
+
+				<ClipboardUploader treeId={id} />
+
+				<div class="content padded">
+					{@render children()}
+				</div>
+			{:else if state.loading}
+				<div class="loading-state"><SpinnerIcon /></div>
+			{/if}
+		</div>
+	{/if}
 </MapPanel>
 
 <style>
 	.tree-body {
-		--action-btn-bg: light-dark(#fff, var(--gray-8));
-		--action-btn-hover-bg: light-dark(var(--gray-0), var(--gray-7));
-
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-sm);
+		gap: 12px;
 		flex: 1;
 		min-height: 0;
 	}
 
 	.padded {
-		padding: 0 var(--space-sm);
+		padding: 0;
 	}
 
 	.content {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-sm);
+		gap: 12px;
 		min-height: 0;
 		scrollbar-width: none;
-	}
-
-	.subtitle {
-		display: flex;
-		flex-direction: row;
-		align-items: center;
-		gap: var(--space-xs);
-		opacity: 0.6;
-		font-size: var(--text-sm);
-
-		.pin {
-			font-size: 0.8em;
-			flex-shrink: 0;
-		}
-
-		.addr {
-			flex: 1 1;
-			min-width: 0;
-		}
 	}
 
 	.loading-state {
@@ -197,48 +184,19 @@
 		}
 	}
 
+	.metric-title {
+		min-width: 0;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
 	.species {
 		min-width: 0;
 		font-style: italic;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
-	}
-
-	.state-badge {
-		flex-shrink: 0;
-		font-size: var(--text-xs);
-		font-weight: 600;
-		line-height: 1.4;
-		padding: var(--space-2xs) var(--space-sm);
-		border-radius: var(--radius-round);
-		background-color: color-mix(in srgb, var(--color-success) 16%, transparent);
-		color: var(--color-success);
-
-		&[data-state='poor'] {
-			background-color: color-mix(in srgb, var(--amber-6) 16%, transparent);
-			color: light-dark(var(--amber-8), var(--amber-4));
-		}
-
-		&[data-state='dead'] {
-			background-color: color-mix(in srgb, var(--color-danger) 15%, transparent);
-			color: var(--color-danger);
-		}
-
-		&[data-state='stump'] {
-			background-color: color-mix(in srgb, var(--amber-6) 16%, transparent);
-			color: light-dark(var(--amber-8), var(--amber-4));
-		}
-
-		&[data-state='gone'] {
-			background-color: var(--color-surface-2);
-			color: var(--color-text-muted);
-		}
-
-		&[data-state='replaced'] {
-			background-color: color-mix(in srgb, var(--blue-6) 16%, transparent);
-			color: light-dark(var(--blue-8), var(--blue-4));
-		}
 	}
 
 	/**
@@ -259,11 +217,6 @@
 			flex: 1 1 auto;
 			min-height: 0;
 			overflow-y: auto;
-		}
-
-		.tree-body.fullscreen .subtitle,
-		.tree-body.fullscreen .tabs {
-			display: none;
 		}
 	}
 </style>

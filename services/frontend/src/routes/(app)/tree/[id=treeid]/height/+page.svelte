@@ -15,6 +15,7 @@
 </script>
 
 <TreeForm
+	variant="metric"
 	onSubmit={heightState.save}
 	onCancel={heightState.close}
 	canSave={heightState.canSave}

@@ -38,22 +38,30 @@
 		flex-direction: row;
 		align-items: center;
 		justify-content: center;
-		gap: var(--space-xs);
-		height: 30px;
-		padding: 0 var(--space-sm);
+		gap: 4px;
+		height: 32px;
+		padding: 0 5px;
 		box-sizing: border-box;
-		border-radius: var(--radius-md);
-		border: 1px solid var(--color-sep);
-		background-color: var(--action-btn-bg, var(--color-surface-2));
-		color: var(--color-text);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-control);
+		background: var(--surface-solid);
+		color: var(--text-primary);
 		font: inherit;
-		font-size: var(--text-xs);
-		font-weight: 500;
+		font-size: 11px;
+		font-weight: 600;
+		line-height: 1;
+		white-space: nowrap;
+		overflow: hidden;
 		text-decoration: none;
 		cursor: pointer;
+		transition:
+			background 0.14s var(--ease-standard),
+			border-color 0.14s var(--ease-standard),
+			color 0.14s var(--ease-standard);
 
 		&:hover:not(:disabled) {
-			background-color: var(--action-btn-hover-bg, var(--color-surface-3));
+			background: var(--surface-hover);
+			border-color: var(--border-strong);
 		}
 
 		&:disabled {
@@ -62,17 +70,29 @@
 		}
 
 		&.liked {
-			color: var(--color-danger);
-			border-color: color-mix(in srgb, var(--color-danger) 35%, transparent);
+			background: var(--accent-soft);
+			border-color: var(--accent);
+			color: var(--accent-text);
 		}
 	}
 
 	.btn-icon {
-		width: 15px;
-		height: 15px;
-		flex-shrink: 0;
+		width: 13px;
+		height: 13px;
+		flex: 0 0 auto;
 		display: flex;
 		align-items: center;
 		justify-content: center;
+		color: var(--text-secondary);
+
+		:global(svg) {
+			width: 13px;
+			height: 13px;
+		}
+	}
+
+	.action-btn:hover:not(:disabled) .btn-icon,
+	.action-btn.liked .btn-icon {
+		color: inherit;
 	}
 </style>
