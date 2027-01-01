@@ -11,21 +11,23 @@
 	const coords = $derived(`${source.lat.toFixed(6)}, ${source.lon.toFixed(6)}`);
 </script>
 
-<table class="water-sheet">
+<table class="details-table">
 	<tbody>
 		<tr>
 			<th>{locale.statusLabel()}</th>
-			<td>{locale.waterStatus(source.status)}</td>
+			<td>
+				<span class="badge" data-state={source.status}>{locale.waterStatus(source.status)}</span>
+			</td>
 		</tr>
 		<tr>
 			<th>{locale.locationLabel()}</th>
-			<td>
+			<td class="mono">
 				<CopyableText value={coords} title={locale.copyCoordinates()} />
 			</td>
 		</tr>
 		<tr>
 			<th>{locale.objectIdLabel()}</th>
-			<td>
+			<td class="mono">
 				<CopyableText value={source.id} title={locale.copyId()} />
 			</td>
 		</tr>
@@ -43,34 +45,77 @@
 </table>
 
 <style>
-	.water-sheet {
+	.details-table {
 		width: 100%;
-		border-collapse: separate;
-		border-spacing: 0;
-		border: 1px solid var(--color-sep);
-		border-radius: var(--radius-md);
-		overflow: hidden;
-		font-size: var(--text-sm);
+		border-collapse: collapse;
+		font-size: var(--text-xs);
 	}
 
-	tr:not(:last-child) th,
-	tr:not(:last-child) td {
-		border-bottom: 1px solid var(--color-sep);
+	tr + tr th,
+	tr + tr td {
+		border-top: 1px solid var(--border);
 	}
 
 	th {
-		padding: var(--space-sm) var(--space-md);
+		width: 38%;
+		padding: 7px 6px 7px 0;
 		text-align: left;
 		font-weight: 500;
-		color: var(--color-text-muted);
+		color: var(--text-muted);
 		white-space: nowrap;
 		vertical-align: top;
 	}
 
 	td {
-		padding: var(--space-sm) var(--space-md);
+		padding: 7px 0;
 		text-align: right;
-		color: var(--color-text);
+		color: var(--text-primary);
+		font-weight: 500;
 		vertical-align: top;
+	}
+
+	td.mono {
+		font-family: var(--font-mono);
+		font-size: 11px;
+	}
+
+	td a {
+		color: var(--text-primary);
+		font-weight: 500;
+	}
+
+	.badge {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: var(--text-xs);
+		font-weight: 600;
+		padding: 2px 9px;
+		border-radius: var(--radius-full);
+		color: var(--text-muted);
+		background: var(--surface-muted);
+
+		&::before {
+			content: '';
+			width: 6px;
+			height: 6px;
+			border-radius: 50%;
+			background: currentColor;
+		}
+
+		&[data-state='operational'] {
+			color: var(--status-healthy);
+			background: var(--status-healthy-soft);
+		}
+
+		&[data-state='dead'] {
+			color: var(--status-hazard);
+			background: var(--status-hazard-soft);
+		}
+
+		&[data-state='gone'] {
+			color: var(--text-muted);
+			background: var(--surface-muted);
+		}
 	}
 </style>

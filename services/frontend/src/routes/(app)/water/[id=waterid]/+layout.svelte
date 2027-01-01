@@ -52,7 +52,9 @@
 
 {#snippet header()}
 	{#if state.source}
-		<span class="name">{isDialog ? locale.editWaterTitle() : locale.waterTitle()}</span>
+		<span class={isDialog ? 'dialog-title' : 'name'}
+			>{isDialog ? locale.editWaterTitle() : locale.waterTitle()}</span
+		>
 	{:else if state.error || (state.statusCode !== undefined && state.statusCode !== 200)}
 		<span class="name"
 			>{state.statusCode === 404
@@ -64,8 +66,10 @@
 
 <MapPanel
 	onClose={() => state.handleClose(page.url.pathname)}
-	nopadding
+	nopadding={!isDialog}
+	fixedHeight
 	modal={isDialog}
+	modalWidth={460}
 	dividedHeader={isDialog}
 	{header}
 >
@@ -96,24 +100,21 @@
 
 <style>
 	.water-body {
-		--action-btn-bg: light-dark(#fff, var(--gray-8));
-		--action-btn-hover-bg: light-dark(var(--gray-0), var(--gray-7));
-
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-sm);
+		gap: 12px;
 		flex: 1;
 		min-height: 0;
 	}
 
 	.padded {
-		padding: 0 var(--space-sm);
+		padding: 0;
 	}
 
 	.content {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-sm);
+		gap: 12px;
 		min-height: 0;
 		scrollbar-width: none;
 	}
@@ -133,7 +134,13 @@
 
 	.name {
 		min-width: 0;
-		font-weight: 600;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.dialog-title {
+		min-width: 0;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
