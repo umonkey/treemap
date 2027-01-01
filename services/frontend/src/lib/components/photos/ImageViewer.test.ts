@@ -77,13 +77,13 @@ describe('ImageViewer', () => {
 			dateLabel: '23.02.25'
 		};
 
-		const { getByRole, container } = render(ImageViewer, {
+		const { getByRole, baseElement } = render(ImageViewer, {
 			props: { item: attributedItem, onClose }
 		});
 
 		const link = getByRole('link', { name: 'Alice' });
 		expect(link.getAttribute('href')).toBe('/user/user-42');
-		expect(container.querySelector('.caption')?.textContent?.trim()).toBe('23.02.25 by Alice');
+		expect(baseElement.querySelector('.caption')?.textContent?.trim()).toBe('23.02.25 by Alice');
 
 		await fireEvent.click(link);
 		expect(onClose).not.toHaveBeenCalled();
@@ -99,13 +99,13 @@ describe('ImageViewer', () => {
 			subjectHref: '/tree/10'
 		};
 
-		const { getByRole, container } = render(ImageViewer, {
+		const { getByRole, baseElement } = render(ImageViewer, {
 			props: { item: subjectItem, onClose: vi.fn() }
 		});
 
 		const link = getByRole('link', { name: 'Platanus orientalis on Tamanyan str.' });
 		expect(link.getAttribute('href')).toBe('/tree/10');
-		expect(container.querySelector('.caption')?.textContent?.trim()).toBe(
+		expect(baseElement.querySelector('.caption')?.textContent?.trim()).toBe(
 			'23.02.25 by Alice, for Platanus orientalis on Tamanyan str.'
 		);
 	});
@@ -137,13 +137,13 @@ describe('ImageViewer', () => {
 			{ ...item, id: '2', large: 'large-2.jpg', label: 'Current Tree' },
 			{ ...item, id: '3', large: 'large-3.jpg', label: 'Next Tree' }
 		];
-		const { container } = render(ImageViewer, {
+		const { baseElement } = render(ImageViewer, {
 			props: { item: slides[1], slides, onClose: vi.fn() }
 		});
 
-		const prevImg = container.querySelector('.slide.prev img') as HTMLImageElement | null;
-		const currentImg = container.querySelector('.slide.current img') as HTMLImageElement | null;
-		const nextImg = container.querySelector('.slide.next img') as HTMLImageElement | null;
+		const prevImg = baseElement.querySelector('.slide.prev img') as HTMLImageElement | null;
+		const currentImg = baseElement.querySelector('.slide.current img') as HTMLImageElement | null;
+		const nextImg = baseElement.querySelector('.slide.next img') as HTMLImageElement | null;
 
 		expect(prevImg?.getAttribute('src')).toBe('large-1.jpg');
 		expect(currentImg?.getAttribute('src')).toBe('large-2.jpg');

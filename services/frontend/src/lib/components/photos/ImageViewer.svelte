@@ -25,6 +25,18 @@
 
 	let imageEl: HTMLImageElement;
 
+	// The panel uses backdrop-filter, which becomes the containing block for
+	// fixed descendants and keeps them inside its stacking context. Moving the
+	// viewer to <body> guarantees it covers the whole viewport.
+	const portal = (node: HTMLElement) => {
+		document.body.appendChild(node);
+		return {
+			destroy() {
+				node.remove();
+			}
+		};
+	};
+
 	$effect(() => viewer.bind(onClose, slides, item.id, onSelect));
 
 	$effect(() => viewer.bindImage(imageEl));
@@ -64,7 +76,7 @@
 
 <svelte:window onresize={viewer.handleResize} />
 
-<div class="viewer" role="dialog" aria-modal="true">
+<div class="viewer" role="dialog" aria-modal="true" use:portal>
 	<button type="button" class="backdrop" aria-label="Close" onclick={onClose}></button>
 	<div
 		class="track"
