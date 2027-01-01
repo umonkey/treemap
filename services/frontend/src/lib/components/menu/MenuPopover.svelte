@@ -127,7 +127,7 @@
 					</button>
 				</div>
 				<div class="other-tools-scroll">
-					<ToolGrid onSelect={onClose} />
+					<ToolGrid onSelect={onClose} grouped />
 				</div>
 			</div>
 		{/if}
@@ -304,5 +304,6 @@
 	.other-tools-scroll {
 		max-height: min(62dvh, 420px);
 		overflow-y: auto;
+		padding-right: 2px;
 	}
 </style>

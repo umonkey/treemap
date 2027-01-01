@@ -25,6 +25,9 @@ interface StringList {
 	mcpDescription: () => string;
 	configure: () => string;
 	configureDescription: () => string;
+	fieldData: () => string;
+	insightsLibrary: () => string;
+	system: () => string;
 }
 
 class English implements StringList {
@@ -60,6 +63,9 @@ class English implements StringList {
 		'Create personal access tokens and connect AI agents to the tree database over the Model Context Protocol (read-only).';
 	configure = () => 'Configure';
 	configureDescription = () => "Edit this instance's name and description.";
+	fieldData = () => 'Field & Data';
+	insightsLibrary = () => 'Insights & Library';
+	system = () => 'System';
 }
 
 class Russian extends English {
@@ -92,6 +98,9 @@ class Russian extends English {
 		'Создавайте персональные токены доступа и подключайте ИИ-агентов к базе данных деревьев по Model Context Protocol (только чтение).';
 	configure = () => 'Настройки';
 	configureDescription = () => 'Измените название и описание этого экземпляра.';
+	fieldData = () => 'Поле и данные';
+	insightsLibrary = () => 'Аналитика и библиотека';
+	system = () => 'Система';
 }
 
 class Armenian extends English {
@@ -125,6 +134,9 @@ class Armenian extends English {
 		'Ստեղծեք անհատական մուտքի տոկեններ և միացրեք ԱԲ գործակալներին ծառերի տվյալների բազային Model Context Protocol-ով (միայն ընթերցում)։';
 	configure = () => 'Կարգավորումներ';
 	configureDescription = () => 'Փոխեք այս օրինակի անունը և նկարագրությունը։';
+	fieldData = () => 'Դաշտ և տվյալներ';
+	insightsLibrary = () => 'Վերլուծություն և գրադարան';
+	system = () => 'Համակարգ';
 }
 
 const getLocale = (): StringList => {

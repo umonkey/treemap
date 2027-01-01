@@ -13,8 +13,11 @@ import TriangleIcon from '$lib/icons/TriangleIcon.svelte';
 import UsersIcon from '$lib/icons/UsersIcon.svelte';
 import { locale } from './tools.lang';
 
+export type ToolGroup = 'fieldData' | 'insightsLibrary' | 'system';
+
 export type Tool = {
 	name: string;
+	group: ToolGroup;
 	description: string;
 	href: string;
 	icon: Component;
@@ -24,6 +27,7 @@ export type Tool = {
 export const tools: Tool[] = [
 	{
 		name: locale.alerts(),
+		group: 'insightsLibrary',
 		description: locale.alertsDescription(),
 		href: '/tools/alerts',
 		icon: AddAlertIcon,
@@ -31,6 +35,7 @@ export const tools: Tool[] = [
 	},
 	{
 		name: locale.trilaterate(),
+		group: 'fieldData',
 		description: locale.trilaterateDescription(),
 		href: '/tools/range',
 		icon: TriangleIcon,
@@ -38,6 +43,7 @@ export const tools: Tool[] = [
 	},
 	{
 		name: locale.duplicates(),
+		group: 'fieldData',
 		description: locale.duplicatesDescription(),
 		href: '/tools/merge',
 		icon: MergeIcon,
@@ -45,6 +51,7 @@ export const tools: Tool[] = [
 	},
 	{
 		name: locale.guessSpecies(),
+		group: 'fieldData',
 		description: locale.guessSpeciesDescription(),
 		href: '/tools/unknown-species',
 		icon: QuestionIcon,
@@ -52,18 +59,21 @@ export const tools: Tool[] = [
 	},
 	{
 		name: locale.statistics(),
+		group: 'insightsLibrary',
 		description: locale.statisticsDescription(),
 		href: '/tools/stats',
 		icon: ChartIcon
 	},
 	{
 		name: locale.reports(),
+		group: 'insightsLibrary',
 		description: locale.reportsDescription(),
 		href: '/tools/street-report',
 		icon: StreetIcon
 	},
 	{
 		name: locale.panoramas(),
+		group: 'fieldData',
 		description: locale.panoramasDescription(),
 		href: '/tools/panoramas',
 		icon: StreetViewIcon,
@@ -71,6 +81,7 @@ export const tools: Tool[] = [
 	},
 	{
 		name: locale.users(),
+		group: 'system',
 		description: locale.usersDescription(),
 		href: '/tools/users',
 		icon: UsersIcon,
@@ -78,6 +89,7 @@ export const tools: Tool[] = [
 	},
 	{
 		name: locale.species(),
+		group: 'insightsLibrary',
 		description: locale.speciesDescription(),
 		href: '/tools/species',
 		icon: SpeciesIcon,
@@ -85,18 +97,21 @@ export const tools: Tool[] = [
 	},
 	{
 		name: locale.exportData(),
+		group: 'insightsLibrary',
 		description: locale.exportDataDescription(),
 		href: '/tools/export',
 		icon: DatabaseIcon
 	},
 	{
 		name: locale.mcp(),
+		group: 'system',
 		description: locale.mcpDescription(),
 		href: '/tools/mcp-server',
 		icon: McpIcon
 	},
 	{
 		name: locale.configure(),
+		group: 'system',
 		description: locale.configureDescription(),
 		href: '/tools/configure',
 		icon: GearIcon,
@@ -106,3 +121,5 @@ export const tools: Tool[] = [
 
 export const isActiveTool = (href: string, pathname: string): boolean =>
 	pathname === href || pathname.startsWith(`${href}/`);
+
+export const toolGroupOrder: ToolGroup[] = ['fieldData', 'insightsLibrary', 'system'];
