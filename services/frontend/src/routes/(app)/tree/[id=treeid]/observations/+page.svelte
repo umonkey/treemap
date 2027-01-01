@@ -39,10 +39,11 @@
 <AuthWrapper>
 	<div class="checks-grid">
 		{#each fields as field (field.id)}
-			<label class="toggle-row" class:disabled={pageState.loading || !authStore.isAuthenticated}>
+			<div class="toggle-row" class:disabled={pageState.loading || !authStore.isAuthenticated}>
 				<input
 					id={field.id}
 					type="checkbox"
+					aria-label={field.label}
 					disabled={pageState.loading || !authStore.isAuthenticated}
 					checked={pageState.observation[field.id]}
 					onchange={(event) => {
@@ -53,7 +54,7 @@
 					}}
 				/>
 				<span class="toggle-label">{field.label}</span>
-			</label>
+			</div>
 		{/each}
 	</div>
 </AuthWrapper>
@@ -72,7 +73,6 @@
 		gap: 7px;
 		padding: 3px 4px;
 		border-radius: var(--radius-sm);
-		cursor: pointer;
 		font-size: var(--text-xs);
 		color: var(--text-primary);
 	}

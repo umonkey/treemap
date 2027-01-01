@@ -92,14 +92,27 @@ describe('TreeLayoutState', () => {
 		expect(mockedGoto).toHaveBeenCalledWith(routes.home());
 	});
 
-	test('handleClose on the edit page navigates to the tree details page', async () => {
-		const logic = new TreeLayoutState();
-		logic.id = '42';
+	test('handleClose on tree editing forms navigates to the tree details page', async () => {
+		for (const path of [
+			routes.treeEdit('42'),
+			routes.treeEditSpecies('42'),
+			routes.treeHeight('42'),
+			routes.treeDiameter('42'),
+			routes.treeCircumference('42'),
+			routes.treeDead('42'),
+			routes.treeDelete('42'),
+			routes.treeReplace('42'),
+			routes.treeMove('42')
+		]) {
+			mockedGoto.mockClear();
+			const logic = new TreeLayoutState();
+			logic.id = '42';
 
-		await logic.handleClose(routes.treeEdit('42'));
+			await logic.handleClose(path);
 
-		expect(mockedGoto).toHaveBeenCalledOnce();
-		expect(mockedGoto).toHaveBeenCalledWith(routes.treeDetails('42'));
+			expect(mockedGoto).toHaveBeenCalledOnce();
+			expect(mockedGoto).toHaveBeenCalledWith(routes.treeDetails('42'));
+		}
 	});
 
 	test('reload loads observations in parallel with tree', async () => {

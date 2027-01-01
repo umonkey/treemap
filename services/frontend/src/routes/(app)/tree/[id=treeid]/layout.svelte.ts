@@ -103,10 +103,29 @@ export class TreeLayoutState {
 	};
 
 	public handleClose = async (pathname?: string) => {
-		if (this.id && pathname === routes.treeEdit(this.id)) {
-			await goto(routes.treeDetails(this.id));
+		if (!this.id) {
+			await goto(routes.home());
 			return;
 		}
+
+		const id = this.id;
+		const editingPaths = [
+			routes.treeEdit(id),
+			routes.treeEditSpecies(id),
+			routes.treeHeight(id),
+			routes.treeDiameter(id),
+			routes.treeCircumference(id),
+			routes.treeDead(id),
+			routes.treeDelete(id),
+			routes.treeReplace(id),
+			routes.treeMove(id)
+		];
+
+		if (pathname && editingPaths.includes(pathname)) {
+			await goto(routes.treeDetails(id));
+			return;
+		}
+
 		await goto(routes.home());
 	};
 
