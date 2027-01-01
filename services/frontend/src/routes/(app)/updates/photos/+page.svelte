@@ -24,6 +24,9 @@
 	});
 
 	$effect(() => pageState.watchHash());
+
+	const meta = (author?: string, date?: string) =>
+		[author, date].filter((part): part is string => Boolean(part)).join(' · ');
 </script>
 
 <svelte:head>
@@ -31,30 +34,51 @@
 </svelte:head>
 
 {#if !authStore.hasPermission('photo:read')}
-	<p>{locale.photoReadDenied()}</p>
+	<p class="updates-message">{locale.photoReadDenied()}</p>
 {:else if pageState.error && pageState.slides.length === 0}
-	<p>{locale.photosError()}</p>
+	<p class="updates-message">{locale.photosError()}</p>
 {:else if pageState.loading && pageState.slides.length === 0}
-	<p>{locale.photosLoading()}</p>
+	<p class="updates-message">{locale.photosLoading()}</p>
 {:else if isEmpty}
-	<p>{locale.noPhotosUploaded()}</p>
+	<p class="updates-message">{locale.noPhotosUploaded()}</p>
 {:else}
-	<div class="tiles">
-		<InfiniteScroll
-			onLoadMore={pageState.handleLoadMore}
-			enabled={!pageState.loading && pageState.hasMore}
-		>
-			{#each pageState.slides as item (item.id)}
-				<button type="button" class="tile" onclick={() => pageState.openViewer(item)}>
+	<div class="updates-photos-grid">
+		{#each pageState.slides as item (item.id)}
+			<button type="button" class="updates-photo-card" onclick={() => pageState.openViewer(item)}>
+				<div class="updates-photo-thumb">
 					<LazyImage src={item.small} fallback={FALLBACK} alt={item.label || locale.tabPhotos()} />
 
 					{#if item.label}
-						<span class="badge">{item.label}</span>
+						<span class="updates-photo-tag">{item.label}</span>
 					{/if}
-				</button>
-			{/each}
-		</InfiniteScroll>
+				</div>
+
+				{#if item.subjectLabel}
+					<span class="updates-photo-species">{item.subjectLabel}</span>
+				{/if}
+				<span class="updates-photo-meta">{meta(item.authorName, item.description)}</span>
+			</button>
+		{/each}
 	</div>
+
+	<InfiniteScroll
+		onLoadMore={pageState.handleLoadMore}
+		enabled={!pageState.loading && pageState.hasMore}
+	/>
+
+	{#if pageState.hasMore || pageState.loading}
+		<div class="updates-footer">
+			<span>{pageState.loading ? 'Loading more…' : 'Scroll for more'}</span>
+			{#if pageState.hasMore}
+				<button
+					type="button"
+					class="updates-more-btn"
+					disabled={pageState.loading}
+					onclick={pageState.handleLoadMore}>Load more</button
+				>
+			{/if}
+		</div>
+	{/if}
 
 	{#if pageState.selected}
 		<ImageViewer
@@ -65,44 +89,3 @@
 		/>
 	{/if}
 {/if}
-
-<style>
-	.tiles {
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: 1px;
-		margin-inline: calc(-1 * var(--space-sm));
-
-		.tile {
-			position: relative;
-			display: block;
-			aspect-ratio: 1/1;
-			padding: 0;
-			border: none;
-			background: none;
-			font: inherit;
-			color: inherit;
-			cursor: pointer;
-			overflow: hidden;
-
-			:global(img) {
-				width: 100%;
-				aspect-ratio: 1/1;
-				object-position: center;
-				object-fit: cover;
-			}
-		}
-
-		.badge {
-			position: absolute;
-			bottom: 4px;
-			left: 4px;
-			padding: var(--space-2xs) var(--space-xs);
-			border-radius: var(--radius-sm);
-			background-color: var(--color-scrim);
-			color: var(--color-primary-fg);
-			font-size: var(--text-xs);
-			line-height: 1.2;
-		}
-	}
-</style>

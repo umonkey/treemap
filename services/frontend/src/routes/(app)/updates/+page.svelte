@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import FALLBACK from '$lib/assets/tree.jpg';
 	import InfiniteScroll from '$lib/components/layout/InfiniteScroll.svelte';
-	import LazyImage from '$lib/ui/lazy-image/LazyImage.svelte';
-	import { PageState } from './page.svelte';
 	import { locale } from '$lib/locale';
+	import { formatState } from '$lib/utils/trees';
+	import { PageState } from './page.svelte';
 
 	const pageState = new PageState();
 
@@ -22,81 +21,46 @@
 </svelte:head>
 
 {#if pageState.loading && pageState.tiles.length === 0}
-	<p>Loading trees...</p>
+	<p class="updates-message">Loading trees...</p>
 {:else if pageState.error}
-	<p>Error loading trees.</p>
+	<p class="updates-message">Error loading trees.</p>
 {:else}
-	<div class="tiles">
-		<InfiniteScroll
-			onLoadMore={pageState.handleLoadMore}
-			enabled={!pageState.loading && pageState.hasMore}
-		>
-			{#each pageState.tiles as tile (tile.id)}
-				<div class="tile">
-					<a href={tile.link}>
-						<LazyImage src={tile.image ?? FALLBACK} fallback={FALLBACK} alt={tile.species} />
-
-						<div class="meta">
-							<div>{tile.updated_at} &middot; {tile.species}</div>
-							<div>{tile.address}</div>
+	<ul class="updates-list">
+		{#each pageState.tiles as tile (tile.id)}
+			<li>
+				<a class="update-item" href={tile.link}>
+					<span class="update-dot" data-state={tile.state}></span>
+					<div class="update-main">
+						<div class="update-top">
+							<span class="update-species">{tile.species}</span>
+							<span class="update-time">{tile.updated_at}</span>
 						</div>
-					</a>
-				</div>
-			{/each}
-		</InfiniteScroll>
-	</div>
+						<div class="update-change">{formatState(tile.state)} &middot; {tile.details}</div>
+						<div class="update-meta">
+							{tile.author} &middot; {tile.address ?? locale.addressUnknown()}
+						</div>
+					</div>
+				</a>
+			</li>
+		{/each}
+	</ul>
+
+	<InfiniteScroll
+		onLoadMore={pageState.handleLoadMore}
+		enabled={!pageState.loading && pageState.hasMore}
+	/>
+
+	{#if pageState.hasMore || pageState.loading}
+		<div class="updates-footer">
+			<span>{pageState.loading ? 'Loading more…' : 'Scroll for more'}</span>
+			{#if pageState.hasMore}
+				<button
+					type="button"
+					class="updates-more-btn"
+					disabled={pageState.loading}
+					onclick={pageState.handleLoadMore}>Load more</button
+				>
+			{/if}
+		</div>
+	{/if}
 {/if}
-
-<style>
-	.tiles {
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: 1px;
-		margin-inline: calc(-1 * var(--space-sm));
-
-		.tile {
-			aspect-ratio: 1/1;
-
-			:global(img) {
-				width: 100%;
-				aspect-ratio: 1/1;
-				object-position: center;
-				object-fit: cover;
-			}
-		}
-
-		a {
-			display: block;
-			line-height: 0;
-
-			text-decoration: none;
-			color: inherit;
-			position: relative;
-		}
-
-		.meta {
-			position: absolute;
-			bottom: 0;
-			padding-top: var(--space-sm);
-			background: linear-gradient(
-				to bottom,
-				rgba(0, 0, 0, 0) 0%,
-				rgba(0, 0, 0, 0.75) 10%,
-				rgba(0, 0, 0, 1) 100%
-			);
-			font-size: var(--text-xs);
-			width: 100%;
-
-			div {
-				padding: 0 var(--space-xs);
-				vertical-align: bottom;
-				height: 20px;
-				line-height: 20px;
-
-				white-space: nowrap;
-				overflow: hidden;
-				text-overflow: ellipsis;
-			}
-		}
-	}
-</style>

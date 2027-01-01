@@ -1,10 +1,11 @@
 import { getUpdatedTrees } from '$lib/api/trees';
+import { locale } from '$lib/locale';
 import { routes } from '$lib/routes';
 import { treeStore } from '$lib/stores/treeStore.svelte';
 import { userStore } from '$lib/stores/userStore.svelte';
 import type { ITree } from '$lib/types';
 import { formatDate } from '$lib/utils/strings';
-import { formatSpecies } from '$lib/utils/trees';
+import { formatSpecies, shortDetails } from '$lib/utils/trees';
 
 const PAGE_SIZE = 24;
 
@@ -15,16 +16,24 @@ export type Tile = {
 	address: string | null;
 	image: string | null;
 	updated_at: string;
+	state: string;
+	details: string;
+	author: string;
 };
 
 const formatTile = (tree: ITree): Tile => {
+	const user = tree.added_by ? userStore.get(tree.added_by) : undefined;
+
 	return {
 		id: tree.id,
 		link: routes.treeDetails(tree.id),
 		species: formatSpecies(tree.species),
 		address: tree.address,
 		image: tree.thumbnail_url ?? null,
-		updated_at: formatDate(tree.added_at)
+		updated_at: formatDate(tree.updated_at),
+		state: tree.state,
+		details: shortDetails(tree),
+		author: user?.name ?? locale.userUnknown()
 	};
 };
 

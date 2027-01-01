@@ -15,7 +15,9 @@
 		fixedHeight = false,
 		dividedHeader = false,
 		modal = false,
-		modalWidth = 460
+		modalWidth = 460,
+		modalHeight,
+		noScroll = false
 	}: {
 		title?: string;
 		header?: Snippet;
@@ -28,6 +30,8 @@
 		dividedHeader?: boolean;
 		modal?: boolean;
 		modalWidth?: number;
+		modalHeight?: number;
+		noScroll?: boolean;
 	} = $props();
 
 	const handleBackdropClick = (event: MouseEvent) => {
@@ -50,7 +54,9 @@
 		class:fixed-height={fixedHeight}
 		class:divided-header={dividedHeader}
 		class:modal
+		class:modal-fixed-height={!!modalHeight}
 		style:--modal-width={`${modalWidth}px`}
+		style:--modal-height={modalHeight ? `${modalHeight}px` : undefined}
 		use:mapBottomPadding
 	>
 		<div class="header">
@@ -71,7 +77,7 @@
 			</button>
 		</div>
 
-		<div class="body" class:nopadding>
+		<div class="body" class:nopadding class:no-scroll={noScroll}>
 			{@render children()}
 		</div>
 	</div>
@@ -182,6 +188,10 @@
 		&.nopadding {
 			padding: 0;
 		}
+
+		&.no-scroll {
+			overflow: hidden;
+		}
 	}
 
 	.panel.divided-header {
@@ -207,6 +217,11 @@
 	.panel.divided-header .body {
 		padding: 14px 16px 16px;
 		gap: 14px;
+	}
+
+	.panel.divided-header .body.nopadding {
+		padding: 0;
+		gap: 0;
 	}
 
 	/* Keep it narrow on large mobile devices */
@@ -302,13 +317,18 @@
 		box-shadow: var(--shadow-lg);
 	}
 
+	.panel.modal.modal-fixed-height {
+		height: min(var(--modal-height), calc(100dvh - 48px));
+	}
+
 	@media screen and (max-width: 767px) {
 		.modal-backdrop {
 			padding: 0;
 			align-items: stretch;
 		}
 
-		.panel.modal {
+		.panel.modal,
+		.panel.modal.modal-fixed-height {
 			width: 100%;
 			height: 100dvh;
 			max-height: 100dvh;
