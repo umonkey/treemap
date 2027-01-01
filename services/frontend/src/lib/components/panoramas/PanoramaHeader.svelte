@@ -20,20 +20,20 @@
 </script>
 
 <div class="panorama-header">
-	<div class="left-cell">
-		<div class="icon-wrapper">
-			<StreetViewIcon />
-		</div>
+	<div class="icon-wrapper">
+		<StreetViewIcon />
 	</div>
 	<div class="middle-cell">
 		<div class="title">{title}</div>
-		<div class="subtitle">{formatDate(createdAt)} - {status}</div>
+		<div class="subtitle">
+			{formatDate(createdAt)} · {status.toLowerCase().replaceAll('_', ' ')}
+		</div>
 	</div>
 	<div class="right-cell">
 		<CheckInput
 			bind:value={visible}
-			onChange={(v) => componentState.updateVisibility(id, v)}
-			disabled={status != 'SUCCESS'}
+			disabled={status !== 'SUCCESS'}
+			onChange={(value) => componentState.updateVisibility(id, value)}
 		/>
 	</div>
 </div>
@@ -42,57 +42,54 @@
 	.panorama-header {
 		display: flex;
 		align-items: center;
-		background: var(--color-surface-1);
-		border-radius: var(--radius-lg);
-		padding: var(--space-sm) var(--space-md);
-		gap: var(--space-md);
-	}
-
-	.left-cell {
-		width: 48px;
-		height: 48px;
-		min-width: 48px;
-		min-height: 48px;
-		background: var(--color-bg);
-		border-radius: var(--radius-md);
-		display: flex;
-		align-items: center;
-		justify-content: center;
+		gap: 10px;
+		padding: 10px 12px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-control);
+		background: var(--surface-muted);
 	}
 
 	.icon-wrapper {
-		width: 24px;
-		height: 24px;
+		flex: 0 0 38px;
+		width: 38px;
+		height: 38px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border-radius: var(--radius-control);
+		background: var(--accent-soft);
+		color: var(--accent-text);
+
+		:global(svg) {
+			width: 20px;
+			height: 20px;
+		}
 	}
 
 	.middle-cell {
-		flex-grow: 1;
+		flex: 1 1 auto;
+		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-xs);
-		min-width: 0;
+		gap: 1px;
 	}
 
 	.title {
-		font-weight: bold;
-		font-size: var(--text-md);
+		font-size: var(--text-sm);
+		font-weight: 700;
+		color: var(--text-primary);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
 	.subtitle {
-		font-size: var(--text-xs);
-		color: var(--color-text-muted);
+		font-size: 11px;
+		color: var(--text-muted);
+		font-variant-numeric: tabular-nums;
 	}
 
 	.right-cell {
-		display: flex;
-		align-items: center;
-		padding-left: var(--space-md);
-		font-weight: bold;
-		font-size: var(--text-sm);
-		min-width: 3rem;
-		justify-content: center;
+		flex: 0 0 auto;
 	}
 </style>

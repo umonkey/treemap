@@ -47,36 +47,62 @@
 
 <style>
 	article {
-		margin-top: var(--space-md);
+		margin-top: 0;
 	}
 
 	table {
 		width: 100%;
 		border-collapse: collapse;
-		font-family: monospace;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-control);
+		overflow: hidden;
+		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+		font-size: var(--text-xs);
 	}
 
 	th,
 	td {
-		padding: var(--space-sm);
-		border-bottom: 1px solid var(--color-sep);
+		padding: 8px 14px;
+		border-bottom: 1px solid var(--border);
 		text-align: left;
 		vertical-align: top;
 	}
 
+	tbody tr:last-child td {
+		border-bottom: 0;
+	}
+
 	th {
-		font-size: var(--text-xs);
-		font-weight: 600;
-		opacity: 0.7;
+		font-family: inherit;
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: 0.04em;
 		text-transform: uppercase;
+		color: var(--text-muted);
+		background: var(--surface-muted);
+	}
+
+	td {
+		color: var(--text-primary);
+	}
+
+	td a {
+		color: var(--accent-text);
+		text-decoration: none;
+	}
+
+	td a:hover {
+		text-decoration: underline;
 	}
 
 	.col-size {
 		white-space: nowrap;
 		text-align: right;
+		font-variant-numeric: tabular-nums;
 	}
 
 	.error {
 		color: var(--color-danger);
+		font-size: var(--text-xs);
 	}
 </style>

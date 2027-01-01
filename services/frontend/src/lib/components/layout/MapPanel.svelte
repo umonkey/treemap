@@ -196,6 +196,7 @@
 
 	.panel.divided-header {
 		padding: 0;
+		gap: 0;
 	}
 
 	.panel.divided-header .header {

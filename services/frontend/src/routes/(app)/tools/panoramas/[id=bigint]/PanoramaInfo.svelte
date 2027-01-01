@@ -67,25 +67,55 @@
 <style>
 	.error {
 		color: var(--color-danger);
+		font-size: var(--text-xs);
+		margin: 0 0 8px;
 	}
 
 	.panorama-details table {
 		width: 100%;
 		border-collapse: collapse;
-		margin-bottom: var(--space-xl);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-control);
+		overflow: hidden;
+		font-size: var(--text-xs);
+		line-height: 1.45;
 	}
 
 	.panorama-details th,
 	.panorama-details td {
-		padding: var(--space-sm) var(--space-md);
-		border-bottom: 1px solid var(--color-sep);
+		padding: 9px 14px;
+		border-bottom: 1px solid var(--border);
 		text-align: left;
 		vertical-align: top;
 	}
 
+	.panorama-details tr:last-child th,
+	.panorama-details tr:last-child td {
+		border-bottom: 0;
+	}
+
 	.panorama-details th {
-		width: 250px;
-		font-weight: bold;
+		width: 240px;
+		color: var(--text-muted);
+		font-size: 11px;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		background: var(--surface-muted);
+	}
+
+	.panorama-details td {
+		color: var(--text-primary);
+	}
+
+	.panorama-details td a {
+		color: var(--accent-text);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.panorama-details td a:hover {
+		text-decoration: underline;
 	}
 
 	.hints-cell {
@@ -101,9 +131,9 @@
 		padding: 0;
 		margin: 0;
 		font: inherit;
-		font-size: var(--text-sm);
+		font-size: inherit;
 		line-height: inherit;
-		color: var(--color-link);
+		color: var(--accent-text);
 		text-decoration: underline;
 		cursor: pointer;
 	}
