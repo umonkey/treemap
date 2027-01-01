@@ -22,14 +22,16 @@
 
 {#if tree}
 	<div class="tree">
-		<a href={routes.treeDetails(tree.id)} class="thumbnail">
+		<a
+			href={routes.treeDetails(tree.id)}
+			class="thumbnail"
+			aria-label={formatSpecies(tree.species)}
+		>
 			<LazyTreeThumbnail {tree} />
 		</a>
 
 		<div class="details">
-			<div class="species">
-				<a href={routes.treeDetails(tree.id)}>{formatSpecies(tree.species)}</a>
-			</div>
+			<a href={routes.treeDetails(tree.id)} class="species">{formatSpecies(tree.species)}</a>
 			<div class="address">
 				{#if tree.address}{tree.address}{:else}{locale.addressUnknown()}{/if}
 			</div>
@@ -38,11 +40,9 @@
 			</div>
 		</div>
 
-		<div class="extra">
-			{#if extra}
-				{extra}
-			{/if}
-		</div>
+		{#if extra}
+			<div class="extra">{extra}</div>
+		{/if}
 	</div>
 {/if}
 
@@ -50,18 +50,62 @@
 	.tree {
 		display: flex;
 		flex-direction: row;
-		gap: var(--gap);
-		margin-bottom: var(--gap);
+		align-items: center;
+		gap: 12px;
+		min-width: 0;
 	}
 
 	.thumbnail {
-		flex-basis: 75px;
-		flex-shrink: 0;
-		flex-grow: 0;
+		flex: 0 0 56px;
+		width: 56px;
+		height: 56px;
+		border-radius: var(--radius-control);
+		overflow: hidden;
+		border: 1px solid var(--border);
+		background: var(--surface-muted);
+		display: block;
 	}
 
 	.details {
-		line-height: 150%;
-		flex-grow: 1;
+		flex: 1 1 auto;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		line-height: 1.4;
+	}
+
+	.species {
+		color: var(--text-primary);
+		font-size: var(--text-sm);
+		font-weight: 600;
+		font-style: italic;
+		text-decoration: none;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.species:hover {
+		color: var(--accent-text);
+		text-decoration: underline;
+	}
+
+	.address {
+		color: var(--text-secondary);
+		font-size: var(--text-xs);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.added {
+		color: var(--text-muted);
+		font-size: 11px;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.extra {
+		flex: 0 0 auto;
 	}
 </style>

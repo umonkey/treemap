@@ -52,10 +52,10 @@
 <style>
 	.map-preview-wrapper {
 		width: 100%;
-		height: 350px;
-		border-radius: var(--radius-md);
+		height: 280px;
+		border-radius: var(--radius-control);
 		overflow: hidden;
-		border: 1px solid var(--color-border);
+		border: 1px solid var(--border);
 		position: relative;
 	}
 
