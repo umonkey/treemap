@@ -115,7 +115,7 @@
 
 <MapPanel
 	onClose={() => state.handleClose(page.url.pathname)}
-	nopadding
+	nopadding={!metricTitle}
 	fixedHeight
 	modal={!!dialogTitle}
 	modalWidth={metricTitle ? 420 : 460}
