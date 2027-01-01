@@ -31,4 +31,4 @@
 	);
 </script>
 
-<TabRenderer {active} {tabs} replaceState />
+<TabRenderer {active} {tabs} replaceState variant="text" />

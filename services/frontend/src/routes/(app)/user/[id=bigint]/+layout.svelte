@@ -30,7 +30,7 @@
 	<title>{title}</title>
 </svelte:head>
 
-<MapPanel onClose={state.handleClose} nopadding>
+<MapPanel onClose={state.handleClose} nopadding fixedHeight>
 	{#snippet header()}
 		{#if state.user}
 			{@const user = state.user}
@@ -42,26 +42,40 @@
 		{/if}
 	{/snippet}
 
-	{#if state.user}
-		<UserTabs user={state.user} />
+	<div class="user-body">
+		{#if state.user}
+			{@const user = state.user}
 
-		<div class="content padded">
-			{@render children()}
-		</div>
-	{:else if state.loading}
-		<div class="loading-state"><SpinnerIcon /></div>
-	{/if}
+			<div class="tabs">
+				<UserTabs {user} />
+			</div>
+
+			<div class="content">
+				{@render children()}
+			</div>
+		{:else if state.loading}
+			<div class="loading-state"><SpinnerIcon /></div>
+		{/if}
+	</div>
 </MapPanel>
 
 <style>
-	.padded {
-		padding: 0 var(--space-sm);
+	.user-body {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		flex: 1;
+		min-height: 0;
+	}
+
+	.tabs {
+		flex: 0 0 auto;
 	}
 
 	.content {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-sm);
+		gap: 12px;
 		min-height: 0;
 		scrollbar-width: none;
 	}

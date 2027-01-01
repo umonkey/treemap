@@ -22,23 +22,25 @@
 {#if layoutState.user}
 	{@const user = layoutState.user}
 
-	<div class="action-row">
-		<LikeButton entityType="user" entityId={user.id} />
-		{#if isOwnProfile}
-			<a class="action-btn" href={routes.settings()}>
-				<span class="btn-icon"><EditIcon /></span>
-				<span>{locale.actionEdit()}</span>
-			</a>
-		{:else}
-			<button type="button" class="action-btn" disabled>
-				<span class="btn-icon"><EditIcon /></span>
-				<span>{locale.actionEdit()}</span>
+	<div class="detail-actions">
+		<div class="detail-actions-primary">
+			<LikeButton entityType="user" entityId={user.id} />
+			<button type="button" class="action-btn" onclick={() => handleShareUser(user.id)}>
+				<span class="btn-icon"><PaperPlaneIcon /></span>
+				<span>{locale.actionShare()}</span>
 			</button>
-		{/if}
-		<button type="button" class="action-btn" onclick={() => handleShareUser(user.id)}>
-			<span class="btn-icon"><PaperPlaneIcon /></span>
-			<span>{locale.actionShare()}</span>
-		</button>
+			{#if isOwnProfile}
+				<a class="action-btn" href={routes.settings()}>
+					<span class="btn-icon"><EditIcon /></span>
+					<span>{locale.actionEdit()}</span>
+				</a>
+			{:else}
+				<button type="button" class="action-btn" disabled>
+					<span class="btn-icon"><EditIcon /></span>
+					<span>{locale.actionEdit()}</span>
+				</button>
+			{/if}
+		</div>
 	</div>
 
 	<table class="details-table">
@@ -49,7 +51,7 @@
 			</tr>
 			<tr>
 				<th>{locale.objectIdLabel()}</th>
-				<td>
+				<td class="mono">
 					<CopyableText value={user.id} title={locale.copyId()} />
 				</td>
 			</tr>
@@ -68,35 +70,48 @@
 {/if}
 
 <style>
-	.action-row {
+	.detail-actions {
 		display: flex;
-		flex-direction: row;
-		gap: var(--space-md);
+		flex-direction: column;
+		gap: 6px;
+	}
+
+	.detail-actions-primary {
+		display: grid;
+		grid-template-columns: 1fr 1fr 1fr;
+		gap: 6px;
 	}
 
 	.action-btn {
-		flex: 1 1 0;
-		min-width: 0;
 		display: flex;
 		flex-direction: row;
 		align-items: center;
 		justify-content: center;
-		gap: var(--space-xs);
-		height: 30px;
-		padding: 0 var(--space-sm);
+		gap: 4px;
+		min-width: 0;
+		height: 32px;
+		padding: 0 5px;
 		box-sizing: border-box;
-		border-radius: var(--radius-md);
-		border: 1px solid var(--color-sep);
-		background-color: var(--color-surface-2);
-		color: var(--color-text);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-control);
+		background: var(--surface-solid);
+		color: var(--text-primary);
 		font: inherit;
-		font-size: var(--text-xs);
-		font-weight: 500;
+		font-size: 11px;
+		font-weight: 600;
+		line-height: 1;
+		white-space: nowrap;
+		overflow: hidden;
 		text-decoration: none;
 		cursor: pointer;
+		transition:
+			background 0.14s var(--ease-standard),
+			border-color 0.14s var(--ease-standard),
+			color 0.14s var(--ease-standard);
 
 		&:hover:not(:disabled) {
-			background-color: var(--color-surface-3);
+			background: var(--surface-hover);
+			border-color: var(--border-strong);
 		}
 
 		&:disabled {
@@ -106,43 +121,56 @@
 	}
 
 	.btn-icon {
-		width: 15px;
-		height: 15px;
-		flex-shrink: 0;
+		width: 13px;
+		height: 13px;
+		flex: 0 0 auto;
 		display: flex;
 		align-items: center;
 		justify-content: center;
+		color: var(--text-secondary);
+
+		:global(svg) {
+			width: 13px;
+			height: 13px;
+		}
+	}
+
+	.action-btn:hover:not(:disabled) .btn-icon {
+		color: inherit;
 	}
 
 	.details-table {
 		width: 100%;
-		border-collapse: separate;
-		border-spacing: 0;
-		border: 1px solid var(--color-sep);
-		border-radius: var(--radius-md);
-		overflow: hidden;
-		font-size: var(--text-sm);
+		border-collapse: collapse;
+		font-size: var(--text-xs);
 	}
 
-	tr:not(:last-child) th,
-	tr:not(:last-child) td {
-		border-bottom: 1px solid var(--color-sep);
+	tr + tr th,
+	tr + tr td {
+		border-top: 1px solid var(--border);
 	}
 
 	th {
-		padding: var(--space-sm) var(--space-md);
+		width: 38%;
+		padding: 7px 6px 7px 0;
 		text-align: left;
 		font-weight: 500;
-		color: var(--color-text-muted);
+		color: var(--text-muted);
 		white-space: nowrap;
 		vertical-align: top;
 	}
 
 	td {
-		padding: var(--space-sm) var(--space-md);
+		padding: 7px 0;
 		text-align: right;
-		color: var(--color-text);
+		color: var(--text-primary);
+		font-weight: 500;
 		vertical-align: top;
+	}
+
+	td.mono {
+		font-family: var(--font-mono);
+		font-size: 11px;
 	}
 
 	.numeric {
