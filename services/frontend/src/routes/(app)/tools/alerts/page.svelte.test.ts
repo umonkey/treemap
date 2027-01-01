@@ -1,6 +1,7 @@
 import { getAlertList, type IAlertRecord } from '$lib/api/alerts';
 import { userStore } from '$lib/stores/userStore.svelte';
 import type { IUser } from '$lib/types';
+import { formatDate } from '$lib/utils/strings';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageState } from './page.svelte';
 
@@ -79,6 +80,64 @@ describe('alerts list PageState', () => {
 		userStore.add([user]);
 
 		expect(state.reporter(telegramAlert)).toBeUndefined();
+	});
+
+	it('returns all alerts when the query is empty', () => {
+		const state = new PageState();
+		state.alerts = [webAlert, telegramAlert];
+
+		expect(state.filteredAlerts).toEqual([webAlert, telegramAlert]);
+	});
+
+	it('filters alerts by formatted date, ignoring case and surrounding whitespace', () => {
+		const state = new PageState();
+		state.alerts = [webAlert, telegramAlert];
+		state.query = `  ${formatDate(webAlert.created_at).toUpperCase()}  `;
+
+		expect(state.filteredAlerts).toEqual([webAlert, telegramAlert]);
+	});
+
+	it('filters web alerts by reporter name', () => {
+		const state = new PageState();
+		userStore.add([{ ...user, name: 'Alice Adams' }]);
+		state.alerts = [webAlert, telegramAlert];
+		state.query = 'alice adams';
+
+		expect(state.filteredAlerts).toEqual([webAlert]);
+	});
+
+	it('filters web alerts by shortened reporter name', () => {
+		const state = new PageState();
+		userStore.add([{ ...user, name: 'Alice Adams' }]);
+		state.alerts = [webAlert, telegramAlert];
+		state.query = 'alice a.';
+
+		expect(state.filteredAlerts).toEqual([webAlert]);
+	});
+
+	it('filters Telegram alerts by username', () => {
+		const state = new PageState();
+		userStore.add([user]);
+		state.alerts = [webAlert, telegramAlert];
+		state.query = '@alice_tg';
+
+		expect(state.filteredAlerts).toEqual([telegramAlert]);
+	});
+
+	it('filters alerts by description', () => {
+		const state = new PageState();
+		state.alerts = [webAlert, telegramAlert];
+		state.query = 'BROKEN';
+
+		expect(state.filteredAlerts).toEqual([webAlert, telegramAlert]);
+	});
+
+	it('returns no alerts when nothing matches the query', () => {
+		const state = new PageState();
+		state.alerts = [webAlert, telegramAlert];
+		state.query = 'nothing matches';
+
+		expect(state.filteredAlerts).toEqual([]);
 	});
 
 	it('stores the API error when loading fails', async () => {

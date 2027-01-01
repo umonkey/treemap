@@ -11,6 +11,18 @@ export const formatDate = (timestamp: number): string => {
 	return `${day}.${month}.${year}`;
 };
 
+export const shortenDisplayName = (name: string): string => {
+	const parts = name.trim().split(/\s+/).filter(Boolean);
+
+	if (parts.length <= 1) {
+		return parts[0] ?? '';
+	}
+
+	const initial = Array.from(parts[1])[0];
+
+	return initial ? `${parts[0]} ${initial}.` : parts[0];
+};
+
 // Short date in "dd.mm.yy" format.
 export const formatDateShort = (timestamp: number): string => {
 	const date = new Date(timestamp * 1000);

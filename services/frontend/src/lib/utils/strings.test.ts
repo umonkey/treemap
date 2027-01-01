@@ -1,6 +1,12 @@
 import { userStore } from '$lib/stores/userStore.svelte';
 import { describe, expect, it } from 'vitest';
-import { fileAttribution, formatDate, formatDateShort, formatDateTime } from './strings';
+import {
+	fileAttribution,
+	formatDate,
+	formatDateShort,
+	formatDateTime,
+	shortenDisplayName
+} from './strings';
 
 describe('formatDate', () => {
 	it('should format correctly', () => {
@@ -61,5 +67,24 @@ describe('fileAttribution', () => {
 				added_by: '12345'
 			})
 		).toBe('23.02.25 by Alice');
+	});
+});
+
+describe('shortenDisplayName', () => {
+	it('leaves single-word names untouched', () => {
+		expect(shortenDisplayName('Cedrus')).toBe('Cedrus');
+	});
+
+	it('shortens two-word names to first name and initial', () => {
+		expect(shortenDisplayName('Justin Forest')).toBe('Justin F.');
+	});
+
+	it('drops words after the second for longer names', () => {
+		expect(shortenDisplayName('Justin Robert Forest')).toBe('Justin R.');
+	});
+
+	it('handles extra whitespace and empty names', () => {
+		expect(shortenDisplayName('  Justin   Forest  ')).toBe('Justin F.');
+		expect(shortenDisplayName('   ')).toBe('');
 	});
 });
