@@ -62,7 +62,7 @@
 							<tr>
 								<th class="col-date">{locale.date()}</th>
 								<th class="col-reporter">{locale.reporter()}</th>
-								<th>{locale.description()}</th>
+								<th class="col-description">{locale.description()}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -85,7 +85,9 @@
 											{locale.unknownReporter()}
 										{/if}
 									</td>
-									<td>{alert.description || locale.noDescription()}</td>
+									<td class="col-description" title={alert.description || locale.noDescription()}>
+										{alert.description || locale.noDescription()}
+									</td>
 								</tr>
 							{/each}
 						</tbody>
@@ -167,6 +169,7 @@
 
 	.alerts-table {
 		width: 100%;
+		table-layout: fixed;
 		border-collapse: collapse;
 		font-size: var(--text-xs);
 		line-height: 1.45;
@@ -236,6 +239,12 @@
 		text-decoration: underline;
 	}
 
+	.col-description {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
 	.alerts-state,
 	.alerts-empty {
 		padding: 28px 16px;
@@ -255,15 +264,26 @@
 
 		.alerts-table thead th,
 		.alerts-table tbody td {
-			padding-left: 14px;
-			padding-right: 14px;
+			box-sizing: border-box;
+			padding-left: 10px;
+			padding-right: 10px;
+		}
+
+		.col-date {
+			width: 94px;
 		}
 
 		.col-reporter {
-			width: auto;
-			max-width: 120px;
+			width: 80px;
 			overflow: hidden;
 			text-overflow: ellipsis;
+		}
+
+		.alerts-table tbody td.col-description {
+			white-space: normal;
+			overflow: visible;
+			text-overflow: clip;
+			overflow-wrap: anywhere;
 		}
 	}
 </style>
