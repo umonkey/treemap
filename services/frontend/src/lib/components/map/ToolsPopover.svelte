@@ -12,6 +12,17 @@
 
 	const componentState = new ToolsPopoverLogic();
 
+	// The control stack creates its own stacking context; portal the popover so
+	// it layers above detail panels.
+	const portal = (node: HTMLElement) => {
+		document.body.appendChild(node);
+		return {
+			destroy() {
+				node.remove();
+			}
+		};
+	};
+
 	$effect(() => componentState.subscribe());
 </script>
 
@@ -43,49 +54,55 @@
 </button>
 
 {#if componentState.open}
-	<CloseOnEscape onClose={componentState.close} />
-	<button class="backdrop" type="button" aria-label={locale.tools()} onclick={componentState.close}
-	></button>
+	<div use:portal>
+		<CloseOnEscape onClose={componentState.close} />
+		<button
+			class="backdrop"
+			type="button"
+			aria-label={locale.tools()}
+			onclick={componentState.close}
+		></button>
 
-	<aside class="tools-popover" aria-label={locale.toolsHeading()}>
-		<div class="tools-section">
-			<div class="popover-section-title">{locale.tools()}</div>
-			<div class="tools-list">
-				<button type="button" class="tool-item" onclick={componentState.openDownload}>
-					<DownloadDataIcon />
-					<span>{locale.download()}</span>
-				</button>
+		<aside class="tools-popover" aria-label={locale.toolsHeading()}>
+			<div class="tools-section">
+				<div class="popover-section-title">{locale.tools()}</div>
+				<div class="tools-list">
+					<button type="button" class="tool-item" onclick={componentState.openDownload}>
+						<DownloadDataIcon />
+						<span>{locale.download()}</span>
+					</button>
+				</div>
 			</div>
-		</div>
 
-		<div class="tools-section">
-			<div class="popover-section-title">{locale.editMap()}</div>
-			<div class="tools-list">
-				{#if authStore.hasPermission('tree:create')}
-					<a class="tool-item" href={toolsPaths.addTree()} onclick={componentState.close}>
-						<AddTreeIcon />
-						<span>{locale.addTree()}</span>
-					</a>
-					<a class="tool-item" href={toolsPaths.addRow()} onclick={componentState.close}>
-						<AddRowIcon />
-						<span>{locale.addRow()}</span>
-					</a>
-				{/if}
-				{#if authStore.hasPermission('water:manage')}
-					<a class="tool-item" href={toolsPaths.addWater()} onclick={componentState.close}>
-						<AddWaterIcon />
-						<span>{locale.addWater()}</span>
-					</a>
-				{/if}
-				{#if authStore.hasPermission('alert:create')}
-					<a class="tool-item" href={toolsPaths.addAlert()} onclick={componentState.close}>
-						<AddAlertIcon />
-						<span>{locale.addAlert()}</span>
-					</a>
-				{/if}
+			<div class="tools-section">
+				<div class="popover-section-title">{locale.editMap()}</div>
+				<div class="tools-list">
+					{#if authStore.hasPermission('tree:create')}
+						<a class="tool-item" href={toolsPaths.addTree()} onclick={componentState.close}>
+							<AddTreeIcon />
+							<span>{locale.addTree()}</span>
+						</a>
+						<a class="tool-item" href={toolsPaths.addRow()} onclick={componentState.close}>
+							<AddRowIcon />
+							<span>{locale.addRow()}</span>
+						</a>
+					{/if}
+					{#if authStore.hasPermission('water:manage')}
+						<a class="tool-item" href={toolsPaths.addWater()} onclick={componentState.close}>
+							<AddWaterIcon />
+							<span>{locale.addWater()}</span>
+						</a>
+					{/if}
+					{#if authStore.hasPermission('alert:create')}
+						<a class="tool-item" href={toolsPaths.addAlert()} onclick={componentState.close}>
+							<AddAlertIcon />
+							<span>{locale.addAlert()}</span>
+						</a>
+					{/if}
+				</div>
 			</div>
-		</div>
-	</aside>
+		</aside>
+	</div>
 {/if}
 
 {#if componentState.downloadOpen}
@@ -140,7 +157,7 @@
 	.backdrop {
 		position: fixed;
 		inset: 0;
-		z-index: calc(var(--z-popover) - 1);
+		z-index: var(--z-menu-backdrop);
 		background: transparent;
 		border: 0;
 		padding: 0;
@@ -151,7 +168,7 @@
 		position: fixed;
 		bottom: calc(var(--map-edge) + env(safe-area-inset-bottom) + var(--control-size) + 8px);
 		right: calc(var(--map-edge) + env(safe-area-inset-right));
-		z-index: var(--z-popover);
+		z-index: var(--z-menu);
 		width: min(220px, calc(100vw - 24px));
 		background: var(--surface);
 		backdrop-filter: var(--blur-surface);

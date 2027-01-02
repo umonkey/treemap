@@ -21,6 +21,17 @@
 
 	const componentState = new MenuPopoverLogic();
 
+	// The search shell is fixed with its own stacking context, so the menu must
+	// live outside it to sit above detail panels.
+	const portal = (node: HTMLElement) => {
+		document.body.appendChild(node);
+		return {
+			destroy() {
+				node.remove();
+			}
+		};
+	};
+
 	$effect(() => {
 		if (!open) {
 			componentState.reset();
@@ -29,116 +40,126 @@
 </script>
 
 {#if open}
-	<CloseOnEscape {onClose} />
-	<button class="backdrop" type="button" aria-label={appLocale.sideTools()} onclick={onClose}
-	></button>
+	<div use:portal>
+		<CloseOnEscape {onClose} />
+		<button class="backdrop" type="button" aria-label={appLocale.sideTools()} onclick={onClose}
+		></button>
 
-	<aside class="menu-popover" aria-label={locale.menuLabel()}>
-		{#if componentState.view === 'main'}
-			<div class="menu-view">
-				<div class="menu-head">
-					<h2 class="menu-title">{settingsState.name || appLocale.appTitle()}</h2>
-				</div>
+		<aside class="menu-popover" aria-label={locale.menuLabel()}>
+			{#if componentState.view === 'main'}
+				<div class="menu-view">
+					<div class="menu-head">
+						<h2 class="menu-title">{settingsState.name || appLocale.appTitle()}</h2>
+					</div>
 
-				{#if authStore.hasPermission('tree:create')}
-					<a class="menu-primary-btn" href={routes.addTree()} onclick={onClose}>
-						<svg
-							width="17"
-							height="17"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2.2"
-							stroke-linecap="round"
-							aria-hidden="true"
-						>
-							<path d="M12 5v14M5 12h14" />
-						</svg>
-						<span>{locale.addTree()}</span>
-					</a>
-				{/if}
-
-				<div class="menu-grid">
-					<a class="menu-tile" href={routes.treeUpdates()} onclick={onClose}>
-						<span class="tile-icon"><BellIcon /></span>
-						<span>{locale.updates()}</span>
-					</a>
-					<a class="menu-tile" href={routes.treeSaved()} onclick={onClose}>
-						<span class="tile-icon"><SaveIcon /></span>
-						<span>{locale.bookmarks()}</span>
-					</a>
-					<button type="button" class="menu-tile" onclick={componentState.showTools}>
-						<span class="tile-icon"><GridIcon /></span>
-						<span>{locale.otherTools()}</span>
-					</button>
-					{#if authStore.isAuthenticated}
-						<a class="menu-tile" href={routes.profile()} onclick={onClose}>
-							<span class="tile-icon">
-								<UserPic
-									src={authStore.value?.user?.picture}
-									name={authStore.value?.user?.name}
-									alt="userpic"
-								/>
-							</span>
-							<span>{locale.profile()}</span>
-							{#if uploadStore.pending > 0}
-								<span class="badge">{uploadStore.pending}</span>
-							{/if}
+					{#if authStore.hasPermission('tree:create')}
+						<a class="menu-primary-btn" href={routes.addTree()} onclick={onClose}>
+							<svg
+								width="17"
+								height="17"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2.2"
+								stroke-linecap="round"
+								aria-hidden="true"
+							>
+								<path d="M12 5v14M5 12h14" />
+							</svg>
+							<span>{locale.addTree()}</span>
 						</a>
-					{:else}
-						<button type="button" class="menu-tile" onclick={() => componentState.signIn(onClose)}>
-							<span class="tile-icon"><UserIcon /></span>
-							<span>{locale.signIn()}</span>
-						</button>
 					{/if}
-					{#if pwaStore.isInstallable}
-						<button type="button" class="menu-tile" onclick={() => componentState.install(onClose)}>
-							<span class="tile-icon"><InstallIcon /></span>
-							<span>{locale.installApp()}</span>
-						</button>
-					{/if}
-				</div>
 
-				<nav class="menu-footer" aria-label="Footer links">
-					<a
-						href="https://github.com/KanachYerevan/kb/wiki/Mobile-Application"
-						target="_blank"
-						onclick={onClose}>{appLocale.sideAbout()}</a
-					>
-					<span aria-hidden="true">·</span>
-					<a href="https://github.com/umonkey/treemap/issues" target="_blank" onclick={onClose}
-						>{appLocale.sideBugs()}</a
-					>
-					<span aria-hidden="true">·</span>
-					<a href={routes.privacy()} onclick={onClose}>{appLocale.sidePrivacy()}</a>
-				</nav>
-			</div>
-		{:else}
-			<div class="menu-view">
-				<div class="menu-head">
-					<button
-						type="button"
-						class="menu-back-btn"
-						aria-label={locale.back()}
-						onclick={componentState.showMain}
-					>
-						<BackIcon />
-						<span>{locale.otherTools()}</span>
-					</button>
+					<div class="menu-grid">
+						<a class="menu-tile" href={routes.treeUpdates()} onclick={onClose}>
+							<span class="tile-icon"><BellIcon /></span>
+							<span>{locale.updates()}</span>
+						</a>
+						<a class="menu-tile" href={routes.treeSaved()} onclick={onClose}>
+							<span class="tile-icon"><SaveIcon /></span>
+							<span>{locale.bookmarks()}</span>
+						</a>
+						<button type="button" class="menu-tile" onclick={componentState.showTools}>
+							<span class="tile-icon"><GridIcon /></span>
+							<span>{locale.otherTools()}</span>
+						</button>
+						{#if authStore.isAuthenticated}
+							<a class="menu-tile" href={routes.profile()} onclick={onClose}>
+								<span class="tile-icon">
+									<UserPic
+										src={authStore.value?.user?.picture}
+										name={authStore.value?.user?.name}
+										alt="userpic"
+									/>
+								</span>
+								<span>{locale.profile()}</span>
+								{#if uploadStore.pending > 0}
+									<span class="badge">{uploadStore.pending}</span>
+								{/if}
+							</a>
+						{:else}
+							<button
+								type="button"
+								class="menu-tile"
+								onclick={() => componentState.signIn(onClose)}
+							>
+								<span class="tile-icon"><UserIcon /></span>
+								<span>{locale.signIn()}</span>
+							</button>
+						{/if}
+						{#if pwaStore.isInstallable}
+							<button
+								type="button"
+								class="menu-tile"
+								onclick={() => componentState.install(onClose)}
+							>
+								<span class="tile-icon"><InstallIcon /></span>
+								<span>{locale.installApp()}</span>
+							</button>
+						{/if}
+					</div>
+
+					<nav class="menu-footer" aria-label="Footer links">
+						<a
+							href="https://github.com/KanachYerevan/kb/wiki/Mobile-Application"
+							target="_blank"
+							onclick={onClose}>{appLocale.sideAbout()}</a
+						>
+						<span aria-hidden="true">·</span>
+						<a href="https://github.com/umonkey/treemap/issues" target="_blank" onclick={onClose}
+							>{appLocale.sideBugs()}</a
+						>
+						<span aria-hidden="true">·</span>
+						<a href={routes.privacy()} onclick={onClose}>{appLocale.sidePrivacy()}</a>
+					</nav>
 				</div>
-				<div class="other-tools-scroll">
-					<ToolGrid onSelect={onClose} grouped />
+			{:else}
+				<div class="menu-view">
+					<div class="menu-head">
+						<button
+							type="button"
+							class="menu-back-btn"
+							aria-label={locale.back()}
+							onclick={componentState.showMain}
+						>
+							<BackIcon />
+							<span>{locale.otherTools()}</span>
+						</button>
+					</div>
+					<div class="other-tools-scroll">
+						<ToolGrid onSelect={onClose} grouped />
+					</div>
 				</div>
-			</div>
-		{/if}
-	</aside>
+			{/if}
+		</aside>
+	</div>
 {/if}
 
 <style>
 	.backdrop {
 		position: fixed;
 		inset: 0;
-		z-index: calc(var(--z-popover) - 1);
+		z-index: var(--z-menu-backdrop);
 		background: transparent;
 		border: 0;
 		padding: 0;
@@ -146,11 +167,11 @@
 	}
 
 	.menu-popover {
-		position: absolute;
-		top: calc(100% + 6px);
-		left: 0;
-		right: 0;
-		z-index: var(--z-popover);
+		position: fixed;
+		top: calc(var(--map-edge) + env(safe-area-inset-top) + var(--control-size) + 6px);
+		left: calc(var(--map-edge) + env(safe-area-inset-left));
+		width: min(340px, calc(100vw - var(--map-edge) * 2 - var(--control-size) - 10px));
+		z-index: var(--z-menu);
 		background: var(--surface);
 		backdrop-filter: var(--blur-surface);
 		-webkit-backdrop-filter: var(--blur-surface);

@@ -14,9 +14,8 @@
 	const pageState = new DownloadDataDialogLogic();
 	const visibleCount = $derived(countVisibleTrees(bounds, mapPoiStore.trees));
 
-	// The tools popover lives inside the map container, whose stacking context
-	// would keep the modal below other map chrome. Moving the dialog to <body>
-	// lets it cover the whole viewport like the route-based modals.
+	// Move the dialog to <body> so it covers the whole viewport like the
+	// route-based modals, independent of map chrome stacking contexts.
 	const portal = (node: HTMLElement) => {
 		document.body.appendChild(node);
 		return {

@@ -4,20 +4,25 @@
 	 */
 	color-scheme: light dark;
 
-	/* Z-indexes */
-	--z-sidebar: 1;
-	--z-map: 2;
-	--z-panel: 3;
-	--z-dialog: 9;
-	--z-controls: 6;
-	--z-mobile-nav: 6;
-	--z-menu: 7;
-	--z-popover: 8;
-	--z-map-preview: 8;
-	--z-add-button: 10;
-	--z-mobile-sidebar: 3;
-	--z-learn-result: 11;
+	/* Z-index scale (lowest to highest) */
+	--z-map: 1;
+	--z-map-controls: 10;
+	--z-panel: 20;
+	--z-menu: 30;
+	--z-menu-backdrop: calc(var(--z-menu) - 1);
+	--z-dialog: 40;
+	--z-dialog-fullscreen: calc(var(--z-dialog) + 1);
 	--z-viewer: 100;
+
+	/* Legacy aliases */
+	--z-sidebar: var(--z-map);
+	--z-controls: var(--z-map-controls);
+	--z-mobile-nav: var(--z-menu);
+	--z-popover: var(--z-menu);
+	--z-map-preview: var(--z-dialog);
+	--z-add-button: var(--z-panel);
+	--z-mobile-sidebar: var(--z-panel);
+	--z-learn-result: var(--z-menu);
 
 	/* Screen sizes */
 	--breakpoint-mobile: 480px;

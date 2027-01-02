@@ -236,7 +236,7 @@
 <style>
 	.corner {
 		position: fixed;
-		z-index: var(--z-controls);
+		z-index: var(--z-map-controls);
 		pointer-events: none;
 	}
 
@@ -323,14 +323,14 @@
 	.backdrop {
 		position: fixed;
 		inset: 0;
-		z-index: calc(var(--z-popover) - 1);
+		z-index: var(--z-menu-backdrop);
 	}
 
 	.popover {
 		position: fixed;
 		top: calc(var(--map-edge) + env(safe-area-inset-top));
 		right: calc(var(--map-edge) + env(safe-area-inset-right) + var(--control-size) + 10px);
-		z-index: var(--z-popover);
+		z-index: var(--z-menu);
 		width: min(272px, calc(100vw - 88px));
 		background: var(--surface);
 		backdrop-filter: var(--blur-surface);

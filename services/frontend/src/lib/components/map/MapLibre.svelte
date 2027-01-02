@@ -142,12 +142,13 @@
 		position: relative;
 		width: 100%;
 		height: 100%;
-		z-index: var(--z-map);
 	}
 
 	:global(.map) {
+		position: relative;
 		width: 100%;
 		height: 100%;
+		z-index: var(--z-map);
 	}
 
 	.map-container :global(.maplibregl-canvas-container.maplibregl-interactive) {

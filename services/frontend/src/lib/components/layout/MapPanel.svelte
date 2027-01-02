@@ -273,7 +273,7 @@
 			max-height: none;
 			height: 100dvh;
 			border-radius: 0;
-			z-index: calc(var(--z-dialog) + 1);
+			z-index: var(--z-dialog-fullscreen);
 		}
 	}
 

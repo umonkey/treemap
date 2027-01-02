@@ -62,7 +62,7 @@
 		position: fixed;
 		top: calc(var(--map-edge) + env(safe-area-inset-top));
 		left: calc(var(--map-edge) + env(safe-area-inset-left));
-		z-index: var(--z-controls);
+		z-index: var(--z-map-controls);
 		width: min(340px, calc(100vw - var(--map-edge) * 2 - var(--control-size) - 10px));
 	}
 
