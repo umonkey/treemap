@@ -2,14 +2,14 @@
 	import { locale as appLocale } from '$lib/locale';
 	import { PageState } from './page.svelte';
 	import { locale } from './lang';
+	import MapPanel from '$lib/components/layout/MapPanel.svelte';
 	import Button from '$lib/ui/button/Button.svelte';
+	import Form from '$lib/ui/form/Form.svelte';
 	import TextInput from '$lib/ui/text-input/TextInput.svelte';
-	import CloseIcon from '$lib/icons/CloseIcon.svelte';
 	import PhotoPicker from './PhotoPicker.svelte';
 	import PhotoQueue from './PhotoQueue.svelte';
 	import { mapMode } from '$lib/stores/mapMode.svelte';
 	import CloseOnEscape from '$lib/components/layout/CloseOnEscape.svelte';
-	import { mapBottomPadding } from '$lib/components/map/mapBottomPadding';
 	import { onMount } from 'svelte';
 	import '$lib/styles/variables.css';
 
@@ -30,135 +30,102 @@
 
 <CloseOnEscape onClose={pageState.handleCancel} />
 
-<div class="panel" use:mapBottomPadding>
-	<div class="header">
-		<div class="title">
-			{locale.title()}
-		</div>
-		<button class="close" aria-label={appLocale.editCancel()} onclick={pageState.handleCancel}
-			><CloseIcon /></button
-		>
+<MapPanel onClose={pageState.handleCancel} dividedHeader title={locale.title()}>
+	<div class="alert-page">
+		<Form onSubmit={pageState.handleSend}>
+			<TextInput
+				label={locale.descriptionAriaLabel()}
+				placeholder={locale.descriptionPlaceholder()}
+				value={pageState.description}
+				multiline
+				onChange={(value) => (pageState.description = value)}
+			/>
+
+			<PhotoQueue
+				items={pageState.photos.map((photo) => ({ url: photo.url }))}
+				onRemove={pageState.removePhoto}
+			/>
+
+			<div class="actions">
+				<PhotoPicker onFiles={pageState.addFiles} disabled={pageState.saving} />
+
+				<Button type="submit" disabled={!pageState.canSend} nowrap>
+					{pageState.saving ? locale.sendingButton() : locale.sendButton()}
+				</Button>
+			</div>
+		</Form>
 	</div>
-
-	<TextInput
-		ariaLabel={locale.descriptionAriaLabel()}
-		placeholder={locale.descriptionPlaceholder()}
-		value={pageState.description}
-		multiline
-		onChange={(value) => (pageState.description = value)}
-	/>
-
-	<PhotoQueue
-		items={pageState.photos.map((photo) => ({ url: photo.url }))}
-		onRemove={pageState.removePhoto}
-	/>
-
-	<div class="actions">
-		<PhotoPicker onFiles={pageState.addFiles} disabled={pageState.saving} />
-
-		<Button onClick={pageState.handleSend} disabled={!pageState.canSend} nowrap>
-			{pageState.saving ? locale.sendingButton() : locale.sendButton()}
-		</Button>
-	</div>
-</div>
+</MapPanel>
 
 <style>
-	.panel {
-		z-index: 2;
-
+	.alert-page {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-sm);
+		min-height: 0;
+	}
 
-		padding: var(--space-sm);
-		line-height: 1.5em;
+	.alert-page :global(form) {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+	}
 
-		position: fixed;
-		bottom: 0px;
+	.alert-page :global(.form-element) {
+		gap: 5px;
+	}
 
-		width: 100%;
-		min-height: 132px;
-		max-height: 80dvh;
-		overflow-y: auto;
+	.alert-page :global(.form-element > label > span) {
+		display: block;
+		margin-bottom: 0;
+		color: var(--text-secondary);
+		font-size: 11px;
+		font-weight: 700;
+	}
+
+	.alert-page :global(.form-element .hint) {
+		display: none;
+	}
+
+	.alert-page :global(.form-element textarea) {
 		box-sizing: border-box;
-		background-color: var(--color-surface-1);
-		border-top-left-radius: var(--radius-control);
-		border-top-right-radius: var(--radius-control);
-		border: 0;
-		box-shadow: var(--shadow-lg);
-
-		.header {
-			display: flex;
-			flex-direction: row;
-
-			.close {
-				flex-basis: 30px;
-				flex-grow: 0;
-				flex-shrink: 0;
-
-				width: 30px;
-				height: 30px;
-				cursor: pointer;
-
-				background-color: transparent;
-				border: none;
-				color: var(--color-text);
-				opacity: 0.5;
-			}
-		}
-
-		.title {
-			flex-grow: 1;
-			flex-shrink: 1;
-			font-size: 120%;
-			line-height: 30px;
-
-			white-space: nowrap;
-			overflow: hidden;
-			text-overflow: ellipsis;
-		}
-
-		.actions {
-			display: flex;
-			flex-direction: row;
-			align-items: center;
-			gap: var(--space-sm);
-		}
+		width: 100%;
+		min-height: 96px;
+		padding: 8px 10px;
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-control);
+		background: var(--surface-solid);
+		color: var(--text-primary);
+		font-family: inherit;
+		font-size: var(--text-sm);
+		line-height: 1.4;
+		outline: none;
+		resize: vertical;
 	}
 
-	/* Desktop */
-	@media (min-width: 1024px) {
-		.panel {
-			top: 0;
-			left: 0;
-			width: var(--sidebar-width-desktop);
-			height: 100vh;
-			max-height: none;
-			border-radius: 0px;
-			border-right: 1px solid var(--color-sep);
-
-			.header {
-				margin-bottom: var(--space-sm);
-			}
-		}
+	.alert-page :global(.form-element textarea:focus) {
+		border-color: var(--accent);
+		box-shadow: 0 0 0 2px var(--accent-soft);
 	}
 
-	/* Mobile */
-	@media screen and (max-width: 1023px) {
-		.panel {
-			bottom: 0;
-			max-height: 70dvh;
-			border-width: 0;
-			animation: slideUp 0.2s ease-out;
-		}
+	.actions {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		gap: var(--space-sm);
 	}
 
-	@keyframes slideUp {
-		from {
-			transform: translateY(100%);
+	.actions :global(.button) {
+		margin-left: auto;
+	}
+
+	@media screen and (max-width: 767px) {
+		.alert-page :global(.form-element textarea) {
+			min-height: 88px;
 		}
-		to {
-			transform: translateY(0);
+
+		.actions :global(.button) {
+			flex: 1 1 auto;
+			min-height: 44px;
 		}
 	}
 </style>

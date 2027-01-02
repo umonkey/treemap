@@ -58,6 +58,27 @@ afterEach(() => {
 });
 
 describe('add alert page', () => {
+	test('renders the map panel with title and cancel control', async () => {
+		const user = userEvent.setup();
+
+		render(Page);
+
+		expect(screen.getByText('Add alert')).toBeTruthy();
+
+		const cancel = screen.getByRole('button', { name: 'Cancel' });
+		await user.click(cancel);
+
+		expect(mockedGoto).toHaveBeenCalledWith(routes.map());
+	});
+
+	test('cancels the alert when Escape is pressed', async () => {
+		render(Page);
+
+		await fireEvent.keyDown(window, { key: 'Escape' });
+
+		expect(mockedGoto).toHaveBeenCalledWith(routes.map());
+	});
+
 	test('keeps Send disabled until a description and a photo are present', async () => {
 		const user = userEvent.setup();
 

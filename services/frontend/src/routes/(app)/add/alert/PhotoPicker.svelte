@@ -50,24 +50,32 @@
 	}
 
 	.tile {
+		position: relative;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		height: 34px;
+		height: var(--control-size);
+		min-width: var(--control-size);
 		margin: 0;
-		padding: var(--space-xs) var(--space-md);
+		padding: 0 var(--space-3);
 		box-sizing: border-box;
-		border-radius: var(--radius-md);
-		background-color: var(--color-primary);
-		color: var(--color-primary-fg);
+		border: 1px solid transparent;
+		border-radius: var(--radius-control);
+		background-color: var(--accent);
+		color: var(--text-inverse);
 		cursor: pointer;
 
 		&:hover:not(.disabled) {
-			background-color: var(--color-primary-hover);
+			background-color: var(--accent-hover);
+		}
+
+		&:focus-within {
+			outline: 2px solid var(--accent);
+			outline-offset: 2px;
 		}
 
 		&.disabled {
-			cursor: default;
+			cursor: not-allowed;
 			opacity: 0.5;
 		}
 
@@ -79,14 +87,26 @@
 	}
 
 	input {
-		visibility: hidden;
-		width: 0;
-		height: 0;
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		border: 0;
 	}
 
 	@media (min-width: 1024px) {
 		.gallery {
 			display: none;
+		}
+	}
+
+	@media screen and (max-width: 767px) {
+		.tile {
+			height: 44px;
+			min-width: 44px;
 		}
 	}
 </style>
