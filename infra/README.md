@@ -33,16 +33,26 @@ feature-extraction workloads; the region defaults to `eu-central-1` via `TF_VAR_
    owns `treemaps.app`, so it normally needs no override.
 
 - `dns.tf` holds the `treemaps.app` zone data source and its records (SES verification,
-  DKIM, SPF, DMARC, the proxied `learn` CNAME to the Pages project, and the proxied
-  wildcard `A` record that points tenant subdomains at the app droplet).
-- `pages.tf` holds the `trees-of-yerevan-learn` Pages project and its
-  `learn.${var.domain}` custom domain. The Pages domain does not create its own DNS
-  record, so the CNAME in `dns.tf` points at `trees-of-yerevan-learn.pages.dev`.
+  DKIM, SPF, DMARC, the proxied `learn` and `staging` CNAMEs to the Pages projects, and
+  the proxied wildcard `A` record that points tenant subdomains at the app droplet).
+- `pages.tf` holds the `trees-of-yerevan-learn` Pages project with its
+  `learn.${var.domain}` custom domain, and the `trees-of-yerevan-staging` Pages project
+  with its `staging.${var.domain}` custom domain. Each Pages domain does not create its
+  own DNS record, so the CNAMEs in `dns.tf` point at the corresponding `*.pages.dev`
+  hostnames. Because `staging` is an explicit record, it overrides the wildcard `A`
+  record.
 
-Terraform manages the project and the domain only. Publishing the site is not a Terraform
-step: pushes to `master` under `services/learn/**` deploy automatically through
+Terraform manages the projects and domains only. Publishing is not a Terraform step:
+pushes to `master` under `services/learn/**` deploy automatically through
 `.github/workflows/deploy-learn.yml`, or build and upload it manually with
-`make -C services/learn deploy`, which runs `wrangler pages deploy`.
+`make -C services/learn deploy`, which runs `wrangler pages deploy`. Pushes to the
+`staging` branch deploy the frontend to the staging project through
+`.github/workflows/deploy-frontend-staging.yml`, or deploy it manually with
+`make -C services/frontend deploy-staging`.
+
+The backend validates request origins against enabled entries in its `instances` table,
+so API calls from `staging.treemaps.app` require an enabled instance for that exact
+domain.
 
 ## Usage
 

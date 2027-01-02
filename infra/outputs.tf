@@ -28,6 +28,11 @@ output "learn_url" {
   description = "The URL of the learn quiz application"
 }
 
+output "staging_url" {
+  value       = "https://staging.${var.domain}"
+  description = "The URL of the staging frontend"
+}
+
 output "smtp_username" {
   value       = aws_iam_access_key.ses_smtp_user.id
   description = "The IAM access key ID"

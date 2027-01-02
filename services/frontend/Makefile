@@ -16,6 +16,11 @@ deploy:
 	npm run build
 	npx wrangler pages deploy ./build --project-name=trees-of-yerevan --branch=master
 
+deploy-staging:
+	npm run build
+	cp build/index.html build/404.html
+	npx wrangler pages deploy ./build --project-name=trees-of-yerevan-staging --branch=staging
+
 format:
 	npm run format
 

@@ -44,10 +44,19 @@ resource "cloudflare_record" "learn" {
   ttl     = 1
 }
 
+resource "cloudflare_record" "staging" {
+  zone_id = data.cloudflare_zone.main.id
+  name    = "staging"
+  type    = "CNAME"
+  content = "${cloudflare_pages_project.staging.name}.pages.dev"
+  proxied = true
+  ttl     = 1
+}
+
 # Tenant subdomains resolve to the app droplet. Caddy terminates TLS with the
 # wildcard certificate configured in services/caddy/Caddyfile, and the backend
 # selects the instance from the Host/Origin header. Explicit records (such as
-# learn, or a manually managed www) take precedence over this wildcard.
+# learn and staging, or a manually managed www) take precedence over this wildcard.
 resource "cloudflare_record" "app_wildcard" {
   zone_id = data.cloudflare_zone.main.id
   name    = "*"

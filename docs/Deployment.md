@@ -4,9 +4,11 @@
 
 The frontend is built into static files and deployed to Cloudflare Pages (a hosting solution for static websites). The environment is read from `.env.production` while building, but can be overridden using real environment variables.
 
-Publishing is a manual step: run `make -C services/frontend deploy`, which builds the app and uploads it with `wrangler pages deploy`. `wrangler` needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment, or an interactive `wrangler login`; there is no deployment workflow. The build and upload also depend on the `.env.production` values, so run it from a checkout that has them.
+Production publishing is a manual step: run `make -C services/frontend deploy`, which builds the app and uploads it with `wrangler pages deploy`. `wrangler` needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment, or an interactive `wrangler login`. The build and upload also depend on the `.env.production` values, so run it from a checkout that has them.
 
-The current configuration can be reviewed in the [Cloudflare console](https://dash.cloudflare.com/d98a16a0928f8e884bf6bd54edc13181/pages/view/trees-of-yerevan), the last deployed version can be accessed via [trees-of-yerevan.pages.dev](https://trees-of-yerevan.pages.dev/).
+Pushes to the `staging` branch that touch `services/frontend/**` or `.github/workflows/deploy-frontend-staging.yml` build and publish the frontend automatically through `.github/workflows/deploy-frontend-staging.yml`, which can also be triggered with `workflow_dispatch`. The deploy job is guarded to `github.ref == 'refs/heads/staging'`, so manual dispatch from another ref cannot publish to the staging domain. It authenticates with the `CLOUDFLARE_PAGES_TOKEN` secret (Cloudflare Pages: Edit) and the account ID baked into the workflow, and builds with the `SENTRY_AUTH_TOKEN` secret and `SENTRY_RELEASE` set to the commit SHA. It deploys to the dedicated `trees-of-yerevan-staging` Pages project (managed in Terraform in `infra/pages.tf`, production branch `staging`) with `--branch=staging`, serving the build at [staging.treemaps.app](https://staging.treemaps.app/). The custom domain and the proxied `staging` CNAME in `infra/dns.tf` (which overrides the wildcard `A` record) are also managed in Terraform. To publish the staging build by hand, run `make -C services/frontend deploy-staging`, which builds the app, copies `build/index.html` to `build/404.html`, and uploads it with `wrangler pages deploy --project-name=trees-of-yerevan-staging --branch=staging`; `wrangler` then needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment, or an interactive `wrangler login`. Because the backend validates request origins against enabled `instances` entries, `staging.treemaps.app` must be configured as an enabled instance for API calls to work.
+
+The current configuration can be reviewed in the [Cloudflare console](https://dash.cloudflare.com/d98a16a0928f8e884bf6bd54edc13181/pages/view/trees-of-yerevan), and the production deployment can be accessed via [trees-of-yerevan.pages.dev](https://trees-of-yerevan.pages.dev/).
 
 ## Learn
 
@@ -18,7 +20,7 @@ Old `/tools/learn` links redirect to the new site via the `_redirects` file on C
 
 ## Instances
 
-Tenant subdomains under `treemaps.app`, such as `yerevan.treemaps.app`, resolve through a proxied wildcard `*` A record managed in `infra/dns.tf`. Caddy serves them with a wildcard certificate configured in `services/caddy/Caddyfile`, and explicit records such as `learn` take precedence over the wildcard. Adding a new community therefore needs only a row in the `instances` table ([ADR 0015](adr/0015-Multi-tenancy.md)); no DNS, certificate, or proxy change is required.
+Tenant subdomains under `treemaps.app`, such as `yerevan.treemaps.app`, resolve through a proxied wildcard `*` A record managed in `infra/dns.tf`. Caddy serves them with a wildcard certificate configured in `services/caddy/Caddyfile`, and explicit records such as `learn` and `staging` take precedence over the wildcard. Adding a new community therefore needs only a row in the `instances` table ([ADR 0015](adr/0015-Multi-tenancy.md)); no DNS, certificate, or proxy change is required.
 
 ## Server Setup
 
