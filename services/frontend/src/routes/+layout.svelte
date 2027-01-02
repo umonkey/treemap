@@ -3,6 +3,7 @@
 	import { languageStore } from '$lib/stores/languageStore.svelte';
 	import { type BeforeInstallPromptEvent, pwaStore } from '$lib/stores/pwaStore.svelte';
 	import { settingsState } from '$lib/stores/settings.svelte';
+	import { themeStore } from '$lib/stores/themeStore.svelte';
 	import { initUploadQueue } from '$lib/upload';
 	import { validateStoredToken } from '$lib/utils/auth';
 	import { initBackgroundReminders } from '$lib/utils/notifications';
@@ -30,12 +31,17 @@
 		initUploadQueue();
 		initBackgroundReminders();
 		shakeDetector.init();
+		themeStore.init();
 
 		window.addEventListener('beforeinstallprompt', (e) => {
 			e.preventDefault();
 			pwaStore.set(e as BeforeInstallPromptEvent);
 			console.debug('[pwa] Install event stored.');
 		});
+
+		return () => {
+			themeStore.destroy();
+		};
 	});
 </script>
 

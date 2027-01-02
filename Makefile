@@ -100,3 +100,6 @@ rebuild-backend:
 
 sql:
 	docker compose run --rm backend sqlite3 /app/var/database.sqlite
+
+rsql:
+	ssh -t $(REMOTE_HOST) cd treemap \; docker compose -f compose.prod.yaml -p trees exec backend sqlite3 var/database.sqlite

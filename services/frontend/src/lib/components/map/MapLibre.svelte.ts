@@ -4,6 +4,7 @@ import { locale } from '$lib/locale';
 import { mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
 import { mapStore } from '$lib/stores/mapStore.svelte';
 import { settingsState } from '$lib/stores/settings.svelte';
+import { themeStore } from '$lib/stores/themeStore.svelte';
 import type { ILatLng } from '$lib/types';
 import { Debouncer } from '$lib/utils/debounce';
 import { type LngLatBounds, type Map, type StyleSpecification } from 'maplibre-gl';
@@ -11,7 +12,9 @@ import { MapBouncer } from './MapBouncer';
 import { isNonActionableMapError } from './mapErrors';
 
 const BASIC_LAYER = `https://api.maptiler.com/maps/openstreetmap/style.json?key=${config.mapTilerKey}&language=${locale.lang}`;
+const BASIC_DARK_LAYER = `https://api.maptiler.com/maps/openstreetmap-dark/style.json?key=${config.mapTilerKey}&language=${locale.lang}`;
 const LIGHT_LAYER = `https://api.maptiler.com/maps/base-v4-light/style.json?key=${config.mapTilerKey}&language=${locale.lang}`;
+const LIGHT_DARK_LAYER = `https://api.maptiler.com/maps/base-v4-dark/style.json?key=${config.mapTilerKey}&language=${locale.lang}`;
 const DRONE_LAYER = 'https://treemap-tiles.fra1.cdn.digitaloceanspaces.com/{z}/{x}/{y}.png';
 
 const GOOGLE_LAYER: StyleSpecification = {
@@ -28,9 +31,26 @@ const GOOGLE_LAYER: StyleSpecification = {
 	layers: [{ id: 'google-satellite', type: 'raster', source: 'google-satellite' }]
 };
 
+export const resolveBaseLayer = (
+	base: string | undefined,
+	isDark: boolean
+): string | StyleSpecification => {
+	if (base === 'basic') {
+		return isDark ? BASIC_DARK_LAYER : BASIC_LAYER;
+	}
+
+	if (base === 'google') {
+		return GOOGLE_LAYER;
+	}
+
+	return isDark ? LIGHT_DARK_LAYER : LIGHT_LAYER;
+};
+
 class MapLibre {
 	map = $state.raw<Map>();
-	layer = $state<string | StyleSpecification>(LIGHT_LAYER);
+	layer = $state<string | StyleSpecification>(
+		resolveBaseLayer(mapLayerStore.base, themeStore.isDark)
+	);
 	droneLayer = $state<string | undefined>(undefined);
 	panoramasLayer = $state<boolean>(false);
 	treeHintsLayer = $state<boolean>(false);
@@ -197,15 +217,7 @@ class MapLibre {
 	private updateLayers = () => {
 		console.debug('Updating layers...');
 
-		const base = mapLayerStore.base;
-
-		if (base === 'basic') {
-			this.layer = BASIC_LAYER;
-		} else if (base === 'google') {
-			this.layer = GOOGLE_LAYER;
-		} else {
-			this.layer = LIGHT_LAYER;
-		}
+		this.layer = resolveBaseLayer(mapLayerStore.base, themeStore.isDark);
 
 		if (mapLayerStore.drone) {
 			this.droneLayer = DRONE_LAYER;
