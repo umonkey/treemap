@@ -80,7 +80,7 @@
 		transition: box-shadow 0.15s var(--ease-standard);
 	}
 
-	.search-bar:focus-within {
+	.search-bar:has(.search-input:focus) {
 		box-shadow:
 			var(--shadow-lg),
 			0 0 0 2px var(--accent);
