@@ -14,7 +14,7 @@
 	);
 </script>
 
-<table class="alert-sheet">
+<table class="details-table">
 	<tbody>
 		<tr>
 			<th>{locale.whenAddedLabel()}</th>
@@ -23,14 +23,14 @@
 		{#if coords}
 			<tr>
 				<th>{appLocale.locationLabel()}</th>
-				<td>
+				<td class="mono">
 					<CopyableText value={coords} title={appLocale.copyCoordinates()} />
 				</td>
 			</tr>
 		{/if}
 		<tr>
 			<th>{appLocale.objectIdLabel()}</th>
-			<td>
+			<td class="mono">
 				<CopyableText value={alert.id} title={appLocale.copyId()} />
 			</td>
 		</tr>
@@ -38,34 +38,37 @@
 </table>
 
 <style>
-	.alert-sheet {
+	.details-table {
 		width: 100%;
-		border-collapse: separate;
-		border-spacing: 0;
-		border: 1px solid var(--color-sep);
-		border-radius: var(--radius-md);
-		overflow: hidden;
-		font-size: var(--text-sm);
+		border-collapse: collapse;
+		font-size: var(--text-xs);
 	}
 
-	tr:not(:last-child) th,
-	tr:not(:last-child) td {
-		border-bottom: 1px solid var(--color-sep);
+	tr + tr th,
+	tr + tr td {
+		border-top: 1px solid var(--border);
 	}
 
 	th {
-		padding: var(--space-sm) var(--space-md);
+		width: 38%;
+		padding: 7px 6px 7px 0;
 		text-align: left;
 		font-weight: 500;
-		color: var(--color-text-muted);
+		color: var(--text-muted);
 		white-space: nowrap;
 		vertical-align: top;
 	}
 
 	td {
-		padding: var(--space-sm) var(--space-md);
+		padding: 7px 0;
 		text-align: right;
-		color: var(--color-text);
+		color: var(--text-primary);
+		font-weight: 500;
 		vertical-align: top;
+	}
+
+	td.mono {
+		font-family: var(--font-mono);
+		font-size: 11px;
 	}
 </style>
