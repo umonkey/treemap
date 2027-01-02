@@ -74,6 +74,7 @@
 	--space-xl: var(--space-8);
 
 	/* Typography (v2 design tokens) */
+	--text-2xs: 10px;
 	--text-xs: 12px;
 	--text-sm: 14px;
 	--text-base: 15px;

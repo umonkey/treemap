@@ -279,13 +279,16 @@
 
 	.tile .badge {
 		position: absolute;
-		bottom: 4px;
-		left: 4px;
-		padding: var(--space-2xs) var(--space-xs);
-		border-radius: var(--radius-sm);
-		background-color: var(--color-scrim);
-		color: var(--color-primary-fg);
-		font-size: var(--text-xs);
+		left: 6px;
+		bottom: 6px;
+		padding: var(--space-2xs) var(--space-2);
+		border-radius: var(--radius-full);
+		background-color: var(--surface-solid);
+		color: var(--text-primary);
+		font-size: var(--text-2xs);
+		font-weight: 700;
 		line-height: 1.2;
+		letter-spacing: 0.02em;
+		box-shadow: var(--shadow-sm);
 	}
 </style>
