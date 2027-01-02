@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { mapLayerStore } from '$lib/stores/mapLayerStore.svelte';
+	import { resolveCssColor } from '$lib/utils/cssColor';
 	import type { SymbolLayerSpecification } from 'maplibre-gl';
 	import { SymbolLayer } from 'svelte-maplibre';
 
@@ -10,18 +11,14 @@
 		'text-anchor': 'left',
 		'text-offset': [1.2, 0]
 	};
+
+	const paint = $derived<SymbolLayerSpecification['paint']>({
+		'text-color': resolveCssColor('--map-genus-label-color'),
+		'text-halo-color': resolveCssColor('--map-genus-label-halo'),
+		'text-halo-width': 1.5
+	});
 </script>
 
 {#if mapLayerStore.genus}
-	<SymbolLayer
-		id="tree-genus"
-		minzoom={18}
-		filter={['has', 'genus']}
-		{layout}
-		paint={{
-			'text-color': '#1f2937',
-			'text-halo-color': '#ffffff',
-			'text-halo-width': 1.5
-		}}
-	/>
+	<SymbolLayer id="tree-genus" minzoom={18} filter={['has', 'genus']} {layout} {paint} />
 {/if}

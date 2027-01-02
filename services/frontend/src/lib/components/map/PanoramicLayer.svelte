@@ -4,6 +4,7 @@
 	import { PanoramicLayerLogic } from './PanoramicLayer.svelte.ts';
 	import { mapState } from './MapLibre.svelte.ts';
 	import { mapPoiStore } from '$lib/stores/mapPoi.svelte';
+	import { resolveCssColor } from '$lib/utils/cssColor';
 
 	const componentState = new PanoramicLayerLogic();
 
@@ -41,7 +42,7 @@
 				'circle-radius': ['step', ['zoom'], 4, 19, 10],
 				'circle-opacity': 0.8,
 				'circle-stroke-width': 1,
-				'circle-stroke-color': '#ffffff'
+				'circle-stroke-color': resolveCssColor('--map-panorama-outline')
 			}}
 			onclick={componentState.handleClick}
 		/>

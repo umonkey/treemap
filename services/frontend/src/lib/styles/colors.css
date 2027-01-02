@@ -85,6 +85,9 @@
 	--drone-overlay: rgb(56 152 236 / 16%);
 	--drone-stroke: #3898ec;
 	--panorama-marker: #0f766e;
+	--map-genus-label-color: light-dark(#1f2937, #f1f3f5);
+	--map-genus-label-halo: light-dark(#ffffff, #101411);
+	--map-panorama-outline: light-dark(#ffffff, #101411);
 
 	/* Map overlay markers */
 	--map-marker-fg: #f8f9fa;
