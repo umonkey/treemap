@@ -137,7 +137,7 @@
 
 	.nudge-middle {
 		display: flex;
-		gap: var(--size-4);
+		gap: var(--space-5);
 	}
 
 	.nudge-btn {

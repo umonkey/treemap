@@ -28,6 +28,6 @@
 	}
 
 	h3 {
-		margin-top: var(--size-8);
+		margin-top: var(--space-12);
 	}
 </style>

@@ -42,25 +42,25 @@
 	.suggested-tree-marker {
 		width: 22px;
 		height: 22px;
-		background-color: var(--green-8);
-		border: 3px solid var(--gray-0);
+		background-color: var(--map-range-suggested);
+		border: 3px solid var(--map-marker-stroke);
 		border-radius: 50%;
-		box-shadow: var(--shadow-2);
+		box-shadow: var(--shadow-sm);
 	}
 
 	.recorded-tree-marker {
 		width: 28px;
 		height: 28px;
-		background-color: var(--green-9);
-		color: var(--gray-0);
-		border: 2px solid var(--gray-0);
+		background-color: var(--map-range-recorded);
+		color: var(--map-marker-fg);
+		border: 2px solid var(--map-marker-stroke);
 		border-radius: 50%;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		font-size: var(--text-xs);
 		font-weight: bold;
-		box-shadow: var(--shadow-2);
+		box-shadow: var(--shadow-sm);
 		cursor: pointer;
 		padding: 0;
 		transition:
@@ -72,9 +72,9 @@
 		}
 
 		&.selected {
-			background-color: var(--red-7);
-			border: 3px solid var(--yellow-4);
-			box-shadow: 0 0 8px color-mix(in srgb, var(--red-7) 80%, transparent);
+			background-color: var(--map-range-selected);
+			border: 3px solid var(--map-range-selected-border);
+			box-shadow: 0 0 8px color-mix(in srgb, var(--map-range-selected) 80%, transparent);
 		}
 	}
 </style>

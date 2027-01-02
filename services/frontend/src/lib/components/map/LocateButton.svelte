@@ -33,7 +33,7 @@
 <style>
 	button {
 		padding: var(--space-xs);
-		color: var(--gray-12);
+		color: var(--text-primary);
 	}
 
 	button.icon-btn {

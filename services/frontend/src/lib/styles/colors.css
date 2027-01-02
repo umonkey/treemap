@@ -2,31 +2,33 @@
 	/* This enables using the light-dark() function. */
 	color-scheme: light dark;
 
-	/* Semantic surfaces & text (backed by Open Props) */
-	--color-bg: light-dark(#fff, var(--gray-10));
-	--color-surface-1: light-dark(var(--gray-0), var(--gray-9));
-	--color-surface-2: light-dark(var(--gray-1), var(--gray-8));
-	--color-surface-3: light-dark(var(--gray-2), var(--gray-7));
-	--color-text: light-dark(var(--gray-10), var(--gray-1));
-	--color-text-muted: light-dark(var(--gray-7), var(--gray-4));
-	--color-border: light-dark(var(--gray-3), var(--gray-7));
-	--color-border-focus: light-dark(var(--green-8), var(--green-5));
-	--color-sep: light-dark(var(--gray-3), var(--gray-8));
+	/* Semantic surfaces & text */
+	--bg-page: light-dark(#f5f6f3, #101411);
+	--color-bg: light-dark(#fff, #16191d);
+	--color-surface-1: light-dark(#f8f9fa, #212529);
+	--color-surface-2: light-dark(#f1f3f5, #343a40);
+	--color-surface-3: light-dark(#e9ecef, #495057);
+	--color-text: light-dark(#16191d, #f1f3f5);
+	--color-text-muted: light-dark(#495057, #ced4da);
+	--color-border: light-dark(#dee2e6, #495057);
+	--color-border-focus: light-dark(#2f9e44, #51cf66);
+	--color-sep: light-dark(#dee2e6, #343a40);
 
 	/* Semantic accent & status (green primary) */
-	--color-primary: light-dark(var(--green-8), var(--green-7));
-	--color-primary-hover: light-dark(var(--green-9), var(--green-6));
+	--color-primary: light-dark(#2f9e44, #37b24d);
+	--color-primary-hover: light-dark(#2b8a3e, #40c057);
 	--color-primary-fg: #fff;
-	--color-secondary: light-dark(var(--gray-2), var(--gray-8));
-	--color-secondary-hover: light-dark(var(--gray-3), var(--gray-7));
+	--color-secondary: light-dark(#e9ecef, #343a40);
+	--color-secondary-hover: light-dark(#dee2e6, #495057);
 	--color-secondary-fg: var(--color-text);
-	--color-danger: light-dark(var(--red-7), var(--red-6));
-	--color-danger-hover: light-dark(var(--red-8), var(--red-5));
+	--color-danger: light-dark(#f03e3e, #fa5252);
+	--color-danger-hover: light-dark(#e03131, #ff6b6b);
 	--color-danger-fg: #fff;
-	--color-success: light-dark(var(--green-7), var(--green-5));
-	--color-link: light-dark(var(--green-8), var(--green-4));
+	--color-success: light-dark(#37b24d, #51cf66);
+	--color-link: light-dark(#2f9e44, #69db7c);
 
 	/* Semantic scrim & media */
+	--color-scrim-backdrop: rgb(0 0 0 / 36%);
 	--color-scrim-light: rgb(0 0 0 / 20%);
 	--color-scrim: rgb(0 0 0 / 50%);
 	--color-scrim-strong: rgb(0 0 0 / 75%);
@@ -58,8 +60,51 @@
 	--color-dialog-text: var(--color-text);
 
 	--map-primary-background: var(--color-primary);
-	--map-secondary-background: light-dark(var(--gray-7), var(--gray-8));
+	--map-secondary-background: light-dark(#495057, #343a40);
 	--map-menu-background: var(--color-surface-1);
+
+	/* User location marker */
+	--locate-blue: light-dark(#1a73e8, #6aa9ff);
+
+	/* Map canvas (v2 design palette) */
+	--map-land: light-dark(#ebeee6, #171d18);
+	--map-park: light-dark(#d9e7d3, #1f2e22);
+	--map-water: light-dark(#cfe1ef, #192938);
+	--map-road-major: light-dark(#fff, #2d3630);
+	--map-road-minor: light-dark(#f7f8f4, #222a25);
+	--map-road-casing: light-dark(#d5dcd0, #101411);
+	--map-building: light-dark(#e0e4db, #1f2621);
+	--map-label: light-dark(#58635a, #8a968c);
+	--map-satellite-land: #2c3a2d;
+	--map-satellite-park: #244028;
+	--map-satellite-water: #1d3a4f;
+	--map-satellite-road: #5c635d;
+	--map-satellite-road-casing: #222922;
+	--map-satellite-building: #3e4740;
+	--map-satellite-label: #e4ebe5;
+	--drone-overlay: rgb(56 152 236 / 16%);
+	--drone-stroke: #3898ec;
+	--panorama-marker: #0f766e;
+
+	/* Map overlay markers */
+	--map-marker-fg: #f8f9fa;
+	--map-marker-stroke: #f8f9fa;
+	--map-gcp-bg: #030507;
+	--map-range-suggested: #2f9e44;
+	--map-range-recorded: #2b8a3e;
+	--map-range-selected: #f03e3e;
+	--map-range-selected-border: #ffd43b;
+
+	/* Panorama overlay controls */
+	--pano-control-positive: #51cf66;
+	--pano-control-info: #4dabf7;
+	--pano-control-contrast: #030507;
+
+	/* Activity heatmap scale */
+	--heat-1: light-dark(#b2f2bb, #1b5727);
+	--heat-2: light-dark(#69db7c, #2b8a3e);
+	--heat-3: light-dark(#40c057, #37b24d);
+	--heat-4: light-dark(#2f9e44, #51cf66);
 
 	/* Floating map surfaces (v2 design palette) */
 	--surface: light-dark(rgb(255 255 255 / 94%), rgb(25 31 27 / 92%));
@@ -87,10 +132,10 @@
 	--status-heritage: light-dark(#5b4b9e, #a799ea);
 	--status-heritage-soft: light-dark(#eeebfa, rgb(167 153 234 / 18%));
 
-	--input-bg: light-dark(#fff, var(--gray-9));
+	--input-bg: light-dark(#fff, #212529);
 	--input-border: var(--color-border);
 	--input-focus: var(--color-border-focus);
-	--disabled-input-bg: light-dark(var(--gray-0), var(--gray-11));
+	--disabled-input-bg: light-dark(#f8f9fa, #0d0f12);
 	--disabled-input-fg: var(--color-text-muted);
 }
 

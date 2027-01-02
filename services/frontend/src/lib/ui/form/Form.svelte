@@ -39,7 +39,7 @@
 
 	@media screen and (max-width: 600px) {
 		.sticky {
-			padding-bottom: var(--size-9);
+			padding-bottom: var(--space-16);
 		}
 	}
 </style>

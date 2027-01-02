@@ -109,7 +109,7 @@
 				gap: var(--space-sm);
 				width: 100%;
 				margin: 0;
-				padding: var(--space-sm) var(--size-4);
+				padding: var(--space-sm) var(--space-5);
 				background: transparent;
 				color: inherit;
 				border: none;
@@ -132,8 +132,8 @@
 				}
 
 				:global(svg) {
-					width: 20px;
-					height: 20px;
+					width: var(--space-5);
+					height: var(--space-5);
 				}
 			}
 

@@ -298,7 +298,7 @@
 		align-items: center;
 		justify-content: center;
 		padding: 24px;
-		background: rgb(0 0 0 / 36%);
+		background: var(--color-scrim-backdrop);
 		backdrop-filter: blur(2px);
 		-webkit-backdrop-filter: blur(2px);
 	}

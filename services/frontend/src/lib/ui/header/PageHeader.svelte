@@ -27,7 +27,7 @@
 	h1 {
 		margin: 0;
 		font-weight: 400;
-		font-size: var(--font-size-5);
+		font-size: var(--text-3xl);
 		line-height: 1.125;
 	}
 

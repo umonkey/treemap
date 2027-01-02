@@ -100,19 +100,19 @@
 		}
 
 		.grade1 {
-			background-color: light-dark(var(--green-2), var(--green-11));
+			background-color: var(--heat-1);
 		}
 
 		.grade2 {
-			background-color: light-dark(var(--green-4), var(--green-9));
+			background-color: var(--heat-2);
 		}
 
 		.grade3 {
-			background-color: light-dark(var(--green-6), var(--green-7));
+			background-color: var(--heat-3);
 		}
 
 		.grade4 {
-			background-color: light-dark(var(--green-8), var(--green-5));
+			background-color: var(--heat-4);
 		}
 	}
 </style>

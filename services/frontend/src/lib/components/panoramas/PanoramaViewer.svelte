@@ -249,7 +249,7 @@
 	:global(.tree-marker) {
 		width: 2px;
 		height: 2000px;
-		background-color: color-mix(in srgb, var(--green-5) 80%, transparent) !important;
+		background-color: color-mix(in srgb, var(--pano-control-positive) 80%, transparent) !important;
 		border: none !important;
 		pointer-events: none;
 		background-image: none !important;
@@ -263,7 +263,7 @@
 		width: 30px;
 		height: 30px;
 		border-radius: 50%;
-		background-color: var(--green-5) !important;
+		background-color: var(--pano-control-positive) !important;
 		border: 2px solid var(--color-primary-fg) !important;
 		background-image: none !important;
 		box-sizing: border-box;
@@ -276,14 +276,14 @@
 	:global(.tree-marker-disc svg) {
 		width: 16px;
 		height: 16px;
-		color: var(--gray-12);
+		color: var(--pano-control-contrast);
 	}
 
 	:global(.pnlm-hotspot-base.image-marker-disc) {
 		width: 30px;
 		height: 30px;
 		border-radius: 50%;
-		background-color: var(--blue-4) !important;
+		background-color: var(--pano-control-info) !important;
 		border: 2px solid var(--color-primary-fg) !important;
 		background-image: none !important;
 		box-sizing: border-box;
@@ -296,6 +296,6 @@
 	:global(.image-marker-disc svg) {
 		width: 16px;
 		height: 16px;
-		color: var(--gray-12);
+		color: var(--pano-control-contrast);
 	}
 </style>

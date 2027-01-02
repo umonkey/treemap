@@ -71,7 +71,7 @@
 		bottom: 0;
 		background-color: var(--color-surface-3);
 		transition: 0.3s;
-		border-radius: var(--radius-round);
+		border-radius: var(--radius-full);
 	}
 
 	.slider:before {

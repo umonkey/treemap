@@ -42,7 +42,7 @@
 			}
 
 			&.hastitle {
-				padding-top: var(--size-8);
+				padding-top: var(--space-12);
 			}
 		}
 	}

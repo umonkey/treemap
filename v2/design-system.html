@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Design System — Tree Map</title>
+  <link rel="stylesheet" href="tokens.css" />
+  <style>
+    body {
+      min-height: 100dvh;
+      line-height: 1.5;
+      padding-bottom: 64px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      backdrop-filter: var(--blur-surface);
+      -webkit-backdrop-filter: var(--blur-surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: var(--text-base);
+    }
+
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--accent-text);
+      background: var(--accent-soft);
+      padding: 7px 14px;
+      border-radius: var(--radius-full);
+      text-decoration: none;
+      transition: background var(--duration-fast) var(--ease-standard);
+    }
+
+    .nav-link:hover {
+      background: var(--surface-active);
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-muted);
+      padding: 3px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border);
+    }
+
+    .segmented button {
+      border: 0;
+      background: transparent;
+      padding: 5px 12px;
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-radius: var(--radius-full);
+      cursor: pointer;
+      transition: background var(--duration-fast), color var(--duration-fast);
+    }
+
+    .segmented button[aria-pressed="true"] {
+      background: var(--surface-solid);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 32px 20px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 44px;
+    }
+
+    .hero h1 {
+      font-size: var(--text-2xl);
+      letter-spacing: -0.02em;
+      margin: 0 0 8px;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 64ch;
+      color: var(--text-secondary);
+      font-size: var(--text-base);
+    }
+
+    section h2 {
+      font-size: var(--text-lg);
+      letter-spacing: -0.01em;
+      margin: 0 0 4px;
+    }
+
+    .section-desc {
+      margin: 0 0 18px;
+      color: var(--text-secondary);
+      font-size: var(--text-sm);
+    }
+
+    /* Color swatches */
+    .swatch-group + .swatch-group {
+      margin-top: 22px;
+    }
+
+    .swatch-group h3 {
+      font-size: var(--text-xs);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 0 0 10px;
+    }
+
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+    }
+
+    .swatch {
+      background: var(--surface-solid);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .swatch-chip {
+      height: 56px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .swatch-meta {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .swatch-name {
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .swatch-token {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Typography specimen */
+    .card {
+      background: var(--surface-solid);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 20px;
+    }
+
+    .type-row {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 16px;
+      align-items: baseline;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .type-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .type-row:first-child {
+      padding-top: 0;
+    }
+
+    .type-label {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+    }
+
+    /* Component showcase */
+    .component-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .map-stage {
+      background: var(--map-park);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      align-items: flex-start;
+      justify-content: center;
+      min-height: 210px;
+      background-image:
+        linear-gradient(to right, var(--map-road-minor) 2px, transparent 2px),
+        linear-gradient(to bottom, var(--map-road-minor) 2px, transparent 2px);
+      background-size: 48px 48px;
+    }
+
+    .search-preview {
+      width: 100%;
+      max-width: 320px;
+      height: var(--control-size);
+      background: var(--surface);
+      backdrop-filter: var(--blur-surface);
+      border-radius: var(--radius-control);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 10px;
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+    }
+
+    .search-preview svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .search-preview-text {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .map-stack {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      backdrop-filter: var(--blur-surface);
+      border-radius: var(--radius-control);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .map-btn {
+      width: var(--control-size);
+      height: var(--control-size);
+      border: 0;
+      background: transparent;
+      display: grid;
+      place-items: center;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background var(--duration-fast);
+    }
+
+    .map-btn svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .map-btn:hover {
+      background: var(--surface-hover);
+    }
+
+    .map-btn + .map-btn {
+      border-top: 1px solid var(--border);
+    }
+
+    .scale-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      background: var(--surface);
+      backdrop-filter: var(--blur-surface);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-sm);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .scale-line {
+      width: 64px;
+      height: 6px;
+      border: 1.5px solid var(--text-primary);
+      border-top: 0;
+    }
+
+    /* Badges & tree card */
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: var(--text-xs);
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+    }
+
+    .badge::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .badge.healthy { color: var(--status-healthy); background: var(--status-healthy-soft); }
+    .badge.watch { color: var(--status-watch); background: var(--status-watch-soft); }
+    .badge.hazard { color: var(--status-hazard); background: var(--status-hazard-soft); }
+    .badge.heritage { color: var(--status-heritage); background: var(--status-heritage-soft); }
+
+    .tree-card {
+      background: var(--surface-solid);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 16px;
+    }
+
+    .tree-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .tree-card h4 {
+      margin: 0;
+      font-size: var(--text-base);
+    }
+
+    .tree-latin {
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .metric-val {
+      font-size: var(--text-sm);
+      font-weight: 600;
+    }
+
+    /* Breakpoint table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--text-sm);
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      font-size: var(--text-xs);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    @media (max-width: 600px) {
+      .type-row {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+      .card {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>Tree Map — Design System</span>
+      </div>
+      <div class="topbar-actions">
+        <div class="segmented" role="group" aria-label="Theme">
+          <button type="button" data-theme-btn="light">Light</button>
+          <button type="button" data-theme-btn="dark">Dark</button>
+          <button type="button" data-theme-btn="system">System</button>
+        </div>
+        <a class="nav-link" href="index.html">Open Map Prototype →</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero">
+      <h1>Visual Foundation</h1>
+      <p>
+        Core tokens, light and dark palettes, typography, and map chrome components shared across
+        every screen via <code>tokens.css</code>. Toggle Light / Dark / System above to verify parity.
+      </p>
+    </div>
+
+    <section>
+      <h2>Color Tokens</h2>
+      <p class="section-desc">Semantic tokens adapt independently for Light and Dark themes so controls stay crisp over maps.</p>
+
+      <div class="swatch-group">
+        <h3>Surfaces &amp; Text</h3>
+        <div class="swatch-grid">
+          <div class="swatch"><div class="swatch-chip" style="background: var(--bg-page)"></div><div class="swatch-meta"><span class="swatch-name">Page Background</span><span class="swatch-token">--bg-page</span></div></div>
+          <div class="swatch"><div class="swatch-chip" style="background: var(--surface-solid)"></div><div class="swatch-meta"><span class="swatch-name">Surface Solid</span><span class="swatch-token">--surface-solid</span></div></div>
+          <div class="swatch"><div class="swatch-chip" style="background: var(--surface-muted)"></div><div class="swatch-meta"><span class="swatch-name">Surface Muted</span><span class="swatch-token">--surface-muted</span></div></div>
+          <div class="swatch"><div class="swatch-chip" style="background: var(--text-primary)"></div><div class="swatch-meta"><span class="swatch-name">Text Primary</span><span class="swatch-token">--text-primary</span></div></div>
+          <div class="swatch"><div class="swatch-chip" style="background: var(--text-secondary)"></div><div class="swatch-meta"><span class="swatch-name">Text Secondary</span><span class="swatch-token">--text-secondary</span></div></div>
+        </div>
+      </div>
+
+      <div class="swatch-group">
+        <h3>Brand &amp; Tree Status</h3>
+        <div class="swatch-grid">
+          <div class="swatch"><div class="swatch-chip" style="background: var(--accent)"></div><div class="swatch-meta"><span class="swatch-name">Accent / Healthy</span><span class="swatch-token">--accent</span></div></div>
+          <div class="swatch"><div class="swatch-chip" style="background: var(--status-watch)"></div><div class="swatch-meta"><span class="swatch-name">Needs Attention</span><span class="swatch-token">--status-watch</span></div></div>
+          <div class="swatch"><div class="swatch-chip" style="background: var(--status-hazard)"></div><div class="swatch-meta"><span class="swatch-name">Hazard</span><span class="swatch-token">--status-hazard</span></div></div>
+          <div class="swatch"><div class="swatch-chip" style="background: var(--status-heritage)"></div><div class="swatch-meta"><span class="swatch-name">Heritage</span><span class="swatch-token">--status-heritage</span></div></div>
+          <div class="swatch"><div class="swatch-chip" style="background: var(--locate-blue)"></div><div class="swatch-meta"><span class="swatch-name">User Location</span><span class="swatch-token">--locate-blue</span></div></div>
+        </div>
+      </div>
+
+      <div class="swatch-group">
+        <h3>Map Canvas</h3>
+        <div class="swatch-grid">
+          <div class="swatch"><div class="swatch-chip" style="background: var(--map-land)"></div><div class="swatch-meta"><span class="swatch-name">Land</span><span class="swatch-token">--map-land</span></div></div>
+          <div class="swatch"><div class="swatch-chip" style="background: var(--map-park)"></div><div class="swatch-meta"><span class="swatch-name">Park / Canopy</span><span class="swatch-token">--map-park</span></div></div>
+          <div class="swatch"><div class="swatch-chip" style="background: var(--map-water)"></div><div class="swatch-meta"><span class="swatch-name">Water</span><span class="swatch-token">--map-water</span></div></div>
+          <div class="swatch"><div class="swatch-chip" style="background: var(--map-road-major)"></div><div class="swatch-meta"><span class="swatch-name">Major Road</span><span class="swatch-token">--map-road-major</span></div></div>
+          <div class="swatch"><div class="swatch-chip" style="background: var(--map-building)"></div><div class="swatch-meta"><span class="swatch-name">Building</span><span class="swatch-token">--map-building</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Typography</h2>
+      <p class="section-desc">System sans-serif for instant load and native legibility; tabular numerals for tree counts and scale bars.</p>
+      <div class="card">
+        <div class="type-row">
+          <span class="type-label">--text-2xl</span>
+          <span style="font-size: var(--text-2xl); font-weight: 700; letter-spacing: -0.02em;">Urban Forest Atlas</span>
+        </div>
+        <div class="type-row">
+          <span class="type-label">--text-lg</span>
+          <span style="font-size: var(--text-lg); font-weight: 600;">European Beech · Fagus sylvatica</span>
+        </div>
+        <div class="type-row">
+          <span class="type-label">--text-base</span>
+          <span style="font-size: var(--text-base);">Minimalistic floating chrome keeps the full-screen map effortless to explore.</span>
+        </div>
+        <div class="type-row">
+          <span class="type-label">--text-sm</span>
+          <span class="tabular" style="font-size: var(--text-sm); color: var(--text-secondary);">Search 123,456 trees · 47.3769° N, 8.5417° E · DBH 68 cm</span>
+        </div>
+        <div class="type-row">
+          <span class="type-label">--text-xs</span>
+          <span class="tabular" style="font-size: var(--text-xs); color: var(--text-muted);">Last inspected 2026-11-14 · Canopy Ø 14 m · 100 m</span>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Core Components</h2>
+      <p class="section-desc">Floating map controls and tree inspection cards used in the home map screen.</p>
+      <div class="component-grid">
+        <div class="map-stage" aria-label="Map chrome preview">
+          <div class="search-preview">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            <span class="search-preview-text">Search 123,456 trees</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </div>
+
+          <div class="control-row">
+            <div class="map-stack" aria-label="Utility controls preview">
+              <button class="map-btn" type="button" title="Layers">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg>
+              </button>
+              <button class="map-btn" type="button" title="Locate me">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+              </button>
+              <button class="map-btn" type="button" title="Compass">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><polygon points="12,3 15,12 12,11 9,12" fill="var(--status-hazard)"/><polygon points="12,21 15,12 12,13 9,12" fill="var(--text-muted)"/></svg>
+              </button>
+            </div>
+
+            <div class="map-stack" aria-label="Zoom controls preview">
+              <button class="map-btn" type="button" title="Zoom in">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+              <button class="map-btn" type="button" title="Zoom out">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>
+              </button>
+            </div>
+
+            <div class="scale-bar tabular">
+              <span class="scale-line"></span>
+              <span>100 m</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="badge-row">
+            <span class="badge healthy">Healthy</span>
+            <span class="badge watch">Needs attention</span>
+            <span class="badge hazard">Hazard</span>
+            <span class="badge heritage">Heritage</span>
+          </div>
+
+          <div class="tree-card">
+            <div class="tree-card-head">
+              <div>
+                <h4>English Oak #4821</h4>
+                <div class="tree-latin">Quercus robur</div>
+              </div>
+              <span class="badge heritage">Heritage</span>
+            </div>
+            <div class="metrics tabular">
+              <div>
+                <div class="metric-label">Height</div>
+                <div class="metric-val">22 m</div>
+              </div>
+              <div>
+                <div class="metric-label">Canopy</div>
+                <div class="metric-val">16 m</div>
+              </div>
+              <div>
+                <div class="metric-label">Trunk DBH</div>
+                <div class="metric-val">94 cm</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Responsive Breakpoints</h2>
+      <p class="section-desc">Use one responsive <code>index.html</code> and resize via browser DevTools rather than maintaining duplicate pages per device.</p>
+      <div class="card" style="overflow-x: auto; padding: 8px 16px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Device</th>
+              <th>Width</th>
+              <th>Edge Padding</th>
+              <th>Search Bar</th>
+              <th>Tree Detail View</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Phone</td>
+              <td class="tabular">&lt; 768px</td>
+              <td class="tabular">12px</td>
+              <td>Fills available top-left width</td>
+              <td>Bottom sheet</td>
+            </tr>
+            <tr>
+              <td>Tablet</td>
+              <td class="tabular">768–1023px</td>
+              <td class="tabular">16px</td>
+              <td class="tabular">320px max</td>
+              <td>Floating left card</td>
+            </tr>
+            <tr>
+              <td>Desktop</td>
+              <td class="tabular">≥ 1024px</td>
+              <td class="tabular">16px</td>
+              <td class="tabular">360px max</td>
+              <td>Floating left card</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "treemap-theme";
+      const root = document.documentElement;
+      const buttons = document.querySelectorAll("[data-theme-btn]");
+
+      function applyTheme(mode) {
+        if (mode === "light" || mode === "dark") {
+          root.setAttribute("data-theme", mode);
+        } else {
+          root.removeAttribute("data-theme");
+          mode = "system";
+        }
+        buttons.forEach((btn) => {
+          btn.setAttribute("aria-pressed", String(btn.dataset.themeBtn === mode));
+        });
+        try {
+          localStorage.setItem(STORAGE_KEY, mode);
+        } catch (_) {}
+      }
+
+      const saved = (() => {
+        try { return localStorage.getItem(STORAGE_KEY); } catch (_) { return null; }
+      })();
+      applyTheme(saved || "system");
+
+      buttons.forEach((btn) => {
+        btn.addEventListener("click", () => applyTheme(btn.dataset.themeBtn));
+      });
+    })();
+  </script>
+</body>
+</html>

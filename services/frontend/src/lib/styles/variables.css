@@ -40,6 +40,7 @@
 	/* Floating map chrome */
 	--map-edge: 12px;
 	--control-size: 36px;
+	--control-size-desktop: 36px;
 	--radius-control: 6px;
 	--radius-xl: 20px;
 	--radius-full: 9999px;
@@ -53,23 +54,39 @@
 	--dialog-header-size: 40px;
 	--dialog-footer-size: 60px;
 
-	/* Spacing (backed by Open Props) */
+	/* Spacing */
 	--space-2xs: 2px;
-	--space-xs: var(--size-1);
-	--space-sm: var(--size-2);
-	--space-md: var(--size-3);
-	--space-lg: var(--size-5);
-	--space-xl: var(--size-7);
+	--space-1: 4px;
+	--space-2: 8px;
+	--space-3: 12px;
+	--space-4: 16px;
+	--space-5: 20px;
+	--space-6: 24px;
+	--space-8: 32px;
+	--space-12: 48px;
+	--space-16: 64px;
+
+	/* Legacy spacing aliases */
+	--space-xs: var(--space-1);
+	--space-sm: var(--space-2);
+	--space-md: var(--space-4);
+	--space-lg: var(--space-6);
+	--space-xl: var(--space-8);
 
 	/* Typography (v2 design tokens) */
 	--text-xs: 12px;
 	--text-sm: 14px;
-	--text-md: 15px;
+	--text-base: 15px;
+	--text-md: var(--text-base);
 	--text-lg: 18px;
 	--text-xl: 22px;
+	--text-2xl: 28px;
+	--text-3xl: 32px;
 
-	/* Motion (backed by Open Props) */
-	--ease-standard: var(--ease-3);
+	/* Motion */
+	--ease-standard: cubic-bezier(0.2, 0, 0, 1);
+	--duration-fast: 140ms;
+	--duration-base: 220ms;
 
 	/* Radii (v2 design tokens) */
 	--radius-sm: 6px;
