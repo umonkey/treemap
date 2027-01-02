@@ -12,7 +12,8 @@ import { cleanup, render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import Page from './+page.svelte';
-import { SearchResultsSidebarLogic } from './SearchResultsSidebar.svelte.ts';
+import { PageState } from './page.svelte.ts';
+
 const { bus } = vi.hoisted(() => {
 	const listeners = new Map<string, Set<(event: unknown) => void>>();
 	return {
@@ -170,43 +171,48 @@ describe('Search Results Page', () => {
 		const items = screen.getAllByRole('listitem');
 		expect(items).toHaveLength(2);
 
-		const tree1Card = screen.getByRole('button', { name: /Quercus robur alive/i });
-		expect(tree1Card).toBeTruthy();
-		expect(tree1Card.classList.contains('state-alive')).toBe(true);
-		expect(tree1Card.classList.contains('selected')).toBe(false);
-		expect(tree1Card.getAttribute('aria-pressed')).toBe('false');
-		expect(items[0].contains(tree1Card)).toBe(true);
+		const tree1Button = screen.getByRole('button', { name: /Quercus robur alive/i });
+		expect(tree1Button).toBeTruthy();
+		expect(tree1Button.getAttribute('aria-pressed')).toBe('false');
+		expect(items[0].contains(tree1Button)).toBe(true);
+		expect(items[0].querySelector('.result-dot')?.getAttribute('data-state')).toBe('alive');
+		expect(items[0].classList.contains('selected')).toBe(false);
 
-		const tree1Primary = items[0].querySelector('.primary');
-		expect(tree1Primary?.textContent?.trim()).toBe('Quercus robur alive');
-		const tree1Secondary = items[0].querySelector('.secondary');
+		const tree1Primary = items[0].querySelector('.result-primary');
+		expect(tree1Primary?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Quercus robur alive');
+		const tree1Secondary = items[0].querySelector('.result-secondary');
 		expect(tree1Secondary?.textContent?.trim()).toBe('H=12 m D=8 m C=150 cm');
 
-		const tree2Card = screen.getByRole('button', { name: /Acer platanoides dead/i });
-		expect(tree2Card).toBeTruthy();
-		expect(tree2Card.classList.contains('state-dead')).toBe(true);
-		expect(tree2Card.classList.contains('selected')).toBe(false);
-		expect(tree2Card.getAttribute('aria-pressed')).toBe('false');
-		expect(items[1].contains(tree2Card)).toBe(true);
+		const tree2Button = screen.getByRole('button', { name: /Acer platanoides dead/i });
+		expect(tree2Button).toBeTruthy();
+		expect(tree2Button.getAttribute('aria-pressed')).toBe('false');
+		expect(items[1].contains(tree2Button)).toBe(true);
+		expect(items[1].querySelector('.result-dot')?.getAttribute('data-state')).toBe('dead');
+		expect(items[1].classList.contains('selected')).toBe(false);
 
-		const tree2Primary = items[1].querySelector('.primary');
-		expect(tree2Primary?.textContent?.trim()).toBe('Acer platanoides dead');
-		const tree2Secondary = items[1].querySelector('.secondary');
+		const tree2Primary = items[1].querySelector('.result-primary');
+		expect(tree2Primary?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Acer platanoides dead');
+		const tree2Secondary = items[1].querySelector('.result-secondary');
 		expect(tree2Secondary?.textContent?.trim()).toBe('H=? D=? C=?');
 
-		const previewButtons = screen.getAllByRole('button', { name: /Tree preview/i });
-		expect(previewButtons).toHaveLength(2);
+		const previewLinks = screen.getAllByRole('link', { name: /Tree preview/i });
+		expect(previewLinks).toHaveLength(2);
+		expect(previewLinks[0].getAttribute('href')).toBe(routes.treeDetails('tree1'));
+		expect(previewLinks[0].getAttribute('title')).toBe('Tree preview');
+		expect(previewLinks[1].getAttribute('href')).toBe(routes.treeDetails('tree2'));
+		expect(tree1Button.contains(previewLinks[0])).toBe(false);
+		expect(previewLinks[0].contains(tree1Button)).toBe(false);
 
 		// Clicking tree1 selects it
-		await user.click(tree1Card);
+		await user.click(tree1Button);
 
 		expect(mockedMapBusEmit).not.toHaveBeenCalledWith('move', expect.any(Object));
 		expect(mockedMapBusEmit).toHaveBeenCalledWith('pin', { lat: 40.18, lng: 44.51 });
-		expect(tree1Card.classList.contains('selected')).toBe(true);
-		expect(tree1Card.getAttribute('aria-pressed')).toBe('true');
+		expect(items[0].classList.contains('selected')).toBe(true);
+		expect(tree1Button.getAttribute('aria-pressed')).toBe('true');
 	});
 
-	test('applies state classes to tree cards for all tree states', async () => {
+	test('applies data-state to tree rows for all tree states', async () => {
 		mockedSearchTrees.mockResolvedValueOnce({
 			status: 200,
 			data: {
@@ -227,20 +233,18 @@ describe('Search Results Page', () => {
 			expect(screen.getByText(/Search results \(5\)/i)).toBeTruthy();
 		});
 
-		const treeAlive = screen.getByRole('button', { name: /Tree Alive/i });
-		expect(treeAlive.classList.contains('state-alive')).toBe(true);
+		const expectState = (species: string, state: string) => {
+			const button = screen.getByRole('button', { name: new RegExp(species, 'i') });
+			expect(button.closest('li')?.querySelector('.result-dot')?.getAttribute('data-state')).toBe(
+				state
+			);
+		};
 
-		const treeError = screen.getByRole('button', { name: /Tree Error/i });
-		expect(treeError.classList.contains('state-error')).toBe(true);
-
-		const treeDead = screen.getByRole('button', { name: /Tree Dead/i });
-		expect(treeDead.classList.contains('state-dead')).toBe(true);
-
-		const treeStump = screen.getByRole('button', { name: /Tree Stump/i });
-		expect(treeStump.classList.contains('state-stump')).toBe(true);
-
-		const treeReplaced = screen.getByRole('button', { name: /Tree Replaced/i });
-		expect(treeReplaced.classList.contains('state-replaced')).toBe(true);
+		expectState('Tree Alive', 'alive');
+		expectState('Tree Error', 'error');
+		expectState('Tree Dead', 'dead');
+		expectState('Tree Stump', 'stump');
+		expectState('Tree Replaced', 'replaced');
 	});
 
 	test('filters out placeholder items from the results list', async () => {
@@ -269,9 +273,9 @@ describe('Search Results Page', () => {
 		const items = screen.getAllByRole('listitem');
 		expect(items).toHaveLength(1);
 
-		const tree1Card = screen.getByRole('button', { name: /Quercus robur alive/i });
-		expect(tree1Card).toBeTruthy();
-		expect(items[0].contains(tree1Card)).toBe(true);
+		const tree1Button = screen.getByRole('button', { name: /Quercus robur alive/i });
+		expect(tree1Button).toBeTruthy();
+		expect(items[0].contains(tree1Button)).toBe(true);
 		expect(screen.queryByRole('button', { name: /Placeholder tree/i })).toBeNull();
 	});
 
@@ -295,8 +299,8 @@ describe('Search Results Page', () => {
 
 		expect(screen.queryByRole('button', { name: /Gone tree/i })).toBeNull();
 
-		const tree1Card = screen.getByRole('button', { name: /Quercus robur alive/i });
-		expect(tree1Card).toBeTruthy();
+		const tree1Button = screen.getByRole('button', { name: /Quercus robur alive/i });
+		expect(tree1Button).toBeTruthy();
 	});
 
 	test('displays no results when search returns empty list', async () => {
@@ -338,7 +342,7 @@ describe('Search Results Page', () => {
 
 		render(Page);
 
-		const closeButton = screen.getByRole('button', { name: /^close$/i });
+		const closeButton = screen.getByRole('button', { name: /^Cancel$/i });
 		await user.click(closeButton);
 
 		await waitFor(() => {
@@ -474,16 +478,17 @@ describe('Search Results Page', () => {
 			expect(screen.getByText(/Search results \(1\)/i)).toBeTruthy();
 		});
 
-		const tree1Card = screen.getByRole('button', { name: /Quercus robur alive/i });
-		await user.click(tree1Card);
+		const tree1Button = screen.getByRole('button', { name: /Quercus robur alive/i });
+		await user.click(tree1Button);
 
 		expect(mockedMapBusEmit).not.toHaveBeenCalledWith('move', expect.any(Object));
 		expect(mockedMapBusEmit).toHaveBeenCalledWith('pin', { lat: 40.18, lng: 44.51 });
-		expect(tree1Card.classList.contains('selected')).toBe(true);
-		expect(tree1Card.getAttribute('aria-pressed')).toBe('true');
+		expect(tree1Button.closest('li')?.classList.contains('selected')).toBe(true);
+		expect(tree1Button.getAttribute('aria-pressed')).toBe('true');
 
-		const previewButton = screen.getByRole('button', { name: /Tree preview/i });
-		expect(previewButton).toBeTruthy();
+		const previewLink = screen.getByRole('link', { name: /Tree preview/i });
+		expect(previewLink).toBeTruthy();
+		expect(previewLink.getAttribute('href')).toBe(routes.treeDetails('tree1'));
 	});
 
 	test('supports keyboard navigation with Enter and Space keys', async () => {
@@ -519,27 +524,29 @@ describe('Search Results Page', () => {
 			expect(screen.getByText(/Search results \(2\)/i)).toBeTruthy();
 		});
 
-		const tree1Card = screen.getByRole('button', { name: /Quercus robur alive/i });
-		const tree2Card = screen.getByRole('button', { name: /Acer platanoides dead/i });
+		const tree1Button = screen.getByRole('button', { name: /Quercus robur alive/i });
+		const tree2Button = screen.getByRole('button', { name: /Acer platanoides dead/i });
 
-		tree1Card.focus();
+		tree1Button.focus();
 		await user.keyboard('{Enter}');
 
 		expect(mockedMapBusEmit).not.toHaveBeenCalledWith('move', expect.any(Object));
 		expect(mockedMapBusEmit).toHaveBeenCalledWith('pin', { lat: 40.18, lng: 44.51 });
-		expect(tree1Card.classList.contains('selected')).toBe(true);
+		expect(tree1Button.closest('li')?.classList.contains('selected')).toBe(true);
+		expect(tree1Button.getAttribute('aria-pressed')).toBe('true');
 
-		tree2Card.focus();
+		tree2Button.focus();
 		await user.keyboard(' ');
 
 		expect(mockedMapBusEmit).not.toHaveBeenCalledWith('move', expect.any(Object));
 		expect(mockedMapBusEmit).toHaveBeenCalledWith('pin', { lat: 40.19, lng: 44.52 });
-		expect(tree2Card.classList.contains('selected')).toBe(true);
-		expect(tree1Card.classList.contains('selected')).toBe(false);
+		expect(tree2Button.closest('li')?.classList.contains('selected')).toBe(true);
+		expect(tree1Button.closest('li')?.classList.contains('selected')).toBe(false);
+		expect(tree1Button.getAttribute('aria-pressed')).toBe('false');
+		expect(tree2Button.getAttribute('aria-pressed')).toBe('true');
 	});
 
-	test('clicking preview button navigates to preview and stops event propagation', async () => {
-		const user = userEvent.setup();
+	test('renders preview as a separate link to tree details', async () => {
 		mockedSearchTrees.mockResolvedValueOnce({
 			status: 200,
 			data: {
@@ -563,57 +570,43 @@ describe('Search Results Page', () => {
 			expect(screen.getByText(/Search results \(1\)/i)).toBeTruthy();
 		});
 
-		mockedMapBusEmit.mockClear();
+		const tree1Button = screen.getByRole('button', { name: /Quercus robur alive/i });
+		const previewLink = screen.getByRole('link', { name: /Tree preview/i });
 
-		const previewButton = screen.getByRole('button', { name: /Tree preview/i });
-		expect(previewButton).toBeTruthy();
-
-		await user.click(previewButton);
-
-		expect(mockedGoto).toHaveBeenCalledWith(routes.treeDetails('tree1'));
-		expect(mockedMapBusEmit).not.toHaveBeenCalled();
+		expect(previewLink).toBeTruthy();
+		expect(previewLink.getAttribute('href')).toBe(routes.treeDetails('tree1'));
+		expect(previewLink.getAttribute('aria-label')).toBe('Tree preview');
+		expect(previewLink.getAttribute('title')).toBe('Tree preview');
+		expect(tree1Button.contains(previewLink)).toBe(false);
+		expect(previewLink.contains(tree1Button)).toBe(false);
 	});
 
-	describe('SearchResultsSidebarLogic', () => {
-		test('navigateToPreview prevents default, stops propagation, and navigates to tree preview', async () => {
-			const logic = new SearchResultsSidebarLogic();
-			const event = {
-				preventDefault: vi.fn(),
-				stopPropagation: vi.fn()
-			} as unknown as Event;
-
-			await logic.navigateToPreview(event, 'tree-123');
-
-			expect(event.preventDefault).toHaveBeenCalled();
-			expect(event.stopPropagation).toHaveBeenCalled();
-			expect(mockedGoto).toHaveBeenCalledWith(routes.treeDetails('tree-123'));
-		});
-
+	describe('PageState', () => {
 		test('selectTree sets selectedTreeId and emits map pin', () => {
-			const logic = new SearchResultsSidebarLogic();
+			const state = new PageState();
 			const tree = { ...DEFAULT_TREE, id: 'tree-123', lat: 40.18, lon: 44.51 };
 
-			logic.selectTree(tree);
+			state.selectTree(tree);
 
-			expect(logic.selectedTreeId).toBe('tree-123');
+			expect(state.selectedTreeId).toBe('tree-123');
 			expect(mockedMapBusEmit).not.toHaveBeenCalledWith('move', expect.any(Object));
 			expect(mockedMapBusEmit).toHaveBeenCalledWith('pin', { lat: 40.18, lng: 44.51 });
 		});
 
 		test('reload clears selectedTreeId on empty query', async () => {
-			const logic = new SearchResultsSidebarLogic();
-			logic.selectedTreeId = 'tree-123';
+			const state = new PageState();
+			state.selectedTreeId = 'tree-123';
 
-			await logic.reload('   ');
+			await state.reload('   ');
 
-			expect(logic.selectedTreeId).toBeNull();
-			expect(logic.trees).toEqual([]);
+			expect(state.selectedTreeId).toBeNull();
+			expect(state.trees).toEqual([]);
 			expect(mockedMapBusEmit).toHaveBeenCalledWith('pin', undefined);
 		});
 
 		test('reload resets selectedTreeId if selected tree is not in new search results', async () => {
-			const logic = new SearchResultsSidebarLogic();
-			logic.selectedTreeId = 'tree-old';
+			const state = new PageState();
+			state.selectedTreeId = 'tree-old';
 
 			mockedSearchTrees.mockResolvedValueOnce({
 				status: 200,
@@ -623,17 +616,17 @@ describe('Search Results Page', () => {
 				}
 			});
 
-			await logic.reload('oak');
+			await state.reload('oak');
 
-			expect(logic.selectedTreeId).toBeNull();
-			expect(logic.trees).toHaveLength(1);
-			expect(logic.trees[0].id).toBe('tree-new');
+			expect(state.selectedTreeId).toBeNull();
+			expect(state.trees).toHaveLength(1);
+			expect(state.trees[0].id).toBe('tree-new');
 			expect(mockedMapBusEmit).toHaveBeenCalledWith('pin', undefined);
 		});
 
 		test('reload preserves selectedTreeId if selected tree is present in new results', async () => {
-			const logic = new SearchResultsSidebarLogic();
-			logic.selectedTreeId = 'tree-1';
+			const state = new PageState();
+			state.selectedTreeId = 'tree-1';
 
 			mockedSearchTrees.mockResolvedValueOnce({
 				status: 200,
@@ -646,15 +639,15 @@ describe('Search Results Page', () => {
 				}
 			});
 
-			await logic.reload('oak');
+			await state.reload('oak');
 
-			expect(logic.selectedTreeId).toBe('tree-1');
-			expect(logic.trees).toHaveLength(2);
+			expect(state.selectedTreeId).toBe('tree-1');
+			expect(state.trees).toHaveLength(2);
 		});
 
 		test('reload resets selectedTreeId on search error response and exception', async () => {
-			const logic = new SearchResultsSidebarLogic();
-			logic.selectedTreeId = 'tree-1';
+			const state = new PageState();
+			state.selectedTreeId = 'tree-1';
 
 			mockedSearchTrees.mockResolvedValueOnce({
 				status: 500,
@@ -662,48 +655,48 @@ describe('Search Results Page', () => {
 				error: { code: 'ERR', description: 'Error' }
 			});
 
-			await logic.reload('oak');
+			await state.reload('oak');
 
-			expect(logic.selectedTreeId).toBeNull();
+			expect(state.selectedTreeId).toBeNull();
 			expect(mockedMapBusEmit).toHaveBeenCalledWith('pin', undefined);
 
-			logic.selectedTreeId = 'tree-2';
+			state.selectedTreeId = 'tree-2';
 			mockedSearchTrees.mockRejectedValueOnce(new Error('Network failure'));
 
-			await logic.reload('oak');
+			await state.reload('oak');
 
-			expect(logic.selectedTreeId).toBeNull();
+			expect(state.selectedTreeId).toBeNull();
 			expect(mockedMapBusEmit).toHaveBeenCalledWith('pin', undefined);
 		});
 
 		test('handleClose resets selectedTreeId and navigates to home', async () => {
-			const logic = new SearchResultsSidebarLogic();
-			logic.selectedTreeId = 'tree-1';
+			const state = new PageState();
+			state.selectedTreeId = 'tree-1';
 
-			await logic.handleClose();
+			await state.handleClose();
 
-			expect(logic.selectedTreeId).toBeNull();
+			expect(state.selectedTreeId).toBeNull();
 			expect(mockedMapBusEmit).toHaveBeenCalledWith('pin', undefined);
 			expect(mockedGoto).toHaveBeenCalledWith(routes.home());
 		});
 
 		test('init sets mapMode to search and resets it to undefined on cleanup', () => {
-			const logic = new SearchResultsSidebarLogic();
-			logic.selectedTreeId = 'tree-1';
+			const state = new PageState();
+			state.selectedTreeId = 'tree-1';
 
-			const cleanup = logic.init();
-			expect(logic.selectedTreeId).toBeNull();
+			const cleanup = state.init();
+			expect(state.selectedTreeId).toBeNull();
 			expect(mapMode.value).toBe('search');
 
-			logic.selectedTreeId = 'tree-2';
+			state.selectedTreeId = 'tree-2';
 			cleanup();
-			expect(logic.selectedTreeId).toBeNull();
+			expect(state.selectedTreeId).toBeNull();
 			expect(mockedMapBusEmit).toHaveBeenCalledWith('pin', undefined);
 			expect(mapMode.value).toBeUndefined();
 		});
 
 		test('initial search with unset bounds does not emit mapBus.fit', async () => {
-			const logic = new SearchResultsSidebarLogic();
+			const state = new PageState();
 			mockedSearchTrees.mockResolvedValueOnce({
 				status: 200,
 				data: {
@@ -715,15 +708,15 @@ describe('Search Results Page', () => {
 				}
 			});
 
-			await logic.reload('oak');
+			await state.reload('oak');
 
 			expect(mockedSearchTrees).toHaveBeenCalledWith('oak', 15, undefined);
 			expect(mockedMapBusEmit).not.toHaveBeenCalledWith('fit', expect.anything());
 		});
 
-		test('receiving mapBus bounds updates logic.bounds and reloads search trees with those bounds', async () => {
-			const logic = new SearchResultsSidebarLogic();
-			logic.query = 'oak';
+		test('receiving mapBus bounds updates state.bounds and reloads search trees with those bounds', async () => {
+			const state = new PageState();
+			state.query = 'oak';
 			mockedSearchTrees.mockResolvedValue({
 				status: 200,
 				data: {
@@ -732,34 +725,34 @@ describe('Search Results Page', () => {
 				}
 			});
 
-			logic.init();
+			state.init();
 
 			const newBounds = { n: 41, e: 45, s: 40, w: 44, zoom: 16 };
 			mapBus.emit('bounds', newBounds);
 
-			expect(logic.bounds).toEqual(newBounds);
+			expect(state.bounds).toEqual(newBounds);
 			expect(mockedSearchTrees).toHaveBeenCalledWith('oak', 16, newBounds);
 		});
 
 		test('cleanup unregisters mapBus.bounds listener', () => {
-			const logic = new SearchResultsSidebarLogic();
-			const cleanup = logic.init();
+			const state = new PageState();
+			const cleanup = state.init();
 
-			expect(mockedMapBusOn).toHaveBeenCalledWith('bounds', logic.handleBounds);
+			expect(mockedMapBusOn).toHaveBeenCalledWith('bounds', state.handleBounds);
 
 			cleanup();
 
-			expect(mockedMapBusOff).toHaveBeenCalledWith('bounds', logic.handleBounds);
+			expect(mockedMapBusOff).toHaveBeenCalledWith('bounds', state.handleBounds);
 		});
 
 		test('download requests the CSV export and saves the blob', async () => {
-			const logic = new SearchResultsSidebarLogic();
-			logic.query = 'oak';
-			logic.bounds = { n: 41, e: 45, s: 40, w: 44 };
+			const state = new PageState();
+			state.query = 'oak';
+			state.bounds = { n: 41, e: 45, s: 40, w: 44 };
 			const blob = new Blob(['csv']);
 			mockedDownloadSearchTreesCSV.mockResolvedValueOnce({ status: 200, data: blob });
 
-			await logic.download();
+			await state.download();
 
 			expect(mockedDownloadSearchTreesCSV).toHaveBeenCalledWith('oak', 15, {
 				n: 41,

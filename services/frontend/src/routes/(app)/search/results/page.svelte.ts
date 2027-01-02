@@ -10,7 +10,7 @@ import { treeStore } from '$lib/stores/treeStore.svelte';
 import type { IBounds, ITree } from '$lib/types';
 import { saveBlob } from '$lib/utils/download';
 
-export class SearchResultsSidebarLogic {
+export class PageState {
 	treeIds = $state<string[]>([]);
 	trees = $derived(
 		this.treeIds
@@ -42,12 +42,6 @@ export class SearchResultsSidebarLogic {
 		this.selectedTreeId = tree.id;
 		const ll = { lat: tree.lat, lng: tree.lon };
 		mapBus.emit('pin', ll);
-	};
-
-	navigateToPreview = async (e: Event, treeId: string) => {
-		e.preventDefault();
-		e.stopPropagation();
-		await goto(routes.treeDetails(treeId));
 	};
 
 	reload = async (query: string, zoom?: number, bounds?: IBounds) => {
