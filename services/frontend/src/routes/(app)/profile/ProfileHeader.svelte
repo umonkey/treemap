@@ -1,6 +1,5 @@
 <script lang="ts">
 	import UserPic from '$lib/components/layout/UserPic.svelte';
-	import Buttons from '$lib/ui/buttons/Buttons.svelte';
 	import SignOutButton from './SignOutButton.svelte';
 
 	const { name, userpic } = $props<{
@@ -9,59 +8,56 @@
 	}>();
 </script>
 
-<div class="container">
-	<div class="header">
-		<UserPic src={userpic} {name} alt="userpic" class="userpic-header" />
+<div class="profile-header">
+	<UserPic src={userpic} {name} alt="userpic" class="profile-avatar" />
 
-		<div class="data">
-			<h1>Welcome, {name}</h1>
-
-			<Buttons>
-				<SignOutButton />
-			</Buttons>
-		</div>
+	<div class="profile-meta">
+		<h1>Welcome, {name}</h1>
+		<SignOutButton />
 	</div>
 </div>
 
 <style>
-	.header {
+	.profile-header {
 		display: flex;
 		flex-direction: row;
-		gap: var(--space-md);
+		align-items: center;
+		gap: 14px;
+		min-width: 0;
 	}
 
-	:global(.userpic-header) {
-		width: 90px;
-		height: 90px;
+	:global(.profile-avatar) {
+		width: 64px;
+		height: 64px;
 		border-radius: 50%;
+		flex: 0 0 auto;
 		display: block;
-		box-shadow: var(--shadow-md);
-		z-index: 2;
-		object-position: center;
 		object-fit: cover;
+		object-position: center;
+		box-shadow: var(--shadow-sm);
 	}
 
-	.container {
-		position: relative;
-		z-index: 2;
+	.profile-meta {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 8px;
+		min-width: 0;
 	}
 
 	h1 {
-		font-weight: 800;
-		font-size: var(--text-xl);
 		margin: 0;
+		color: var(--text-primary);
+		font-size: var(--text-md);
+		font-weight: 700;
+		line-height: 1.25;
+		overflow-wrap: anywhere;
 	}
 
-	.data {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-md);
-	}
-
-	@media (max-width: 1023px) {
-		h1 {
-			font-size: var(--text-lg);
-			margin: 0;
+	@media screen and (max-width: 767px) {
+		:global(.profile-avatar) {
+			width: 56px;
+			height: 56px;
 		}
 	}
 </style>

@@ -4,7 +4,7 @@
 	import StatsMessage from '$lib/components/stats/StatsMessage.svelte';
 	import TopTrees from '$lib/components/stats/TopTrees.svelte';
 	import type { ITree } from '$lib/types';
-	import { formatCentimeters } from '$lib/utils/trees';
+	import { formatMeters } from '$lib/utils/trees';
 	import { locale } from '../../lang';
 	import { PageState } from './page.svelte';
 
@@ -14,7 +14,7 @@
 		untrack(() => pageState.init());
 	});
 
-	const formatValue = (tree: ITree): string => formatCentimeters(tree.diameter);
+	const formatValue = (tree: ITree): string => formatMeters(tree.diameter);
 </script>
 
 <StatsCard title={locale.reportDiameter()} subtitle={locale.diameterSub()}>

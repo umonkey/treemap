@@ -61,7 +61,7 @@ class English implements StringList {
 	reportSpecies = () => 'Top species';
 	reportStreets = () => 'Top streets';
 	reportHeight = () => 'Trees by height';
-	reportDiameter = () => 'Trees by diameter';
+	reportDiameter = () => 'Trees by crown';
 	reportGirth = () => 'Trees by girth';
 	reportStates = () => 'State stats';
 	speciesSub = () => 'Species vs count';
@@ -97,7 +97,7 @@ class Russian extends English {
 	reportSpecies = () => 'Топ видов';
 	reportStreets = () => 'Топ улиц';
 	reportHeight = () => 'Деревья по высоте';
-	reportDiameter = () => 'Деревья по диаметру';
+	reportDiameter = () => 'Деревья по кроне';
 	reportGirth = () => 'Деревья по обхвату';
 	reportStates = () => 'Статистика состояний';
 	speciesSub = () => 'Виды и количество';
@@ -133,7 +133,7 @@ class Armenian extends English {
 	reportSpecies = () => 'Լավագույն տեսակներ';
 	reportStreets = () => 'Լավագույն փողոցներ';
 	reportHeight = () => 'Ծառերը ըստ բարձրության';
-	reportDiameter = () => 'Ծառերը ըստ տրամագծի';
+	reportDiameter = () => 'Ծառերը ըստ սաղարթի';
 	reportGirth = () => 'Ծառերը ըստ բնի շրջագծի';
 	reportStates = () => 'Վիճակների վիճակագրություն';
 	speciesSub = () => 'Տեսակը և քանակը';
