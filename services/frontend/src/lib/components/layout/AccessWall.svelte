@@ -4,14 +4,20 @@
 	import SignOutButton from '../../../routes/(app)/profile/SignOutButton.svelte';
 	import { locale } from './AccessWall.lang';
 
-	const { mode }: { mode: 'unauthenticated' | 'forbidden' } = $props();
+	const { mode }: { mode: 'unauthenticated' | 'forbidden' | 'missing' } = $props();
 
 	const title = $derived(
-		settingsState.name ||
-			(mode === 'unauthenticated' ? locale.fallbackTitle() : locale.forbiddenTitle())
+		mode === 'missing'
+			? locale.missingTitle()
+			: settingsState.name ||
+					(mode === 'unauthenticated' ? locale.fallbackTitle() : locale.forbiddenTitle())
 	);
 	const prompt = $derived(
-		mode === 'unauthenticated' ? locale.unauthenticatedPrompt() : locale.forbiddenPrompt()
+		mode === 'missing'
+			? locale.missingPrompt()
+			: mode === 'unauthenticated'
+				? locale.unauthenticatedPrompt()
+				: locale.forbiddenPrompt()
 	);
 </script>
 
@@ -19,19 +25,21 @@
 	<div class="card">
 		<h1>{title}</h1>
 
-		{#if settingsState.description}
+		{#if mode !== 'missing' && settingsState.description}
 			<p class="description">{settingsState.description}</p>
 		{/if}
 
 		<p class="prompt">{prompt}</p>
 
-		<div class="actions">
-			{#if mode === 'unauthenticated'}
-				<SignInButton />
-			{:else}
-				<SignOutButton />
-			{/if}
-		</div>
+		{#if mode !== 'missing'}
+			<div class="actions">
+				{#if mode === 'unauthenticated'}
+					<SignInButton />
+				{:else}
+					<SignOutButton />
+				{/if}
+			</div>
+		{/if}
 	</div>
 </div>
 

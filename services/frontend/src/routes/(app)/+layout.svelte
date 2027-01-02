@@ -17,6 +17,8 @@
 
 {#if !settingsState.loaded}
 	<div class="loading" aria-busy="true"></div>
+{:else if settingsState.failed}
+	<AccessWall mode="missing" />
 {:else if settingsState.isPrivate && !authStore.isAuthenticated}
 	<AccessWall mode="unauthenticated" />
 {:else if !authStore.hasPermission('tree:read')}

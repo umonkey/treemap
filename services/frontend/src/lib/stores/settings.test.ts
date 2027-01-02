@@ -17,6 +17,7 @@ describe('settingsState', () => {
 		settingsState.bbox = DEFAULT_BBOX;
 		settingsState.isPrivate = false;
 		settingsState.loaded = false;
+		settingsState.failed = false;
 
 		mockedGetSettings.mockReset();
 	});
@@ -26,6 +27,7 @@ describe('settingsState', () => {
 		expect(settingsState.center).toEqual(bboxCenter(DEFAULT_BBOX));
 		expect(settingsState.name).toBe('');
 		expect(settingsState.loaded).toBe(false);
+		expect(settingsState.failed).toBe(false);
 	});
 
 	it('stores the instance settings once loaded', async () => {
@@ -47,6 +49,7 @@ describe('settingsState', () => {
 		expect(settingsState.center).toEqual(bboxCenter([1, 2, 3, 4]));
 		expect(settingsState.isPrivate).toBe(true);
 		expect(settingsState.loaded).toBe(true);
+		expect(settingsState.failed).toBe(false);
 	});
 
 	it('keeps the default bbox when the instance has none', async () => {
@@ -61,17 +64,37 @@ describe('settingsState', () => {
 		expect(settingsState.bbox).toEqual(DEFAULT_BBOX);
 		expect(settingsState.isPrivate).toBe(false);
 		expect(settingsState.loaded).toBe(true);
+		expect(settingsState.failed).toBe(false);
 	});
 
-	it('keeps the defaults when loading fails', async () => {
+	it('keeps the defaults and marks failed when loading fails', async () => {
 		mockedGetSettings.mockResolvedValue({
-			status: 500,
-			error: { code: 'instance_not_found', description: 'Nope.' }
+			status: 404,
+			error: { code: 'InstanceNotFound', description: 'Nope.' }
 		});
 
 		await settingsState.load();
 
 		expect(settingsState.bbox).toEqual(DEFAULT_BBOX);
+		expect(settingsState.loaded).toBe(true);
+		expect(settingsState.failed).toBe(true);
+	});
+
+	it('clears failed after a successful load following a failure', async () => {
+		mockedGetSettings.mockResolvedValue({
+			status: 404,
+			error: { code: 'InstanceNotFound', description: 'Nope.' }
+		});
+		await settingsState.load();
+		expect(settingsState.failed).toBe(true);
+
+		mockedGetSettings.mockResolvedValue({
+			status: 200,
+			data: { name: 'Recovered', description: null, bbox: null, is_private: false }
+		});
+		await settingsState.load();
+
+		expect(settingsState.failed).toBe(false);
 		expect(settingsState.loaded).toBe(true);
 	});
 });

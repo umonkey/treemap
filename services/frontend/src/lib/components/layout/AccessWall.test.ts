@@ -46,4 +46,18 @@ describe('AccessWall', () => {
 		expect(screen.getByRole('heading', { name: 'Yerevan Trees' })).toBeTruthy();
 		expect(screen.getByText('Community tree map')).toBeTruthy();
 	});
+
+	it('renders the missing-instance wall without auth actions when mode is missing', () => {
+		settingsState.name = 'Stale Name';
+		settingsState.description = 'Stale Description';
+
+		render(AccessWall, { mode: 'missing' });
+
+		expect(screen.getByRole('heading', { name: locale.missingTitle() })).toBeTruthy();
+		expect(screen.getByText(new RegExp('vladimir@kanachyerevan\\.am'))).toBeTruthy();
+		expect(screen.queryByText('Stale Name')).toBeNull();
+		expect(screen.queryByText('Stale Description')).toBeNull();
+		expect(screen.queryByRole('button', { name: appLocale.signInWithGoogle() })).toBeNull();
+		expect(screen.queryByRole('button', { name: appLocale.signOut() })).toBeNull();
+	});
 });
