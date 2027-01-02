@@ -4,8 +4,6 @@
 	import CheckListIcon from '$lib/icons/CheckListIcon.svelte';
 	import EditIcon from '$lib/icons/EditIcon.svelte';
 	import MapIcon from '$lib/icons/MapIcon.svelte';
-	import SkullIcon from '$lib/icons/SkullIcon.svelte';
-	import TrashIcon from '$lib/icons/TrashIcon.svelte';
 	import TreeIcon from '$lib/icons/TreeIcon.svelte';
 	import { locale } from '$lib/locale';
 	import { routes } from '$lib/routes';
@@ -26,17 +24,6 @@
 				icon: MapIcon,
 				label: locale.contextMove(),
 				href: routes.treeMove(id)
-			},
-			{
-				icon: SkullIcon,
-				label: locale.contextDead(),
-				href: routes.treeDead(id),
-				separator: true
-			},
-			{
-				icon: TrashIcon,
-				label: locale.contextGone(),
-				href: routes.treeDelete(id)
 			},
 			{
 				icon: EditIcon,

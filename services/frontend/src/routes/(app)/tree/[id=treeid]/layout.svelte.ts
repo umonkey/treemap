@@ -115,8 +115,6 @@ export class TreeLayoutState {
 			routes.treeHeight(id),
 			routes.treeDiameter(id),
 			routes.treeCircumference(id),
-			routes.treeDead(id),
-			routes.treeDelete(id),
 			routes.treeReplace(id),
 			routes.treeMove(id)
 		];

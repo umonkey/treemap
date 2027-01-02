@@ -99,8 +99,6 @@ describe('TreeLayoutState', () => {
 			routes.treeHeight('42'),
 			routes.treeDiameter('42'),
 			routes.treeCircumference('42'),
-			routes.treeDead('42'),
-			routes.treeDelete('42'),
 			routes.treeReplace('42'),
 			routes.treeMove('42')
 		]) {

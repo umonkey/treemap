@@ -55,13 +55,9 @@
 				? locale.editTree()
 				: page.url.pathname === routes.treeEditSpecies(id)
 					? locale.editSpeciesTitle()
-					: page.url.pathname === routes.treeDead(id)
-						? locale.deadTitle()
-						: page.url.pathname === routes.treeDelete(id)
-							? locale.deleteTreeTitle()
-							: page.url.pathname === routes.treeReplace(id)
-								? locale.replaceTitle()
-								: undefined)
+					: page.url.pathname === routes.treeReplace(id)
+						? locale.replaceTitle()
+						: undefined)
 	);
 
 	$effect(() => {
