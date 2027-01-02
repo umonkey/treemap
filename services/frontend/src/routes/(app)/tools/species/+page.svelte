@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getContext, untrack } from 'svelte';
+	import Button from '$lib/ui/button/Button.svelte';
 	import { SPECIES_CONTEXT_KEY, type SpeciesLayoutState } from './layout.svelte.ts';
 	import { PageState } from './page.svelte';
 
@@ -27,7 +28,7 @@
 			autocomplete="off"
 			bind:value={pageState.query}
 		/>
-		<a class="species-add" href="/tools/species/add">Add species</a>
+		<Button link="/tools/species/add">Add species</Button>
 	</div>
 
 	<div class="species-table-wrap">
@@ -121,31 +122,9 @@
 		color: var(--text-muted);
 	}
 
-	.species-add {
+	.species-toolbar :global(.button) {
 		flex: 0 0 auto;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		height: 34px;
-		padding: 0 12px;
-		border-radius: var(--radius-control);
-		background: var(--accent);
-		color: var(--text-inverse);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		text-decoration: none;
 		white-space: nowrap;
-		cursor: pointer;
-		transition: background var(--duration-fast) var(--ease-standard);
-	}
-
-	.species-add:hover {
-		background: var(--accent-hover);
-	}
-
-	.species-add:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 
 	.species-table-wrap {

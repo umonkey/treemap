@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
+	import Button from '$lib/ui/button/Button.svelte';
 	import { PageState } from './page.svelte';
 
 	const pageState = new PageState();
@@ -40,7 +41,7 @@
 				{/if}
 				<h2>{user.name}</h2>
 			</div>
-			<a class="user-btn" href={`/tools/users/${user.id}/edit`}>Edit</a>
+			<Button type="secondary" link={`/tools/users/${user.id}/edit`}>Edit</Button>
 		</div>
 
 		<dl>
@@ -85,7 +86,7 @@
 		</dl>
 
 		<div class="actions">
-			<a class="user-btn" href="/tools/users">Back to list</a>
+			<Button type="secondary" link="/tools/users">Back to list</Button>
 		</div>
 	{/if}
 </div>
@@ -204,33 +205,6 @@
 		flex-wrap: wrap;
 		gap: 8px;
 		padding-top: 4px;
-	}
-
-	.user-btn {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		height: 36px;
-		padding: 0 14px;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-control);
-		background: var(--surface-solid);
-		color: var(--text-primary);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		text-decoration: none;
-		white-space: nowrap;
-		cursor: pointer;
-		transition: background var(--duration-fast) var(--ease-standard);
-	}
-
-	.user-btn:hover {
-		background: var(--surface-hover);
-	}
-
-	.user-btn:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 
 	.user-state {

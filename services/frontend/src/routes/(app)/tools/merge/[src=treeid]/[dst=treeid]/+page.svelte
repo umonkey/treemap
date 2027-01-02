@@ -5,6 +5,7 @@
 	import { locale as appLocale } from '$lib/locale';
 	import { goto, routes } from '$lib/routes';
 	import AuthWrapper from '$lib/ui/auth-wrapper/AuthWrapper.svelte';
+	import Button from '$lib/ui/button/Button.svelte';
 	import CheckInput from '$lib/ui/check-input/CheckInput.svelte';
 	import Form from '$lib/ui/form/Form.svelte';
 	import TextInput from '$lib/ui/text-input/TextInput.svelte';
@@ -71,19 +72,13 @@
 				{/if}
 
 				<div class="actions">
-					<button
-						type="button"
-						class="merge-btn"
-						disabled={!pageState.canSwap}
-						onclick={pageState.swap}>Swap</button
-					>
-					<button
-						type="button"
-						class="merge-btn danger"
-						disabled={!pageState.canSubmit}
-						onclick={pageState.submit}>Merge</button
-					>
-					<button type="button" class="merge-btn" onclick={pageState.cancel}>Cancel</button>
+					<Button type="secondary" disabled={!pageState.canSwap} onClick={pageState.swap}>
+						Swap
+					</Button>
+					<Button type="danger" disabled={!pageState.canSubmit} onClick={pageState.submit}>
+						Merge
+					</Button>
+					<Button type="secondary" onClick={pageState.cancel}>Cancel</Button>
 				</div>
 			</Form>
 		</div>
@@ -156,47 +151,8 @@
 		padding-top: 4px;
 	}
 
-	.merge-btn {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		height: 36px;
-		padding: 0 14px;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-control);
-		background: var(--surface-solid);
-		color: var(--text-primary);
-		font-size: var(--text-xs);
-		font-weight: 600;
+	.actions :global(.button) {
 		white-space: nowrap;
-		cursor: pointer;
-		transition:
-			background var(--duration-fast) var(--ease-standard),
-			border-color var(--duration-fast) var(--ease-standard);
-	}
-
-	.merge-btn:hover:not(:disabled) {
-		background: var(--surface-hover);
-	}
-
-	.merge-btn.danger {
-		border-color: transparent;
-		background: var(--color-danger);
-		color: var(--color-danger-fg);
-	}
-
-	.merge-btn.danger:hover:not(:disabled) {
-		background: var(--color-danger-hover);
-	}
-
-	.merge-btn:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
-	}
-
-	.merge-btn:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 
 	@media screen and (max-width: 767px) {
@@ -208,7 +164,7 @@
 			height: 44px;
 		}
 
-		.merge-btn {
+		.actions :global(.button) {
 			min-height: 44px;
 			flex: 1 1 auto;
 		}

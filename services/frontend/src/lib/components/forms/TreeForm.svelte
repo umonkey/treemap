@@ -49,9 +49,9 @@
 					{@render children()}
 				{/if}
 			</AuthWrapper>
-			<button type="submit" class="metric-save" disabled={!canSave || saving}>
+			<Button type="submit" disabled={!canSave || saving}>
 				{locale.actionSave()}
-			</button>
+			</Button>
 		</div>
 	</Form>
 {:else}
@@ -115,33 +115,13 @@
 		border-color: var(--accent);
 	}
 
-	.metric-save {
-		height: 36px;
-		padding: 0 14px;
-		border: 0;
-		border-radius: var(--radius-control);
-		background: var(--accent);
-		color: var(--text-inverse);
-		font-family: inherit;
-		font-size: var(--text-xs);
-		font-weight: 700;
-		cursor: pointer;
+	.metric-form :global(.button) {
 		flex: 0 0 auto;
-		transition: background 0.14s var(--ease-standard);
-	}
-
-	.metric-save:hover:not(:disabled) {
-		background: var(--accent-hover);
-	}
-
-	.metric-save:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
 	}
 
 	@media (max-width: 767px) {
 		.metric-form :global(input),
-		.metric-save {
+		.metric-form :global(.button) {
 			height: 44px;
 		}
 	}

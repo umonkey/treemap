@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
 	import { page } from '$app/state';
+	import Button from '$lib/ui/button/Button.svelte';
 	import TextInput from '$lib/ui/text-input/TextInput.svelte';
 	import NumberInput from '$lib/ui/number-input/NumberInput.svelte';
 	import Form from '$lib/ui/form/Form.svelte';
@@ -52,10 +53,8 @@
 			/>
 
 			<div class="actions">
-				<button class="pano-btn primary" type="submit" disabled={pageState.isSaving}>
-					Save Changes
-				</button>
-				<a class="pano-btn" href={`/tools/panoramas/${id}`}>Cancel</a>
+				<Button type="submit" disabled={pageState.isSaving}>Save Changes</Button>
+				<Button type="secondary" link={`/tools/panoramas/${id}`}>Cancel</Button>
 			</div>
 		</Form>
 	{/if}
@@ -72,49 +71,5 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 8px;
-	}
-
-	.pano-btn {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		height: 36px;
-		padding: 0 14px;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-control);
-		background: var(--surface-solid);
-		color: var(--text-primary);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		text-decoration: none;
-		white-space: nowrap;
-		cursor: pointer;
-		transition:
-			background var(--duration-fast) var(--ease-standard),
-			border-color var(--duration-fast) var(--ease-standard);
-	}
-
-	.pano-btn:hover:not(:disabled) {
-		background: var(--surface-hover);
-	}
-
-	.pano-btn.primary {
-		border-color: transparent;
-		background: var(--accent);
-		color: var(--text-inverse);
-	}
-
-	.pano-btn.primary:hover:not(:disabled) {
-		background: var(--accent-hover);
-	}
-
-	.pano-btn:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
-	}
-
-	.pano-btn:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 </style>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { locale as appLocale } from '$lib/locale';
+	import Button from '$lib/ui/button/Button.svelte';
 	import Form from '$lib/ui/form/Form.svelte';
 	import FormElement from '$lib/ui/form-element/FormElement.svelte';
 	import TextInput from '$lib/ui/text-input/TextInput.svelte';
@@ -42,10 +43,10 @@
 		</FormElement>
 
 		<div class="actions">
-			<button class="users-btn primary" type="submit" disabled={pageState.inviting}>
+			<Button type="submit" disabled={pageState.inviting}>
 				{pageState.inviting ? locale.inviting() : locale.inviteSubmit()}
-			</button>
-			<a class="users-btn" href="/tools/users">Cancel</a>
+			</Button>
+			<Button type="secondary" link="/tools/users">Cancel</Button>
 		</div>
 	</Form>
 </div>
@@ -80,50 +81,6 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 8px;
-	}
-
-	.users-btn {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		height: 36px;
-		padding: 0 14px;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-control);
-		background: var(--surface-solid);
-		color: var(--text-primary);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		text-decoration: none;
-		white-space: nowrap;
-		cursor: pointer;
-		transition:
-			background var(--duration-fast) var(--ease-standard),
-			border-color var(--duration-fast) var(--ease-standard);
-	}
-
-	.users-btn:hover:not(:disabled) {
-		background: var(--surface-hover);
-	}
-
-	.users-btn.primary {
-		border-color: transparent;
-		background: var(--accent);
-		color: var(--text-inverse);
-	}
-
-	.users-btn.primary:hover:not(:disabled) {
-		background: var(--accent-hover);
-	}
-
-	.users-btn:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
-	}
-
-	.users-btn:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 
 	@media screen and (max-width: 767px) {

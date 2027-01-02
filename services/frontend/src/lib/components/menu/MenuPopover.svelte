@@ -14,6 +14,7 @@
 	import { settingsState } from '$lib/stores/settings.svelte';
 	import { uploadStore } from '$lib/stores/upload.svelte';
 	import CloseOnEscape from '$lib/components/layout/CloseOnEscape.svelte';
+	import Button from '$lib/ui/button/Button.svelte';
 	import { locale } from './MenuPopover.lang';
 	import { MenuPopoverLogic } from './MenuPopover.svelte.ts';
 
@@ -53,7 +54,7 @@
 					</div>
 
 					{#if authStore.hasPermission('tree:create')}
-						<a class="menu-primary-btn" href={routes.addTree()} onclick={onClose}>
+						<Button link={routes.addTree()} onClick={onClose}>
 							<svg
 								width="17"
 								height="17"
@@ -67,7 +68,7 @@
 								<path d="M12 5v14M5 12h14" />
 							</svg>
 							<span>{locale.addTree()}</span>
-						</a>
+						</Button>
 					{/if}
 
 					<div class="menu-grid">
@@ -205,22 +206,9 @@
 		text-overflow: ellipsis;
 	}
 
-	.menu-primary-btn {
-		display: flex;
-		align-items: center;
-		justify-content: center;
+	.menu-popover :global(.menu-view > .button) {
+		width: 100%;
 		gap: 8px;
-		height: 38px;
-		border-radius: var(--radius-control);
-		background: var(--accent);
-		color: var(--color-primary-fg);
-		font-size: var(--text-sm);
-		font-weight: 600;
-		text-decoration: none;
-	}
-
-	.menu-primary-btn:hover {
-		background: var(--accent-hover);
 	}
 
 	.menu-grid {
@@ -276,7 +264,7 @@
 		right: 4px;
 		font-size: var(--text-xs);
 		background: var(--accent);
-		color: var(--color-primary-fg);
+		color: var(--text-inverse);
 		padding: 0 5px;
 		border-radius: var(--radius-full);
 	}

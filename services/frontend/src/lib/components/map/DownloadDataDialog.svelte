@@ -3,6 +3,7 @@
 	import CloseOnEscape from '$lib/components/layout/CloseOnEscape.svelte';
 	import MapPanel from '$lib/components/layout/MapPanel.svelte';
 	import DownloadDataIcon from '$lib/icons/DownloadDataIcon.svelte';
+	import Button from '$lib/ui/button/Button.svelte';
 	import { mapPoiStore } from '$lib/stores/mapPoi.svelte';
 	import type { IBounds } from '$lib/types';
 	import { formatSize } from '$lib/utils/strings';
@@ -56,15 +57,14 @@
 							{locale.treesInView(visibleCount)}
 						</div>
 					</div>
-					<button
+					<Button
 						type="button"
-						class="download-btn-primary"
 						disabled={pageState.exporting}
-						onclick={() => pageState.exportGeoJSON(bounds)}
+						onClick={() => pageState.exportGeoJSON(bounds)}
 					>
 						<DownloadDataIcon />
 						<span>{locale.downloadGeoJson()}</span>
-					</button>
+					</Button>
 				</div>
 			</section>
 
@@ -96,15 +96,15 @@
 										</td>
 										<td class="col-size">{formatSize(file.size)}</td>
 										<td class="col-action">
-											<a
-												class="dump-dl-btn"
-												href={file.url}
+											<Button
+												type="secondary"
+												link={file.url}
 												download
-												aria-label={locale.downloadFile(file.name)}
+												ariaLabel={locale.downloadFile(file.name)}
 											>
 												<DownloadDataIcon />
 												<span>{locale.download()}</span>
-											</a>
+											</Button>
 										</td>
 									</tr>
 								{/each}
@@ -178,43 +178,14 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	.download-btn-primary {
-		height: 36px;
-		padding: 0 14px;
-		border-radius: var(--radius-control);
-		border: none;
-		background: var(--accent);
-		color: var(--text-inverse);
-		font: inherit;
-		font-size: var(--text-sm);
-		font-weight: 600;
-		cursor: pointer;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: 6px;
-		white-space: nowrap;
+	.download-viewport-card :global(.button) {
 		flex-shrink: 0;
-		transition: background 0.14s var(--ease-standard);
+		gap: 6px;
 	}
 
-	.download-btn-primary :global(svg) {
+	.download-viewport-card :global(.button svg) {
 		width: 15px;
 		height: 15px;
-	}
-
-	.download-btn-primary:hover:not(:disabled) {
-		background: var(--accent-hover);
-	}
-
-	.download-btn-primary:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
-	}
-
-	.download-btn-primary:disabled {
-		opacity: 0.6;
-		cursor: default;
 	}
 
 	.download-table-wrap {
@@ -275,40 +246,17 @@
 		word-break: break-all;
 	}
 
-	.dump-dl-btn {
+	.download-table td.col-action :global(.button) {
 		height: 30px;
-		padding: 0 10px;
-		border-radius: var(--radius-control);
-		border: 1px solid var(--border);
-		background: var(--surface-solid);
-		color: var(--text-primary);
-		font: inherit;
-		font-size: var(--text-xs);
-		font-weight: 600;
-		cursor: pointer;
-		display: inline-flex;
-		align-items: center;
+		padding: 0 var(--space-2);
 		gap: 5px;
+		font-size: var(--text-xs);
 		white-space: nowrap;
-		text-decoration: none;
-		transition:
-			background 0.14s var(--ease-standard),
-			border-color 0.14s var(--ease-standard);
 	}
 
-	.dump-dl-btn :global(svg) {
+	.download-table td.col-action :global(.button svg) {
 		width: 14px;
 		height: 14px;
-	}
-
-	.dump-dl-btn:hover {
-		background: var(--surface-hover);
-		border-color: var(--border-strong);
-	}
-
-	.dump-dl-btn:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 
 	.download-table-state {
@@ -334,17 +282,17 @@
 			align-items: stretch;
 		}
 
-		.download-btn-primary {
+		.download-viewport-card :global(.button) {
 			min-height: 44px;
 			width: 100%;
 		}
 
-		.dump-dl-btn {
+		.download-table td.col-action :global(.button) {
 			min-height: 36px;
-			padding: 0 8px;
+			padding: 0 var(--space-2);
 		}
 
-		.dump-dl-btn span {
+		.download-table td.col-action :global(.button span) {
 			display: none;
 		}
 

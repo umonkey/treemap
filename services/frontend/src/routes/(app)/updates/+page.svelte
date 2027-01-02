@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import InfiniteScroll from '$lib/components/layout/InfiniteScroll.svelte';
+	import Button from '$lib/ui/button/Button.svelte';
 	import { locale } from '$lib/locale';
 	import { formatState } from '$lib/utils/trees';
 	import { PageState } from './page.svelte';
@@ -54,12 +55,9 @@
 		<div class="updates-footer">
 			<span>{pageState.loading ? 'Loading more…' : 'Scroll for more'}</span>
 			{#if pageState.hasMore}
-				<button
-					type="button"
-					class="updates-more-btn"
-					disabled={pageState.loading}
-					onclick={pageState.handleLoadMore}>Load more</button
-				>
+				<Button type="secondary" disabled={pageState.loading} onClick={pageState.handleLoadMore}>
+					Load more
+				</Button>
 			{/if}
 		</div>
 	{/if}

@@ -142,6 +142,12 @@
 		align-items: center;
 		gap: 8px;
 		flex: 0 0 auto;
+
+		:global(.button) {
+			height: 30px;
+			padding: 0 var(--space-3);
+			font-size: var(--text-xs);
+		}
 	}
 
 	.close {

@@ -8,6 +8,7 @@
 	import { authStore } from '$lib/stores/authStore.svelte';
 	import { formatDateTime, shortenDisplayName } from '$lib/utils/strings';
 	import AuthWrapper from '$lib/ui/auth-wrapper/AuthWrapper.svelte';
+	import Button from '$lib/ui/button/Button.svelte';
 	import { locale } from './lang';
 	import { PageState } from './page.svelte';
 
@@ -39,7 +40,7 @@
 
 {#snippet actions()}
 	{#if alert}
-		<a class="alert-edit" href={routes.alertEdit(alert.id)}>{locale.edit()}</a>
+		<Button type="secondary" link={routes.alertEdit(alert.id)}>{locale.edit()}</Button>
 	{/if}
 {/snippet}
 
@@ -134,7 +135,7 @@
 					</section>
 
 					<div class="actions">
-						<a class="alert-btn" href={routes.toolsAlerts()}>{locale.backToAlerts()}</a>
+						<Button type="secondary" link={routes.toolsAlerts()}>{locale.backToAlerts()}</Button>
 					</div>
 				</div>
 			{/if}
@@ -147,32 +148,6 @@
 		margin: 0;
 		font: inherit;
 		letter-spacing: inherit;
-	}
-
-	.alert-edit {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		height: 30px;
-		padding: 0 12px;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-control);
-		background: var(--surface-solid);
-		color: var(--text-primary);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		text-decoration: none;
-		white-space: nowrap;
-		transition: background var(--duration-fast) var(--ease-standard);
-	}
-
-	.alert-edit:hover {
-		background: var(--surface-hover);
-	}
-
-	.alert-edit:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 
 	.alert-detail {
@@ -276,32 +251,6 @@
 		padding-top: 4px;
 	}
 
-	.alert-btn {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		height: 36px;
-		padding: 0 14px;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-control);
-		background: var(--surface-solid);
-		color: var(--text-primary);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		text-decoration: none;
-		white-space: nowrap;
-		transition: background var(--duration-fast) var(--ease-standard);
-	}
-
-	.alert-btn:hover {
-		background: var(--surface-hover);
-	}
-
-	.alert-btn:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
-	}
-
 	@media screen and (max-width: 767px) {
 		.alert-detail-body {
 			padding: 14px 14px calc(16px + env(safe-area-inset-bottom));
@@ -316,14 +265,14 @@
 			margin-bottom: 10px;
 		}
 
-		.alert-btn {
-			min-height: 44px;
-			width: 100%;
-		}
-
 		.actions {
 			display: grid;
 			grid-template-columns: 1fr;
+		}
+
+		.actions :global(.button) {
+			min-height: 44px;
+			width: 100%;
 		}
 	}
 </style>

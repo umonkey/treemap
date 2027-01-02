@@ -4,6 +4,7 @@
 	import { locale as appLocale } from '$lib/locale';
 	import { goto, routes } from '$lib/routes';
 	import AuthWrapper from '$lib/ui/auth-wrapper/AuthWrapper.svelte';
+	import Button from '$lib/ui/button/Button.svelte';
 	import MapPreview from './MapPreview.svelte';
 	import TreeSettings from './TreeSettings.svelte';
 	import { RangeEnterState } from './page.svelte.ts';
@@ -58,17 +59,13 @@
 			</div>
 
 			<div class="actions">
-				<button type="button" class="range-btn" onclick={pageState.handleBack}>{lang.back}</button>
+				<Button type="secondary" onClick={pageState.handleBack}>{lang.back}</Button>
 				<div class="actions-right">
 					{#if pageState.treesCount > 0}
-						<button type="button" class="range-btn primary" onclick={pageState.handleDone}>
-							{lang.continue}
-						</button>
+						<Button onClick={pageState.handleDone}>{lang.continue}</Button>
 					{/if}
 					{#if pageState.suggestedLocation}
-						<button type="button" class="range-btn primary" onclick={pageState.handleAddTree}>
-							{lang.addTree}
-						</button>
+						<Button onClick={pageState.handleAddTree}>{lang.addTree}</Button>
 					{/if}
 				</div>
 			</div>
@@ -153,49 +150,6 @@
 		gap: 8px;
 	}
 
-	.range-btn {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		height: 36px;
-		padding: 0 14px;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-control);
-		background: var(--surface-solid);
-		color: var(--text-primary);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		white-space: nowrap;
-		cursor: pointer;
-		transition:
-			background var(--duration-fast) var(--ease-standard),
-			border-color var(--duration-fast) var(--ease-standard);
-	}
-
-	.range-btn:hover:not(:disabled) {
-		background: var(--surface-hover);
-	}
-
-	.range-btn.primary {
-		border-color: transparent;
-		background: var(--accent);
-		color: var(--text-inverse);
-	}
-
-	.range-btn.primary:hover:not(:disabled) {
-		background: var(--accent-hover);
-	}
-
-	.range-btn:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
-	}
-
-	.range-btn:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
-	}
-
 	@media screen and (max-width: 767px) {
 		.range-modal {
 			padding: 12px 14px calc(16px + env(safe-area-inset-bottom));
@@ -214,7 +168,8 @@
 			flex-direction: column;
 		}
 
-		.range-btn {
+		.actions :global(.button),
+		.actions-right :global(.button) {
 			min-height: 44px;
 			width: 100%;
 		}

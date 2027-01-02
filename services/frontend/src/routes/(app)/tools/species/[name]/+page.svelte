@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import WikiIcon from '$lib/icons/WikipediaIcon.svelte';
 	import { routes } from '$lib/routes';
+	import Button from '$lib/ui/button/Button.svelte';
 	import { untrack } from 'svelte';
 	import { PageState } from './page.svelte';
 
@@ -34,8 +35,8 @@
 	{:else if species}
 		<div class="species-head">
 			<h2>{species.name}</h2>
-			<a class="species-btn" href={`/tools/species/${encodeURIComponent(species.name)}/edit`}
-				>Edit</a
+			<Button type="secondary" link={`/tools/species/${encodeURIComponent(species.name)}/edit`}
+				>Edit</Button
 			>
 		</div>
 
@@ -79,7 +80,7 @@
 		</dl>
 
 		<div class="actions">
-			<a class="species-btn" href="/tools/species">Back to list</a>
+			<Button type="secondary" link="/tools/species">Back to list</Button>
 		</div>
 	{/if}
 </div>
@@ -152,33 +153,6 @@
 		flex-wrap: wrap;
 		gap: 8px;
 		padding-top: 4px;
-	}
-
-	.species-btn {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		height: 36px;
-		padding: 0 14px;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-control);
-		background: var(--surface-solid);
-		color: var(--text-primary);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		text-decoration: none;
-		white-space: nowrap;
-		cursor: pointer;
-		transition: background var(--duration-fast) var(--ease-standard);
-	}
-
-	.species-btn:hover {
-		background: var(--surface-hover);
-	}
-
-	.species-btn:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 
 	.species-state {

@@ -2,6 +2,7 @@
 	import { page } from '$app/stores';
 	import { locale } from '$lib/locale';
 	import AuthWrapper from '$lib/ui/auth-wrapper/AuthWrapper.svelte';
+	import Button from '$lib/ui/button/Button.svelte';
 	import Form from '$lib/ui/form/Form.svelte';
 	import NotesInput from '$lib/ui/notes-input/NotesInput.svelte';
 	import SpeciesInput from '$lib/ui/species-input/SpeciesInput.svelte';
@@ -63,17 +64,12 @@
 			</AuthWrapper>
 
 			<div class="form-actions">
-				<button
-					type="button"
-					class="form-btn-cancel"
-					disabled={pageState.saving}
-					onclick={pageState.handleCancel}
-				>
+				<Button type="cancel" disabled={pageState.saving} onClick={pageState.handleCancel}>
 					{locale.editCancel()}
-				</button>
-				<button type="submit" class="metric-editor-save" disabled={pageState.saving}>
+				</Button>
+				<Button type="submit" disabled={pageState.saving}>
 					{locale.editSave()}
-				</button>
+				</Button>
 			</div>
 		</Form>
 	</div>
@@ -273,47 +269,10 @@
 		padding-top: 4px;
 	}
 
-	.form-btn-cancel,
-	.metric-editor-save {
-		height: 36px;
-		padding: 0 14px;
-		border-radius: var(--radius-control);
-		font-family: inherit;
-		font-size: var(--text-xs);
-		font-weight: 600;
+	.form-actions :global(.button) {
 		white-space: nowrap;
-		cursor: pointer;
 	}
 
-	.form-btn-cancel {
-		border: 1px solid var(--border-strong);
-		background: var(--surface-solid);
-		color: var(--text-primary);
-	}
-
-	.form-btn-cancel:hover:not(:disabled) {
-		background: var(--surface-hover);
-	}
-
-	.metric-editor-save {
-		border: none;
-		background: var(--accent);
-		color: var(--text-inverse);
-		font-weight: 700;
-	}
-
-	.metric-editor-save:hover:not(:disabled) {
-		background: var(--accent-hover);
-	}
-
-	.form-btn-cancel:disabled,
-	.metric-editor-save:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
-	}
-
-	.form-btn-cancel:focus-visible,
-	.metric-editor-save:focus-visible,
 	.state-chip:focus-visible {
 		outline: 2px solid var(--accent);
 		outline-offset: 2px;
@@ -349,8 +308,7 @@
 			gap: 10px;
 		}
 
-		.form-btn-cancel,
-		.metric-editor-save {
+		.form-actions :global(.button) {
 			height: 44px;
 		}
 	}

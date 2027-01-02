@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Button from '$lib/ui/button/Button.svelte';
 	import CheckInput from '$lib/ui/check-input/CheckInput.svelte';
 	import Form from '$lib/ui/form/Form.svelte';
 	import TextInput from '$lib/ui/text-input/TextInput.svelte';
@@ -41,9 +42,9 @@
 			/>
 
 			<div class="actions">
-				<button class="configure-btn primary" type="submit" disabled={pageState.saving}>
+				<Button type="submit" disabled={pageState.saving}>
 					{pageState.saving ? locale.applying() : locale.apply()}
-				</button>
+				</Button>
 			</div>
 		</Form>
 	{/if}
@@ -108,50 +109,6 @@
 		padding-top: 4px;
 	}
 
-	.configure-btn {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		height: 36px;
-		padding: 0 14px;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-control);
-		background: var(--surface-solid);
-		color: var(--text-primary);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		text-decoration: none;
-		white-space: nowrap;
-		cursor: pointer;
-		transition:
-			background var(--duration-fast) var(--ease-standard),
-			border-color var(--duration-fast) var(--ease-standard);
-	}
-
-	.configure-btn:hover:not(:disabled) {
-		background: var(--surface-hover);
-	}
-
-	.configure-btn.primary {
-		border-color: transparent;
-		background: var(--accent);
-		color: var(--text-inverse);
-	}
-
-	.configure-btn.primary:hover:not(:disabled) {
-		background: var(--accent-hover);
-	}
-
-	.configure-btn:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
-	}
-
-	.configure-btn:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
-	}
-
 	.configure-state {
 		padding: 28px 16px;
 		text-align: center;
@@ -168,14 +125,14 @@
 			padding: 14px 14px calc(16px + env(safe-area-inset-bottom));
 		}
 
-		.configure-btn {
-			min-height: 40px;
-			width: 100%;
-		}
-
 		.actions {
 			display: grid;
 			grid-template-columns: 1fr;
+		}
+
+		.actions :global(.button) {
+			min-height: 40px;
+			width: 100%;
 		}
 	}
 </style>

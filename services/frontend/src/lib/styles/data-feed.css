@@ -123,26 +123,6 @@
 	color: var(--text-muted);
 }
 
-.updates-more-btn {
-	padding: 7px 14px;
-	border: 1px solid var(--border);
-	border-radius: var(--radius-control);
-	background: var(--surface-solid);
-	color: var(--text-primary);
-	font-size: var(--text-xs);
-	font-weight: 600;
-	cursor: pointer;
-}
-
-.updates-more-btn:hover {
-	background: var(--surface-hover);
-}
-
-.updates-more-btn:disabled {
-	opacity: 0.6;
-	cursor: default;
-}
-
 .updates-photos-grid {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));

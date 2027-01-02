@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Button from '$lib/ui/button/Button.svelte';
 	import { TreeSettingsState } from './TreeSettings.svelte.ts';
 	import { lang } from './enterLang';
 
@@ -9,8 +10,8 @@
 	<div class="tree-settings">
 		<span class="info">Tree #{state.selectedIndex + 1}</span>
 		<div class="actions">
-			<button type="button" class="tree-btn" onclick={state.remove}>{lang.removeTree}</button>
-			<button type="button" class="tree-btn primary" onclick={state.keep}>{lang.keep}</button>
+			<Button type="secondary" onClick={state.remove}>{lang.removeTree}</Button>
+			<Button onClick={state.keep}>{lang.keep}</Button>
 		</div>
 	</div>
 {/if}
@@ -39,39 +40,10 @@
 		gap: 8px;
 	}
 
-	.tree-btn {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
+	.actions :global(.button) {
 		height: 32px;
-		padding: 0 12px;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-control);
-		background: var(--surface-solid);
-		color: var(--text-primary);
-		font-family: inherit;
+		padding: 0 var(--space-3);
 		font-size: var(--text-xs);
-		font-weight: 600;
 		white-space: nowrap;
-		cursor: pointer;
-	}
-
-	.tree-btn:hover {
-		background: var(--surface-hover);
-	}
-
-	.tree-btn.primary {
-		border-color: transparent;
-		background: var(--accent);
-		color: var(--text-inverse);
-	}
-
-	.tree-btn.primary:hover {
-		background: var(--accent-hover);
-	}
-
-	.tree-btn:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 </style>

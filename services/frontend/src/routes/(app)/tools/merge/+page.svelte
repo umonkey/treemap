@@ -4,6 +4,7 @@
 	import { locale as appLocale } from '$lib/locale';
 	import { goto, routes } from '$lib/routes';
 	import AuthWrapper from '$lib/ui/auth-wrapper/AuthWrapper.svelte';
+	import Button from '$lib/ui/button/Button.svelte';
 	import { PageState } from './page.svelte.ts';
 
 	const pageState = new PageState();
@@ -98,8 +99,8 @@
 										<a href={routes.treeDetails(dup.to_id)}>{dup.to_id}</a>
 									</td>
 									<td class="col-actions" data-label="Actions">
-										<a class="merge-action" href={routes.toolsMergePair(dup.from_id, dup.to_id)}
-											>Merge</a
+										<Button type="secondary" link={routes.toolsMergePair(dup.from_id, dup.to_id)}
+											>Merge</Button
 										>
 									</td>
 								</tr>
@@ -279,32 +280,11 @@
 		text-align: right;
 	}
 
-	.merge-action {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
+	.merge-table .col-actions :global(.button) {
 		height: 30px;
-		padding: 0 12px;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-control);
-		background: var(--surface-solid);
-		color: var(--text-primary);
+		padding: 0 var(--space-3);
 		font-size: var(--text-xs);
-		font-weight: 600;
-		text-decoration: none;
 		white-space: nowrap;
-		transition:
-			background var(--duration-fast) var(--ease-standard),
-			border-color var(--duration-fast) var(--ease-standard);
-	}
-
-	.merge-action:hover {
-		background: var(--surface-hover);
-	}
-
-	.merge-action:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 
 	.merge-state,
@@ -391,7 +371,7 @@
 			display: none;
 		}
 
-		.merge-action {
+		.merge-table .col-actions :global(.button) {
 			min-height: 36px;
 		}
 	}

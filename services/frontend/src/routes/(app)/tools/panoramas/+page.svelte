@@ -7,6 +7,7 @@
 	import { storage_cost } from '$lib/utils/files';
 	import { formatDate, formatDistance } from '$lib/utils/strings';
 	import AuthWrapper from '$lib/ui/auth-wrapper/AuthWrapper.svelte';
+	import Button from '$lib/ui/button/Button.svelte';
 	import { getStatusLabel, PageState } from './page.svelte';
 
 	const pageState = new PageState();
@@ -55,7 +56,7 @@
 					autocomplete="off"
 					bind:value={pageState.query}
 				/>
-				<a class="panoramas-add" href="/tools/panoramas/add">Add panorama</a>
+				<Button link="/tools/panoramas/add">Add panorama</Button>
 			</div>
 
 			<div class="panoramas-table-wrap">
@@ -186,31 +187,9 @@
 		color: var(--text-muted);
 	}
 
-	.panoramas-add {
+	.panoramas-toolbar :global(.button) {
 		flex: 0 0 auto;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		height: 34px;
-		padding: 0 12px;
-		border-radius: var(--radius-control);
-		background: var(--accent);
-		color: var(--text-inverse);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		text-decoration: none;
 		white-space: nowrap;
-		cursor: pointer;
-		transition: background var(--duration-fast) var(--ease-standard);
-	}
-
-	.panoramas-add:hover {
-		background: var(--accent-hover);
-	}
-
-	.panoramas-add:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 
 	.panoramas-table-wrap {

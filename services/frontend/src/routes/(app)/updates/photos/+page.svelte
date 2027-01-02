@@ -3,6 +3,7 @@
 	import FALLBACK from '$lib/assets/tree.jpg';
 	import InfiniteScroll from '$lib/components/layout/InfiniteScroll.svelte';
 	import ImageViewer from '$lib/components/photos/ImageViewer.svelte';
+	import Button from '$lib/ui/button/Button.svelte';
 	import { locale } from '$lib/locale';
 	import { authStore } from '$lib/stores/authStore.svelte';
 	import LazyImage from '$lib/ui/lazy-image/LazyImage.svelte';
@@ -70,12 +71,9 @@
 		<div class="updates-footer">
 			<span>{pageState.loading ? 'Loading more…' : 'Scroll for more'}</span>
 			{#if pageState.hasMore}
-				<button
-					type="button"
-					class="updates-more-btn"
-					disabled={pageState.loading}
-					onclick={pageState.handleLoadMore}>Load more</button
-				>
+				<Button type="secondary" disabled={pageState.loading} onClick={pageState.handleLoadMore}>
+					Load more
+				</Button>
 			{/if}
 		</div>
 	{/if}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getContext, untrack } from 'svelte';
+	import Button from '$lib/ui/button/Button.svelte';
 	import { PageState } from './page.svelte';
 	import { locale } from './lang';
 	import { USERS_CONTEXT_KEY, type UsersLayoutState } from './layout.svelte.ts';
@@ -29,7 +30,7 @@
 			autocomplete="off"
 			bind:value={pageState.query}
 		/>
-		<a class="users-add" href="/tools/users/add">{locale.inviteHeading()}</a>
+		<Button link="/tools/users/add">{locale.inviteHeading()}</Button>
 	</div>
 
 	<div class="users-table-wrap">
@@ -122,31 +123,9 @@
 		color: var(--text-muted);
 	}
 
-	.users-add {
+	.users-toolbar :global(.button) {
 		flex: 0 0 auto;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		height: 34px;
-		padding: 0 12px;
-		border-radius: var(--radius-control);
-		background: var(--accent);
-		color: var(--text-inverse);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		text-decoration: none;
 		white-space: nowrap;
-		cursor: pointer;
-		transition: background var(--duration-fast) var(--ease-standard);
-	}
-
-	.users-add:hover {
-		background: var(--accent-hover);
-	}
-
-	.users-add:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 
 	.users-table-wrap {

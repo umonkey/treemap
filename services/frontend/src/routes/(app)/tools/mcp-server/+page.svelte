@@ -5,6 +5,7 @@
 	import { locale as appLocale } from '$lib/locale';
 	import { goto, routes } from '$lib/routes';
 	import { authStore } from '$lib/stores/authStore.svelte';
+	import Button from '$lib/ui/button/Button.svelte';
 	import Form from '$lib/ui/form/Form.svelte';
 	import SignInButton from '$lib/ui/sign-in-button/SignInButton.svelte';
 	import { formatDate, formatDateTime } from '$lib/utils/strings';
@@ -61,13 +62,9 @@
 						bind:value={pageState.name}
 						disabled={pageState.creating}
 					/>
-					<button
-						class="mcp-create"
-						type="submit"
-						disabled={pageState.creating || !pageState.name.trim()}
-					>
+					<Button type="submit" disabled={pageState.creating || !pageState.name.trim()}>
 						{pageState.creating ? locale.creating() : locale.create()}
-					</button>
+					</Button>
 				</div>
 			</Form>
 
@@ -87,11 +84,11 @@
 							value={pageState.createdUrl}
 							aria-label={locale.endpointLabel()}
 						/>
-						<button
-							type="button"
-							class="mcp-copy"
-							onclick={pageState.copy}
-							aria-label={pageState.copied ? locale.copied() : locale.copy()}
+						<Button
+							type="secondary"
+							square
+							onClick={pageState.copy}
+							ariaLabel={pageState.copied ? locale.copied() : locale.copy()}
 							title={pageState.copied ? locale.copied() : locale.copy()}
 						>
 							{#if pageState.copied}
@@ -99,13 +96,13 @@
 							{:else}
 								<CopyIcon />
 							{/if}
-						</button>
+						</Button>
 					</div>
 
 					<div class="mcp-reveal-actions">
-						<button type="button" class="mcp-btn" onclick={pageState.dismissCreated}>
+						<Button type="secondary" onClick={pageState.dismissCreated}>
 							{locale.dismiss()}
-						</button>
+						</Button>
 					</div>
 				</div>
 			{/if}
@@ -142,14 +139,13 @@
 										</span>
 									</td>
 									<td class="actions data-col-actions">
-										<button
-											type="button"
-											class="mcp-delete"
+										<Button
+											type="danger"
 											disabled={pageState.deletingId === token.id}
-											onclick={() => pageState.remove(token.id)}
+											onClick={() => pageState.remove(token.id)}
 										>
 											{pageState.deletingId === token.id ? locale.deleting() : locale.delete()}
-										</button>
+										</Button>
 									</td>
 								</tr>
 							{/each}
@@ -256,29 +252,8 @@
 		opacity: 0.6;
 	}
 
-	.mcp-create {
+	.mcp-toolbar :global(.button) {
 		flex: 0 0 auto;
-		height: 34px;
-		padding: 0 12px;
-		border: 0;
-		border-radius: var(--radius-control);
-		background: var(--accent);
-		color: var(--text-inverse);
-		font-family: inherit;
-		font-size: var(--text-xs);
-		font-weight: 600;
-		white-space: nowrap;
-		cursor: pointer;
-		transition: background var(--duration-fast) var(--ease-standard);
-	}
-
-	.mcp-create:hover:not(:disabled) {
-		background: var(--accent-hover);
-	}
-
-	.mcp-create:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
 	}
 
 	.mcp-error {
@@ -342,26 +317,7 @@
 		border-color: var(--accent);
 	}
 
-	.mcp-copy {
-		flex: 0 0 36px;
-		width: 36px;
-		height: 36px;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		padding: 0;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-control);
-		background: var(--surface-solid);
-		color: var(--text-primary);
-		cursor: pointer;
-	}
-
-	.mcp-copy:hover {
-		background: var(--surface-hover);
-	}
-
-	.mcp-copy :global(svg) {
+	.mcp-url :global(.button svg) {
 		width: 16px;
 		height: 16px;
 	}
@@ -371,29 +327,7 @@
 		justify-content: flex-end;
 	}
 
-	.mcp-btn {
-		height: 32px;
-		padding: 0 12px;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-control);
-		background: var(--surface-solid);
-		color: var(--text-primary);
-		font-family: inherit;
-		font-size: var(--text-xs);
-		font-weight: 600;
-		white-space: nowrap;
-		cursor: pointer;
-	}
-
-	.mcp-btn:hover {
-		background: var(--surface-hover);
-	}
-
-	.mcp-search:focus-visible,
-	.mcp-create:focus-visible,
-	.mcp-copy:focus-visible,
-	.mcp-btn:focus-visible,
-	.mcp-delete:focus-visible {
+	.mcp-search:focus-visible {
 		outline: 2px solid var(--accent);
 		outline-offset: 2px;
 	}
@@ -493,28 +427,10 @@
 		white-space: nowrap;
 	}
 
-	.mcp-delete {
+	.mcp-table td.actions :global(.button) {
 		height: 28px;
-		padding: 0 10px;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-control);
-		background: var(--surface-solid);
-		color: var(--text-secondary);
-		font-family: inherit;
+		padding: 0 var(--space-3);
 		font-size: 11px;
-		font-weight: 600;
-		cursor: pointer;
-	}
-
-	.mcp-delete:hover:not(:disabled) {
-		background: var(--status-hazard-soft);
-		border-color: var(--status-hazard);
-		color: var(--status-hazard);
-	}
-
-	.mcp-delete:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
 	}
 
 	@media screen and (max-width: 767px) {

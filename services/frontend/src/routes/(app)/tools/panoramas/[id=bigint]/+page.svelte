@@ -5,6 +5,7 @@
 	import TrackUploader from './TrackUploader.svelte';
 	import PanoramaPreview from './PanoramaPreview.svelte';
 	import PanoramaInfo from './PanoramaInfo.svelte';
+	import Button from '$lib/ui/button/Button.svelte';
 	import { PANORAMA_CONTEXT_KEY, type PanoramaLayoutState } from './layout.svelte.ts';
 	import { PageState } from './page.svelte.ts';
 
@@ -38,12 +39,11 @@
 
 		{#if state.panorama.status === 'SUCCESS' || state.panorama.status === 'FAILURE'}
 			<div class="actions">
-				<button
-					class="pano-btn"
-					type="button"
+				<Button
+					type="secondary"
 					disabled={pageState.isExporting}
-					onclick={() => pageState.exportData(id)}
-					>{pageState.isExporting ? 'Downloading…' : 'Download data'}</button
+					onClick={() => pageState.exportData(id)}
+					>{pageState.isExporting ? 'Downloading…' : 'Download data'}</Button
 				>
 			</div>
 		{/if}
@@ -74,36 +74,5 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 8px;
-	}
-
-	.pano-btn {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		height: 36px;
-		padding: 0 14px;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-control);
-		background: var(--surface-solid);
-		color: var(--text-primary);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		white-space: nowrap;
-		cursor: pointer;
-		transition: background var(--duration-fast) var(--ease-standard);
-	}
-
-	.pano-btn:hover:not(:disabled) {
-		background: var(--surface-hover);
-	}
-
-	.pano-btn:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
-	}
-
-	.pano-btn:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 </style>
