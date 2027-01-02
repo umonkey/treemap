@@ -61,7 +61,7 @@
 			>
 		</div>
 
-		<div class="stats-body">
+		<div class="stats-body" class:is-reports={isReports}>
 			{@render children()}
 		</div>
 	</div>
@@ -146,6 +146,10 @@
 		display: flex;
 		flex-direction: column;
 		gap: 16px;
+	}
+
+	.stats-body.is-reports {
+		overflow: hidden;
 	}
 
 	@media screen and (max-width: 767px) {

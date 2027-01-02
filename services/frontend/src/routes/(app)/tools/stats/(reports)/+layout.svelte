@@ -36,46 +36,47 @@
 
 <style>
 	.stats-reports-layout {
-		display: flex;
-		flex-direction: column;
+		display: grid;
+		grid-template-columns: 184px minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr);
+		gap: 14px;
 		align-items: stretch;
-		gap: 10px;
-		flex: 0 0 auto;
+		flex: 1 1 auto;
+		min-height: 0;
 	}
 
 	.stats-report-nav {
 		display: flex;
-		flex-direction: row;
+		flex-direction: column;
 		gap: 4px;
-		flex: 0 0 auto;
-		overflow-x: auto;
-		padding-bottom: 4px;
-		-webkit-overflow-scrolling: touch;
+		min-height: 0;
+		overflow-y: auto;
+		padding-right: 4px;
 	}
 
 	.stats-report-view {
 		display: flex;
 		flex-direction: column;
-		flex: 1 1 auto;
 		min-width: 0;
+		min-height: 0;
+		overflow-y: auto;
 	}
 
 	.stats-report-btn {
 		display: block;
 		box-sizing: border-box;
-		flex: 0 0 auto;
-		width: auto;
+		width: 100%;
 		text-align: left;
-		padding: 6px 10px;
-		border: 1px solid var(--border);
+		padding: 8px 10px;
+		border: 1px solid transparent;
 		border-radius: var(--radius-control);
-		background: var(--surface-solid);
+		background: transparent;
 		color: var(--text-secondary);
 		font-size: var(--text-xs);
 		font-weight: 600;
 		text-decoration: none;
-		cursor: pointer;
 		white-space: nowrap;
+		cursor: pointer;
 		transition:
 			background var(--duration-fast) var(--ease-standard),
 			color var(--duration-fast) var(--ease-standard),
@@ -91,5 +92,30 @@
 		background: var(--accent-soft);
 		color: var(--accent-text);
 		border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+	}
+
+	@media screen and (max-width: 767px) {
+		.stats-reports-layout {
+			grid-template-columns: 1fr;
+			grid-template-rows: auto minmax(0, 1fr);
+			gap: 10px;
+		}
+
+		.stats-report-nav {
+			flex-direction: row;
+			overflow-x: auto;
+			overflow-y: hidden;
+			padding-right: 0;
+			padding-bottom: 4px;
+			-webkit-overflow-scrolling: touch;
+		}
+
+		.stats-report-btn {
+			width: auto;
+			flex: 0 0 auto;
+			border-color: var(--border);
+			background: var(--surface-solid);
+			padding: 6px 10px;
+		}
 	}
 </style>
